@@ -61,6 +61,8 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.waitForTimeout(300);
   const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
+  const ovn = await page.evaluate(() => [overnightOf({k: 'x1', t: 'mh', g: {amenity: 'parking', motorhome: 'yes'}}), overnightOf({k: 'x2', t: 'mh', g: {amenity: 'parking', overnight: 'yes'}}), overnightOf({k: 'x3', t: 'mh', g: {}})].join());
+  check(ovn === 'unknown,yes,yes', 'a car park open to motorhomes is not promised as an overnight spot: ' + ovn);
   const sent = page.waitForRequest(r => r.url().includes('metrics') && r.method() === 'POST', { timeout: 3000 }).catch(() => null);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   const tally = JSON.parse((await sent)?.postData() || '{}');

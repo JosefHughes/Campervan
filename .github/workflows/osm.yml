@@ -1,6 +1,6 @@
 name: OSM extras
-# Monthly: scan the OpenStreetMap planet on AWS open data for dump stations, motorhome water points and LPG,
-# and merge them into the map tiles. Free, no keys.
+# Monthly: scan the OpenStreetMap planet on AWS open data for dump stations, motorhome water points, LPG,
+# caravan sites and motorhome car parks (points and areas), and merge them into the map tiles. Free, no keys.
 on:
   schedule:
     - cron: '41 3 2 * *'
@@ -24,7 +24,7 @@ jobs:
           [ -z "$(git status --porcelain data)" ] && exit 0
           git config user.name "roamquest-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data && git commit -m "OSM extras: dump stations, water points, LPG"
+          git add data && git commit -m "OSM extras: dump stations, water points, LPG, motorhome spots"
           for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep $((i*5)); done
           gh workflow run pages.yml --ref main
         env:

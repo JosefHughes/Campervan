@@ -7,11 +7,11 @@ const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(ROOT
 const LABEL = {camp: 'Campsite', mh: 'Motorhome parking'};
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 const FAC = [['sanitary_dump_station', 'Dump station', 'Tömningsstation'], ['drinking_water', 'Drinking water', 'Dricksvatten'], ['toilets', 'Toilets', 'Toaletter'], ['shower', 'Showers', 'Duschar'], ['power_supply', 'Electricity', 'El'], ['internet_access', 'Wi-Fi', 'Wi-Fi'], ['dog', 'Dogs allowed', 'Hundar tillåtna'], ['wheelchair', 'Wheelchair accessible', 'Tillgänglig för rullstol']];
-const LEN = {type: LABEL, free: 'Free', paid: 'Paid', ok: 'Overnight stays allowed', day: 'Day parking only, no overnight stays', maxstay: 'max stay', fac: 'Facilities', open: 'Open', web: 'Website',
+const LEN = {type: LABEL, free: 'Free', paid: 'Paid', ok: 'Overnight stays allowed', day: 'Day parking only, no overnight stays', unk: 'Motorhome parking. Overnight stays not confirmed yet: check the signs.', maxstay: 'max stay', fac: 'Facilities', open: 'Open', web: 'Website',
   checked: (a, n) => `Last checked by a traveller ${a} (${n} report${n === 1 ? '' : 's'} this year).`, surveyed: a => `Last surveyed by OpenStreetMap mappers ${a}. Not checked by a Roamquest traveller yet.`, unchecked: 'Not checked by a traveller yet. Been here? Check it in the app.',
   top: q => `Roamquest top spot: better than ${q}% of spots for facilities and scenery.`, openApp: 'Open in Roamquest', dir: 'Directions', near: 'Nearby places to sleep', all: c => `All overnight spots in ${c}`,
   pitch: 'Roamquest shows when travellers last confirmed this place, plus weather, water, dump stations and toilets nearby. Free, no sign-up.'};
-const LSV = {type: {camp: 'Camping', mh: 'Ställplats'}, free: 'Gratis', paid: 'Betald', ok: 'Övernattning tillåten', day: 'Bara dagparkering, ingen övernattning', maxstay: 'max', fac: 'Faciliteter', open: 'Öppet', web: 'Webbplats',
+const LSV = {type: {camp: 'Camping', mh: 'Ställplats'}, free: 'Gratis', paid: 'Betald', ok: 'Övernattning tillåten', day: 'Bara dagparkering, ingen övernattning', unk: 'Parkering för husbil. Övernattning är inte bekräftad än: kolla skyltarna.', maxstay: 'max', fac: 'Faciliteter', open: 'Öppet', web: 'Webbplats',
   checked: (a, n) => `Senast kontrollerad av en resenär ${a} (${n} ${n === 1 ? 'rapport' : 'rapporter'} i år).`, surveyed: a => `Senast inventerad av OpenStreetMap-kartläggare ${a}. Ingen Roamquest-resenär har kontrollerat den än.`, unchecked: 'Inte kontrollerad av en resenär än. Varit här? Kontrollera den i appen.',
   top: q => `Roamquest-toppställe: bättre än ${q}% av platserna för faciliteter och natur.`, openApp: 'Öppna i Roamquest', dir: 'Vägbeskrivning', near: 'Sovplatser i närheten', all: c => `Alla övernattningsplatser i ${c}`,
   pitch: 'Roamquest visar när resenärer senast bekräftade platsen, plus väder, vatten, tömning och toaletter i närheten. Gratis, utan konto.'};
@@ -52,7 +52,7 @@ function status(s) {
   const rs = (reports.get(`${s.t}:${s.lon.toFixed(4)}:${s.lat.toFixed(4)}`) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
   const yes = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length, g = s.g;
   const last = Math.max(0, ...rs.map(r => Date.parse(r.created_at)));
-  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : 'yes';
+  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : g.amenity === 'parking' && g.overnight !== 'yes' ? 'unk' : 'yes';
   const survey = Date.parse(g.check_date || g['survey:date'] || '') || 0;
   return {ov, last, survey, n: rs.length};
 }
@@ -87,7 +87,7 @@ for (const s of spots) {
     : `${s.n} is a ${label.toLowerCase()} in ${s.cc}.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} See if overnight stays are allowed, recent traveller checks, weather and nearby spots.`;
   const fresh = st.last ? L.checked(ago(st.last, sv), st.n) : st.survey ? L.surveyed(ago(st.survey, sv)) : L.unchecked;
   const body = `<p>${label} · ${esc(cc)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
-<p class="${st.ov === 'yes' ? 'ok' : 'bad'}">${st.ov === 'yes' ? L.ok : L.day}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
+<p class="${st.ov === 'yes' ? 'ok' : st.ov === 'day' ? 'bad' : ''}">${L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
 ${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${s.q >= 85 ? `<p>${L.top(s.q)}</p>` : ''}
 <p><a class="btn" href="${app}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>
