@@ -51,7 +51,7 @@ const fillPhotos = root => root.querySelectorAll('img[data-photo]').forEach(asyn
 // ================= places data =================
 const POI = new Map();            // key -> poi
 const tiles = new Map();          // 'la_lo' -> 'loading' | array of keys
-let tileIndex = {}, dataSource = '', countryFeats = [], bundle = null;
+let tileIndex = {}, dataSource = '', countryFeats = [], countriesReady = Promise.resolve(), bundle = null;
 const keyOf = (t, lon, lat) => t + ':' + lon.toFixed(4) + ':' + lat.toFixed(4);
 function addPoi(t, lon, lat, n, g, src, q) { const k = keyOf(t, lon, lat); if (!POI.has(k)) POI.set(k, {k, t, lon, lat, n, g: g || {}, src, q: q || 0}); return k; }
 async function loadTile(la, lo) {
@@ -308,6 +308,7 @@ let map = null, mapReady = false, hasGlyphs = false, fogOn = false, pickMode = n
 const fogCv = $('fog'), fctx = fogCv.getContext('2d');
 async function pickStyle() {
   try { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000); const r = await fetch(ONLINE_STYLE, {signal: ac.signal}); clearTimeout(tm); if (r.ok) { const s = await r.json(); if (s && s.layers) return s; } } catch (e) {}
+  await countriesReady.catch(() => {}); // the offline map is drawn from the country outlines
   const span = r => { let a = 999, b = -999; for (const [x] of r) { a = Math.min(a, x); b = Math.max(b, x); } return b - a; };
   const clean = countryFeats.map(f => { const g = f.geometry; if (g.type !== 'MultiPolygon') return f; return {...f, geometry: {type: 'MultiPolygon', coordinates: g.coordinates.filter(p => span(p[0]) < 180 && !p[0].some(([x]) => x < -168 && f.properties.name === 'Russia'))}}; });
   return {version: 8, sources: {land: {type: 'geojson', data: {type: 'FeatureCollection', features: clean}}},
@@ -315,6 +316,8 @@ async function pickStyle() {
 }
 const typeColor = ['match', ['get', 't'], ...Object.entries(C.TYPES).flatMap(([k, v]) => [k, v.color]), '#888'];
 async function initMap() {
+  // MapLibre (1 MB) loads async so the first screen never waits for it
+  if (!window.maplibregl) await new Promise(r => $('mlJs').addEventListener('load', r, {once: true}));
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
   map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
@@ -1411,18 +1414,23 @@ async function boot(hot) {
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
-  try {
-    const [idx, ov, topo] = await Promise.all([fetch('data/index.json').then(r => r.json()), fetch('data/sleep.json').then(r => r.json()), fetch('data/countries.json').then(r => r.json())]);
-    tileIndex = idx.tiles; dataSource = idx.source; overviewData = ov;
-    const tot = {}; for (const id in tileIndex) for (const t in tileIndex[id]) tot[t] = (tot[t] || 0) + tileIndex[id][t];
-    C_COUNT = {sleep: (tot.camp || 0) + (tot.mh || 0), water: tot.water || 0, wc: tot.wc || 0};
-    if (!S.profile && modal.classList.contains('on')) onboarding();
+  // The small index comes first; the map starts while the big files (sleep spots 420 kB, countries 230 kB) stream in.
+  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+  const pIdx = get('data/index.json'), pOv = get('data/sleep.json');
+  countriesReady = get('data/countries.json').then(topo => {
     countryFeats = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');
     // Drop polygons that wrap the antimeridian (eastern Russia), or they swallow all of northern Finland.
     countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
-    refresh(); renderAll();
+  });
+  try {
+    const idx = await pIdx; tileIndex = idx.tiles; dataSource = idx.source;
+    const tot = {}; for (const id in tileIndex) for (const t in tileIndex[id]) tot[t] = (tot[t] || 0) + tileIndex[id][t];
+    C_COUNT = {sleep: (tot.camp || 0) + (tot.mh || 0), water: tot.water || 0, wc: tot.wc || 0};
+    if (!S.profile && modal.classList.contains('on')) onboarding();
   } catch (e) { console.error(e); toast('Could not load place data'); }
-  await initMap();
+  const mapUp = initMap();
+  try { overviewData = await pOv; await countriesReady; refresh(); renderAll(); refreshOverview(); } catch (e) { console.error(e); toast('Could not load place data'); }
+  await mapUp;
   if (!(await openLink())) morningAfter(); communityStats();
   window.StillSync?.flush();
 }
