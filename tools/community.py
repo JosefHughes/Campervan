@@ -1,7 +1,7 @@
-"""Merge community posts from the public ntfy topic into data/community.json.
+"""Merge community posts from our server (/api/posts, worker/index.js) and the public ntfy fallback topic into data/community.json.
 
 Run by .github/workflows/community.yml every 30 minutes. Standard library only.
-ntfy keeps messages for 12 hours, so any run inside that window catches everything.
+Both keep posts at least 12 hours, so any run inside that window catches everything.
 Every post is validated and clamped; anything malformed is dropped.
 An erasure post (k "x") carries a device's secret; every post under its pseudonym, sha256(secret)[:16], is removed.
 The erasure stays in ntfy for 12 hours, as long as the posts it covers, so every run in that window re-applies it.
@@ -11,7 +11,8 @@ from urllib.parse import urlparse
 from datetime import datetime, timezone, timedelta
 
 NTFY = os.environ.get('NTFY', 'https://ntfy.sh')
-TOPIC = os.environ.get('TOPIC', 'roamquest-eu-community-v1')
+TOPIC = os.environ.get('TOPIC', 'stillspot-eu-community-v1')
+POSTS = os.environ.get('POSTS', 'https://stillspot.app/api/posts')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'community.json')
 BLOCK = os.path.join(os.path.dirname(__file__), 'community_block.txt')  # one device id per line
 PER_DEVICE = 40  # max accepted posts per device per run
@@ -109,13 +110,13 @@ def osm_website(key):
 
 
 def verify(o):
-    """An owner is verified when their website links to this spot on Roamquest (the badge), and, if
+    """An owner is verified when their website links to this spot on Stillspot (the badge), and, if
     OpenStreetMap lists a website for the spot, it is that same site."""
     known = osm_website(o['spot_key'])
     if known and host(known) != host(o['web']):
         return False
     try:
-        req = urllib.request.Request(o['web'], headers={'User-Agent': 'RoamquestOwnerCheck/1.0 (+https://josefhughes.github.io/Campervan/partners.html)'})
+        req = urllib.request.Request(o['web'], headers={'User-Agent': 'StillspotOwnerCheck/1.0 (+https://stillspot.app/partners.html)'})
         page = urllib.request.urlopen(req, timeout=15).read(1_000_000).decode('utf-8', 'replace').lower()
     except Exception:
         return False
@@ -131,7 +132,12 @@ def main():
     db = {k: db.get(k, []) for k in ('reports', 'spots', 'pins', 'flags', 'owners')}
     blocked = set(open(BLOCK).read().split()) if os.path.exists(BLOCK) else set()
     seen = {x['id'] for k in db for x in db[k]}
-    raw = urllib.request.urlopen(f'{NTFY}/{TOPIC}/json?poll=1&since=12h', timeout=60).read().decode()
+    raw = ''
+    for url in (f'{POSTS}?since=12h', f'{NTFY}/{TOPIC}/json?poll=1&since=12h'):  # our server first, ntfy is the fallback
+        try:
+            raw += urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'stillspot-community-job'}), timeout=60).read().decode() + '\n'
+        except Exception as e:
+            print('could not read', url, e)
     per, added, erased = {}, 0, set()
     for line in raw.splitlines():
         try:
@@ -188,7 +194,7 @@ def main():
               'properties': {k: r[k] for k in ('spot_key', 'overnight', 'price', 'quiet', 'has', 'note', 'sig', 'op', 'tilt', 'db', 'created_at') if k in r}} for r in db['reports']]
     feats += [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [x['lon'], x['lat']]},
                'properties': {'added_spot': x['key'], 'type': x['type'], 'name': x.get('name', ''), 'created_at': x['created_at']}} for x in db['spots']]
-    gj = json.dumps({'type': 'FeatureCollection', 'license': 'ODbL-1.0', 'attribution': 'Roamquest travellers, OpenStreetMap contributors', 'features': feats}, separators=(',', ':'), ensure_ascii=False)
+    gj = json.dumps({'type': 'FeatureCollection', 'license': 'ODbL-1.0', 'attribution': 'Stillspot travellers, OpenStreetMap contributors', 'features': feats}, separators=(',', ':'), ensure_ascii=False)
     gp = os.path.join(os.path.dirname(OUT), 'open', 'community.geojson'); os.makedirs(os.path.dirname(gp), exist_ok=True)
     if not os.path.exists(gp) or open(gp).read() != gj:
         open(gp, 'w').write(gj)

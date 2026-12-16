@@ -1,6 +1,6 @@
 # Roadmap
 
-Roamquest is built in small, shippable steps. Each step should make the app more useful to a real traveller first, and more fun second.
+Stillspot is built in small, shippable steps. Each step should make the app more useful to a real traveller first, and more fun second.
 
 ## Now: early access (Nordics)
 - [x] Real places for Sweden, Norway, Finland and Denmark from open data
@@ -56,11 +56,13 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [ ] Vehicle weight limits (maxweight) in the data rebuild, filtered like length and height
 - [ ] Accessible toilets as their own map filter and an "Accessible toilet ahead" row on the route
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
+- [x] The monthly scan also adds caravan sites (aires, ställplatser) and car parks tagged for motorhomes, mapped as points or areas, that Overture misses; car parks show "Overnight unknown" until a traveller or a tag confirms it
 - [x] Three-day weather on every spot
 - [x] Persona trip tests in CI (70s Swedish couple, digital nomad, German family, first-time renter); fixes: 112 in Help, empty-list rescue, GPS for the first sleep search, country names translated in any sentence
 - [x] Owners add their note, price, season, website and phone free; shown once their website links to the spot (checked daily); never affects ranking
 - [x] Plus demand test in Me (business-plan prices, nothing sold), shown on metrics.html
 - [x] Anonymous usage counts (no cookies, no ID), in-app feedback and a public numbers page (metrics.html)
+- [x] Metrics on our own Worker + D1, daily health check with an alert near the 100k requests/day cap
 - [x] Route planner with a sleep spot for each driving day
 - [x] Winter closures for mountain passes (typical months, link to official road status) on landmarks and in the route planner
 - [ ] Live road status feed for passes (needs a free open source; vegvesen DATEX needs an account)
@@ -68,6 +70,6 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 ## Later
 - [x] Overnight rules for Germany, France, Spain, Portugal, Italy and the Netherlands (app + guide pages)
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
-- [ ] Roamquest+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
+- [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
 - [ ] Native app store releases (wrap the PWA)

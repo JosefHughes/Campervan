@@ -2,16 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Roamquest</title>
-<meta name="claude:search" content="Roamquest is a campervan and van-life app for the Nordics. It maps campsites, motorhome parkings, drinking water, toilets, fuel and viewpoints, shows overnight parking rules by country, and lets travellers verify and add spots. A game layer gives XP, quests along Norway's tourist routes and Sweden's wild roads, a fog-of-war travel map and a van to customise.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Stillspot</title>
+<meta name="claude:search" content="Stillspot is a campervan and van-life app for the Nordics. It maps campsites, motorhome parkings, drinking water, toilets, fuel and viewpoints, shows overnight parking rules by country, and lets travellers verify and add spots. A game layer gives XP, quests along Norway's tourist routes and Sweden's wild roads, a fog-of-war travel map and a van to customise.">
 <meta name="description" content="Find a fresh place to sleep tonight. Campsites, motorhome parkings, water and toilets across Europe, with a game that rewards keeping spots up to date.">
 <meta name="theme-color" content="#0a2126">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stillspot">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Roamquest: find a fresh place to sleep tonight">
+<meta property="og:title" content="Stillspot: find a fresh place to sleep tonight">
 <meta property="og:description" content="72,000 campsites and van spots across Europe, checked by travellers. Water, toilets, dump stations, weather and chase the sun. Free, no sign-up.">
-<meta property="og:url" content="https://josefhughes.github.io/Campervan/">
-<meta property="og:image" content="https://josefhughes.github.io/Campervan/icons/og.jpg">
+<link rel="canonical" href="https://stillspot.app/">
+<meta property="og:url" content="https://stillspot.app/">
+<meta property="og:image" content="https://stillspot.app/icons/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
@@ -19,13 +24,15 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preload" href="vendor/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="data/index.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/app.css">
+<script src="vendor/maplibre-gl.js" async fetchpriority="low" id="mlJs"></script>
 </head>
 <body>
 <div class="app">
   <header>
-    <span class="logo">Roamquest</span>
+    <span class="logo">Stillspot</span>
     <button class="lvl" id="lvlBtn" aria-label="Your level and XP">
       <span class="ring"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="18" fill="none" stroke="#0b2228" stroke-width="5"/><circle id="ringArc" cx="21" cy="21" r="18" fill="none" stroke="#ffd166" stroke-width="5" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="113" transform="rotate(-90 21 21)"/></svg><b id="lvlNum">1</b></span>
       <span class="xpwrap"><span class="xptitle" id="lvlTitle">Parking Lot Dreamer</span><span class="bar"><i id="xpBar" style="width:0"></i></span></span>
@@ -69,10 +76,12 @@
 <div class="modal" id="modal"><div class="card" id="modalCard"></div></div>
 <div class="toasts" id="toasts"></div>
 <canvas id="confetti"></canvas>
-<script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
+<script src="js/legacy.js"></script>
 <script src="js/config.js"></script>
+<script src="js/wx.js"></script>
 <script src="js/sync.js"></script>
+<script src="js/account.js"></script>
 <script src="js/metrics.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/content.js"></script>

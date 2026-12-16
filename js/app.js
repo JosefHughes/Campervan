@@ -1,7 +1,7 @@
 {
 // ================= basics =================
-const C = window.RQ, $ = id => document.getElementById(id);
-const KEY = 'roamquest.v2';
+const C = window.StillContent, $ = id => document.getElementById(id), API = window.STILL_CONFIG?.api || '';
+const KEY = 'stillspot.v2';
 const COS = Object.fromEntries(C.COSMETICS.map(c => [c.id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -29,7 +29,7 @@ const ICON = {
 // ================= state =================
 const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], sample:false});
 let S = fresh(), draft = null;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.StillAccount?.saved(); };
 function loadState(hot) {
   let st = null;
   try { const raw = localStorage.getItem(KEY); if (raw) st = JSON.parse(raw); } catch (e) {}
@@ -42,7 +42,7 @@ function loadState(hot) {
 }
 
 // ================= photos =================
-const idb = (() => { let p; const open = () => p ||= new Promise((res, rej) => { try { const r = indexedDB.open('roamquest', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+const idb = (() => { let p; const open = () => p ||= (window.StillLegacy?.photos || Promise.resolve()).then(() => new Promise((res, rej) => { try { const r = indexedDB.open('stillspot', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
   const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('photos', mode); const r = fn(t.objectStore('photos')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
   return {get: k => tx('readonly', s => s.get(k)).catch(() => null), put: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null), del: k => tx('readwrite', s => s.delete(k)).catch(() => null)}; })();
 const shrink = file => new Promise(res => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .74)); }; img.onerror = () => res(null); img.src = url; });
@@ -51,7 +51,7 @@ const fillPhotos = root => root.querySelectorAll('img[data-photo]').forEach(asyn
 // ================= places data =================
 const POI = new Map();            // key -> poi
 const tiles = new Map();          // 'la_lo' -> 'loading' | array of keys
-let tileIndex = {}, dataSource = '', countryFeats = [], bundle = null;
+let tileIndex = {}, dataSource = '', countryFeats = [], countriesReady = Promise.resolve(), bundle = null;
 const keyOf = (t, lon, lat) => t + ':' + lon.toFixed(4) + ':' + lat.toFixed(4);
 function addPoi(t, lon, lat, n, g, src, q) { const k = keyOf(t, lon, lat); if (!POI.has(k)) POI.set(k, {k, t, lon, lat, n, g: g || {}, src, q: q || 0}); return k; }
 async function loadTile(la, lo) {
@@ -70,7 +70,7 @@ async function loadAround(lat, lon, rTiles = 1) {
 }
 const COMM = {reports: new Map(), spots: new Map(), pins: [], boxes: new Set()};
 const flagged = id => (S.flags || []).includes(id);
-function flag(id) { if (!id || flagged(id)) return; S.flags = [...(S.flags || []).slice(-200), id]; save(); window.RQSync?.addFlag({target: id}); toast('Reported<small>Hidden for you. Posts reported by several travellers are removed for everyone.</small>'); }
+function flag(id) { if (!id || flagged(id)) return; S.flags = [...(S.flags || []).slice(-200), id]; save(); window.StillSync?.addFlag({target: id}); toast('Reported<small>Hidden for you. Posts reported by several travellers are removed for everyone.</small>'); }
 const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat, n: a.n, g: a.g || {}, src: 'you', mine: true, q: 0})).concat([...COMM.spots.values()].filter(c => !S.added.some(a => a.k === c.k)));
 function overnightOf(p) {
   const mine = (S.reports[p.k] || []).at(-1), rs = (COMM.reports.get(p.k) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
@@ -79,7 +79,7 @@ function overnightOf(p) {
   const yes = sum('yes') + (mine?.overnight === 'yes' ? 3 : 0), no = sum('no') + (mine?.overnight === 'no' ? 3 : 0);
   if (no > yes) return 'day'; if (yes) return 'yes';
   const g = p.g || {}; if (g.overnight === 'no' || g.maxstay === '0') return 'day';
-  if (p.t === 'camp' || p.t === 'mh' || g.overnight === 'yes') return 'yes';
+  if (g.overnight === 'yes' || p.t === 'camp' || (p.t === 'mh' && g.amenity !== 'parking')) return 'yes'; // a car park open to motorhomes is not a promise of a night
   return 'unknown';
 }
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], unknown: ['Overnight unknown', 'var(--mute)']};
@@ -150,11 +150,11 @@ function sparseAt(p) {
 }
 function communityOk(k) { const rs = COMM.reports.get(k) || []; return rs.filter(r => r.overnight === 'yes' && Date.now() - Date.parse(r.created_at) < 90 * 864e5).length; }
 async function loadCommunity() {
-  if (!window.RQSync?.on || !mapReady || map.getZoom() < 6.5) return;
+  if (!window.StillSync?.on || !mapReady || map.getZoom() < 6.5) return;
   const b = map.getBounds(), id = [Math.floor(b.getSouth()), Math.floor(b.getWest()), Math.ceil(b.getNorth()), Math.ceil(b.getEast())].join(',');
   if (COMM.boxes.has(id)) return; COMM.boxes.add(id); setTimeout(() => COMM.boxes.delete(id), 5 * 60e3);
   const bx = {s: b.getSouth() - .2, n: b.getNorth() + .2, w: b.getWest() - .3, e: b.getEast() + .3};
-  const [rs, sp, pins] = await Promise.all([RQSync.reportsIn(bx), RQSync.spotsIn(bx), RQSync.pinsIn(bx)]);
+  const [rs, sp, pins] = await Promise.all([StillSync.reportsIn(bx), StillSync.spotsIn(bx), StillSync.pinsIn(bx)]);
   for (const r of rs) { const a = COMM.reports.get(r.spot_key) || []; if (!a.some(x => x.created_at === r.created_at && x.author === r.author)) a.push(r); COMM.reports.set(r.spot_key, a); }
   for (const x of sp) COMM.spots.set(x.key, {k: x.key, t: x.type, lat: x.lat, lon: x.lon, n: x.name || '', g: x.tags || {}, src: 'community', author: x.author, q: 0});
   const seen = new Set(COMM.pins.map(p => p.id)); for (const p of pins) if (!seen.has(p.id)) COMM.pins.push(p);
@@ -308,6 +308,7 @@ let map = null, mapReady = false, hasGlyphs = false, fogOn = false, pickMode = n
 const fogCv = $('fog'), fctx = fogCv.getContext('2d');
 async function pickStyle() {
   try { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000); const r = await fetch(ONLINE_STYLE, {signal: ac.signal}); clearTimeout(tm); if (r.ok) { const s = await r.json(); if (s && s.layers) return s; } } catch (e) {}
+  await countriesReady.catch(() => {}); // the offline map is drawn from the country outlines
   const span = r => { let a = 999, b = -999; for (const [x] of r) { a = Math.min(a, x); b = Math.max(b, x); } return b - a; };
   const clean = countryFeats.map(f => { const g = f.geometry; if (g.type !== 'MultiPolygon') return f; return {...f, geometry: {type: 'MultiPolygon', coordinates: g.coordinates.filter(p => span(p[0]) < 180 && !p[0].some(([x]) => x < -168 && f.properties.name === 'Russia'))}}; });
   return {version: 8, sources: {land: {type: 'geojson', data: {type: 'FeatureCollection', features: clean}}},
@@ -315,10 +316,13 @@ async function pickStyle() {
 }
 const typeColor = ['match', ['get', 't'], ...Object.entries(C.TYPES).flatMap(([k, v]) => [k, v.color]), '#888'];
 async function initMap() {
+  // MapLibre (1 MB) loads async so the first screen never waits for it
+  if (!window.maplibregl) await new Promise(r => $('mlJs').addEventListener('load', r, {once: true}));
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
-  map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: {compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="legal.html">Privacy, terms, credits</a>'}, dragRotate: false, pitchWithRotate: false});
+  map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
+  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (StillWx.credit === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms, credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
   const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   foldCredits(); map.once('idle', foldCredits); map.once('error', foldCredits);
@@ -413,7 +417,7 @@ const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,
 async function shareTrip() {
   const cs = [...S.checkins].sort((a, b) => a.date < b.date ? -1 : 1).slice(-150);
   const url = location.origin + location.pathname + '?trip=' + b64(JSON.stringify({n: S.profile?.name || 'Traveller', v: S.profile?.van || '', c: cs.map(c => [+c.lat.toFixed(3), +c.lon.toFixed(3), c.date, c.nights, (c.name || '').slice(0, 40)])}));
-  const txt = `Follow our trip on Roamquest:\n${url}`;
+  const txt = `Follow our trip on Stillspot:\n${url}`;
   try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Trip link copied<small>Anyone with the link sees your nights on a map. It updates when you share a new link.</small>'); } } catch (e) {}
 }
 // A 1080x1350 image of the trip (map, route, stats) for Instagram and family chats.
@@ -435,10 +439,10 @@ async function tripCard() {
   g.fillStyle = '#f3efe6'; g.font = '500 38px Inter, system-ui, sans-serif'; g.fillText(`${fmtDate(cs[0].date)} to ${fmtDate(cs.at(-1).date)}`, 60, 185);
   const stats = [[fmt(ST.km), 'km'], [ST.nights, 'nights'], [ST.countries.size, ST.countries.size === 1 ? 'country' : 'countries'], [ST.verifies, 'spots checked']];
   stats.forEach(([v, l], i) => { const x = 60 + i * 250; g.fillStyle = '#fff'; g.font = '700 64px Fredoka, system-ui, sans-serif'; g.fillText(v, x, 1180); g.fillStyle = '#9fc3c3'; g.font = '500 30px Inter, system-ui, sans-serif'; g.fillText(l, x, 1225); });
-  g.fillStyle = '#ffb020'; g.font = '700 36px Fredoka, system-ui, sans-serif'; g.fillText('Roamquest', 60, 1300); g.fillStyle = '#9fc3c3'; g.font = '500 26px Inter, system-ui, sans-serif'; g.fillText('Free campervan map · josefhughes.github.io/Campervan', 260, 1298);
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'roamquest-trip.png', {type: 'image/png'});
-  try { if (navigator.canShare?.({files: [file]})) return await navigator.share({files: [file], text: 'Our trip on Roamquest'}); } catch (e) { return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'roamquest-trip.png'; a.click(); toast('Trip card saved');
+  g.fillStyle = '#ffb020'; g.font = '700 36px Fredoka, system-ui, sans-serif'; g.fillText('Stillspot', 60, 1300); g.fillStyle = '#9fc3c3'; g.font = '500 26px Inter, system-ui, sans-serif'; g.fillText('Free campervan map · stillspot.app', 260, 1298);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'stillspot-trip.png', {type: 'image/png'});
+  try { if (navigator.canShare?.({files: [file]})) return await navigator.share({files: [file], text: 'Our trip on Stillspot'}); } catch (e) { return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'stillspot-trip.png'; a.click(); toast('Trip card saved');
 }
 function openTrip(raw) {
   let tr; try { tr = JSON.parse(unb64(raw)); } catch (e) { toast('This trip link is broken'); return; }
@@ -449,15 +453,17 @@ function openTrip(raw) {
   let km = 0; for (let i = 1; i < cs.length; i++) km += road({lat: cs[i - 1][0], lon: cs[i - 1][1]}, {lat: cs[i][0], lon: cs[i][1]});
   openSheet(`<h2>${esc(tr.n || 'Traveller')}'s trip</h2><p class="small muted" style="margin:4px 0 8px">${cs.length} stops · about ${fmt(km)} km${tr.v ? ' · in ' + esc(tr.v) : ''}. Latest stop first.</p>
     <ul class="list">${cs.map((c, i) => [c, i]).reverse().map(([c, i]) => `<li><button data-i="${i}"><i style="background:var(--acc)"></i><span><b>${esc(c[4] || 'Night ' + (i + 1))}</b><small>${esc(fmtDate(c[2]))} · ${c[3]} night${c[3] == 1 ? '' : 's'}</small></span></button></li>`).join('')}</ul>
-    <p class="small muted">Shared from Roamquest, the free campervan app. <a href="${location.pathname}">Start your own trip</a></p>`);
+    <p class="small muted">Shared from Stillspot, the free campervan app. <a href="${location.pathname}">Start your own trip</a></p>`);
   sheet.querySelector('.list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { const c = cs[+b.dataset.i]; flyTo(c[1], c[0], 11); } };
 }
 async function openLink() {
   const q = new URLSearchParams(location.search);
-  try { const src = (q.get('src') || (q.get('partner') ? 'p-' + q.get('partner') : '')).slice(0, 30); if (src && !localStorage.getItem('roamquest.src')) localStorage.setItem('roamquest.src', src); } catch (e) {}
+  try { const src = (q.get('src') || (q.get('partner') ? 'p-' + q.get('partner') : '')).slice(0, 30); if (src && !localStorage.getItem('stillspot.src')) localStorage.setItem('stillspot.src', src); } catch (e) {}
   const partner = (q.get('partner') || '').trim().slice(0, 40); if (partner) toast(`Welcome, ${esc(partner)} guest<small>Tap "Sleep spots near here" to find tonight's spot. Free, no sign-up.</small>`);
-  const ref = (q.get('ref') || '').slice(0, 24); if (ref && !S.ref && ref !== window.RQSync?.device && !ST.verifies) { S.ref = ref; save(); toast('Welcome to the convoy<small>Check your first spot and you and your friend both get 100 coins.</small>'); }
+  const ref = (q.get('ref') || '').slice(0, 24); if (ref && !S.ref && ref !== window.StillSync?.device && !ST.verifies) { S.ref = ref; save(); toast('Welcome to the convoy<small>Check your first spot and you and your friend both get 100 coins.</small>'); }
   if (q.has('ref') || q.has('src') || q.has('partner')) history.replaceState(null, '', location.pathname + location.hash);
+  // home-screen shortcuts (long-press the app icon): ?go=tonight | checkin | trip
+  const go = q.get('go'); if (go) { history.replaceState(null, '', location.pathname + '#map'); setView('map'); if (!S.profile) return true; closeModal(); ({tonight: () => $('tonightBtn').click(), checkin: () => $('checkBtn').click(), trip: () => $('routeBtn').click()})[go]?.(); return true; }
   if (q.get('trip')) { const raw = q.get('trip'); history.replaceState(null, '', location.pathname); if (!mapReady) await new Promise(r => map.once('load', r)); openTrip(raw); return true; }
   const at = (q.get('at') || '').split(',').map(Number); if (at.length === 2 && at.every(isFinite)) { history.replaceState(null, '', location.pathname); closeModal(); flyTo(at[1], at[0], 10); openTonight({lat: at[0], lon: at[1]}); return true; }
   const [t, lat, lon] = (q.get('s') || '').split(','); if (!C.TYPES[t] || !isFinite(+lat) || !isFinite(+lon)) return;
@@ -469,15 +475,15 @@ async function openLink() {
 }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
-  if (!window.RQSync?.on) return;
+  if (!window.StillSync?.on) return;
   const mine = Object.fromEntries(Object.entries(S.reports).map(([k, rs]) => [k, rs[0]?.t || 0]));
-  const st = await RQSync.stats(mine); COMM.convoy = st.convoy; COMM.helped = st.helped;
+  const st = await StillSync.stats(mine); COMM.convoy = st.convoy; COMM.helped = st.helped;
   if (st.helped > (S.helped || 0)) { if (S.helped != null) toast(`${st.helped} traveller${st.helped > 1 ? 's' : ''} followed your checks<small>They checked spots after you did. That is how the map stays honest.</small>`); S.helped = st.helped; save(); }
   if (afterPost && !S.founder && st.devices <= 1000) { S.founder = today(); save(); toast('Founding Roamer<small>You are one of the first 1,000 travellers keeping this map honest.</small>'); }
   refresh(); renderHeader();
 }
 const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 4000); };
-const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.RQSync?.me().catch(() => '') || '');
+const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '');
 const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
 function flyTo(lon, lat, z) { if (!mapReady) return; map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
 function drawFog() {
@@ -500,7 +506,7 @@ $('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
 function locate(cb, fail) {
   if (!navigator.geolocation) { toast('Location is not available in this browser'); fail && fail(); return; }
   navigator.geolocation.getCurrentPosition(p => { me = {lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now()}; if (mapReady) map.getSource('me').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [me.lon, me.lat]}}]}); cb && cb(me); },
-    () => { toast('Could not get your location<small>Allow location for this site, or open Roamquest from its own web address. You can still pick a spot on the map.</small>'); fail && fail(); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+    () => { toast('Could not get your location<small>Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.</small>'); fail && fail(); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
 }
 const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : {lat: 62, lon: 15};
 
@@ -543,7 +549,7 @@ function commonsPhotos(p) {
   PH.set(p.k, pr); return pr;
 }
 function openPoi(k) {
-  window.RQMetrics?.hit('spot-open');
+  window.StillMetrics?.hit('spot-open');
   const p = getPoi(k); if (!p) return;
   draft = null; selKey = k; setSel(p.lon, p.lat);
   const T = C.TYPES[p.t] || {label: p.t, color: '#888'}, g = p.g || {}, from = here(), d = hav(from, p), cc = countryAt(p.lat, p.lon);
@@ -568,9 +574,9 @@ function openPoi(k) {
     <p class="small" style="margin:14px 0 0">Emergency: <b>112</b> anywhere in Europe. <button class="btn small ghost" id="pShare">Share this spot</button></p>
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin-top:14px">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>`);
-  $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Roamquest)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
+  $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
   if ($('pOwn')) $('pOwn').onclick = () => ownerForm(p);
-  window.RQSync?.owner(k).then(o => { if (o && selKey === k && $('ownBox')) $('ownBox').innerHTML = ownerBox(o); });
+  window.StillSync?.owner(k).then(o => { if (o && selKey === k && $('ownBox')) $('ownBox').innerHTML = ownerBox(o); });
   if ($('pCheck')) $('pCheck').onclick = () => { newDraft(); draft.loc = {key: k, lat: p.lat, lon: p.lon, name: p.n || T.label, cc}; openCheckin(); };
   $('pVerify').onclick = () => openVerify(k);
   if (T.group === 'sleep' || T.group === 'view') commonsPhotos(p).then(ph => { const el = $('wph'); if (el && selKey === k && ph.length) el.innerHTML = ph.map(x => `<a href="${esc(x.page)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="Photo near this spot" loading="lazy"><small>${esc(x.by)} · ${esc(x.lic)}</small></a>`).join('') + '<p class="small muted">Photos taken near here, from Wikimedia Commons. They may not show the spot itself.</p>'; });
@@ -608,7 +614,7 @@ function scoreBox(p) {
   if (g._scenic) why.push(...g._scenic.replace(/^near a /, '').split(/, | and /).map(x => 'near a ' + x));
   if (g.website || g.phone) why.push('contact details');
   if (c) why.push(`${c} recent traveller OK${c > 1 ? 's' : ''}`);
-  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Roamquest score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
+  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
 }
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
@@ -638,7 +644,7 @@ function openPin(id) {
 function openHelp() {
   draft = null; setSel();
   const c = here(), near = livePins().map(p => [p, hav(c, p)]).filter(x => x[1] < 150).sort((a, b) => a[1] - b[1]);
-  openSheet(`<h2>Help on the road</h2><p style="margin:6px 0 0"><b>In danger or hurt?</b> <a class="btn small" href="tel:112">Call 112</a></p><p class="small muted" style="margin:4px 0 8px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.RQSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
+  openSheet(`<h2>Help on the road</h2><p style="margin:6px 0 0"><b>In danger or hurt?</b> <a class="btn small" href="tel:112">Call 112</a></p><p class="small muted" style="margin:4px 0 8px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.StillSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
     <ul class="list">${near.map(([p, d]) => { const K = PINK.find(x => x[0] === p.kind); return `<li><button data-pin="${esc(p.id)}"><i style="background:${K[2]}"></i><span><b>${esc(p.title)}</b><small>${K[1]} · ${esc(p.author || 'Traveller')} · ${ago(p.created_at)}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:10px 0">No pins within 150 km right now.</li>'}</ul>
     <h3 style="margin:16px 0 4px">Drop a pin</h3>
     <div class="seg" id="pk">${PINK.map(([k, l], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
@@ -654,7 +660,7 @@ function openHelp() {
     const title = $('pt')?.value.trim() || pinDraft.title; if (title.length < 3) { toast('Write a short title first'); return; }
     const pin = {id: 'p' + uid(), kind: pinDraft.kind || kind, title: title.slice(0, 80), body: ($('pb')?.value.trim() || pinDraft.body || '').slice(0, 300), lat: +lat.toFixed(5), lon: +lon.toFixed(5), author: S.profile?.name || 'Traveller', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (pinDraft.hrs || hrs) * 36e5).toISOString()};
     (S.pins ||= []).push(pin); S.pins = S.pins.filter(p => Date.parse(p.expires_at) > Date.now()); save();
-    window.RQSync?.addPin(pin);
+    window.StillSync?.addPin(pin);
     refreshPins(); toast(pin.kind === 'help' ? 'Pin dropped<small>Travellers nearby can see it. Stay safe, and call 112 in an emergency.</small>' : 'Pin dropped<small>Thanks for looking out for others.</small>'); openPin(pin.id);
   };
   let pinDraft = {};
@@ -668,9 +674,8 @@ const sunState = {day: 0, radius: 400, grid: null, center: null};
 async function sunGrid(c, radius) {
   const n = 9, pts = [], dLat = radius / 111, dLon = radius / (111 * Math.cos(c.lat * rad));
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const lat = c.lat - dLat + 2 * dLat * i / (n - 1), lon = c.lon - dLon + 2 * dLon * j / (n - 1); if (hav(c, {lat, lon}) <= radius * 1.05 && lat < 72 && lat > 34) pts.push({lat: +lat.toFixed(3), lon: +lon.toFixed(3)}); }
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}&daily=sunshine_duration,precipitation_sum,temperature_2m_max,wind_speed_10m_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`;
-  const r = await fetch(url); if (!r.ok) throw new Error('weather'); let j = await r.json(); if (!Array.isArray(j)) j = [j];
-  return pts.map((p, i) => ({...p, d: j[i]?.daily})).filter(p => p.d);
+  const ds = await StillWx.daily(pts, 7), out = pts.map((p, i) => ({...p, d: ds[i]})).filter(p => p.d);
+  if (!out.length) throw new Error('weather'); return out;
 }
 const sunOf = (p, d) => ({sun: (p.d.sunshine_duration[d] || 0) / 3600, rain: p.d.precipitation_sum[d] || 0, temp: p.d.temperature_2m_max[d], wind: p.d.wind_speed_10m_max[d]});
 const sunScore = s => s.sun * 2 - s.rain * 1.5 - Math.max(0, s.wind - 10) + Math.min(s.temp, 24) * .15;
@@ -715,11 +720,11 @@ function bindSun() {
   $('srad').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.radius = +b.dataset.v; sunState.grid = null; openSun(); };
 }
 
-// ----- weather (Open-Meteo, free, no key) -----
+// ----- weather (MET Norway via js/wx.js) -----
 const wxCache = new Map();
 async function weather(lat, lon) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
-  if (!wxCache.has(key)) wxCache.set(key, fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunset,sunrise&wind_speed_unit=ms&timezone=auto&forecast_days=3`).then(r => r.ok ? r.json() : null).catch(() => null));
+  if (!wxCache.has(key)) wxCache.set(key, StillWx.daily([{lat, lon}], 3).then(a => a[0] && {daily: a[0]}));
   const w = await wxCache.get(key); if (!w?.daily) return '';
   const d = w.daily, t = s => (s || '').slice(11, 16);
   const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
@@ -728,15 +733,15 @@ async function weather(lat, lon) {
   return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
 }
 
-// ----- sky tonight: darkness, cloud, moon and aurora chance (Open-Meteo + NOAA Kp, both free, no key) -----
+// ----- sky tonight: darkness, cloud, moon and aurora chance (MET Norway + NOAA Kp, both free) -----
 let kpP = null;
 const kpForecast = () => kpP ||= fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : []).then(rows => rows.map(r => Array.isArray(r) ? {t: r[0], kp: +r[1]} : {t: r.time_tag, kp: +r.kp}).filter(r => r.t && !isNaN(r.kp)).map(r => ({t: Date.parse(r.t.replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(r.t) ? '' : 'Z')), kp: r.kp}))).catch(() => []);
 const moonLit = t => { const age = ((t / 864e5 - 10962.7604) % 29.530589 + 29.530589) % 29.530589; return (1 - Math.cos(2 * Math.PI * age / 29.530589)) / 2; };
 // Rough equatorward edge of a visible aurora in northern Europe, in geographic latitude.
 const auroraLat = kp => 67 - 2.1 * kp;
 async function sky(lat, lon) {
-  const [w, kp] = await Promise.all([fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=cloud_cover,is_day&forecast_days=2&timezone=GMT`).then(r => r.ok ? r.json() : null).catch(() => null), kpForecast()]);
-  const h = w?.hourly; if (!h) return '';
+  const [w, kp] = await Promise.all([StillWx.hourly(lat, lon), kpForecast()]);
+  const h = w; if (!h) return '';
   const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i], d: h.is_day[i]})).filter(x => !x.d && x.t > now - 36e5 && x.t < now + 22 * 36e5);
   const gap = night.findIndex((x, i) => i && x.t - night[i - 1].t > 36e5), dark = gap < 0 ? night : night.slice(0, gap); // first continuous night
   if (dark.length < 2) return `<i style="background:#9ec7ff"></i><div><b>Light night</b><br><span class="muted">The sun barely sets here now: no stars or aurora, but easy late arrivals.</span></div>`;
@@ -754,7 +759,8 @@ const DAYKM = [150, 250, 350, 450];
 async function fetchRoute(...ps) {
   try {
     const ac = new AbortController(); setTimeout(() => ac.abort(), 12000);
-    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${ps.map(p => p.lon + ',' + p.lat).join(';')}?overview=full&geometries=geojson`, {signal: ac.signal});
+    const pts = ps.map(p => (+p.lon).toFixed(3) + ',' + (+p.lat).toFixed(3)).join(';');
+    const r = await fetch(API ? `${API}/route/${pts}` : `https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`, {signal: ac.signal});
     const j = await r.json(); const rt = j.routes?.[0]; if (!rt) throw 0;
     return {coords: rt.geometry.coordinates, km: rt.distance / 1000, hours: rt.duration / 3600, exact: true};
   } catch (e) {
@@ -798,8 +804,8 @@ function openRoute() {
     startPick(which === 'from' ? 'Tap where you start' : 'Tap where you are going', (lat, lon) => { st[which] = {name: `${lat.toFixed(3)}, ${lon.toFixed(3)}`, lat, lon}; const cc = countryAt(lat, lon); if (cc) st[which].name = 'Point in ' + cc; st.plan = null; saveTrip(st); openRoute(); });
   });
   let rqT; const pick = r => { $('rres').innerHTML = r.map((x, i) => `<button data-i="${i}"><span>${esc(x.name)}</span><span class="small muted">${esc(x.kind)}</span></button>`).join(''); $('rres').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const x = r[+b.dataset.i], pt = {name: x.name, lat: x.lat, lon: x.lon}; if (st.mode === 'via' && st.to) (st.via = st.via || []).push(pt); else st.to = pt; if (!st.from) st.from = me ? {name: 'My location', lat: me.lat, lon: me.lon} : (ST.last ? {name: ST.last.name, lat: ST.last.lat, lon: ST.last.lon} : null); st.plan = null; saveTrip(st); openRoute(); }; };
-  // Any town, region or address in the world via Photon (free OpenStreetMap geocoder), after our own landmarks and spots.
-  $('rq').oninput = e => { const q = e.target.value.trim(), local = placeSearch(q); pick(local); clearTimeout(rqT); if (q.length < 3) return; rqT = setTimeout(() => fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`).then(r => r.json()).then(j => { if ($('rq')?.value.trim() !== q) return; pick([...j.features.map(f => ({name: [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], kind: f.properties.type || 'Place'})), ...local].slice(0, 25)); }).catch(() => {}), 350); };
+  // Any town, region or address in the world via Photon (free OpenStreetMap geocoder, through our server), after our own landmarks and spots.
+  $('rq').oninput = e => { const q = e.target.value.trim(), local = placeSearch(q); pick(local); clearTimeout(rqT); if (q.length < 3) return; rqT = setTimeout(() => fetch(API ? `${API}/geo?q=${encodeURIComponent(q)}` : `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`).then(r => r.json()).then(j => { if ($('rq')?.value.trim() !== q) return; pick([...j.features.map(f => ({name: [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], kind: f.properties.type || 'Place'})), ...local].slice(0, 25)); }).catch(() => {}), 350); };
   $('rday').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.day = +b.dataset.v; st.plan = null; saveTrip(st); openRoute(); };
   $('rstart').onchange = e => { st.start = e.target.value || today(); st.plan = null; saveTrip(st); openRoute(); };
   if ($('rmode')) $('rmode').onclick = e => { const b = e.target.closest('button'); if (b) { st.mode = b.dataset.v; openRoute(); } };
@@ -861,7 +867,7 @@ async function planRoute(st) {
   const days = stops.length;
   // Weather and sunset for every night, in one free call.
   const off = Math.max(0, Math.round((Date.parse(st.start || today()) - Date.parse(today())) / 864e5));
-  let wx = null; if (off + 1 <= 16) try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${stops.map(x => x.pt.lat.toFixed(2)).join(',')}&longitude=${stops.map(x => x.pt.lon.toFixed(2)).join(',')}&daily=sunshine_duration,precipitation_sum,temperature_2m_min,wind_gusts_10m_max,sunset&wind_speed_unit=ms&timezone=auto&forecast_days=${Math.min(16, off + days)}`); wx = r.ok ? await r.json() : null; if (wx && !Array.isArray(wx)) wx = [wx]; } catch (e) {}
+  let wx = null; if (off + 1 <= 16) wx = (await StillWx.daily(stops.map(x => x.pt), Math.min(16, off + days))).map(d => d && {daily: d});
   const item = (p, sub, off) => `<li><button data-k="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || 'Unnamed ' + C.TYPES[p.t].label.toLowerCase())}</b><small>${sub}</small></span><span class="km">${kmTxt(off)} off</span></button></li>`;
   const rows = stops.map((x, i) => {
     const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j], set: d.sunset[j]?.slice(11, 16), date: d.time[j]} : null;
@@ -889,7 +895,7 @@ async function planRoute(st) {
 function quickReport(p, v) {
   const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today(), sparse: sparseAt(p)};
   (S.reports[p.k] ||= []).push(rec); save();
-  posted(); window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
+  posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
   refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers'); openPoi(p.k);
 }
 
@@ -920,11 +926,11 @@ async function openTonight(at) {
   const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
   const relax = list.length ? [] : [...fl, ...(tbest ? ['best'] : [])].map(f => [f === 'best' ? 'best' : f[0], f === 'best' ? 'Top spots' : f[1], all.filter(([p]) => ok(p, f)).length]).filter(x => x[2]);
   if (!list.length && fl.length + tbest > 1 && all.length) relax.push(['all', 'All filters', all.length]);
-  const cc = countryAt(c.lat, c.lon); window.RQMetrics?.country(cc); if (!list.length) window.RQMetrics?.hit('tonight-empty');
+  const cc = countryAt(c.lat, c.lon); window.StillMetrics?.country(cc); if (!list.length) window.StillMetrics?.hit('tonight-empty');
   openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px"><span>${all.length} within 80 km${cc ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>
     <div class="seg" id="tfil"><button data-f="best" class="${tbest ? 'on' : ''}" aria-pressed="${tbest}">Top spots</button>${TFILTERS.map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}</div>
     ${cc && C.RULES[cc] ? `<p class="small" style="margin:10px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}
-    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">' + (relax.length ? `No place matches every filter. Turn one off:<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : 'Nothing matches. Remove a filter, or add a spot you know.') + '</li>'}</ul>${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
+    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">' + (relax.length ? `No place matches every filter. Turn one off:<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : 'Nothing matches. Remove a filter, or add a spot you know.') + '</li>'}</ul>${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
   $('tfb').onclick = () => feedback('tonight');
   if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
   $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
@@ -956,7 +962,7 @@ function openVerify(k) {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value || ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p)}); save();
-    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
+    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }
@@ -1001,7 +1007,7 @@ function startAdd() {
       if ($('aNote').value.trim()) g.description = $('aNote').value.trim().slice(0, 300);
       const before = ST, k = keyOf(t, lon, lat) + ':u';
       S.added.push({k, t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), n: $('aN').value.trim().slice(0, 60), g, date: today(), tm: Date.now()});
-      posted(); window.RQSync?.addSpot({key: k, type: t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: $('aN').value.trim().slice(0, 60), tags: g, author: S.profile?.name || 'Traveller', lvl: ST.level});
+      posted(); window.StillSync?.addSpot({key: k, type: t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: $('aN').value.trim().slice(0, 60), tags: g, author: S.profile?.name || 'Traveller', lvl: ST.level});
       save(); refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, 'New spot on the map'); openPoi(k);
     };
   });
@@ -1096,7 +1102,7 @@ function renderJournal() {
     ${c.note ? `<p style="margin:6px 0;white-space:pre-wrap">${esc(c.note)}</p>` : ''}${c.photo ? `<img data-photo="${esc(c.photo)}" alt="Photo from ${esc(c.name)}">` : ''}
     <div class="xpchips"><span style="background:var(--gold);color:#1a1a1a;font-weight:700">+${gained} XP</span>${parts.map(p => `<span>${esc(p[0])} +${p[1]}</span>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-edit="${c.id}">Edit</button><button class="btn small ghost" data-del="${c.id}">Delete</button><button class="btn small ghost" data-show="${c.id}">Show on map</button></div></div></div>`).join('')
-  : '<div class="card"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Roamquest turns it into a journal, a travel map and XP.</p></div>'}`;
+  : '<div class="card"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Stillspot turns it into a journal, a travel map and XP.</p></div>'}`;
   fillPhotos($('journalOut'));
 }
 $('journalOut').addEventListener('click', e => {
@@ -1158,7 +1164,7 @@ function renderMe() {
   const s = S.settings, se = ST.season, avg = ST.budgetDays ? ST.spend / ST.budgetDays : 0;
   const favs = S.favs.map(getPoi).filter(Boolean);
   $('meOut').innerHTML = `<div class="hero" style="margin:0 0 16px"><div class="row" style="justify-content:space-between"><div><h1 style="font-size:34px">${esc(S.profile?.name || 'Traveller')}</h1><p style="margin:4px 0 0;font-weight:600">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p></div><button class="btn small" style="background:#0b2228" id="editProf">Edit profile</button></div></div>
-  ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Roamquest</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
+  ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Stillspot</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
   <div class="stats">${[[ST.countries.size, 'countries'], [fmt(ST.km), 'km driven'], [ST.nights, 'nights on the road'], [ST.verifies, 'spots verified'], [ST.adds, 'spots added'], [ST.tiles.size, 'map tiles found'], [ST.bestStreak, 'best streak (days)'], [fmt(avg) + ' ' + s.cur, 'average per day']].map(([b, l]) => `<div class="stat"><b>${b}</b><span>${l}</span></div>`).join('')}</div>
   ${favs.length ? `<h3 style="margin:22px 0 4px">Saved places</h3><ul class="list">${favs.map(p => `<li><button data-fav="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || C.TYPES[p.t].label)}</b><small>${esc(C.TYPES[p.t].label)}</small></span><span class="km">${kmTxt(hav(here(), p))}</span></button></li>`).join('')}</ul>` : ''}
   <h3 style="margin:22px 0 4px">Season: ${esc(se.name)}</h3><p class="small muted" style="margin:0 0 10px">${fmtDate(se.start)} to ${fmtDate(se.end)}. ${fmt(ST.seasonXp)} season XP, tier ${ST.tier} of ${C.SEASON_TIERS.length}. Every ${TIER_XP} XP this season unlocks a tier.</p>
@@ -1183,6 +1189,7 @@ function renderMe() {
   <h3 style="margin:22px 0 8px">Offline</h3>
   <div class="card"><p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.</p>
   <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p></div>
+  ${accountCard()}
   <h3 style="margin:22px 0 8px">Backup</h3>
   <div class="card"><p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
   <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
@@ -1190,39 +1197,40 @@ function renderMe() {
   <details style="margin-top:12px"><summary class="small">Copy and paste instead</summary><div class="row" style="margin-top:8px"><button class="btn small alt" id="bCopy">Copy backup</button></div>
   <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></details>
   <div class="row" style="margin-top:12px"><button class="btn small ghost" id="bReset">Reset everything</button></div></div>
-  ${window.RQ_CONFIG?.androidTest && /Android/.test(navigator.userAgent) && !/src=android/.test(location.search) && !document.referrer.startsWith('android-app://') ? `<h3 style="margin:22px 0 8px">Test the Android app</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.</p><div class="row"><a class="btn alt" id="atJoin" href="${esc(window.RQ_CONFIG.androidTest)}" target="_blank" rel="noopener">1. Join the test group</a><a class="btn alt" id="atPlay" href="https://play.google.com/apps/testing/app.stillspot" target="_blank" rel="noopener">2. Install from Google Play</a></div></div>` : ''}
-  <h3 style="margin:22px 0 8px">Roamquest Plus</h3>
+  ${window.STILL_CONFIG?.androidTest && /Android/.test(navigator.userAgent) && !/src=android/.test(location.search) && !document.referrer.startsWith('android-app://') ? `<h3 style="margin:22px 0 8px">Test the Android app</h3>
+  <div class="card"><p class="small muted" style="margin-top:0">Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.</p><div class="row"><a class="btn alt" id="atJoin" href="${esc(window.STILL_CONFIG.androidTest)}" target="_blank" rel="noopener">1. Join the test group</a><a class="btn alt" id="atPlay" href="https://play.google.com/apps/testing/app.stillspot" target="_blank" rel="noopener">2. Install from Google Play</a></div></div>` : ''}
+  <h3 style="margin:22px 0 8px">Stillspot Plus</h3>
   <div class="card"><p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: offline map backgrounds, more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
   ${S.plusVote ? `<p class="small" style="margin:0">Thanks, you answered: <b>${esc(PLUS[S.plusVote])}</b>. Nothing is charged, Plus isn't on sale yet.</p>` : `<div class="row" id="plusR">${Object.entries(PLUS).map(([id, l]) => `<button class="btn small ${id === 'plusN' ? 'ghost' : 'alt'}" id="${id}">${l}</button>`).join('')}</div>`}</div>
   <h3 style="margin:22px 0 8px">Feedback</h3>
   <div class="card"><p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button></div>
   <h3 style="margin:22px 0 8px">Privacy</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">No account, no ads, no tracking. Your journey stays on this phone. Checks, spots and pins you share are public under a nickname you choose.</p>
-  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.RQMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a href="metrics.html">See the numbers</a></label>
+  <div class="card"><p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.StillMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a href="metrics.html">See the numbers</a></label>
   <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div></div>
-  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by Open-Meteo. Roamquest is in early access.</p>`;
+  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by ${StillWx.credit} (CC BY 4.0). Stillspot is in early access.</p>`;
   const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); renderHeader(); };
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
   $('editProf').onclick = () => onboarding(true);
   $('fbOpen').onclick = () => feedback('me');
   if ($('plusR')) $('plusR').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.plusVote = b.id; save(); renderMe(); toast('Thank you<small>Plus is not on sale yet and nothing is charged. This helps us decide what to build.</small>'); };
-  $('sStats').onchange = () => window.RQMetrics?.optOut(!$('sStats').checked);
-  $('inv').onclick = async () => { const txt = `Join me on Roamquest, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
+  $('sStats').onchange = () => window.StillMetrics?.optOut(!$('sStats').checked);
+  $('inv').onclick = async () => { const txt = `Join me on Stillspot, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
   $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
   if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
   $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
   $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Backup copied'); } catch (e) { $('bIn').value = JSON.stringify(S); $('bIn').select(); toast('Copy is blocked here. The backup is in the box below.'); } };
-  const restore = txt => { try { const o = JSON.parse(txt); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); route = null; save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Roamquest backup'); } };
+  const restore = txt => { try { const o = JSON.parse(txt); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); route = null; save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Stillspot backup'); } };
   $('bLoad').onclick = () => restore($('bIn').value);
-  $('bForget').onclick = () => confirmBox('Delete what you shared?', "Your checks, added spots and help pins leave the shared map, usually within an hour, and your invite link stops working. Your journal on this phone stays. Open-data copies others already downloaded carry no name but can't be recalled.", 'Delete', async () => { toast(await window.RQSync?.forget() ? 'Deleted<small>Your shared posts leave the map, usually within an hour.</small>' : 'You are offline<small>Try again when you have signal.</small>'); });
+  $('bForget').onclick = () => confirmBox('Delete what you shared?', "Your checks, added spots and help pins leave the shared map, usually within an hour, and your invite link stops working. Your journal on this phone stays. Open-data copies others already downloaded carry no name but can't be recalled.", 'Delete', async () => { toast(await window.StillSync?.forget() ? 'Deleted<small>Your shared posts leave the map, usually within an hour.</small>' : 'You are offline<small>Try again when you have signal.</small>'); });
   $('bOpen').onchange = e => e.target.files[0]?.text().then(restore);
   $('bFile').onclick = async () => {
-    S.lastBackup = Date.now(); save(); const name = `roamquest-backup-${today()}.json`, file = new File([JSON.stringify(S)], name, {type: 'application/json'});
+    S.lastBackup = Date.now(); save(); const name = `stillspot-backup-${today()}.json`, file = new File([JSON.stringify(S)], name, {type: 'application/json'});
     try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: name}); toast('Backup saved'); return renderMe(); } } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Backup saved'); renderMe();
   };
+  wireAccount();
   $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { S = fresh(); save(); refresh(); renderAll(); onboarding(); });
 }
 async function saveOffline(cc) {
@@ -1236,6 +1244,47 @@ async function saveOffline(cc) {
 function applyEasy() { document.documentElement.classList.toggle('easy', !!S.settings.easy); }
 const loadStateFrom = o => { const f = fresh(); const st = Object.assign(f, o); for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]); return st; };
 
+// ================= account (js/account.js) =================
+const AC = window.StillAccount;
+function accountCard() {
+  if (!AC?.on) return '';
+  if (!AC.signedIn) return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small muted" style="margin-top:0">Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.</p>
+  <div class="row"><button class="btn" id="acNew">Keep my journey safe</button><button class="btn alt" id="acIn">I have an account</button></div></div>`;
+  const when = AC.lastSync && new Date(AC.lastSync), state = AC.pending ? (navigator.onLine ? 'Saving…' : 'Saved on this phone. It goes to your account when you have signal.') : when ? `Last saved ${ymd(when) === today() ? 'today' : fmtDate(ymd(when))} at ${pad(when.getHours())}:${pad(when.getMinutes())}.` : 'Saving…';
+  return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small" style="margin-top:0"><b>Your journey is safe.</b> It saves itself to your account, and comes back when you sign in on a new phone.</p><p class="small muted" id="acState">${state}</p>
+  <details><summary class="small">Account settings</summary><div class="row" style="margin-top:8px">${AC.canPasskey() ? '<button class="btn small alt" id="acKey">Add a passkey on this phone</button>' : ''}<button class="btn small alt" id="acCode">New recovery code</button><button class="btn small alt" id="acDl">Download my data</button><button class="btn small alt" id="acOut">Sign out</button><button class="btn small ghost" id="acDel">Delete account</button></div></details></div>`;
+}
+const acErr = e => toast(e?.name === 'NotAllowedError' || e?.name === 'AbortError' ? 'Cancelled' : /unknown passkey/.test(e?.message) ? 'That passkey has no account<small>It may belong to an account that was deleted.</small>' : /unknown code/.test(e?.message) ? "That code doesn't match an account<small>Check the letters and try again.</small>" : navigator.onLine ? 'That did not work<small>Please try again in a minute.</small>' : 'You are offline<small>Try again when you have signal.</small>');
+function showCode(code, first) {
+  openModal(`<h2>${first ? 'Your journey is safe' : 'Your new recovery code'}</h2>${first ? `<p class="muted">From now on it saves itself whenever you have signal. On a new phone, open Me, tap <b>I have an account</b> and ${AC.canPasskey() ? 'use your passkey' : 'enter this code'}.</p>` : '<p class="muted">Your old code no longer works.</p>'}
+  <p class="muted">Keep this recovery code somewhere safe: a photo, your password manager or paper. It is the only way back in ${AC.canPasskey() ? 'if you lose your passkey' : 'on a new phone'}, and we can't show it again.</p>
+  <p id="acShow" style="font:700 22px/1.4 ui-monospace,monospace;letter-spacing:1px;text-align:center;user-select:all;overflow-wrap:anywhere">${esc(code)}</p>
+  <div class="row"><button class="btn alt" id="acCopy">Copy code</button><button class="btn" id="acDone">Done</button></div>`);
+  $('acCopy').onclick = () => navigator.clipboard.writeText(code).then(() => toast('Code copied'), () => toast('Copy is blocked here. Write the code down.'));
+  $('acDone').onclick = closeModal;
+}
+function signInBox() {
+  openModal(`<h2>Sign in</h2><p class="muted">Your journey comes back, and anything new on this phone is kept too.</p>
+  ${window.PublicKeyCredential ? '<button class="btn" id="acPk" style="width:100%">Use my passkey</button><p class="small muted" style="text-align:center">or</p>' : ''}
+  <label for="acIn2">Recovery code</label><input id="acIn2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+  <div class="row" style="margin-top:10px"><button class="btn alt" id="acGo">Sign in with code</button><button class="btn ghost" id="acNo">Cancel</button></div>`);
+  const done = () => { closeModal(); toast('Signed in<small>Your journey is back on this phone.</small>'); renderMe(); };
+  if ($('acPk')) $('acPk').onclick = () => AC.signIn().then(done, acErr);
+  $('acGo').onclick = () => AC.recover($('acIn2').value).then(() => { done(); if (AC.canPasskey()) setTimeout(() => toast('Tip<small>Add a passkey in Account settings, then you won’t need the code next time.</small>'), 800); }, acErr);
+  $('acNo').onclick = closeModal;
+}
+function wireAccount() {
+  if (!AC?.on) return;
+  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  on('acNew', () => AC.create(S.profile?.name).then(code => { showCode(code, true); renderMe(); }, acErr));
+  on('acIn', signInBox);
+  on('acKey', () => AC.addPasskey().then(() => toast('Passkey added<small>Sign in with your fingerprint, face or screen lock next time.</small>'), acErr));
+  on('acCode', () => AC.newCode().then(code => showCode(code), acErr));
+  on('acDl', () => AC.exportAll().then(d => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'})); a.download = `stillspot-account-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, acErr));
+  on('acOut', () => confirmBox('Sign out on this phone?', 'Your journey stays on this phone and in your account. Changes made while signed out are not saved to your account.', 'Sign out', () => AC.signOut().then(renderMe)));
+  on('acDel', () => confirmBox('Delete your account?', 'Your account and the copy of your journey on our server are deleted at once, and your passkey stops working. The journey on this phone stays. Things you shared on the map are separate: use Delete what I shared for those.', 'Delete', () => AC.remove().then(() => { toast('Account deleted'); renderMe(); }, acErr)));
+}
+
 // ================= modal & onboarding =================
 const modal = $('modal'), mcard = $('modalCard');
 const openModal = html => { mcard.innerHTML = html; modal.classList.add('on'); setTimeout(() => mcard.querySelector('input,button')?.focus(), 30); };
@@ -1248,9 +1297,9 @@ const ownerBox = o => `<div class="card" style="margin-top:14px;padding:12px"><b
   <p class="small" style="margin:6px 0 0"><a class="tap" href="${esc(o.web)}" target="_blank" rel="noopener">Owner's website</a>${o.phone ? ` · <a class="tap" href="tel:${esc(o.phone.replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : ''}</p>
   <p class="small muted" style="margin:6px 0 0">Verified: the owner's website links to this page. Owners can't buy a better place in the list.</p></div>`;
 function ownerForm(p) {
-  const g = p.g || {}, link = `https://josefhughes.github.io/Campervan/?s=${p.t},${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
-  const snippet = `<a href="${link}"><img src="https://josefhughes.github.io/Campervan/icons/badge.svg" width="200" height="56" alt="${(p.n || 'Our place').replace(/[<>"&]/g, '')} on Roamquest"></a>`;
-  openModal(`<h2>Your details on Roamquest</h2><p class="small muted">Free for every campsite and parking. Travellers see your note, price and season on this spot. Owners can't pay for a better place in the list.</p>
+  const g = p.g || {}, link = `https://stillspot.app/?s=${p.t},${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+  const snippet = `<a href="${link}"><img src="https://stillspot.app/icons/badge.svg" width="200" height="56" alt="${(p.n || 'Our place').replace(/[<>"&]/g, '')} on Stillspot"></a>`;
+  openModal(`<h2>Your details on Stillspot</h2><p class="small muted">Free for every campsite and parking. Travellers see your note, price and season on this spot. Owners can't pay for a better place in the list.</p>
     <label for="oN">Note to travellers</label><textarea id="oN" rows="3" maxlength="300" placeholder="Motorhomes welcome all year. Late arrivals: pay at the honesty box."></textarea>
     <div class="grid2"><div><label for="oP">Price per night</label><input id="oP" maxlength="30" placeholder="250 kr, power incl."></div><div><label for="oS">Open</label><input id="oS" maxlength="40" placeholder="May to September"></div></div>
     <label for="oW">Your website</label><input id="oW" type="url" maxlength="120" value="${esc(g.website || g['contact:website'] || '')}" placeholder="https://">
@@ -1264,14 +1313,14 @@ function ownerForm(p) {
   $('oCopy').onclick = () => navigator.clipboard?.writeText(snippet).then(() => toast('Badge code copied'), () => $('oB').select());
   $('oSend').onclick = async () => {
     const web = $('oW').value.trim(); if (!/^https?:\/\/[\w.-]+\.[a-z]{2,}(\/|$)/i.test(web)) return toast('Add your website, starting with https://');
-    window.RQSync?.addOwner({spot_key: p.k, lat: p.lat, lon: p.lon, name: p.n || '', note: $('oN').value.trim(), price: $('oP').value.trim(), season: $('oS').value.trim(), web, phone: $('oT').value.trim(), late: $('oL').checked, author: p.n || 'Owner'});
+    window.StillSync?.addOwner({spot_key: p.k, lat: p.lat, lon: p.lon, name: p.n || '', note: $('oN').value.trim(), price: $('oP').value.trim(), season: $('oS').value.trim(), web, phone: $('oT').value.trim(), late: $('oL').checked, author: p.n || 'Owner'});
     closeModal(); toast('Sent<small>Your details show on the spot once the badge is on your website. We check once a day.</small>');
   };
 }
 // Feedback goes to the team as an anonymous message; e-mail addresses and phone numbers are removed before it leaves.
 function feedback(where) {
   let rate = 0;
-  openModal(`<h2>How is Roamquest for you?</h2><div class="seg" id="fbR" role="group" aria-label="Rating">${['Bad', 'OK', 'Good', 'Great'].map((l, i) => `<button data-v="${i + 1}" aria-pressed="false">${l}</button>`).join('')}</div>
+  openModal(`<h2>How is Stillspot for you?</h2><div class="seg" id="fbR" role="group" aria-label="Rating">${['Bad', 'OK', 'Good', 'Great'].map((l, i) => `<button data-v="${i + 1}" aria-pressed="false">${l}</button>`).join('')}</div>
     <label for="fbT">What should we fix or add?</label><textarea id="fbT" rows="4" maxlength="600" placeholder="For example: a spot was closed, a button was hard to find, I wish it could…"></textarea>
     <p class="small muted">Anonymous: no name, no position. It may be shown on our public numbers page, so leave out personal details. <a href="legal.html#privacy">Privacy</a></p>
     <div class="row"><button class="btn" id="fbSend">Send</button><button class="btn alt" id="fbNo">Cancel</button></div>`);
@@ -1280,14 +1329,14 @@ function feedback(where) {
   $('fbSend').onclick = async () => {
     const t = $('fbT').value.trim(); if (!rate && t.length < 3) return toast('Pick a rating or write a few words');
     $('fbSend').disabled = true;
-    if (await window.RQMetrics?.feedback(rate, t, view === 'map' ? where : view)) { closeModal(); toast('Thank you<small>Your message reached the team.</small>'); }
+    if (await window.StillMetrics?.feedback(rate, t, view === 'map' ? where : view)) { closeModal(); toast('Thank you<small>Your message reached the team.</small>'); }
     else { $('fbSend').disabled = false; toast('Not sent<small>No signal right now. Your text is still here, try again soon.</small>'); }
   };
 }
 // First run goes straight to value: one tap finds sleep spots nearby. Name and van can wait.
 function onboarding(edit) {
   const p = S.profile || {name: '', van: ''};
-  openModal(`<div class="hero"><h1>Roamquest</h1><p style="margin:6px 0 0;font-weight:600">Find a good place to sleep tonight, and turn every road into a level.</p></div>
+  openModal(`<div class="hero"><h1>Stillspot</h1><p style="margin:6px 0 0;font-weight:600">Find a good place to sleep tonight, and turn every road into a level.</p></div>
     ${edit ? `<label for="oName">Your traveller name</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="Roaming Jo"><p class="small muted" style="margin:4px 0 0">Shown next to what you share. A nickname is best.</p>
     <label for="oVan">Your van's name</label><input id="oVan" maxlength="30" value="${esc(p.van)}" placeholder="The Biscuit Tin">
     <div class="row" style="margin-top:16px"><button class="btn" id="oGo">Save</button></div>`
@@ -1339,6 +1388,22 @@ $('helpBtn').onclick = openHelp;
 $('sunBtn').onclick = openSun;
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
 $('fogBtn').onclick = () => { fogOn = !fogOn; $('fogBtn').classList.toggle('on', fogOn); $('fogBtn').setAttribute('aria-pressed', fogOn); if (fogOn && !ST.count) toast('Explorer view<small>Fog clears where you check in. Your first night lifts the first patch.</small>'); if (mapReady) map.triggerRepaint(); };
+// ----- phone feel: Android back and swipe down close the top layer, like a native app -----
+// Each open layer (sheet, closable modal) gets a history entry, so the back button closes it instead of leaving the app.
+let layers = 0, skipPop = false;
+const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 : 0);
+const syncLayers = () => { const n = openLayers(); while (layers < n) history.pushState({rqLayer: ++layers}, ''); if (n < layers) { skipPop = true; history.go(n - layers); layers = n; } };
+new MutationObserver(syncLayers).observe(sheet, {attributes: true, attributeFilter: ['class']});
+new MutationObserver(syncLayers).observe(modal, {attributes: true, attributeFilter: ['class']});
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!layers) return; layers--; if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheet.classList.contains('on')) closeSheet(); });
+function swipeToClose(el, close, ok = () => true) {
+  let y0 = null, dy = 0;
+  el.addEventListener('touchstart', e => { y0 = innerWidth < 900 && el.scrollTop <= 0 && ok() && !e.target.closest('input,select,textarea,.filters,.seg') ? e.touches[0].clientY : null; dy = 0; }, {passive: true});
+  el.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy <= 0) { y0 = null; el.style.transform = ''; return; } el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`; }, {passive: true});
+  el.addEventListener('touchend', () => { if (y0 == null) return; el.style.transition = el.style.transform = ''; y0 = null; if (dy > 90) close(); });
+}
+swipeToClose(sheet, closeSheet);
+swipeToClose(mcard, closeModal, () => !!S.profile);
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (modal.classList.contains('on') && S.profile) closeModal(); else if (pickMode) { endPick(); } else closeSheet(); });
 modal.addEventListener('click', e => { if (e.target === modal && S.profile) closeModal(); });
 
@@ -1347,23 +1412,31 @@ window.claude?.hot?.snapshot?.(() => ({S}));
 async function boot(hot) {
   // register first, so a slow or failed map load still leaves the app installable and offline-ready
   if ('serviceWorker' in navigator && isSecureContext && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  await AC?.ready; // a one-time move from the old address lands in local storage first
   S = loadState(hot || {}); refresh(); renderFilters(); applyEasy();
+  AC?.bind({get: () => S, set: o => { S = loadStateFrom(o); route = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refresh(); renderAll(); }, changed: () => { if ($('v-me').classList.contains('on') && !modal.classList.contains('on')) renderMe(); }});
+  if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
-  try {
-    const [idx, ov, topo] = await Promise.all([fetch('data/index.json').then(r => r.json()), fetch('data/sleep.json').then(r => r.json()), fetch('data/countries.json').then(r => r.json())]);
-    tileIndex = idx.tiles; dataSource = idx.source; overviewData = ov;
-    const tot = {}; for (const id in tileIndex) for (const t in tileIndex[id]) tot[t] = (tot[t] || 0) + tileIndex[id][t];
-    C_COUNT = {sleep: (tot.camp || 0) + (tot.mh || 0), water: tot.water || 0, wc: tot.wc || 0};
-    if (!S.profile && modal.classList.contains('on')) onboarding();
+  // The small index comes first; the map starts while the big files (sleep spots 420 kB, countries 230 kB) stream in.
+  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+  const pIdx = get('data/index.json'), pOv = get('data/sleep.json');
+  countriesReady = get('data/countries.json').then(topo => {
     countryFeats = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');
     // Drop polygons that wrap the antimeridian (eastern Russia), or they swallow all of northern Finland.
     countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
-    refresh(); renderAll();
+  });
+  try {
+    const idx = await pIdx; tileIndex = idx.tiles; dataSource = idx.source;
+    const tot = {}; for (const id in tileIndex) for (const t in tileIndex[id]) tot[t] = (tot[t] || 0) + tileIndex[id][t];
+    C_COUNT = {sleep: (tot.camp || 0) + (tot.mh || 0), water: tot.water || 0, wc: tot.wc || 0};
+    if (!S.profile && modal.classList.contains('on')) onboarding();
   } catch (e) { console.error(e); toast('Could not load place data'); }
-  await initMap();
+  const mapUp = initMap();
+  try { overviewData = await pOv; await countriesReady; refresh(); renderAll(); refreshOverview(); } catch (e) { console.error(e); toast('Could not load place data'); }
+  await mapUp;
   if (!(await openLink())) morningAfter(); communityStats();
-  window.RQSync?.flush();
+  window.StillSync?.flush();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }

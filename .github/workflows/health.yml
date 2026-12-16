@@ -1,0 +1,35 @@
+name: Health
+# Daily: is stillspot.app up, and how close is the Worker to the free plan's 100,000 requests a day?
+# Requests are counted by the Worker itself (1 in 100 sampled, worker/metrics.js), so no extra token is needed.
+# Problems open (or update) one GitHub issue, which notifies the owner; nothing runs until the site is deployed.
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEPLOYED: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      SITE: https://stillspot.app
+      CAP: 100000
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check
+        run: |
+          if [ "$DEPLOYED" != true ]; then echo "::notice::stillspot.app is not deployed yet"; exit 0; fi
+          problems=""
+          curl -fsS --retry 3 --retry-delay 20 "$SITE/api/health" >/dev/null || problems="$problems- $SITE/api/health does not answer.\n"
+          req=$(curl -fsS "$SITE/api/metrics" | jq -r '.requests // {} | to_entries | sort_by(.key) | map(.value) | .[-2:] | max // 0') || req=0
+          echo "Worker requests on the busiest of the last two days: $req of $CAP"
+          [ "$req" -ge $((CAP * 70 / 100)) ] && problems="$problems- The Worker served about $req requests in a day, $((req * 100 / CAP))% of the free plan's $CAP. Past the cap, /api and spot pages stop until midnight UTC: move to Workers Paid (5 USD a month) or cut requests.\n"
+          title="Health check: stillspot.app needs attention"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ -z "$problems" ]; then echo "All good"; [ -n "$open" ] && gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null; exit 0; fi
+          body=$(printf "Found by the daily health check on $(date -u +%F):\n\n$problems\nThis issue closes by itself once the check passes.")
+          if [ -n "$open" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="$body" >/dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null; fi
+          printf "$problems"; exit 1

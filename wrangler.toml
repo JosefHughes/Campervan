@@ -1,0 +1,19 @@
+# Cloudflare Worker for stillspot.app: app files, accounts API (/api) and proxied spot pages.
+# Deployed by .github/workflows/cloudflare.yml, which fills in the database id and the custom domain.
+name = "stillspot"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[assets]
+directory = "_cf"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/s/*", "/sitemap*", "/robots.txt", "/.well-known/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "stillspot"
+database_id = "local"

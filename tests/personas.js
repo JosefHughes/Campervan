@@ -1,4 +1,4 @@
-// Four real travellers take Roamquest through a whole trip on their own phones.
+// Four real travellers take Stillspot through a whole trip on their own phones.
 // Run: python3 -m http.server 8765 & node tests/personas.js   (SHOTS=dir saves a screenshot per step)
 // Outside services are answered with realistic fakes, so a run is repeatable and needs no network.
 // A FAIL is a traveller who cannot finish their task; a NOTE is friction worth fixing.
@@ -19,6 +19,12 @@ function meteo(u) {
     : { daily: { time: days(n), temperature_2m_min: Array(n).fill(-2), temperature_2m_max: Array(n).fill(6), precipitation_sum: Array(n).fill(0.4), wind_speed_10m_max: Array(n).fill(6), wind_gusts_10m_max: Array(n).fill(11), sunrise: days(n).map(d => d + 'T08:30'), sunset: days(n).map(d => d + 'T15:10'), sunshine_duration: Array.from({ length: n }, (_, d) => 3600 * ((i * 7 + d * 3) % 9)) } };
   return lats.length > 1 ? lats.map(one) : one(lats[0], 0);
 }
+// MET Norway as our Worker trims it (/api/wx): hourly for 60 h, then every 6 h to 9 days.
+function met() {
+  const t0 = Math.floor(Date.now() / 36e5) * 36e5, o = { t0, t: [], T: [], c: [], w: [], g: [], p: [] };
+  for (let h = 0; h <= 216; h += h < 60 ? 1 : 6) { o.t.push(h); o.T.push(h % 24 < 12 ? -2 : 6); o.c.push(20); o.w.push(6); o.g.push(11); o.p.push(0.1); }
+  return o;
+}
 function osrm(u) {
   const pts = new URL(u).pathname.split('/').pop().split(';').map(s => s.split(',').map(Number)), coords = [];
   for (let k = 1; k < pts.length; k++) for (let i = 0; i <= 60; i++) coords.push([pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * i / 60, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * i / 60 + Math.sin(i / 9) * .05]);
@@ -31,6 +37,7 @@ const photon = u => { const q = new URL(u).searchParams.get('q').toLowerCase(), 
 async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
   const ctx = await browser.newContext({ ...device, locale, geolocation: { latitude: at[0], longitude: at[1] }, permissions: ['geolocation'] });
   const posts = [];
+  await ctx.route(/\/api\/wx\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(met()) }));
   await ctx.route(u => !u.href.startsWith(BASE), r => {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
     if (u.includes('ntfy.sh')) { if (r.request().method() === 'POST') posts.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' }); }
@@ -39,6 +46,16 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     if (u.includes('photon')) return json(photon(u));
     if (u.includes('swpc.noaa')) return json([{ time_tag: new Date().toISOString().slice(0, 16).replace('T', ' '), kp: 4 }]);
     return r.abort();
+  });
+  // Our own server (worker/index.js) passes routing and search through and takes shared posts.
+  await ctx.route(BASE + 'api/**', r => {
+    const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
+    if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
+    if (u.includes('/api/route/')) return json(osrm(u));
+    if (u.includes('/api/geo')) return json(photon(u));
+    if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
+    if (u.includes('/api/wx')) return r.fallback();
+    return r.fulfill({ status: 404, body: '{}' });
   });
   const page = await ctx.newPage(); page.errors = []; page.posts = posts; page.taps = 0;
   page.on('pageerror', e => page.errors.push(e.message));
@@ -54,7 +71,7 @@ const tinyText = (page, px) => page.evaluate(px => [...document.querySelectorAll
   .filter(e => parseFloat(getComputedStyle(e).fontSize) < px).map(e => `"${e.textContent.trim().slice(0, 30)}" ${getComputedStyle(e).fontSize}`).slice(0, 6), px);
 // English left on screen for someone who chose another language
 const english = page => page.evaluate(() => { const W = /\b(the|and|you|your|near|spots?|here|tonight|with|this|nothing|tap|check|share|free|wind|station|dry|to)\b/i, out = new Set();
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (t.length > 3 && W.test(t) && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,[lang=en]') && !/^[A-ZÅÄÖ][\wåäö' -]+$/.test(t) || (t.length > 25 && W.test(t) && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib'))) out.add(t.slice(0, 50)); } return [...out].slice(0, 8); });
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (t.length > 3 && W.test(t) && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,[lang=en],.list b') && !/^[A-ZÅÄÖ][\wåäö' -]+$/.test(t) || (t.length > 25 && W.test(t) && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,.list b'))) out.add(t.slice(0, 50)); } return [...out].slice(0, 8); });
 const done = async (who, page, ctx) => { check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | ')); console.log(`  ${page.taps} taps in total`); await ctx.close(); };
 
 (async () => {
@@ -98,6 +115,9 @@ const browser = await chromium.launch();
   await snap(page, 'maya', 'sun');
   check(/sun|sol/i.test(await sheetText(page)), 'chase the sun shows sunny places');
   await tap(page, '[data-close]').catch(() => {});
+  await tap(page, '#tonightBtn'); await page.locator('#tfil').waitFor({ timeout: 10000 });
+  check(await page.locator('#tfil [data-f="sig"]').count() === 1, 'sleep list has a Good signal filter for remote work');
+  await tap(page, '[data-close]');
   await tap(page, '#routeBtn');
   await tap(page, '[data-set="from"][data-how="me"]');
   page.taps++; await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().waitFor({ timeout: 5000 });
@@ -108,7 +128,6 @@ const browser = await chromium.launch();
   const plan = await page.locator('#rout').innerText();
   check(await page.locator('#rout [data-k]').count() >= 5, 'trip to Montpellier has a sleep spot for each night');
   check(/vignette|toll|Crit|LEZ|sticker/i.test(plan), 'trip lists road charges and low-emission zones on the way');
-  if (!/signal|4G|5G|Telia|Telenor/i.test(plan)) note(who, 'trip nights say nothing about mobile signal, which decides where a remote worker can stop');
   if (await page.locator('#rahead').count()) { await tap(page, '#rahead'); check(/water|dump|LPG|Fuel/i.test(await sheetText(page)), 'along-route finder lists water, dump and fuel ahead'); await tap(page, '#aBack'); }
   await page.locator('#rout [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
   await tap(page, '#pVerify');
@@ -116,7 +135,7 @@ const browser = await chromium.launch();
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');
   check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor'), 'her signal report (Telenor, good) is shared');
   await tap(page, '[data-close]'); await tap(page, '#checkBtn'); await tap(page, '#useGps'); await tap(page, '#fsave');
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem('roamquest.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal');
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal');
   await done(who, page, ctx);
 }
 
@@ -130,14 +149,13 @@ const browser = await chromium.launch();
   page.taps += 2; await page.fill('#sVL', '7.4'); await page.locator('#sVL').dispatchEvent('change'); await page.fill('#sVH', '3.1'); await page.locator('#sVH').dispatchEvent('change');
   await tap(page, 'nav button[data-v="map"]'); await tap(page, '#tonightBtn'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   const filters = await page.locator('#tfil button').allInnerTexts();
-  for (const [want, re] of [['showers', /dusch|shower/i], ['power', /strom|power/i], ['dogs', /hund|dog/i]]) {
+  for (const [want, re] of [['families', /famil/i], ['showers', /dusch|shower/i], ['power', /strom|power/i], ['dogs', /hund|dog/i]]) {
     const i = filters.findIndex(f => re.test(f)); if (i < 0) { note(who, `no ${want} filter in the sleep list`); continue; }
     await tap(page, `#tfil button >> nth=${i}`);
   }
-  if (!filters.some(f => /kind|famil|spielplatz|playground/i.test(f))) note(who, 'no family filter (playground, swimming, kids welcome) for travellers with children');
   await snap(page, 'schmidt', 'filters');
   let n = await page.locator('#sheet [data-k]').count();
-  check(n > 0 || /Nichts|Nothing|Kein Platz|No place/.test(await sheetText(page)), `sleep list answers with showers, power and dogs filters on (${n} places)`);
+  check(n > 0 || /Nichts|Nothing|Kein Platz|No place/.test(await sheetText(page)), `sleep list answers with families, showers, power and dogs filters on (${n} places)`);
   if (n === 0) {
     check(await page.locator('#relax button').count() > 0, 'empty list offers which single filter to turn off');
     await tap(page, '#relax button'); n = await page.locator('#sheet [data-k]').count();
@@ -146,7 +164,7 @@ const browser = await chromium.launch();
   const en = await english(page); if (en.length) note(who, 'English left in the German sleep list: ' + en.join(' | '));
   if (n) { await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
     check(/°/.test(await sheetText(page)), 'spot page shows the weather');
-    await tap(page, '#pFav'); check(await page.evaluate(() => JSON.parse(localStorage.getItem('roamquest.v2')).favs.length) === 1, 'they can save the spot for later'); }
+    await tap(page, '#pFav'); check(await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).favs.length) === 1, 'they can save the spot for later'); }
   await tap(page, 'nav button[data-v="me"]');
   const off = page.locator('[data-off="Sweden"]'); check(await off.count() === 1, 'they can save Sweden for offline use');
   await done(who, page, ctx);
@@ -188,7 +206,7 @@ const browser = await chromium.launch();
   else {
     await tap(page, '#pOwn');
     page.taps += 3; await page.fill('#oN', 'Motorhomes welcome all year, pay at the honesty box.'); await page.fill('#oP', '250 kr'); await page.fill('#oW', 'https://osterskog.se/');
-    check(/josefhughes\.github\.io\/Campervan\/\?s=(camp|mh),\d+\.\d{4},\d+\.\d{4}/.test(await page.inputValue('#oB')), 'she gets badge code that links to her spot');
+    check(/stillspot\.app\/\?s=(camp|mh),\d+\.\d{4},\d+\.\d{4}/.test(await page.inputValue('#oB')), 'she gets badge code that links to her spot');
     await tap(page, '#oSend');
     const o = page.posts.find(p => p.k === 'o');
     check(o?.d?.web === 'https://osterskog.se/' && o?.d?.price === '250 kr', 'her details are sent for verification');

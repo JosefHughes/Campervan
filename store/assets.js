@@ -45,9 +45,7 @@ const frame = (caption, png, [w, h]) => { const pw = Math.round(w * .78), top = 
 async function appScreens(browser, lang) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: LANGS[lang][1], geolocation: HOME, permissions: ['geolocation'] });
   const page = await ctx.newPage(), out = [];
-  const tidy = () => page.evaluate(() => { // Store builds are named Stillspot; the web rename lands with the domain.
-    document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
-    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.nodeValue = w.currentNode.nodeValue.replace(/Roamquest/g, 'Stillspot'); });
+  const tidy = () => page.evaluate(() => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
   const snap = async () => { await page.waitForTimeout(2500); await tidy(); out.push(await page.screenshot()); };
   const tap = sel => page.locator(sel).first().click({ timeout: 8000 }).then(() => page.waitForTimeout(600)).catch(() => {});
   await page.goto(BASE + '?src=store');
