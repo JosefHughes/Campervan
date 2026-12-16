@@ -79,7 +79,7 @@ function overnightOf(p) {
   const yes = sum('yes') + (mine?.overnight === 'yes' ? 3 : 0), no = sum('no') + (mine?.overnight === 'no' ? 3 : 0);
   if (no > yes) return 'day'; if (yes) return 'yes';
   const g = p.g || {}; if (g.overnight === 'no' || g.maxstay === '0') return 'day';
-  if (p.t === 'camp' || p.t === 'mh' || g.overnight === 'yes') return 'yes';
+  if (g.overnight === 'yes' || p.t === 'camp' || (p.t === 'mh' && g.amenity !== 'parking')) return 'yes'; // a car park open to motorhomes is not a promise of a night
   return 'unknown';
 }
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], unknown: ['Overnight unknown', 'var(--mute)']};

@@ -56,6 +56,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [ ] Vehicle weight limits (maxweight) in the data rebuild, filtered like length and height
 - [ ] Accessible toilets as their own map filter and an "Accessible toilet ahead" row on the route
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
+- [x] The monthly scan also adds caravan sites (aires, ställplatser) and car parks tagged for motorhomes, mapped as points or areas, that Overture misses; car parks show "Overnight unknown" until a traveller or a tag confirms it
 - [x] Three-day weather on every spot
 - [x] Persona trip tests in CI (70s Swedish couple, digital nomad, German family, first-time renter); fixes: 112 in Help, empty-list rescue, GPS for the first sleep search, country names translated in any sentence
 - [x] Owners add their note, price, season, website and phone free; shown once their website links to the spot (checked daily); never affects ranking
