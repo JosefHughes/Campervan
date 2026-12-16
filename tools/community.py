@@ -3,8 +3,10 @@
 Run by .github/workflows/community.yml every 30 minutes. Standard library only.
 ntfy keeps messages for 12 hours, so any run inside that window catches everything.
 Every post is validated and clamped; anything malformed is dropped.
+An erasure post (k "x") carries a device's secret; every post under its pseudonym, sha256(secret)[:16], is removed.
+The erasure stays in ntfy for 12 hours, as long as the posts it covers, so every run in that window re-applies it.
 """
-import json, os, re, sys, time, urllib.request
+import hashlib, json, os, re, urllib.request
 from datetime import datetime, timezone, timedelta
 
 NTFY = os.environ.get('NTFY', 'https://ntfy.sh')
@@ -90,7 +92,7 @@ def main():
     blocked = set(open(BLOCK).read().split()) if os.path.exists(BLOCK) else set()
     seen = {x['id'] for k in db for x in db[k]}
     raw = urllib.request.urlopen(f'{NTFY}/{TOPIC}/json?poll=1&since=12h', timeout=60).read().decode()
-    per, added = {}, 0
+    per, added, erased = {}, 0, set()
     for line in raw.splitlines():
         try:
             m = json.loads(line)
@@ -98,6 +100,9 @@ def main():
                 continue
             b = json.loads(m['message'])
             d = b['d']
+            if b.get('k') == 'x':
+                erased.add('h' + hashlib.sha256(str(d['secret'])[:64].encode()).hexdigest()[:16])
+                continue
             dev = s(d.get('device'), 24)
             if dev in blocked or per.get(dev, 0) >= PER_DEVICE:
                 continue
@@ -107,6 +112,12 @@ def main():
             db[r[0]].append(r[1]); seen.add(r[1]['id']); seen.add(m['id']); per[dev] = per.get(dev, 0) + 1; added += 1
         except Exception:
             continue
+    blocked |= erased
+    for k in ('reports', 'spots', 'pins'):
+        for x in db[k]:
+            if x.get('ref') in erased:
+                del x['ref']
+    db['flags'] = [f for f in db['flags'] if f.get('device') not in erased]
     now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     cut = (datetime.now(timezone.utc) - timedelta(days=730)).strftime('%Y-%m-%dT%H:%M:%SZ')
     db['pins'] = [p for p in db['pins'] if p['expires_at'] > now and p.get('device') not in blocked]

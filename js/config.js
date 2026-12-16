@@ -1,8 +1,8 @@
 // Community backend, zero cost and no accounts:
 // the app publishes reports to a public ntfy topic, a GitHub Action merges them every 30 minutes
-// into data/community.json, and the app reads that file plus the last 12 hours live from ntfy.
+// into community.json on the community branch, and the app reads that file plus the last 12 hours live from ntfy.
 window.RQ_CONFIG = {
   ntfy: 'https://ntfy.sh',
   topic: 'roamquest-eu-community-v1',
-  feed: 'https://raw.githubusercontent.com/JosefHughes/campervan/main/data/community.json',
+  feed: 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json',
 };

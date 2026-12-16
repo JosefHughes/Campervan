@@ -1,0 +1,9 @@
+# Data licence
+
+The place files in this folder (`t/`, `sleep.json`, `index.json`) are a derivative database of OpenStreetMap
+and Overture Maps data. They are made available under the
+[Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Credit: © OpenStreetMap contributors, Overture Maps Foundation. Parts from the Overture places theme are
+also covered by [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/).
+
+`countries.json` is Natural Earth (public domain) via world-atlas. Traveller checks are in `open/` (ODbL 1.0).

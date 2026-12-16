@@ -24,7 +24,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 
 Static site, no build step: vanilla JS, [MapLibre GL](https://maplibre.org/) with [OpenFreeMap](https://openfreemap.org/) tiles, and a service worker. Deployed by GitHub Actions to GitHub Pages on every push to `main`.
 
-Community sharing costs nothing and needs no accounts: the app posts each report to a public [ntfy](https://ntfy.sh) topic (through an offline outbox), `.github/workflows/community.yml` merges and validates posts every 30 minutes into `data/community.json`, and the app reads that file plus the last 12 hours live from ntfy. To block a spammer, add their device id to `tools/community_block.txt`. ntfy is open source, so the topic can move to a self-hosted server later by changing `js/config.js`.
+Community sharing costs nothing and needs no accounts: the app posts each report to a public [ntfy](https://ntfy.sh) topic (through an offline outbox), `.github/workflows/community.yml` merges and validates posts every 30 minutes into `data/community.json` on the `community` branch (one commit, replaced each run, so erased posts leave no history), and the app reads that file plus the last 12 hours live from ntfy. Posts carry a pseudonym, the hash of a random secret that stays on the device; "Delete what I shared" in the app sends that secret back and every post under the pseudonym is removed. To block a spammer, add their pseudonym to `tools/community_block.txt`. ntfy is open source, so the topic can move to a self-hosted server later by changing `js/config.js`.
 
 ```
 index.html, css/, js/app.js (app), js/content.js (quests, rules, cosmetics)

@@ -23,10 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Load community data
+        run: git fetch -q --depth=1 origin community && git checkout FETCH_HEAD -- data || echo "No community data yet"
       - name: Bundle site
         run: |
           mkdir _site
-          cp -r index.html partners.html manifest.webmanifest sw.js css js vendor data icons *.txt _site/
+          cp -r index.html partners.html legal.html manifest.webmanifest sw.js css js vendor data icons *.txt _site/
           touch _site/.nojekyll
           node tools/spot_pages.js _site https://josefhughes.github.io/Campervan/
       - uses: actions/configure-pages@v5
