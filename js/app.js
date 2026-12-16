@@ -527,6 +527,7 @@ function reportSummary(k) {
 }
 function ruleBox(cc) { const r = C.RULES[cc]; return r ? `<details class="card rules" style="margin-top:12px;padding:12px"><summary><b>Overnight rules in ${esc(cc)}</b><br><span class="small muted">${esc(r.short)}</span></summary>${r.body.map(p => `<p class="small">${esc(p)}</p>`).join('')}<p class="small muted">A plain summary, not legal advice. Local signs always win.</p></details>` : ''; }
 function openPoi(k) {
+  window.RQSync?.tally('v');
   const p = getPoi(k); if (!p) return;
   draft = null; selKey = k; setSel(p.lon, p.lat);
   const T = C.TYPES[p.t] || {label: p.t, color: '#888'}, g = p.g || {}, from = here(), d = hav(from, p), cc = countryAt(p.lat, p.lon);
@@ -806,6 +807,7 @@ function openAhead(pos) {
   $('aBack').onclick = openRoute;
 }
 async function planRoute(st) {
+  window.RQSync?.tally('t');
   $('rout').innerHTML = '<p class="muted">Routing and searching for spots…</p>';
   const rt = await fetchRoute(st.from, ...(st.via || []), st.to); saveTrip(st);
   if (mapReady) { map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: rt.coords}}]}); const b = rt.coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(rt.coords[0], rt.coords[0])); map.fitBounds(b, {padding: 60, duration: reduced() ? 0 : 900}); }
@@ -865,7 +867,7 @@ async function planRoute(st) {
 function quickReport(p, v) {
   const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today(), sparse: sparseAt(p)};
   (S.reports[p.k] ||= []).push(rec); save();
-  posted(); window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
+  posted(); window.RQSync?.tally('c'); window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
   refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers'); openPoi(p.k);
 }
 
@@ -914,7 +916,7 @@ function openVerify(k) {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value || ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p)}); save();
-    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
+    posted(); window.RQSync?.tally('c'); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }
@@ -1264,7 +1266,7 @@ async function boot(hot) {
   } catch (e) { console.error(e); toast('Could not load place data'); }
   await initMap();
   if (!(await openLink())) morningAfter(); communityStats();
-  window.RQSync?.flush();
+  window.RQSync?.tally('o'); window.RQSync?.flush();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }

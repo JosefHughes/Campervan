@@ -50,6 +50,8 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.waitForTimeout(300);
   const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
+  const usage = await page.evaluate(() => ({out: localStorage.getItem('roamquest.outbox') || '', m: JSON.parse(localStorage.getItem('roamquest.metrics') || '{}')}));
+  check(/"k":"m"/.test(usage.out) && !/"k":"m"[^}]*"device"/.test(usage.out) && usage.m.n?.v >= 1, 'anonymous usage count queued with no device id');
   check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
   await ctx.close();
 }

@@ -19,7 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Load the current archive
-        run: git fetch -q --depth=1 origin community && git checkout FETCH_HEAD -- data/community.json || echo "No archive yet, starting fresh"
+        run: |
+          git fetch -q --depth=1 origin community && git checkout FETCH_HEAD -- data/community.json || echo "No archive yet, starting fresh"
+          git checkout FETCH_HEAD -- data/metrics.json 2>/dev/null || echo "No metrics yet"
       - run: python3 tools/community.py
       - name: Publish if changed
         run: |
@@ -27,7 +29,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan publish
           git rm -rq --cached .
-          git add -f data/community.json data/open/community.geojson
+          git add -f data/community.json data/open/community.geojson data/metrics.json
           git commit -qm "Community data"
           [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse -q --verify FETCH_HEAD^{tree})" ] && exit 0
           git push -fq origin publish:community
