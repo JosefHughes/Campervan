@@ -18,7 +18,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Help pins between travellers (live once the community database is on)
 
 ## Next
-- [ ] Community database live (owner creates the Supabase project, runs supabase/schema.sql, keys go in js/config.js)
+- [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
 - [ ] Freshness badge on every spot, stale spots fade and rank lower
 - [ ] Vehicle profile (length, height, weight) filtering
 - [ ] Mobile signal per operator and wind warnings in check-ins

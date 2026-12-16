@@ -1,6 +1,8 @@
-// Community backend. Leave empty to run fully offline.
-// Fill in from Supabase: Project settings > API > Project URL and anon public key.
+// Community backend, zero cost and no accounts:
+// the app publishes reports to a public ntfy topic, a GitHub Action merges them every 30 minutes
+// into data/community.json, and the app reads that file plus the last 12 hours live from ntfy.
 window.RQ_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  ntfy: 'https://ntfy.sh',
+  topic: 'roamquest-eu-community-v1',
+  feed: 'https://raw.githubusercontent.com/JosefHughes/campervan/main/data/community.json',
 };

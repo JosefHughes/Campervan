@@ -465,7 +465,7 @@ function openHelp() {
     const title = $('pt')?.value.trim() || pinDraft.title; if (title.length < 3) { toast('Write a short title first'); return; }
     const pin = {id: 'p' + uid(), kind: pinDraft.kind || kind, title: title.slice(0, 80), body: ($('pb')?.value.trim() || pinDraft.body || '').slice(0, 300), lat: +lat.toFixed(5), lon: +lon.toFixed(5), author: S.profile?.name || 'Traveller', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (pinDraft.hrs || hrs) * 36e5).toISOString()};
     (S.pins ||= []).push(pin); S.pins = S.pins.filter(p => Date.parse(p.expires_at) > Date.now()); save();
-    const {id, ...row} = pin; window.RQSync?.addPin(row);
+    window.RQSync?.addPin(pin);
     refreshPins(); toast(pin.kind === 'help' ? 'Pin dropped<small>Travellers nearby can see it. Stay safe, and call 112 in an emergency.</small>' : 'Pin dropped<small>Thanks for looking out for others.</small>'); openPin(pin.id);
   };
   let pinDraft = {};

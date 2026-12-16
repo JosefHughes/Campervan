@@ -1,0 +1,25 @@
+name: Community sync
+# Merges community posts from the public ntfy topic into data/community.json. No accounts, no secrets.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: community
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/community.py
+      - name: Commit if changed
+        run: |
+          [ -z "$(git status --porcelain data/community.json)" ] && exit 0
+          git config user.name "roamquest-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/community.json
+          git commit -m "Community sync"
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i*5)); done
+          exit 1

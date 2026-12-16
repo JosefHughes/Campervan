@@ -1,41 +1,53 @@
-// Roamquest community sync over Supabase's REST API (PostgREST). No SDK needed.
-// If js/config.js has no URL or key, every call resolves to an empty result and the app runs offline.
+// Community sync with no accounts and no server of our own.
+// Writes: POST to a public ntfy topic (free, CORS-enabled), through an offline outbox.
+// Reads: the merged archive (data/community.json, rebuilt by .github/workflows/community.yml)
+// plus anything posted in the last 12 hours straight from ntfy, so new reports show up at once.
 window.RQSync = (() => {
   const cfg = window.RQ_CONFIG || {};
-  const on = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
-  const base = (cfg.supabaseUrl || '').replace(/\/$/, '') + '/rest/v1/';
-  const H = {apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey, 'Content-Type': 'application/json'};
+  const on = !!(cfg.ntfy && cfg.topic);
+  const topicUrl = (cfg.ntfy || '').replace(/\/$/, '') + '/' + cfg.topic;
   let device = '';
   try { device = localStorage.getItem('roamquest.device') || ''; if (!device) { device = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('roamquest.device', device); } } catch (e) { device = 'd' + Math.random().toString(36).slice(2, 12); }
   const queueKey = 'roamquest.outbox';
   const readQ = () => { try { return JSON.parse(localStorage.getItem(queueKey) || '[]'); } catch (e) { return []; } };
   const writeQ = q => { try { localStorage.setItem(queueKey, JSON.stringify(q.slice(-200))); } catch (e) {} };
-  async function get(table, query) {
-    if (!on) return [];
-    try { const r = await fetch(base + table + '?' + query, {headers: H}); return r.ok ? await r.json() : []; } catch (e) { return []; }
+  const KIND = {r: 'reports', s: 'spots', p: 'pins'};
+  let cache = null, cacheAt = 0;
+  async function all() {
+    if (!on) return {reports: [], spots: [], pins: []};
+    if (cache && Date.now() - cacheAt < 5 * 60e3) return cache;
+    const out = {reports: [], spots: [], pins: []};
+    const [arch, live] = await Promise.all([
+      cfg.feed ? fetch(cfg.feed, {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})) : {},
+      fetch(topicUrl + '/json?poll=1&since=12h').then(r => r.ok ? r.text() : '').catch(() => ''),
+    ]);
+    for (const k of ['reports', 'spots', 'pins']) out[k].push(...(arch[k] || []));
+    const seen = new Set([...out.reports, ...out.spots, ...out.pins].map(x => x.id));
+    for (const line of live.split('\n')) {
+      try { const m = JSON.parse(line); if (m.event !== 'message' || seen.has(m.id)) continue; const b = JSON.parse(m.message); const k = KIND[b.k]; if (k && b.d) { out[k].push({...b.d, id: b.d.id || m.id}); seen.add(m.id); } } catch (e) {}
+    }
+    cache = out; cacheAt = Date.now(); return out;
   }
-  async function post(table, row) {
-    if (!on) return false;
-    try { const r = await fetch(base + table, {method: 'POST', headers: {...H, Prefer: 'return=minimal'}, body: JSON.stringify(row)}); return r.ok || r.status === 409; } catch (e) { return false; }
+  async function post(item) {
+    try { const r = await fetch(topicUrl, {method: 'POST', body: JSON.stringify(item)}); return r.ok; } catch (e) { return false; }
   }
   // Writes go through an outbox so nothing is lost when offline (common in the mountains).
-  async function send(table, row) {
-    row = {...row, device};
-    const q = readQ(); q.push({table, row}); writeQ(q); return flush();
+  function send(k, row) {
+    const q = readQ(); q.push({v: 1, k, d: {created_at: new Date().toISOString(), ...row, device}}); writeQ(q); cacheAt = 0; return flush();
   }
   let flushing = false;
   async function flush() {
     if (!on || flushing) return false; flushing = true;
-    try { let q = readQ(); while (q.length) { const ok = await post(q[0].table, q[0].row); if (!ok) break; q.shift(); writeQ(q); } return !q.length; }
+    try { let q = readQ(); while (q.length) { if (!await post(q[0])) break; q.shift(); writeQ(q); } return !q.length; }
     finally { flushing = false; }
   }
   addEventListener('online', flush);
-  const box = b => `lat=gte.${b.s.toFixed(3)}&lat=lte.${b.n.toFixed(3)}&lon=gte.${b.w.toFixed(3)}&lon=lte.${b.e.toFixed(3)}`;
+  const inBox = b => x => x.lat >= b.s && x.lat <= b.n && x.lon >= b.w && x.lon <= b.e;
   return {
     on, device, flush, pending: () => readQ().length,
-    reportsIn: b => get('reports', box(b) + '&select=spot_key,overnight,price,amount,quiet,has,note,author,created_at&order=created_at.desc&limit=2000'),
-    spotsIn: b => get('spots', box(b) + '&select=key,type,lat,lon,name,tags,author,created_at&limit=2000'),
-    pinsIn: b => get('pins', box(b) + '&select=id,kind,title,body,lat,lon,author,created_at,expires_at&order=created_at.desc&limit=300'),
-    addReport: r => send('reports', r), addSpot: s => send('spots', s), addPin: p => send('pins', p),
+    reportsIn: async b => (await all()).reports.filter(inBox(b)),
+    spotsIn: async b => (await all()).spots.filter(inBox(b)),
+    pinsIn: async b => (await all()).pins.filter(inBox(b)),
+    addReport: r => send('r', r), addSpot: s => send('s', s), addPin: p => send('p', p),
   };
 })();

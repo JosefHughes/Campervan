@@ -18,11 +18,13 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions**, seasons, badges and a customisable van.
 - Works offline for places you've browsed, and installs as an app (PWA).
 
-Everything is stored on the device for now. Shared community verifications are the next milestone.
+- **Community map**: verifications, added spots and help pins are shared with every traveller, with no sign-up.
 
 ## Tech
 
 Static site, no build step: vanilla JS, [MapLibre GL](https://maplibre.org/) with [OpenFreeMap](https://openfreemap.org/) tiles, and a service worker. Deployed by GitHub Actions to GitHub Pages on every push to `main`.
+
+Community sharing costs nothing and needs no accounts: the app posts each report to a public [ntfy](https://ntfy.sh) topic (through an offline outbox), `.github/workflows/community.yml` merges and validates posts every 30 minutes into `data/community.json`, and the app reads that file plus the last 12 hours live from ntfy. To block a spammer, add their device id to `tools/community_block.txt`. ntfy is open source, so the topic can move to a self-hosted server later by changing `js/config.js`.
 
 ```
 index.html, css/, js/app.js (app), js/content.js (quests, rules, cosmetics)

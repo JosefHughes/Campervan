@@ -1,0 +1,111 @@
+"""Merge community posts from the public ntfy topic into data/community.json.
+
+Run by .github/workflows/community.yml every 30 minutes. Standard library only.
+ntfy keeps messages for 12 hours, so any run inside that window catches everything.
+Every post is validated and clamped; anything malformed is dropped.
+"""
+import json, os, re, sys, time, urllib.request
+from datetime import datetime, timezone, timedelta
+
+NTFY = os.environ.get('NTFY', 'https://ntfy.sh')
+TOPIC = os.environ.get('TOPIC', 'roamquest-eu-community-v1')
+OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'community.json')
+BLOCK = os.path.join(os.path.dirname(__file__), 'community_block.txt')  # one device id per line
+PER_DEVICE = 40  # max accepted posts per device per run
+TYPES = {'camp', 'mh', 'mine', 'dump', 'water', 'wc', 'fuel', 'ev', 'view', 'sauna', 'laundry', 'rest'}
+HAS = {'Water', 'Toilets', 'Dump', 'Power', 'Showers', 'Bins', 'Wi-Fi'}
+
+
+def s(v, n):
+    return re.sub(r'[\x00-\x1f<>]', '', str(v or ''))[:n].strip()
+
+
+def when(v):
+    try:
+        t = datetime.fromisoformat(str(v).replace('Z', '+00:00'))
+        now = datetime.now(timezone.utc)
+        return min(t, now).astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ') if t > now - timedelta(days=2) else None
+    except Exception:
+        return None
+
+
+def geo(d):
+    lat, lon = float(d['lat']), float(d['lon'])
+    if not (27 <= lat <= 82 and -32 <= lon <= 60):
+        raise ValueError('outside Europe')
+    return round(lat, 5), round(lon, 5)
+
+
+def clean(k, d, mid):
+    lat, lon = geo(d)
+    base = {'id': mid, 'lat': lat, 'lon': lon, 'author': s(d.get('author'), 30) or 'Traveller', 'device': s(d.get('device'), 24)}
+    created = when(d.get('created_at'))
+    if not created:
+        return None
+    base['created_at'] = created
+    if k == 'r':
+        ov = d.get('overnight')
+        if ov not in ('yes', 'no', 'day', 'unsure') or not s(d.get('spot_key'), 40):
+            return None
+        return 'reports', {**base, 'spot_key': s(d['spot_key'], 40), 'overnight': ov, 'price': s(d.get('price'), 10), 'amount': s(d.get('amount'), 19),
+                           'quiet': max(0, min(5, int(d.get('quiet') or 0))), 'has': [h for h in (d.get('has') or [])[:10] if h in HAS], 'note': s(d.get('note'), 280)}
+    if k == 's':
+        if d.get('type') not in TYPES or not s(d.get('key'), 40):
+            return None
+        tags = {s(a, 20): s(b, 40) for a, b in list((d.get('tags') or {}).items())[:12]} if isinstance(d.get('tags'), dict) else {}
+        return 'spots', {**base, 'key': s(d['key'], 40), 'type': d['type'], 'name': s(d.get('name'), 60), 'tags': tags}
+    if k == 'p':
+        if d.get('kind') not in ('help', 'offer', 'warning', 'meetup') or len(s(d.get('title'), 80)) < 3:
+            return None
+        try:
+            e = datetime.fromisoformat(str(d['expires_at']).replace('Z', '+00:00'))
+            e = min(e, datetime.fromisoformat(created.replace('Z', '+00:00')) + timedelta(days=3))
+        except Exception:
+            return None
+        return 'pins', {**base, 'id': s(d.get('id'), 30) or mid, 'kind': d['kind'], 'title': s(d['title'], 80), 'body': s(d.get('body'), 300),
+                        'expires_at': e.strftime('%Y-%m-%dT%H:%M:%SZ')}
+    return None
+
+
+def main():
+    try:
+        db = json.load(open(OUT))
+    except Exception:
+        db = {}
+    db = {k: db.get(k, []) for k in ('reports', 'spots', 'pins')}
+    blocked = set(open(BLOCK).read().split()) if os.path.exists(BLOCK) else set()
+    seen = {x['id'] for k in db for x in db[k]}
+    raw = urllib.request.urlopen(f'{NTFY}/{TOPIC}/json?poll=1&since=12h', timeout=60).read().decode()
+    per, added = {}, 0
+    for line in raw.splitlines():
+        try:
+            m = json.loads(line)
+            if m.get('event') != 'message' or m['id'] in seen:
+                continue
+            b = json.loads(m['message'])
+            d = b['d']
+            dev = s(d.get('device'), 24)
+            if dev in blocked or per.get(dev, 0) >= PER_DEVICE:
+                continue
+            r = clean(b.get('k'), d, m['id'])
+            if not r or r[1]['id'] in seen:
+                continue
+            db[r[0]].append(r[1]); seen.add(r[1]['id']); seen.add(m['id']); per[dev] = per.get(dev, 0) + 1; added += 1
+        except Exception:
+            continue
+    now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    cut = (datetime.now(timezone.utc) - timedelta(days=730)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    db['pins'] = [p for p in db['pins'] if p['expires_at'] > now and p.get('device') not in blocked]
+    db['reports'] = [r for r in db['reports'] if r['created_at'] > cut and r.get('device') not in blocked]
+    db['spots'] = [x for x in db['spots'] if x.get('device') not in blocked]
+    for k in db:
+        db[k].sort(key=lambda x: x['created_at'])
+    txt = json.dumps(db, separators=(',', ':'), ensure_ascii=False)
+    old = open(OUT).read() if os.path.exists(OUT) else ''
+    if txt != old:
+        open(OUT, 'w').write(txt)
+    print(f'added {added}; reports {len(db["reports"])}, spots {len(db["spots"])}, pins {len(db["pins"])}')
+
+
+if __name__ == '__main__':
+    main()
