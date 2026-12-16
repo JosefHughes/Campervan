@@ -1127,7 +1127,7 @@ function renderMe() {
   <div><label for="sBud">Daily budget</label><input id="sBud" type="number" min="0" value="${s.budget}"></div>
   <div><label for="sL">Fuel use (L/100 km)</label><input id="sL" type="number" min="1" step="0.1" value="${s.l100}"></div>
   <div><label for="sF">Fuel price per litre</label><input id="sF" type="number" min="0" step="0.01" value="${s.fuel}"></div></div>
-  <label for="sLang">Language</label><select id="sLang">${[['auto', 'Phone language'], ['en', 'English'], ['sv', 'Svenska']].map(([v, l]) => `<option value="${v}" ${v === (s.lang || 'auto') ? 'selected' : ''}>${l}</option>`).join('')}</select>
+  <label for="sLang">Language</label><select id="sLang">${[['auto', 'Phone language'], ['en', 'English'], ['sv', 'Svenska'], ['de', 'Deutsch'], ['fr', 'Français'], ['nl', 'Nederlands']].map(([v, l]) => `<option value="${v}" ${v === (s.lang || 'auto') ? 'selected' : ''}>${l}</option>`).join('')}</select>
   <div class="grid2"><div><label for="sVL">Vehicle length (m)</label><input id="sVL" type="number" min="0" step="0.1" placeholder="Not set" value="${s.vLen || ''}"></div>
   <div><label for="sVH">Vehicle height (m)</label><input id="sVH" type="number" min="0" step="0.1" placeholder="Not set" value="${s.vHt || ''}"></div></div>
   <p class="small muted" style="margin:4px 0 8px">Places with a lower height or length limit are left out of your sleep list.</p>
