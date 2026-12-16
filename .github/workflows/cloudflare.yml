@@ -33,6 +33,12 @@ jobs:
           cf "accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database" >/dev/null || need "Account · D1 · Edit"
           cf "accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" >/dev/null || need "Account · Workers Scripts · Edit"
           cf "zones?name=$DOMAIN" >/dev/null || need "Zone · Zone · Read"
+          # Cron triggers need the account's workers.dev subdomain, which a new account doesn't have until someone opens the dashboard.
+          if [ -z "$(cf "accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')" ]; then
+            for name in stillspot stillspot-app "stillspot-$RANDOM"; do
+              curl -fsS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'content-type: application/json' -d "{\"subdomain\":\"$name\"}" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" >/dev/null && break
+            done
+          fi
           git fetch -q --depth=1 origin community && git checkout FETCH_HEAD -- data || echo "No community data yet"
           mkdir _cf && cp -r index.html partners.html legal.html metrics.html manifest.webmanifest sw.js css js vendor data icons *.txt _cf/
           [ -d .well-known ] && cp -r .well-known _cf/  # app links and passkey sharing for the store apps
