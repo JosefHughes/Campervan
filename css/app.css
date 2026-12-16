@@ -170,6 +170,7 @@ button.link{background:none;border:0;padding:0 4px;font:inherit;color:var(--gold
 .wph{display:flex;gap:8px;overflow-x:auto;margin:10px 0 0;flex-wrap:wrap}.wph a{flex:0 0 31%;color:var(--mute);text-decoration:none}.wph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:#0b2228}.wph small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wph p{flex-basis:100%;margin:2px 0 0}
 /* phone first: native feel, thumb reach, sheets instead of pop-ups */
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html,body{overscroll-behavior:none} /* no accidental pull-to-refresh while panning the map */
 button,a,.btn,nav,.filters{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button:active,.btn:active{transform:scale(.97)}
 .sheet,.modal .card{overscroll-behavior:contain}
