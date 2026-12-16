@@ -60,7 +60,7 @@ const LABEL = {
   pOwn: 'Owner: opened the listing form', oSend: 'Owner: sent their details', 'js-error': 'App errors',
 };
 const RATE = ['', 'Bad', 'OK', 'Good', 'Great'];
-let M = {days: {}, feedback: []}, CM = {reports: []}, days = 30;
+let M = {days: {}, feedback: []}, CM = {reports: []}, REQ = {}, days = 30;
 const dayList = n => { const out = [], t = new Date(); for (let i = n - 1; i >= 0; i--) out.push(new Date(t - i * 864e5).toISOString().slice(0, 10)); return out; };
 const sumMap = (ds, k) => { const o = {}; for (const d of ds) for (const [a, n] of Object.entries(M.days[d]?.[k] || {})) if (a) o[a] = (o[a] || 0) + n; return o; };
 const sum = (ds, k) => ds.reduce((a, d) => a + (M.days[d]?.[k] || 0), 0);
@@ -96,6 +96,7 @@ function render() {
     [fmt(sharers.size), `travellers sharing, ${[...sharers].filter(d => before.has(d)).length} returning`],
     [pct(sum(ds, 'simple'), visits), 'use simple mode'],
     [nRate ? avgRate.toFixed(1) + ' / 4' : '–', `feedback rating (${nRate})`],
+    (() => { const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10), n = REQ[y] || 0; return [fmt(n), `server requests yesterday, ${pct(n, 1e5)} of the free 100,000 a day (sampled)`]; })(),
     (() => { const e = sumMap(ds, 'evv'), yes = (e.plusM || 0) + (e.plusY || 0) + (e.plusL || 0); return [pct(yes, yes + (e.plusN || 0)), `would pay for Plus (${fmt(yes)} of ${fmt(yes + (e.plusN || 0))} answers)`]; })(),
   ].map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('');
   const v30 = dayList(30).reduce((a, d) => a + (M.days[d]?.visits || 0), 0);
@@ -111,10 +112,12 @@ function render() {
   $('fb').innerHTML = fb.length ? fb.map(f => `<div class="fb"><span class="small muted">${esc(f.d)}${f.r ? ' · ' + RATE[f.r] : ''}${f.w ? ' · from ' + esc(f.w) : ''}</span>${f.t ? `<div>${esc(f.t)}</div>` : ''}</div>`).join('') : '<p class="muted">No feedback in this period yet.</p>';
 }
 $('range').onclick = e => { const b = e.target.closest('button'); if (!b) return; days = +b.dataset.d; $('range').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
-Promise.all([
-  fetch(RAW + 'metrics/data/metrics.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : M).catch(() => M),
-  fetch(RAW + 'community/data/community.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : CM).catch(() => CM),
-]).then(([m, c]) => { M = {days: m.days || {}, feedback: m.feedback || []}; CM = {reports: [...(c.reports || []), ...(c.spots || [])]}; $('upd').textContent = m.updated ? 'Updated ' + new Date(m.updated).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'}) + ', every hour.' : 'Counting starts with the first visits. Totals update every hour.'; render(); });
+// Two sources while the old address still runs: our Worker (stillspot.app) and the ntfy totals on the metrics branch.
+const addUp = (a, b) => { for (const [k, v] of Object.entries(b || {})) a[k] = typeof v === 'number' ? (a[k] || 0) + v : addUp(a[k] || {}, v); return a; };
+const get = u => fetch(u, {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+Promise.all([get(RAW + 'metrics/data/metrics.json'), get('https://stillspot.app/api/metrics'), get(RAW + 'community/data/community.json')]).then(([n, w, c]) => {
+  const m = {updated: w.updated || n.updated, days: addUp(addUp({}, n.days), w.days), feedback: [...(n.feedback || []), ...(w.feedback || [])].sort((a, b) => a.d < b.d ? -1 : 1)};
+  REQ = w.requests || {}; M = {days: m.days, feedback: m.feedback}; CM = {reports: [...(c.reports || []), ...(c.spots || [])]}; $('upd').textContent = m.updated ? 'Updated ' + new Date(m.updated).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'}) + ', every hour.' : 'Counting starts with the first visits. Totals update every hour.'; render(); });
 </script>
 </body>
 </html>

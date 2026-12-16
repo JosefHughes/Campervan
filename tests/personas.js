@@ -50,7 +50,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
   // Our own server (worker/index.js) passes routing and search through and takes shared posts.
   await ctx.route(BASE + 'api/**', r => {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
-    if (u.includes('/api/post') && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
+    if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
     if (u.includes('/api/route/')) return json(osrm(u));
     if (u.includes('/api/geo')) return json(photon(u));
     if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
