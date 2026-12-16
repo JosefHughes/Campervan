@@ -43,6 +43,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(await page.locator('#tfil [data-f=acc][aria-pressed=true]').count() === 1 && !page.errors.length, 'step-free filter works: ' + await page.locator('#sheet .list li').count() + ' rows');
   await page.locator('#tfil [data-f=acc]').click();
   await page.waitForTimeout(300);
+  for (const f of ['kids', 'sig']) { await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); }
   await ctx.route(/commons\.wikimedia\.org/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ query: { pages: { 1: { imageinfo: [{ mime: 'image/jpeg', thumburl: BASE + 'icons/og.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:X.jpg', extmetadata: { Artist: { value: '<a href="#">Jane Doe</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } }] } } } }) }));
   await rows.first().click();
   await page.waitForTimeout(800);

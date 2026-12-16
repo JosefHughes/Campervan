@@ -523,6 +523,7 @@ function facts(g) {
   if (g.maxstay) out.push(`<span>Max stay ${esc(g.maxstay)}</span>`);
   if (g.seasonal && g.seasonal !== 'no') out.push(`<span>Seasonal${g.seasonal !== 'yes' ? ': ' + esc(g.seasonal) : ''}</span>`);
   if (g.at) out.push(`<span>At ${esc(g.at)}</span>`);
+  if (KIDTXT[g._kid]) out.push(`<span class="yes">${KIDTXT[g._kid]}</span>`);
   return out.join('');
 }
 function reportSummary(k) {
@@ -869,6 +870,7 @@ async function planRoute(st) {
     return `<h3 style="margin:16px 0 4px">${i === days - 1 ? 'Arrive' : 'Night ' + (i + 1)} · ${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</h3>
       ${x.opts.length ? `<ul class="list">${x.opts.map((o, j) => item(o.p, `${j ? 'Alternative' : 'Best pick'} · ${esc(C.TYPES[o.p.t].label)}${overnightOf(o.p) === 'yes' ? ' · overnight OK' : ''}${o.p.g?.fee === 'no' ? ' · free' : ''}${o.p.q ? ' · score ' + o.p.q : ''}`, o.off)).join('')}</ul>` : i === days - 1 ? '' : '<p class="small muted">No sleep spot found near this stretch. Add one when you find it.</p>'}
       ${x.sight ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${esc(x.sight.p.n || 'Viewpoint')}</button>, ${kmTxt(x.sight.off)} off the road</p>` : ''}
+      ${(sg => sg ? `<p class="small" style="margin:6px 0 0"><span>${SIGTXT[sg.sig]}</span>${sg.op ? ` (${esc(sg.op)})` : ''}</p>` : '')(x.opts[0] && sigOf(x.opts[0].p))}
       ${x.dump ? `<p class="small" style="margin:6px 0 0">Water and dump: <button class="linkbtn" data-k="${esc(x.dump.p.k)}">${esc(x.dump.p.n || 'Dump station')}</button></p>` : ''}
       ${w ? `<p class="small muted" style="margin:6px 0 0">${w.sun.toFixed(0)} h sun, ${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}, night ${Math.round(w.tmin)}°${w.gust >= 17 ? `, <b style="color:var(--bad)">gusts ${Math.round(w.gust)} m/s</b>` : ''} · sunset ${w.set}${dark ? ` · <b style="color:var(--bad)">you'd arrive after dark if you leave at 9</b>` : ''}</p>` : ''}`;
   });
@@ -892,7 +894,16 @@ function quickReport(p, v) {
 }
 
 // ----- tonight list -----
-const TFILTERS = [['free', 'Free', g => g.fee === 'no'], ['dump', 'Dump', g => YES.has(g.sanitary_dump_station)], ['shower', 'Showers', g => YES.has(g.shower)], ['power', 'Power', g => YES.has(g.power_supply) || /^\d/.test(g.power_supply || '')], ['dog', 'Dogs OK', g => YES.has(g.dog) || g.dog === 'leashed'], ['mh', 'Motorhomes OK', g => YES.has(g.motorhome) || YES.has(g.caravans)], ['acc', 'Step-free', stepFree]];
+// Mobile signal at a spot: the newest traveller report that rated it, within a year. {sig: 0-2, op} or null.
+function sigOf(p) {
+  const mine = (S.reports[p.k] || []).filter(r => r.sig != null && r.sig !== '').map(r => ({sig: +r.sig, op: r.op, t: r.t}));
+  const theirs = (COMM.reports.get(p.k) || []).filter(r => r.sig != null && !flagged(r.id)).map(r => ({sig: r.sig, op: r.op, t: Date.parse(r.created_at)}));
+  const r = [...mine, ...theirs].filter(r => Date.now() - r.t < 365 * 864e5).sort((a, b) => b.t - a.t)[0];
+  return r || null;
+}
+const SIGTXT = ['Signal: none', 'Signal: weak', 'Signal: good'];
+const KIDTXT = {p: 'playground nearby', s: 'swimming nearby', ps: 'playground and swimming nearby'};
+const TFILTERS = [['free', 'Free', g => g.fee === 'no'], ['dump', 'Dump', g => YES.has(g.sanitary_dump_station)], ['shower', 'Showers', g => YES.has(g.shower)], ['power', 'Power', g => YES.has(g.power_supply) || /^\d/.test(g.power_supply || '')], ['dog', 'Dogs OK', g => YES.has(g.dog) || g.dog === 'leashed'], ['mh', 'Motorhomes OK', g => YES.has(g.motorhome) || YES.has(g.caravans)], ['acc', 'Step-free', stepFree], ['sig', 'Good signal', (g, p) => sigOf(p)?.sig === 2], ['kids', 'Families', g => !!g._kid]];
 // Step-free: OpenStreetMap says wheelchair yes/limited, or a traveller ticked Step-free in a check.
 function stepFree(g, p) { return YES.has(g.wheelchair) || g.wheelchair === 'limited' || !!p && [...(COMM.reports.get(p.k) || []), ...(S.reports[p.k] || [])].some(r => r.has?.includes('Step-free')); }
 let tf = new Set(), tbest = false;

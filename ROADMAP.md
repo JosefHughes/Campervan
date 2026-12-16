@@ -24,6 +24,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] German, French and Dutch interface (phone language or Settings), phrase tables in js/lang/
 - [x] Honest freshness: spots never checked show when OSM last edited them (tools/osm_dates.py via dates.yml)
 
+- [x] Families filter (playground or swimming nearby, tools/family.py) and Good signal filter; trip nights show mobile signal from traveller checks
 ## Next
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
 - [x] Freshness badge on every spot ("Checked 3 days ago"), fresh spots rank higher

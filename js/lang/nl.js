@@ -4,6 +4,14 @@ RQI18N({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanië","Austria":"Oostenrijk","Bosnia and Herz.":"Bosnië en Herzegovina","Belgium":"België","Bulgaria":"Bulgarije","Switzerland":"Zwitserland","Czechia":"Tsjechië","Germany":"Duitsland","Denmark":"Denemarken","Estonia":"Estland","Spain":"Spanje","France":"Frankrijk","United Kingdom":"Verenigd Koninkrijk","Greece":"Griekenland","Croatia":"Kroatië","Hungary":"Hongarije","Ireland":"Ierland","Iceland":"IJsland","Italy":"Italië","Lithuania":"Litouwen","Luxembourg":"Luxemburg","Latvia":"Letland","Moldova":"Moldavië","Macedonia":"Noord-Macedonië","Netherlands":"Nederland","Norway":"Noorwegen","Poland":"Polen","Romania":"Roemenië","Serbia":"Servië","Russia":"Rusland","Sweden":"Zweden","Slovenia":"Slovenië","Slovakia":"Slowakije","Turkey":"Turkije","Ukraine":"Oekraïne","Morocco":"Marokko"},
   dict: {
+    'Good signal': "Goed bereik",
+    'Families': "Gezinnen",
+    'Signal: none': "Bereik: geen",
+    'Signal: weak': "Bereik: zwak",
+    'Signal: good': "Bereik: goed",
+    'playground nearby': "speeltuin in de buurt",
+    'swimming nearby': "zwemmen in de buurt",
+    'playground and swimming nearby': "speeltuin en zwemmen in de buurt",
     'Photo near this spot': "Foto in de buurt van deze plek",
     'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Foto’s uit de buurt, van Wikimedia Commons. Ze tonen misschien niet de plek zelf.",
     'Map info updated today': 'Kaartinfo bijgewerkt vandaag',
