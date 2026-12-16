@@ -13,7 +13,7 @@ window.RQMetrics = (() => {
   const hit = (name, n = 1) => { name = String(name).slice(0, 24); if (Object.keys(ev).length < 60 || ev[name]) ev[name] = (ev[name] || 0) + n; };
   // Every tap on a button or link with an id is counted by that id, so features need no tracking code of their own.
   const name = b => b.id || (b.closest('#nav') && 'v-' + b.dataset.v) || (b.dataset.quick && 'q-' + b.dataset.quick) || (b.dataset.f && 'filter-' + b.dataset.f) ||
-    (b.dataset.g && 'layer-' + b.dataset.g) || (/maps\/dir/.test(b.href || '') && 'navigate') || (b.dataset.k && 'list-spot') || '';
+    (b.dataset.g && 'layer-' + b.dataset.g) || (/maps\/dir/.test(b.href || '') && 'navigate') || (b.dataset.k && b.closest('.list') && 'list-spot') || '';
   addEventListener('click', e => { const b = e.target.closest?.('button,a'); const id = b && name(b); if (id) hit(id); }, true);
   addEventListener('error', () => hit('js-error'));
   addEventListener('unhandledrejection', () => hit('js-error'));

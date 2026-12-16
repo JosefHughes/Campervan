@@ -1,5 +1,5 @@
 // Interface translations without touching the app code: rendered text and a few attributes are swapped
-// through a phrase table in js/lang/<code>.js. Numbers are matched as "#", month names as "@", and put back in order.
+// through a phrase table in js/lang/<code>.js. Numbers are matched as "#", month names as "@", country names as "%", and put back in order.
 // Missing phrases stay English. Language: Settings > Language, else the phone's language.
 (() => {
   const LANGS = ['sv', 'de', 'fr', 'nl'];
@@ -10,15 +10,17 @@
   window.RQLang = {lang, pick};
   if (!LANGS.includes(lang)) return;
   document.documentElement.lang = lang;
-  window.RQI18N = ({months, dict: D}) => {
+  window.RQI18N = ({months, countries: CN = {}, dict: D}) => {
     for (const k of ['Parking Lot Dreamer', 'Weekend Warrior', 'Road Rookie', 'Van Dweller', 'Spot Scout', 'Trusted Local', 'Full-Time Nomad', 'Trailblazer', 'Road Legend', 'Mythic Wanderer']) {
       if (!D[k]) continue; D[k + ' · # / # XP'] = D[k] + ' · # / # XP'; const L = D['Level # · {t} · # XP to level #']; if (L) D['Level # · ' + k + ' · # XP to level #'] = L.replace('{t}', D[k]);
     }
     const NUM = /\d+(?:[.,]\d+)?/g, EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], MRE = new RegExp(`\\b(${EN.join('|')})\\b`, 'g');
+    const CRE = new RegExp(`(?<![\\w-])(${Object.keys(CN).map(c => c.replace(/[.]/g, '\\.')).join('|') || '$^'})(?![\\w-])`, 'g');
+    for (const k of ['%', '%:', '% ·']) D[k] ??= k;
     const tr = s => {
       const t = s.trim(); if (!t || t.length > 400) return s;
       let v = D[t];
-      if (v == null) { const n = t.match(NUM) || [], m = t.match(MRE) || []; if (n.length || m.length) { const w = D[t.replace(NUM, '#').replace(MRE, '@')]; if (w != null) { let i = 0, j = 0; v = w.replace(/#/g, () => n[i++] ?? '#').replace(/@/g, () => months[EN.indexOf(m[j++])] ?? '@'); } } }
+      if (v == null) { const n = t.match(NUM) || [], m = t.match(MRE) || [], c = t.match(CRE) || []; if (n.length || m.length || c.length) { const w = D[t.replace(NUM, '#').replace(MRE, '@').replace(CRE, '%')]; if (w != null) { let i = 0, j = 0, k = 0; v = w.replace(/#/g, () => n[i++] ?? '#').replace(/@/g, () => months[EN.indexOf(m[j++])] ?? '@').replace(/%/g, () => CN[c[k++]] ?? '%'); } } }
       return v == null ? s : s.replace(t, v);
     };
     const ATTR = ['placeholder', 'title', 'aria-label'];

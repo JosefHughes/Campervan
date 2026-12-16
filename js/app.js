@@ -318,7 +318,7 @@ async function initMap() {
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
   map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: {compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="legal.html">Privacy, terms, credits</a>'}, dragRotate: false, pitchWithRotate: false});
-  map.touchZoomRotate.disableRotation();
+  map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
   const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   foldCredits(); map.once('idle', foldCredits); map.once('error', foldCredits);
@@ -513,7 +513,7 @@ sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) clo
 
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 function facts(g) {
-  const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : g[k] === 'no' ? ': no' : ': ' + esc(g[k])}</span>`); };
+  const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
   if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
   yn('sanitary_dump_station', 'Dump station'); yn('drinking_water', 'Water'); yn('toilets', 'Toilets'); yn('shower', 'Showers'); yn('power_supply', 'Power'); yn('internet_access', 'Wi-Fi'); yn('dog', 'Dogs');
   yn('motorhome', 'Motorhomes'); yn('caravans', 'Caravans'); yn('tents', 'Tents'); yn('fireplace', 'Fire pit'); yn('bin', 'Bins');
@@ -600,10 +600,10 @@ function scoreBox(p) {
   const q = p.q || 0, c = communityOk(p.k), col = q >= 85 ? 'var(--gold)' : q >= 50 ? 'var(--good)' : 'var(--mute)';
   const why = []; const g = p.g || {};
   if (['toilets', 'shower', 'drinking_water', 'power_supply', 'sanitary_dump_station'].filter(k => YES.has(g[k]) || /^\d/.test(g[k] || '')).length >= 3) why.push('good facilities');
-  if (g._scenic) why.push(g._scenic);
+  if (g._scenic) why.push(...g._scenic.replace(/^near a /, '').split(/, | and /).map(x => 'near a ' + x));
   if (g.website || g.phone) why.push('contact details');
   if (c) why.push(`${c} recent traveller OK${c > 1 ? 's' : ''}`);
-  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Roamquest score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? esc(why.join(', ')) : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
+  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Roamquest score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
 }
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
@@ -633,7 +633,7 @@ function openPin(id) {
 function openHelp() {
   draft = null; setSel();
   const c = here(), near = livePins().map(p => [p, hav(c, p)]).filter(x => x[1] < 150).sort((a, b) => a[1] - b[1]);
-  openSheet(`<h2>Help on the road</h2><p class="small muted" style="margin:4px 0 8px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.RQSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
+  openSheet(`<h2>Help on the road</h2><p style="margin:6px 0 0"><b>In danger or hurt?</b> <a class="btn small" href="tel:112">Call 112</a></p><p class="small muted" style="margin:4px 0 8px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.RQSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
     <ul class="list">${near.map(([p, d]) => { const K = PINK.find(x => x[0] === p.kind); return `<li><button data-pin="${esc(p.id)}"><i style="background:${K[2]}"></i><span><b>${esc(p.title)}</b><small>${K[1]} · ${esc(p.author || 'Traveller')} · ${ago(p.created_at)}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:10px 0">No pins within 150 km right now.</li>'}</ul>
     <h3 style="margin:16px 0 4px">Drop a pin</h3>
     <div class="seg" id="pk">${PINK.map(([k, l], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
@@ -717,10 +717,10 @@ async function weather(lat, lon) {
   if (!wxCache.has(key)) wxCache.set(key, fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunset,sunrise&wind_speed_unit=ms&timezone=auto&forecast_days=3`).then(r => r.ok ? r.json() : null).catch(() => null));
   const w = await wxCache.get(key); if (!w?.daily) return '';
   const d = w.daily, t = s => (s || '').slice(11, 16);
-  const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(undefined, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}° to ${Math.round(d.temperature_2m_max[i])}°, ${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}, wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span>`);
+  const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
   const gust = Math.round(Math.max(...(d.wind_gusts_10m_max || [0]).slice(0, 2))), windy = d.wind_speed_10m_max[0] >= 14 || gust >= 17, cold = d.temperature_2m_min[0] <= -15;
   const storm = gust >= 20 ? `<p style="margin:0 0 6px;color:var(--bad);font-weight:600">Storm warning: gusts up to ${gust} m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.</p>` : '';
-  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted">Sun ${t(d.sunrise[0])} to ${t(d.sunset[0])}${windy ? ' · strong wind, park sheltered' : ''}${cold ? ' · very cold night' : ''}</span></div>`;
+  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
 }
 
 // ----- sky tonight: darkness, cloud, moon and aurora chance (Open-Meteo + NOAA Kp, both free, no key) -----
@@ -740,7 +740,7 @@ async function sky(lat, lon) {
   const hrs = t => new Date(t).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
   const aur = !kp.length ? '' : lat >= edge + 2 ? 'likely overhead or high in the north' : lat >= edge - 1 ? 'possible low on the northern horizon' : '';
   const good = clear >= .6, tone = aur && good ? '#7cf2a0' : good ? 'var(--gold)' : 'var(--mute)';
-  return `<i style="background:${tone}"></i><div><b>${aur && good ? 'Aurora chance tonight' : good ? 'Clear night for stars' : 'Cloudy night'}</b><br><span class="muted">Dark ${hrs(dark[0].t)} to ${hrs(dark.at(-1).t + 36e5)} · ${Math.round(clear * 100)}% of it clear · moon ${Math.round(moon * 100)}% lit${kp.length ? ` · Kp ${kmax.toFixed(1)}${aur ? `: aurora ${aur}` : ''}` : ''}</span></div>`;
+  return `<i style="background:${tone}"></i><div><b>${aur && good ? 'Aurora chance tonight' : good ? 'Clear night for stars' : 'Cloudy night'}</b><br><span class="muted"><span>Dark ${hrs(dark[0].t)}–${hrs(dark.at(-1).t + 36e5)}</span> · <span>${Math.round(clear * 100)}% of it clear</span> · <span>moon ${Math.round(moon * 100)}% lit</span>${kp.length ? ` · Kp ${kmax.toFixed(1)}${aur ? `: <span>aurora ${aur}</span>` : ''}` : ''}</span></div>`;
 }
 
 // ----- route planner -----
@@ -896,16 +896,22 @@ async function openTonight(at) {
   const c = at || here(); draft = null; selKey = null; setSel();
   openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">Loading places…</p>`);
   await loadAround(c.lat, c.lon, 1);
-  const all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && overnightOf(p) !== 'day' && !noFit(p)).map(p => [p, hav(c, p)]).filter(x => x[1] <= 80);
+  const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && overnightOf(p) !== 'day' && hav(c, p) <= 80);
+  const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
   const winter = mon >= 10 || mon <= 2, sea = p => closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0;
   const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).sort((a, b) => tbest ? ((b[0].q || 0) + freshOf(b[0])[2] - b[1] * 1.5 - sea(b[0])) - ((a[0].q || 0) + freshOf(a[0])[2] - a[1] * 1.5 - sea(a[0])) : (a[1] - freshOf(a[0])[2] / 6 + sea(a[0])) - (b[1] - freshOf(b[0])[2] / 6 + sea(b[0]))).slice(0, 50);
+  // An empty list says which single filter to turn off, and how many places that brings back.
+  const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
+  const relax = list.length ? [] : [...fl, ...(tbest ? ['best'] : [])].map(f => [f === 'best' ? 'best' : f[0], f === 'best' ? 'Top spots' : f[1], all.filter(([p]) => ok(p, f)).length]).filter(x => x[2]);
+  if (!list.length && fl.length + tbest > 1 && all.length) relax.push(['all', 'All filters', all.length]);
   const cc = countryAt(c.lat, c.lon); window.RQMetrics?.country(cc); if (!list.length) window.RQMetrics?.hit('tonight-empty');
-  openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">${all.length} within 80 km${cc ? ' in ' + esc(cc) + ' and around' : ''}. ${me ? '' : 'Tap the location button to search around you.'}</p>
+  openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px"><span>${all.length} within 80 km${cc ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>
     <div class="seg" id="tfil"><button data-f="best" class="${tbest ? 'on' : ''}" aria-pressed="${tbest}">Top spots</button>${TFILTERS.map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}</div>
     ${cc && C.RULES[cc] ? `<p class="small" style="margin:10px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}
-    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">Nothing matches. Remove a filter, or add a spot you know.</li>'}</ul><p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
+    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">' + (relax.length ? `No place matches every filter. Turn one off:<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : 'Nothing matches. Remove a filter, or add a spot you know.') + '</li>'}</ul>${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
   $('tfb').onclick = () => feedback('tonight');
+  if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
   $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
   sheet.querySelector('.list').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); flyTo(p.lon, p.lat, 13); openPoi(p.k); };
 }
@@ -1260,7 +1266,7 @@ function loadSample() {
 }
 
 // ================= navigation =================
-let view = 'map';
+let view = 'map', panned = false;
 const VIEWS = ['map', 'quests', 'journal', 'garage', 'me'];
 function setView(v) {
   if (!VIEWS.includes(v)) v = 'map'; view = v;
@@ -1275,7 +1281,8 @@ $('nav').onclick = e => { const b = e.target.closest('button'); if (b) setView(b
 $('lvlBtn').onclick = () => setView('me');
 addEventListener('hashchange', () => setView(location.hash.slice(1)));
 $('checkBtn').onclick = () => { draft = null; openCheckin(); };
-$('tonightBtn').onclick = () => openTonight();
+// Until the traveller moves the map, "near here" means near them: a first tap should not list spots around the map's default view.
+$('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
 $('routeBtn').onclick = openRoute;
 $('helpBtn').onclick = openHelp;
