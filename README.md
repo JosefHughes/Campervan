@@ -10,7 +10,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 
 ## What it does today
 
-- **Map of real places** across Sweden, Norway, Finland and Denmark: about 11,000 campsites and motorhome parkings, 6,000 drinking-water points, 24,000 public toilets, fuel, EV charging, viewpoints, saunas and laundries.
+- **Map of real places** across Europe: about 72,000 campsites and motorhome parkings, 250,000 drinking-water points, 175,000 public toilets and 50,000 viewpoints, plus fuel, EV charging, saunas and laundries in the Nordics.
 - **Sleep spots near here**: nearest places to sleep, with filters for free, dump station, showers, power, dogs and motorhomes.
 - **Spot pages** with facilities, website, navigation, and plain-language overnight parking rules for each country.
 - **Verify** a spot (overnight OK? price? quiet? facilities?) for +60 XP, or **add** a missing spot for +120 XP.
