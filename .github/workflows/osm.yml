@@ -1,0 +1,31 @@
+name: OSM extras
+# Monthly: scan the OpenStreetMap planet on AWS open data for dump stations, motorhome water points and LPG,
+# and merge them into the map tiles. Free, no keys.
+on:
+  schedule:
+    - cron: '41 3 2 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: osm
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyarrow numpy
+      - run: python3 tools/osm_scan.py 16 /tmp/osm_found.json
+      - run: python3 tools/merge_osm.py /tmp/osm_found.json
+      - name: Commit
+        run: |
+          [ -z "$(git status --porcelain data)" ] && exit 0
+          git config user.name "roamquest-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data && git commit -m "OSM extras: dump stations, water points, LPG"
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep $((i*5)); done
+          gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

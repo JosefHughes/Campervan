@@ -9,6 +9,7 @@ window.RQ = (() => {
     wc:     {label:'Toilet', plural:'Toilets', color:'#9b7bff', group:'wc'},
     fuel:   {label:'Fuel', plural:'Fuel', color:'#8d99ae', group:'fuel'},
     ev:     {label:'EV charging', plural:'EV charging', color:'#2ec4b6', group:'fuel'},
+    lpg:    {label:'LPG refill', plural:'LPG refills', color:'#f4a261', group:'fuel'},
     view:   {label:'Viewpoint', plural:'Viewpoints', color:'#7fd17a', group:'view'},
     sauna:  {label:'Sauna', plural:'Saunas', color:'#e07a5f', group:'extra'},
     laundry:{label:'Laundry', plural:'Laundry', color:'#a3c4f3', group:'extra'},
