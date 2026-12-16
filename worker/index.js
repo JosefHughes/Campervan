@@ -152,6 +152,8 @@ export default {
       const r = await fetch(PAGES + p + url.search, {cf: {cacheEverything: true, cacheTtl: 3600}});
       return new Response(r.body, {status: r.status, headers: {'content-type': r.headers.get('content-type') || 'text/html', 'cache-control': 'public, max-age=3600'}});
     }
+    // App links and passkey sharing for the store apps; Apple's file has no extension but must be JSON.
+    if (p.startsWith('/.well-known/')) { const r = await env.ASSETS.fetch(req); return r.ok ? new Response(r.body, {headers: {'content-type': 'application/json', 'cache-control': 'public, max-age=3600'}}) : r; }
     return env.ASSETS.fetch(req);
   },
 };

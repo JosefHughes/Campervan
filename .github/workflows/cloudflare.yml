@@ -29,6 +29,7 @@ jobs:
           export CLOUDFLARE_ACCOUNT_ID=$(cf accounts | jq -r '.result[0].id')
           git fetch -q --depth=1 origin community && git checkout FETCH_HEAD -- data || echo "No community data yet"
           mkdir _cf && cp -r index.html partners.html legal.html metrics.html manifest.webmanifest sw.js css js vendor data icons *.txt _cf/
+          [ -d .well-known ] && cp -r .well-known _cf/  # app links and passkey sharing for the store apps
           W="npx -y wrangler@4.175.0"
           id() { $W d1 list --json | jq -r '.[] | select(.name == "stillspot") | .uuid'; }
           DB=$(id); [ -n "$DB" ] || { $W d1 create stillspot --jurisdiction eu; DB=$(id); }
