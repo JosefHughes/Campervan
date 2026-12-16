@@ -2,6 +2,7 @@
 Inputs: /tmp/ov/eu_infra.parquet and /tmp/ov/eu_places.parquet from tools/fetch_europe.py.
 Output: data/index.json, data/sleep.json, data/t/{lat}_{lon}.json, data/countries.json"""
 import pyarrow.parquet as pq, json, math, os, collections, shutil, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data')
 COUNTRIES = sys.argv[1] if len(sys.argv) > 1 else '/tmp/dl/package/countries-50m.json'
@@ -51,7 +52,7 @@ for cat, name, x, y, conf, status, web in zip(*[places[c].to_pylist() for c in [
     t = PMAP.get(cat)
     if not t or (conf is not None and conf < 0.5): continue
     if t in ('fuel', 'laundry') and not in_nordic(x, y): continue
-    if t in ('camp','mh') and near('s', x, y, 0.4): continue
+    if t in ('camp','mh') and (junk(name) or near('s', x, y, 0.4)): continue
     tags = {'website': web[0]} if web else {}
     r = [t, round(x, 5), round(y, 5), name or '', tags, 'ov']; recs.append(r); nplace[t] += 1
     if t in ('camp','mh'): grid[('s',) + gk(x, y)].append(r)

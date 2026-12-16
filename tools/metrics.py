@@ -61,6 +61,9 @@ def add(db, b, now):
         bump(day.setdefault('lang', {}), txt(b.get('l'), 5) or 'en')
         bump(day.setdefault('src', {}), txt(b.get('r'), 30))
         bump(day.setdefault('ref', {}), txt(b.get('h'), 40))
+    if b.get('u') in ('new', '1', '7', '30', '99'):
+        bump(day, 'active')  # phones active this day
+        bump(day.setdefault('back', {}), b['u'])  # days since that phone's previous active day
     if isinstance(b.get('s'), int) and 0 <= b['s'] <= 3600:
         bump(day, 'secs', b['s'])
     bump(day.setdefault('country', {}), txt(b.get('c'), 30))

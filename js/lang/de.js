@@ -174,7 +174,7 @@ RQI18N({
     "Feedback": "Feedback",
     "What should we fix or add? Every message is read, and the app changes every week.": "Was sollen wir verbessern oder ergänzen? Wir lesen jede Nachricht, und die App wird jede Woche besser.",
     "Send feedback": "Feedback senden",
-    "Count which buttons I use, anonymously (no ID, nothing kept on this phone)": "Anonym zählen, welche Tasten ich nutze (keine ID, nichts wird auf dem Handy gespeichert)",
+    "Count which buttons I use, anonymously (no ID)": "Anonym zählen, welche Tasten ich nutze (keine ID)",
     "See the numbers": "Zahlen ansehen",
     "Missing something?": "Fehlt etwas?",
     "Tell us": "Sag es uns",

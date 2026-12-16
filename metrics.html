@@ -82,9 +82,12 @@ function render() {
   const inRange = r => ds.includes(String(r.created_at).slice(0, 10)), reps = CM.reports.filter(inRange);
   const sharers = new Set(reps.map(r => r.device)), before = new Set(CM.reports.filter(r => String(r.created_at).slice(0, 10) < ds[0]).map(r => r.device));
   const rates = sumMap(ds, 'rate'), nRate = Object.values(rates).reduce((a, b) => a + b, 0), avgRate = nRate ? Object.entries(rates).reduce((a, [k, n]) => a + k * n, 0) / nRate : 0;
+  const back = sumMap(ds, 'back');
   const pv = [...prev].reduce((a, d) => a + (M.days[d]?.visits || 0), 0);
   $('tiles').innerHTML = [
     [fmt(visits), `visits${pv ? ` (${visits >= pv ? '+' : ''}${pct(visits - pv, pv)} vs previous ${days} days)` : ''}`],
+    [visits ? fmt(sum(ds, 'active') / days) : '–', `phones a day, ${fmt(back.new || 0)} new in total`],
+    [pct((back['1'] || 0) + (back['7'] || 0), sum(ds, 'active') - (back.new || 0)), 'of returning phones were back within a week'],
     [pct(sum(ds, 'app'), visits), 'opened from the home screen'],
     [visits ? (sum(ds, 'secs') / visits / 60).toFixed(1) : '–', 'minutes per visit'],
     [pct(sumMap(ds, 'evv').tonightBtn || 0, visits), 'searched sleep spots'],

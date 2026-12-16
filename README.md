@@ -38,6 +38,8 @@ tools/                 scripts that rebuild data/ from Overture Maps
 
 Run locally: `python3 -m http.server` in this folder, then open http://localhost:8000.
 
+Tests: with the server on port 8765, `node tests/smoke.js` drives the app on three phone sizes (welcome, nearby spots, spot page, every tab, Swedish, simple mode, offline). CI runs it on every pull request.
+
 Rebuild the data: `pip install pyarrow`, run `tools/fetch_places.py` and `tools/fetch_infra.py` (they read the public Overture Maps release on S3), then `tools/build_data.py`.
 
 ## Data and licences
