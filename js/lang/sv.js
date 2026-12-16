@@ -59,7 +59,7 @@ RQI18N({
     // place types and facts
     'Campsite': 'Camping', 'Motorhome parking': 'Ställplats', 'Campsite · free': 'Camping · gratis', 'Campsite · paid': 'Camping · betald', 'Motorhome parking · free': 'Ställplats · gratis',
     'Unnamed motorhome parking': 'Namnlös ställplats', 'Free or wild spot': 'Gratis eller fri plats', 'Water': 'Vatten', 'Dump': 'Tömning', 'Showers': 'Duschar', 'Power': 'El',
-    'Bins': 'Sopkärl', 'Wi-Fi': 'Wi-Fi', 'Dogs OK': 'Hundar OK', 'Motorhomes OK': 'Husbilar OK', 'Free': 'Gratis', 'Paid': 'Betald', 'Top spots': 'Toppställen', 'Website': 'Webbplats',
+    'Bins': 'Sopkärl', 'Wi-Fi': 'Wi-Fi', 'Dogs OK': 'Hundar OK', 'Wheelchair accessible': "Rullstolsanpassad", 'Partly wheelchair accessible': "Delvis rullstolsanpassad", 'Not wheelchair accessible': "Inte rullstolsanpassad", 'Step-free': "Utan trappsteg", '# km off the road · step-free': "# km från vägen · utan trappsteg", '# m off the road · step-free': "# m från vägen · utan trappsteg", 'Motorhomes OK': 'Husbilar OK', 'Free': 'Gratis', 'Paid': 'Betald', 'Top spots': 'Toppställen', 'Website': 'Webbplats',
     'Overnight allowed': 'Övernattning tillåten', 'Day parking only': 'Bara dagparkering', 'Overnight unknown': 'Övernattning okänd', 'Not checked yet': 'Inte kontrollerad än',
     'Checked today': 'Kontrollerad i dag', 'Checked yesterday': 'Kontrollerad i går', 'Checked # days ago': 'Kontrollerad för # dagar sedan', 'Checked # months ago': 'Kontrollerad för # månader sedan',
     'Last checked # months ago': 'Senast kontrollerad för # månader sedan', 'Last checked # years ago': 'Senast kontrollerad för # år sedan',
