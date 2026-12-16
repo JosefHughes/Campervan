@@ -34,6 +34,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Mobile signal per operator in spot checks, shown on the spot for everyone
 - [x] Family follow-along: "Share with family" puts the whole trip in a link (no server); opens read-only on the map
 - [x] Public web page per spot (56,000 pages, country indexes, sitemaps), built at deploy time
+- [x] Town pages: 3,600 "Ställplatser och camping nära X" / "near X" pages for Nordic towns; ?at=lat,lon opens sleep spots there
 - [x] Honest overnight status and traveller freshness on spot pages; Swedish pages for Swedish spots; rule guides (EN for SE/NO/FI/DK, SV: var får man sova, gratis ställplatser, tömningsstationer); IndexNow submission
 - [x] LPG refill points (accessible toilets still to do)
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region

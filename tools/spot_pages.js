@@ -125,10 +125,29 @@ const seDump = dumps.filter(d => d.lat > 55 && d.lat < 69.1 && d.lon > 10.9 && d
 guide('tomningsstationer-husbil-sverige.html', 'sv', `Tömningsstationer för husbil i Sverige (${seDump.length}) | Roamquest`, `Karta och lista över ${seDump.length} tömningsstationer för gråvatten och toalettkassett i Sverige, från söder till norr.`,
   'Tömningsstationer för husbil i Sverige', `<p>${seDump.length} platser där du kan tömma gråvatten och toalettkassett, från söder till norr. Att tömma i naturen eller på rastplatser är olagligt och ger böter.</p>${cta(1)}<ul>${seDump.map(d => `<li><a href="${BASE}?s=${d.t},${d.lat},${d.lon}">${esc(!d.n || /dump/i.test(d.n) ? 'Tömningsstation' + (d.n && !/^dump station$/i.test(d.n) ? ' · ' + d.n.replace(/\s*dump station/i, '') : '') : d.n)}</a>${d.fee === 'no' ? ' · gratis' : ''} · <a href="https://www.google.com/maps?q=${d.lat},${d.lon}" rel="nofollow">karta</a></li>`).join('')}</ul>`);
 
-fs.writeFileSync(path.join(dir, 'index.html'), page('Campsites and overnight parking across Europe | Roamquest', 'Find a fresh place to sleep tonight: campsites and motorhome parkings across Europe, checked by travellers.', BASE + 's/',
-  `<h1>Overnight spots by country</h1><h2>Guides</h2><ul>${guides.map(([f, h]) => `<li><a href="${f}">${esc(h)}</a></li>`).join('')}</ul><h2>Countries</h2><ul>${countries.map(cc => `<li><a href="${slug(cc)}.html">${esc(cc)}</a> · ${byCountry.get(cc).length}</li>`).join('')}</ul>`));
+// Town pages: "Ställplatser och camping nära Smögen" / "Campervan spots near Lofoten". Nordic towns from Overture divisions.
+const CCN = {SE: 'Sweden', NO: 'Norway', FI: 'Finland', DK: 'Denmark'};
+const towns = JSON.parse(fs.readFileSync(path.join(__dirname, 'towns.json'))), usedSlug = new Set(), townPages = [];
+for (const [name, c2, rank, lon, lat] of towns.sort((a, b) => b[2] - a[2])) {
+  const R = [12, 20, 25][rank], need = rank ? 3 : 5, me = {lat, lon}, a = Math.floor(lat * 4), b = Math.floor(lon * 2), list = [];
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const o of grid.get((a + i) + ':' + (b + j)) || []) { const d = hav(me, o); if (d <= R) list.push([o, d]); }
+  if (list.length < need) continue;
+  list.sort((x, y) => (y[0].q - y[1] * 2) - (x[0].q - x[1] * 2));
+  const sv = c2 === 'SE', cc = CCN[c2]; let f = (sv ? 'nara-' : 'near-') + slug(name) + (sv ? '' : '-' + slug(cc)); if (usedSlug.has(f)) f += '-' + Math.round(lat * 100); usedSlug.add(f); f += '.html';
+  const free = list.filter(([o]) => o.g.fee === 'no').length;
+  const title = sv ? `Ställplatser och camping nära ${name} (${list.length}) | Roamquest` : `Campervan and motorhome spots near ${name}, ${cc} (${list.length}) | Roamquest`;
+  const desc = sv ? `${list.length} ställplatser och campingar inom ${R} km från ${name}${free ? `, varav ${free} gratis` : ''}. Faciliteter, regler och färska kontroller från resenärer.` : `${list.length} campsites and motorhome parkings within ${R} km of ${name}${free ? `, ${free} of them free` : ''}. Facilities, overnight rules and recent traveller checks.`;
+  const body = `<h1>${sv ? 'Ställplatser och camping nära' : 'Places to sleep near'} ${esc(name)}</h1><p>${esc(desc.replace(/ \| Roamquest$/, ''))}</p><p><a class="btn" href="${BASE}?at=${lat},${lon}">${sv ? 'Öppna kartan' : 'Open the map'}</a></p>
+<ul>${list.slice(0, 60).map(([o, d]) => `<li><a href="${o.file}">${esc(o.n)}</a> · ${d.toFixed(0)} km${o.g.fee === 'no' ? (sv ? ' · gratis' : ' · free') : ''}${o.q >= 85 ? ' · ★' : ''}</li>`).join('')}</ul>
+<p>${sv ? '<a href="var-far-man-sova-med-husbil-i-sverige.html">Var får man sova med husbil i Sverige?</a>' : RULES[cc] ? `<a href="overnight-rules-${slug(cc)}.html">Overnight rules in ${esc(cc)}</a>` : ''}</p>`;
+  fs.writeFileSync(path.join(dir, f), page(title, desc, BASE + 's/' + f, body, null, sv ? 'sv' : 'en'));
+  townPages.push([f, name, cc, lat, lon]);
+}
 
-const urls = [BASE, BASE + 's/', ...guides.map(([f]) => BASE + 's/' + f), ...countries.map(cc => BASE + 's/' + slug(cc) + '.html'), ...spots.map(s => BASE + 's/' + s.file)];
+fs.writeFileSync(path.join(dir, 'index.html'), page('Campsites and overnight parking across Europe | Roamquest', 'Find a fresh place to sleep tonight: campsites and motorhome parkings across Europe, checked by travellers.', BASE + 's/',
+  `<h1>Overnight spots by country</h1><h2>Towns</h2><p>${townPages.map(([f, n]) => `<a href="${f}">${esc(n)}</a>`).join(' · ')}</p><h2>Guides</h2><ul>${guides.map(([f, h]) => `<li><a href="${f}">${esc(h)}</a></li>`).join('')}</ul><h2>Countries</h2><ul>${countries.map(cc => `<li><a href="${slug(cc)}.html">${esc(cc)}</a> · ${byCountry.get(cc).length}</li>`).join('')}</ul>`));
+
+const urls = [BASE, BASE + 's/', ...townPages.map(([f]) => BASE + 's/' + f), ...guides.map(([f]) => BASE + 's/' + f), ...countries.map(cc => BASE + 's/' + slug(cc) + '.html'), ...spots.map(s => BASE + 's/' + s.file)];
 const maps = [];
 for (let i = 0; i < urls.length; i += 45000) { const f = `sitemap-${maps.length + 1}.xml`; maps.push(f); fs.writeFileSync(path.join(OUT, f), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.slice(i, i + 45000).map(u => `<url><loc>${esc(u)}</loc></url>`).join('')}</urlset>`); }
 fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${maps.map(f => `<sitemap><loc>${BASE}${f}</loc></sitemap>`).join('')}</sitemapindex>`);
