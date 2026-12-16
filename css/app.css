@@ -141,3 +141,16 @@ nav button.on{color:var(--gold)}
 .steps li{display:flex;gap:10px;margin:8px 0}
 .steps li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:700;font-size:13px}
 @media(max-width:560px){.logo{display:none}.tonight span{font-size:14px}.fab{padding:13px 16px;font-size:17px}}
+
+/* Simple mode: bigger, calmer, no game layer */
+.easy body{font-size:18px}
+.easy .xpwrap,.easy .ring,.easy .chip,.easy #fogBtn,.easy nav [data-v=quests],.easy nav [data-v=garage],.easy .xpchips,.easy .xpb{display:none}
+.easy nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+.easy nav button{font-size:15px;min-height:64px}
+.easy .btn{min-height:52px;font-size:17px}
+.easy .list b{font-size:18px;white-space:normal}
+.easy .tonight{font-size:18px;padding:16px 20px}
+.easy .small,.easy .list small{font-size:16px}
+.easy .muted{color:#d5e4e2}
+.easy label{font-size:16px}
+.easy .logo{display:block!important}

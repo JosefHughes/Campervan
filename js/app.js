@@ -27,7 +27,7 @@ const ICON = {
 };
 
 // ================= state =================
-const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], sample:false});
+const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], sample:false});
 let S = fresh(), draft = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 function loadState(hot) {
@@ -70,6 +70,15 @@ async function loadAround(lat, lon, rTiles = 1) {
 }
 const COMM = {reports: new Map(), spots: new Map(), pins: [], boxes: new Set()};
 const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat, n: a.n, g: a.g || {}, src: 'you', mine: true, q: 0})).concat([...COMM.spots.values()].filter(c => !S.added.some(a => a.k === c.k)));
+function overnightOf(p) {
+  const mine = (S.reports[p.k] || []).at(-1), rs = (COMM.reports.get(p.k) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
+  const yes = rs.filter(r => r.overnight === 'yes').length + (mine?.overnight === 'yes' ? 1 : 0), no = rs.filter(r => r.overnight === 'no').length + (mine?.overnight === 'no' ? 1 : 0);
+  if (no > yes) return 'day'; if (yes) return 'yes';
+  const g = p.g || {}; if (g.overnight === 'no' || g.maxstay === '0') return 'day';
+  if (p.t === 'camp' || p.t === 'mh' || g.overnight === 'yes') return 'yes';
+  return 'unknown';
+}
+const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], unknown: ['Overnight unknown', 'var(--mute)']};
 const isTop = p => (p.q || 0) >= 85 || communityOk(p.k) >= 2;
 function communityOk(k) { const rs = COMM.reports.get(k) || []; return rs.filter(r => r.overnight === 'yes' && Date.now() - Date.parse(r.created_at) < 90 * 864e5).length; }
 async function loadCommunity() {
@@ -209,6 +218,7 @@ function confetti() {
   let f = 0; const step = () => { x.clearRect(0, 0, c.width, c.height); for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); } if (++f < 110) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height); }; step();
 }
 function celebrate(before, after, line) {
+  if (S.settings.easy) { toast('Saved<small>' + esc(line) + '</small>'); return; }
   toast(`+${fmt(after.xp - before.xp)} XP · +${fmt(after.coins - before.coins)} coins<small>${esc(line)}</small>`);
   let big = false;
   if (after.level > before.level) { toast(`Level ${after.level}: ${esc(after.title)}`, 'lv'); big = true; }
@@ -244,9 +254,11 @@ async function initMap() {
     map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('lm', {type: 'geojson', data: {type: 'FeatureCollection', features: Object.values(C.LM).map(L => ({type: 'Feature', properties: {id: L.id, name: L.name}, geometry: {type: 'Point', coordinates: [L.lon, L.lat]}}))}});
     map.addSource('me', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('sun', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('pins', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('plan', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('sel', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'sun', type: 'circle', source: 'sun', paint: {'circle-color': ['interpolate', ['linear'], ['get', 'h'], 0, '#5b6770', 3, '#a7a27a', 6, '#f2c14e', 9, '#ffb000'], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 3, 14, 6, 60, 8, 200], 'circle-opacity': .45, 'circle-blur': .6}});
     map.addLayer({id: 'plan-line', type: 'line', source: 'plan', paint: {'line-color': '#3aa0ff', 'line-width': 5, 'line-opacity': .8}, layout: {'line-cap': 'round', 'line-join': 'round'}});
     map.addLayer({id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': '#ff5d3a', 'line-width': 3, 'line-opacity': .85}, layout: {'line-cap': 'round', 'line-join': 'round'}});
     map.addLayer({id: 'clusters', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-opacity': .88, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22, 500, 28]}});
@@ -339,7 +351,8 @@ const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: m
 // ================= sheet =================
 const sheet = $('sheet');
 const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
-function closeSheet() { sheet.classList.remove('on'); draft = null; selKey = null; setSel(); }
+function closeSheet() { sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
+let sunKeep = false;
 sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
 
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
@@ -370,18 +383,23 @@ function openPoi(k) {
   openSheet(`<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? ' <span class="tag">Added by you</span>' : ''}
     <h2 style="margin:10px 0 4px">${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}</h2>
     <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
+    ${isSleep ? `<p style="margin:10px 0 0;font-weight:600;color:${OVN[overnightOf(p)][1]}">${OVN[overnightOf(p)][0]}</p>` : ''}
     <div class="facts">${facts(g) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     ${scoreBox(p)}${communityBox(k)}${reportSummary(k)}
     <div class="fresh" id="wx" style="display:none"></div>
     <div class="row" style="margin-top:6px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
     ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
-    <button class="btn alt" id="pVerify">${ICON.check} Verify <span style="color:var(--gold)">+60 XP</span></button>
+    <button class="btn alt" id="pVerify">${ICON.check} Verify<span class="xpb" style="color:var(--gold)"> +60 XP</span></button>
     <button class="btn ghost" id="pFav" aria-pressed="${fav}">${fav ? 'Saved' : 'Save'}</button></div>
+    <div class="card" style="margin-top:14px;padding:12px"><b>Been here today?</b><div class="row" style="margin-top:8px"><button class="btn small" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" data-quick="changed">Something changed</button><button class="btn small ghost" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button></div></div>
     ${site || g.phone || g.opening_hours ? `<p class="small" style="margin:14px 0 0">${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}
     ${isSleep ? ruleBox(cc) : ''}
+    <p class="small" style="margin:14px 0 0">Emergency: <b>112</b> anywhere in Europe. <button class="btn small ghost" id="pShare">Share this location</button></p>
     <p class="small muted" style="margin-top:14px">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>`);
+  $('pShare').onclick = async () => { const txt = `${p.n || T.label}: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
   if ($('pCheck')) $('pCheck').onclick = () => { newDraft(); draft.loc = {key: k, lat: p.lat, lon: p.lon, name: p.n || T.label, cc}; openCheckin(); };
   $('pVerify').onclick = () => openVerify(k);
+  sheet.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => { const v = b.dataset.quick; if (v === 'changed') return openVerify(k); quickReport(p, v); });
   weather(p.lat, p.lon).then(w => { const el = $('wx'); if (!w || !el || selKey !== k) return; el.style.display = 'flex'; el.innerHTML = w; });
   $('pFav').onclick = () => { S.favs = fav ? S.favs.filter(x => x !== k) : [...S.favs, k]; save(); openPoi(k); };
 }
@@ -453,6 +471,59 @@ function openHelp() {
   let pinDraft = {};
   $('pGo').onclick = () => { if ($('pt').value.trim().length < 3) return toast('Write a short title first'); pinDraft = {}; locate(m => drop(m.lat, m.lon)); };
   $('pPick').onclick = () => { if ($('pt').value.trim().length < 3) return toast('Write a short title first'); pinDraft = {kind, hrs, title: $('pt').value.trim(), body: $('pb').value.trim()}; startPick('Tap where the pin goes', (lat, lon) => drop(lat, lon)); };
+}
+
+
+// ----- chase the sun: sunshine forecast on a grid, best places and a 5-day sun trail -----
+const sunState = {day: 0, radius: 400, grid: null, center: null};
+async function sunGrid(c, radius) {
+  const n = 9, pts = [], dLat = radius / 111, dLon = radius / (111 * Math.cos(c.lat * rad));
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const lat = c.lat - dLat + 2 * dLat * i / (n - 1), lon = c.lon - dLon + 2 * dLon * j / (n - 1); if (hav(c, {lat, lon}) <= radius * 1.05 && lat < 72 && lat > 34) pts.push({lat: +lat.toFixed(3), lon: +lon.toFixed(3)}); }
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}&daily=sunshine_duration,precipitation_sum,temperature_2m_max,wind_speed_10m_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`;
+  const r = await fetch(url); if (!r.ok) throw new Error('weather'); let j = await r.json(); if (!Array.isArray(j)) j = [j];
+  return pts.map((p, i) => ({...p, d: j[i]?.daily})).filter(p => p.d);
+}
+const sunOf = (p, d) => ({sun: (p.d.sunshine_duration[d] || 0) / 3600, rain: p.d.precipitation_sum[d] || 0, temp: p.d.temperature_2m_max[d], wind: p.d.wind_speed_10m_max[d]});
+const sunScore = s => s.sun * 2 - s.rain * 1.5 - Math.max(0, s.wind - 10) + Math.min(s.temp, 24) * .15;
+function drawSun() {
+  if (!mapReady || !map.getSource('sun')) return; const g = sunState.grid || [];
+  map.getSource('sun').setData({type: 'FeatureCollection', features: g.map(p => { const s = sunOf(p, sunState.day); return {type: 'Feature', properties: {h: Math.round(s.sun), r: s.rain}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}; })});
+}
+async function openSun() {
+  draft = null; setSel();
+  const c = sunState.center || here(), st = sunState;
+  const dayName = d => d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : new Date(Date.now() + d * 864e5).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric'});
+  const head = `<h2>Chase the sun</h2><p class="small muted" style="margin:4px 0 8px">Hours of sunshine forecast around ${me && c === me ? 'you' : 'the map centre'}. Yellow is sunny, grey is cloudy.</p>
+    <div class="seg" id="sday">${[0, 1, 2, 3, 4, 5, 6].map(d => `<button data-v="${d}" class="${st.day === d ? 'on' : ''}">${dayName(d)}</button>`).join('')}</div>
+    <label>Search within</label><div class="seg" id="srad">${[200, 400, 800].map(k => `<button data-v="${k}" class="${st.radius === k ? 'on' : ''}">${k} km</button>`).join('')}</div>`;
+  openSheet(head + '<p class="muted">Fetching the forecast…</p>');
+  if (!st.grid || !st.center || hav(st.center, c) > 30 || st.r0 !== st.radius) {
+    try { st.grid = await sunGrid(c, st.radius); st.center = c; st.r0 = st.radius; } catch (e) { openSheet(head + '<p class="muted">The forecast could not be loaded right now. Check your connection and try again.</p>'); bindSun(); return; }
+  }
+  drawSun();
+  const ranked = st.grid.map(p => [p, sunOf(p, st.day)]).sort((a, b) => sunScore(b[1]) - sunScore(a[1]));
+  const hereS = ranked.slice().sort((a, b) => hav(c, a[0]) - hav(c, b[0]))[0];
+  openSheet(head + `${hereS ? `<p class="small" style="margin:12px 0 0">Where you are: <b>${hereS[1].sun.toFixed(1)} h sun</b>, ${Math.round(hereS[1].temp)}°, ${hereS[1].rain ? hereS[1].rain.toFixed(1) + ' mm rain' : 'dry'}.</p>` : ''}
+    <h3 style="margin:14px 0 4px">Sunniest places ${dayName(st.day).toLowerCase()}</h3>
+    <ul class="list">${ranked.slice(0, 6).map(([p, s], i) => `<li><button data-sun="${i}"><i style="background:#ffd166"></i><span><b>${s.sun.toFixed(1)} h sun · ${Math.round(s.temp)}°</b><small>${esc(countryAt(p.lat, p.lon) || 'Sea or border')} · ${s.rain ? s.rain.toFixed(1) + ' mm rain' : 'dry'} · wind ${Math.round(s.wind)} m/s</small></span><span class="km">${kmTxt(hav(c, p))}</span></button></li>`).join('')}</ul>
+    <div class="row" style="margin-top:12px"><button class="btn" id="strail">Plan a 5-day sun trail</button></div><div id="sout"></div>`);
+  bindSun();
+  sheet.querySelectorAll('[data-sun]').forEach(b => b.onclick = () => { const p = ranked[+b.dataset.sun][0]; flyTo(p.lon, p.lat, 8.5); openTonight({lat: p.lat, lon: p.lon}); });
+  $('strail').onclick = () => {
+    // greedy: each day move to the sunniest grid point within a comfortable day's drive
+    let cur = c; const steps = [];
+    for (let d = st.day; d < Math.min(7, st.day + 5); d++) {
+      const opts = st.grid.filter(p => hav(cur, p) <= 300).map(p => [p, sunOf(p, d)]).sort((a, b) => (sunScore(b[1]) - hav(cur, b[0]) / 60) - (sunScore(a[1]) - hav(cur, a[0]) / 60));
+      if (!opts.length) break; const [p, s] = opts[0]; steps.push({d, p, s, km: road(cur, p)}); cur = p;
+    }
+    if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: [[c.lon, c.lat], ...steps.map(x => [x.p.lon, x.p.lat])]}}]});
+    $('sout').innerHTML = `<h3 style="margin:14px 0 4px">Your sun trail</h3><ul class="list">${steps.map((x, i) => `<li><button data-trail="${i}"><i style="background:#ffd166"></i><span><b>${dayName(x.d)}: ${x.s.sun.toFixed(1)} h sun, ${Math.round(x.s.temp)}°</b><small>${esc(countryAt(x.p.lat, x.p.lon) || '')} · drive about ${fmt(x.km)} km</small></span><span class="km">Sleep spots</span></button></li>`).join('')}</ul><p class="small muted">Forecasts beyond three days change often. Check again each morning.</p>`;
+    $('sout').querySelectorAll('[data-trail]').forEach(b => b.onclick = () => { const p = steps[+b.dataset.trail].p; flyTo(p.lon, p.lat, 8.5); openTonight({lat: p.lat, lon: p.lon}); });
+  };
+}
+function bindSun() {
+  $('sday').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.day = +b.dataset.v; openSun(); };
+  $('srad').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.radius = +b.dataset.v; sunState.grid = null; openSun(); };
 }
 
 // ----- weather (Open-Meteo, free, no key) -----
@@ -533,6 +604,13 @@ async function planRoute(st) {
   $('rout').innerHTML = st.plan; bindPlanList();
 }
 
+function quickReport(p, v) {
+  const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today()};
+  (S.reports[p.k] ||= []).push(rec); save();
+  window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller'});
+  refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers'); openPoi(p.k);
+}
+
 // ----- tonight list -----
 const TFILTERS = [['free', 'Free', g => g.fee === 'no'], ['dump', 'Dump', g => YES.has(g.sanitary_dump_station)], ['shower', 'Showers', g => YES.has(g.shower)], ['power', 'Power', g => YES.has(g.power_supply) || /^\d/.test(g.power_supply || '')], ['dog', 'Dogs OK', g => YES.has(g.dog) || g.dog === 'leashed'], ['mh', 'Motorhomes OK', g => YES.has(g.motorhome) || YES.has(g.caravans)]];
 let tf = new Set(), tbest = false;
@@ -540,7 +618,7 @@ async function openTonight(at) {
   const c = at || here(); draft = null; selKey = null; setSel();
   openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">Loading places…</p>`);
   await loadAround(c.lat, c.lon, 1);
-  const all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep').map(p => [p, hav(c, p)]).filter(x => x[1] <= 80);
+  const all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && overnightOf(p) !== 'day').map(p => [p, hav(c, p)]).filter(x => x[1] <= 80);
   const fl = TFILTERS.filter(f => tf.has(f[0]));
   const list = all.filter(([p]) => fl.every(f => f[2](p.g || {})) && (!tbest || isTop(p))).sort((a, b) => tbest ? ((b[0].q || 0) - b[1] * 1.5) - ((a[0].q || 0) - a[1] * 1.5) : a[1] - b[1]).slice(0, 50);
   const cc = countryAt(c.lat, c.lon);
@@ -761,21 +839,35 @@ function renderMe() {
   <div><label for="sBud">Daily budget</label><input id="sBud" type="number" min="0" value="${s.budget}"></div>
   <div><label for="sL">Fuel use (L/100 km)</label><input id="sL" type="number" min="1" step="0.1" value="${s.l100}"></div>
   <div><label for="sF">Fuel price per litre</label><input id="sF" type="number" min="0" step="0.01" value="${s.fuel}"></div></div>
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label></div>
+  <h3 style="margin:22px 0 8px">Offline</h3>
+  <div class="card"><p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.</p>
+  <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p></div>
   <h3 style="margin:22px 0 8px">Backup</h3>
   <div class="card"><p class="small muted" style="margin-top:0">Your journey lives on this device. Copy a backup now and then, and paste it here to restore on another device. Photos stay on this device.</p>
   <div class="row"><button class="btn alt" id="bCopy">Copy backup</button><button class="btn ghost" id="bReset">Reset everything</button></div>
   <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></div>
   <p class="small muted" style="margin-top:24px">Place data © OpenStreetMap contributors (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Roamquest is in early access.</p>`;
-  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; save(); refresh(); renderHeader(); };
-  ['sCur', 'sBud', 'sL', 'sF', 'sSnd'].forEach(id => $(id).addEventListener('change', upd));
+  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; applyEasy(); save(); refresh(); renderHeader(); };
+  ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy'].forEach(id => $(id).addEventListener('change', upd));
   $('editProf').onclick = () => onboarding(true);
+  $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
   if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
   $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
   $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Backup copied'); } catch (e) { $('bIn').value = JSON.stringify(S); $('bIn').select(); toast('Copy is blocked here. The backup is in the box below.'); } };
   $('bLoad').onclick = () => { try { const o = JSON.parse($('bIn').value); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Roamquest backup'); } };
   $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { S = fresh(); save(); refresh(); renderAll(); onboarding(); });
 }
+async function saveOffline(cc) {
+  const f = countryFeats.find(x => x.properties.name === cc); if (!f) return;
+  const [w, so, e, n] = f.bbox, ids = Object.keys(tileIndex).filter(id => { const [la, lo] = id.split('_').map(Number); return la + 1 > so && la < n && lo + 1 > w && lo < e && countryAt(la + .5, lo + .5) === cc || (la + 1 > so && la < n && lo + 1 > w && lo < e && inFeature(f, [lo + .5, la + .5])); });
+  let done = 0; const out = $('offOut'); out.textContent = `Saving ${cc}: 0 of ${ids.length} areas`;
+  for (const id of ids) { try { await fetch('data/t/' + id + '.json'); } catch (e) {} done++; if (out.isConnected) out.textContent = `Saving ${cc}: ${done} of ${ids.length} areas`; }
+  if (out.isConnected) out.textContent = `${cc} is saved for offline use.`;
+  toast(`${esc(cc)} saved for offline`);
+}
+function applyEasy() { document.documentElement.classList.toggle('easy', !!S.settings.easy); }
 const loadStateFrom = o => { const f = fresh(); const st = Object.assign(f, o); for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]); return st; };
 
 // ================= modal & onboarding =================
@@ -829,6 +921,7 @@ $('tonightBtn').onclick = () => openTonight();
 $('addBtn').onclick = startAdd;
 $('routeBtn').onclick = openRoute;
 $('helpBtn').onclick = openHelp;
+$('sunBtn').onclick = openSun;
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
 $('fogBtn').onclick = () => { fogOn = !fogOn; $('fogBtn').classList.toggle('on', fogOn); $('fogBtn').setAttribute('aria-pressed', fogOn); if (fogOn && !ST.count) toast('Explorer view<small>Fog clears where you check in. Your first night lifts the first patch.</small>'); if (mapReady) map.triggerRepaint(); };
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (modal.classList.contains('on') && S.profile) closeModal(); else if (pickMode) { endPick(); } else closeSheet(); });
@@ -837,7 +930,7 @@ modal.addEventListener('click', e => { if (e.target === modal && S.profile) clos
 // ================= boot =================
 window.claude?.hot?.snapshot?.(() => ({S}));
 async function boot(hot) {
-  S = loadState(hot || {}); refresh(); renderFilters();
+  S = loadState(hot || {}); refresh(); renderFilters(); applyEasy();
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
   try {
