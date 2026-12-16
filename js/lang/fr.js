@@ -286,5 +286,9 @@ RQI18N({
     "Thanks, you answered:": "Merci, votre réponse :",
     "Nothing is charged, Plus isn't on sale yet.": "Rien n’est facturé, Plus n’est pas encore en vente.",
     "Plus is not on sale yet and nothing is charged. This helps us decide what to build.": "Plus n’est pas encore en vente et rien n’est facturé. Cela nous aide à choisir quoi construire.",
+    "Test the Android app": "Testez l'appli Android",
+    "Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.": "Stillspot arrive sur Google Play. Rejoignez le groupe de test, installez l'appli et gardez-la deux semaines : c'est ce qui la fera entrer dans le store pour tous.",
+    "1. Join the test group": "1. Rejoindre le groupe de test",
+    "2. Install from Google Play": "2. Installer depuis Google Play",
   },
 });
