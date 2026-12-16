@@ -8,7 +8,7 @@ import json, os, re, sys, time, urllib.request
 from datetime import datetime, timezone, timedelta
 
 NTFY = os.environ.get('NTFY', 'https://ntfy.sh')
-TOPIC = os.environ.get('METRICS_TOPIC', 'roamquest-eu-metrics-v1')
+TOPIC = os.environ.get('METRICS_TOPIC', 'stillspot-eu-metrics-v1')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'metrics.json')
 KEY = re.compile(r'^[A-Za-z][A-Za-z0-9:_-]{0,23}$')
 KEEP_DAYS, KEEP_FEEDBACK = 400, 1000

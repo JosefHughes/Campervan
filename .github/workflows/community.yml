@@ -23,7 +23,7 @@ jobs:
       - run: python3 tools/community.py
       - name: Publish if changed
         run: |
-          git config user.name "roamquest-bot"
+          git config user.name "stillspot-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan publish
           git rm -rqf --cached .
