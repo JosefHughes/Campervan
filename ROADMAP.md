@@ -9,8 +9,22 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Quests on real scenic routes, weekly missions, seasons, badges, van garage
 - [x] Installable, offline for browsed areas
 
+## Shipped since
+- [x] Europe-wide data with a quality score and Top spots filter
+- [x] Chase the sun: sunshine forecast grid and a 5-day sun trail
+- [x] Overnight allowed / Day only / Unknown on every sleep spot
+- [x] Two-tap Still good / Something changed / Closed checks
+- [x] Simple mode for older travellers, offline country download, share location and 112
+- [x] Help pins between travellers (live once the community database is on)
+
 ## Next
-- [ ] Community sync: shared verifications and added spots, with freshness shown on every spot ("checked 3 days ago by 4 travellers")
+- [ ] Community database live (owner creates the Supabase project, runs supabase/schema.sql, keys go in js/config.js)
+- [ ] Freshness badge on every spot, stale spots fade and rank lower
+- [ ] Vehicle profile (length, height, weight) filtering
+- [ ] Mobile signal per operator and wind warnings in check-ins
+- [ ] Family follow-along link for the journal
+- [ ] Public web page per spot for search traffic
+- [ ] LPG refill points and accessible toilets layers
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region
 - [ ] Photos on spots, moderation and trust scores (verifications from high-level players count more)
 - [ ] Dump stations and water points: dedicated data drive (biggest gap in open data)
