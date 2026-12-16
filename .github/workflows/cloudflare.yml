@@ -1,0 +1,56 @@
+name: Deploy stillspot.app (Cloudflare)
+# One Worker serves the app, the accounts API (/api, D1 database in the EU) and proxies the spot pages from GitHub Pages.
+# Needs one repository secret, CLOUDFLARE_API_TOKEN. Until it exists this job only prints a notice.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      DOMAIN: stillspot.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::Add the CLOUDFLARE_API_TOKEN secret to deploy stillspot.app"; exit 0; fi
+          cf() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/$1"; }
+          need() { echo "::error::The Cloudflare token is missing the permission: $1. Edit the token at dash.cloudflare.com > My Profile > API Tokens and add that row."; exit 1; }
+          ACCOUNTS=$(cf accounts) || { echo "::error::Cloudflare refused the CLOUDFLARE_API_TOKEN secret: check it was pasted whole"; exit 1; }
+          export CLOUDFLARE_ACCOUNT_ID=$(echo "$ACCOUNTS" | jq -r '.result[0].id // empty')
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || need "Account · Account Settings · Read"
+          cf "accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database" >/dev/null || need "Account · D1 · Edit"
+          cf "accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" >/dev/null || need "Account · Workers Scripts · Edit"
+          cf "zones?name=$DOMAIN" >/dev/null || need "Zone · Zone · Read"
+          git fetch -q --depth=1 origin community && git checkout FETCH_HEAD -- data || echo "No community data yet"
+          mkdir _cf && cp -r index.html partners.html legal.html metrics.html manifest.webmanifest sw.js css js vendor data icons *.txt _cf/
+          [ -d .well-known ] && cp -r .well-known _cf/  # app links and passkey sharing for the store apps
+          W="npx -y wrangler@4.175.0"
+          id() { $W d1 list --json | jq -r '.[] | select(.name == "stillspot") | .uuid'; }
+          DB=$(id); [ -n "$DB" ] || { $W d1 create stillspot --jurisdiction eu; DB=$(id); }
+          sed -i "s/^database_id = .*/database_id = \"$DB\"/" wrangler.toml
+          $W d1 execute stillspot --remote --file worker/schema.sql
+          # Serve on the domain once it is in this Cloudflare account; the custom domain also creates its DNS record.
+          ZONE=$(cf "zones?name=$DOMAIN" | jq -r '.result[0].id // empty')
+          if [ -n "$ZONE" ]; then
+            cf "zones/$ZONE/dns_records?per_page=1" >/dev/null || need "Zone · DNS · Edit"
+            cf "zones/$ZONE/workers/routes" >/dev/null || need "Zone · Workers Routes · Edit"
+            sed -i "s/^workers_dev = true/workers_dev = false\nroutes = [{ pattern = \"$DOMAIN\", custom_domain = true }]/" wrangler.toml
+          else
+            echo "::warning::$DOMAIN is not visible to the token: deploying to workers.dev only. Is the domain in this Cloudflare account, and does the token have Zone · Zone · Read for all zones?"
+          fi
+          $W deploy
+      - name: Check it answers
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: sleep 20; curl -fsS --retry 5 --retry-delay 10 "https://$DOMAIN/api/health" || echo "::warning::$DOMAIN does not answer yet (new domains can take a few minutes)"

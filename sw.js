@@ -1,8 +1,8 @@
 // Stillspot service worker. App shell: network first with a short timeout, so weak signal falls back to the cache fast.
 // Place tiles: served from cache at once and refreshed in the background, so they work offline but never go stale.
 // Map tiles: cache first (they rarely change).
-const V = 'rq-v34';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/content.js', 'js/config.js', 'js/sync.js', 'js/metrics.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/topojson-client.min.js', 'data/index.json', 'data/sleep.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
+const V = 'rq-v37';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/content.js', 'js/config.js', 'js/wx.js', 'js/sync.js', 'js/account.js', 'js/metrics.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/topojson-client.min.js', 'data/index.json', 'data/sleep.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'rq-tiles').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const put = (name, req, r) => { if (r.ok) { const copy = r.clone(); caches.open(name).then(c => c.put(req, copy)); } return r; };

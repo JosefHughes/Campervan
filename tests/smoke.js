@@ -44,10 +44,13 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.locator('#tfil [data-f=acc]').click();
   await page.waitForTimeout(300);
   for (const f of ['kids', 'sig']) { await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); }
+  // MET Norway forecasts arrive trimmed from our Worker (/api/wx); fake one so weather and sky render offline.
+  await ctx.route(/\/api\/wx\?/, r => { const t0 = Math.floor(Date.now() / 36e5) * 36e5, o = { t0, t: [], T: [], c: [], w: [], g: [], p: [] }; for (let h = 0; h < 72; h++) { o.t.push(h); o.T.push(-2); o.c.push(30); o.w.push(5); o.g.push(9); o.p.push(0.2); } r.fulfill({ contentType: 'application/json', body: JSON.stringify(o) }); });
   await ctx.route(/commons\.wikimedia\.org/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ query: { pages: { 1: { imageinfo: [{ mime: 'image/jpeg', thumburl: BASE + 'icons/og.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:X.jpg', extmetadata: { Artist: { value: '<a href="#">Jane Doe</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } }] } } } }) }));
   await rows.first().click();
   await page.waitForTimeout(800);
   check(await page.locator('#sheet').getByText('Navigate').count() > 0, 'spot page has a Navigate button');
+  check(await page.locator('#wx').isVisible() && /Tonight/.test(await page.locator('#wx').innerText()), 'MET Norway forecast shows on the spot page');
   check(await page.locator('#wph img').count() === 1 && /Jane Doe · CC BY-SA 4\.0/.test(await page.locator('#wph').innerText()), 'nearby Wikimedia photo shows with author and licence');
   check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));
   for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
@@ -58,7 +61,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.waitForTimeout(300);
   const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
-  const sent = page.waitForRequest(r => r.url().includes('metrics') && r.method() === 'POST', { timeout: 3000 }).catch(() => null);
+  const sent = page.waitForRequest(r => /metrics|\/api\/m$/.test(r.url()) && r.method() === 'POST', { timeout: 3000 }).catch(() => null);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   const tally = JSON.parse((await sent)?.postData() || '{}');
   check(tally.k === 'u' && tally.n === 1 && tally.u === 'new' && tally.e?.oNear === 1 && !/device|lat|lon/.test(JSON.stringify(tally)), 'leaving the app sends one anonymous tally of taps, with no id or position');

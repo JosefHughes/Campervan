@@ -1,6 +1,6 @@
 {
 // ================= basics =================
-const C = window.RQ, $ = id => document.getElementById(id);
+const C = window.RQ, $ = id => document.getElementById(id), API = window.RQ_CONFIG?.api || '';
 const KEY = 'roamquest.v2';
 const COS = Object.fromEntries(C.COSMETICS.map(c => [c.id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,7 +29,7 @@ const ICON = {
 // ================= state =================
 const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], sample:false});
 let S = fresh(), draft = null;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.RQAccount?.saved(); };
 function loadState(hot) {
   let st = null;
   try { const raw = localStorage.getItem(KEY); if (raw) st = JSON.parse(raw); } catch (e) {}
@@ -668,9 +668,8 @@ const sunState = {day: 0, radius: 400, grid: null, center: null};
 async function sunGrid(c, radius) {
   const n = 9, pts = [], dLat = radius / 111, dLon = radius / (111 * Math.cos(c.lat * rad));
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const lat = c.lat - dLat + 2 * dLat * i / (n - 1), lon = c.lon - dLon + 2 * dLon * j / (n - 1); if (hav(c, {lat, lon}) <= radius * 1.05 && lat < 72 && lat > 34) pts.push({lat: +lat.toFixed(3), lon: +lon.toFixed(3)}); }
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}&daily=sunshine_duration,precipitation_sum,temperature_2m_max,wind_speed_10m_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`;
-  const r = await fetch(url); if (!r.ok) throw new Error('weather'); let j = await r.json(); if (!Array.isArray(j)) j = [j];
-  return pts.map((p, i) => ({...p, d: j[i]?.daily})).filter(p => p.d);
+  const ds = await RQWx.daily(pts, 7), out = pts.map((p, i) => ({...p, d: ds[i]})).filter(p => p.d);
+  if (!out.length) throw new Error('weather'); return out;
 }
 const sunOf = (p, d) => ({sun: (p.d.sunshine_duration[d] || 0) / 3600, rain: p.d.precipitation_sum[d] || 0, temp: p.d.temperature_2m_max[d], wind: p.d.wind_speed_10m_max[d]});
 const sunScore = s => s.sun * 2 - s.rain * 1.5 - Math.max(0, s.wind - 10) + Math.min(s.temp, 24) * .15;
@@ -715,11 +714,11 @@ function bindSun() {
   $('srad').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.radius = +b.dataset.v; sunState.grid = null; openSun(); };
 }
 
-// ----- weather (Open-Meteo, free, no key) -----
+// ----- weather (MET Norway via js/wx.js) -----
 const wxCache = new Map();
 async function weather(lat, lon) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
-  if (!wxCache.has(key)) wxCache.set(key, fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunset,sunrise&wind_speed_unit=ms&timezone=auto&forecast_days=3`).then(r => r.ok ? r.json() : null).catch(() => null));
+  if (!wxCache.has(key)) wxCache.set(key, RQWx.daily([{lat, lon}], 3).then(a => a[0] && {daily: a[0]}));
   const w = await wxCache.get(key); if (!w?.daily) return '';
   const d = w.daily, t = s => (s || '').slice(11, 16);
   const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
@@ -728,15 +727,15 @@ async function weather(lat, lon) {
   return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
 }
 
-// ----- sky tonight: darkness, cloud, moon and aurora chance (Open-Meteo + NOAA Kp, both free, no key) -----
+// ----- sky tonight: darkness, cloud, moon and aurora chance (MET Norway + NOAA Kp, both free) -----
 let kpP = null;
 const kpForecast = () => kpP ||= fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : []).then(rows => rows.map(r => Array.isArray(r) ? {t: r[0], kp: +r[1]} : {t: r.time_tag, kp: +r.kp}).filter(r => r.t && !isNaN(r.kp)).map(r => ({t: Date.parse(r.t.replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(r.t) ? '' : 'Z')), kp: r.kp}))).catch(() => []);
 const moonLit = t => { const age = ((t / 864e5 - 10962.7604) % 29.530589 + 29.530589) % 29.530589; return (1 - Math.cos(2 * Math.PI * age / 29.530589)) / 2; };
 // Rough equatorward edge of a visible aurora in northern Europe, in geographic latitude.
 const auroraLat = kp => 67 - 2.1 * kp;
 async function sky(lat, lon) {
-  const [w, kp] = await Promise.all([fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=cloud_cover,is_day&forecast_days=2&timezone=GMT`).then(r => r.ok ? r.json() : null).catch(() => null), kpForecast()]);
-  const h = w?.hourly; if (!h) return '';
+  const [w, kp] = await Promise.all([RQWx.hourly(lat, lon), kpForecast()]);
+  const h = w; if (!h) return '';
   const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i], d: h.is_day[i]})).filter(x => !x.d && x.t > now - 36e5 && x.t < now + 22 * 36e5);
   const gap = night.findIndex((x, i) => i && x.t - night[i - 1].t > 36e5), dark = gap < 0 ? night : night.slice(0, gap); // first continuous night
   if (dark.length < 2) return `<i style="background:#9ec7ff"></i><div><b>Light night</b><br><span class="muted">The sun barely sets here now: no stars or aurora, but easy late arrivals.</span></div>`;
@@ -754,7 +753,8 @@ const DAYKM = [150, 250, 350, 450];
 async function fetchRoute(...ps) {
   try {
     const ac = new AbortController(); setTimeout(() => ac.abort(), 12000);
-    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${ps.map(p => p.lon + ',' + p.lat).join(';')}?overview=full&geometries=geojson`, {signal: ac.signal});
+    const pts = ps.map(p => (+p.lon).toFixed(3) + ',' + (+p.lat).toFixed(3)).join(';');
+    const r = await fetch(API ? `${API}/route/${pts}` : `https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`, {signal: ac.signal});
     const j = await r.json(); const rt = j.routes?.[0]; if (!rt) throw 0;
     return {coords: rt.geometry.coordinates, km: rt.distance / 1000, hours: rt.duration / 3600, exact: true};
   } catch (e) {
@@ -798,8 +798,8 @@ function openRoute() {
     startPick(which === 'from' ? 'Tap where you start' : 'Tap where you are going', (lat, lon) => { st[which] = {name: `${lat.toFixed(3)}, ${lon.toFixed(3)}`, lat, lon}; const cc = countryAt(lat, lon); if (cc) st[which].name = 'Point in ' + cc; st.plan = null; saveTrip(st); openRoute(); });
   });
   let rqT; const pick = r => { $('rres').innerHTML = r.map((x, i) => `<button data-i="${i}"><span>${esc(x.name)}</span><span class="small muted">${esc(x.kind)}</span></button>`).join(''); $('rres').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const x = r[+b.dataset.i], pt = {name: x.name, lat: x.lat, lon: x.lon}; if (st.mode === 'via' && st.to) (st.via = st.via || []).push(pt); else st.to = pt; if (!st.from) st.from = me ? {name: 'My location', lat: me.lat, lon: me.lon} : (ST.last ? {name: ST.last.name, lat: ST.last.lat, lon: ST.last.lon} : null); st.plan = null; saveTrip(st); openRoute(); }; };
-  // Any town, region or address in the world via Photon (free OpenStreetMap geocoder), after our own landmarks and spots.
-  $('rq').oninput = e => { const q = e.target.value.trim(), local = placeSearch(q); pick(local); clearTimeout(rqT); if (q.length < 3) return; rqT = setTimeout(() => fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`).then(r => r.json()).then(j => { if ($('rq')?.value.trim() !== q) return; pick([...j.features.map(f => ({name: [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], kind: f.properties.type || 'Place'})), ...local].slice(0, 25)); }).catch(() => {}), 350); };
+  // Any town, region or address in the world via Photon (free OpenStreetMap geocoder, through our server), after our own landmarks and spots.
+  $('rq').oninput = e => { const q = e.target.value.trim(), local = placeSearch(q); pick(local); clearTimeout(rqT); if (q.length < 3) return; rqT = setTimeout(() => fetch(API ? `${API}/geo?q=${encodeURIComponent(q)}` : `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`).then(r => r.json()).then(j => { if ($('rq')?.value.trim() !== q) return; pick([...j.features.map(f => ({name: [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], kind: f.properties.type || 'Place'})), ...local].slice(0, 25)); }).catch(() => {}), 350); };
   $('rday').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.day = +b.dataset.v; st.plan = null; saveTrip(st); openRoute(); };
   $('rstart').onchange = e => { st.start = e.target.value || today(); st.plan = null; saveTrip(st); openRoute(); };
   if ($('rmode')) $('rmode').onclick = e => { const b = e.target.closest('button'); if (b) { st.mode = b.dataset.v; openRoute(); } };
@@ -861,7 +861,7 @@ async function planRoute(st) {
   const days = stops.length;
   // Weather and sunset for every night, in one free call.
   const off = Math.max(0, Math.round((Date.parse(st.start || today()) - Date.parse(today())) / 864e5));
-  let wx = null; if (off + 1 <= 16) try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${stops.map(x => x.pt.lat.toFixed(2)).join(',')}&longitude=${stops.map(x => x.pt.lon.toFixed(2)).join(',')}&daily=sunshine_duration,precipitation_sum,temperature_2m_min,wind_gusts_10m_max,sunset&wind_speed_unit=ms&timezone=auto&forecast_days=${Math.min(16, off + days)}`); wx = r.ok ? await r.json() : null; if (wx && !Array.isArray(wx)) wx = [wx]; } catch (e) {}
+  let wx = null; if (off + 1 <= 16) wx = (await RQWx.daily(stops.map(x => x.pt), Math.min(16, off + days))).map(d => d && {daily: d});
   const item = (p, sub, off) => `<li><button data-k="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || 'Unnamed ' + C.TYPES[p.t].label.toLowerCase())}</b><small>${sub}</small></span><span class="km">${kmTxt(off)} off</span></button></li>`;
   const rows = stops.map((x, i) => {
     const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j], set: d.sunset[j]?.slice(11, 16), date: d.time[j]} : null;
@@ -1183,6 +1183,7 @@ function renderMe() {
   <h3 style="margin:22px 0 8px">Offline</h3>
   <div class="card"><p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.</p>
   <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p></div>
+  ${accountCard()}
   <h3 style="margin:22px 0 8px">Backup</h3>
   <div class="card"><p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
   <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
@@ -1196,10 +1197,10 @@ function renderMe() {
   <h3 style="margin:22px 0 8px">Feedback</h3>
   <div class="card"><p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button></div>
   <h3 style="margin:22px 0 8px">Privacy</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">No account, no ads, no tracking. Your journey stays on this phone. Checks, spots and pins you share are public under a nickname you choose.</p>
+  <div class="card"><p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.RQMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a href="metrics.html">See the numbers</a></label>
   <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div></div>
-  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by Open-Meteo. Stillspot is in early access.</p>`;
+  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by MET Norway (CC BY 4.0). Stillspot is in early access.</p>`;
   const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); renderHeader(); };
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
@@ -1221,6 +1222,7 @@ function renderMe() {
     try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: name}); toast('Backup saved'); return renderMe(); } } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Backup saved'); renderMe();
   };
+  wireAccount();
   $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { S = fresh(); save(); refresh(); renderAll(); onboarding(); });
 }
 async function saveOffline(cc) {
@@ -1233,6 +1235,47 @@ async function saveOffline(cc) {
 }
 function applyEasy() { document.documentElement.classList.toggle('easy', !!S.settings.easy); }
 const loadStateFrom = o => { const f = fresh(); const st = Object.assign(f, o); for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]); return st; };
+
+// ================= account (js/account.js) =================
+const AC = window.RQAccount;
+function accountCard() {
+  if (!AC?.on) return '';
+  if (!AC.signedIn) return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small muted" style="margin-top:0">Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.</p>
+  <div class="row"><button class="btn" id="acNew">Keep my journey safe</button><button class="btn alt" id="acIn">I have an account</button></div></div>`;
+  const when = AC.lastSync && new Date(AC.lastSync), state = AC.pending ? (navigator.onLine ? 'Saving…' : 'Saved on this phone. It goes to your account when you have signal.') : when ? `Last saved ${ymd(when) === today() ? 'today' : fmtDate(ymd(when))} at ${pad(when.getHours())}:${pad(when.getMinutes())}.` : 'Saving…';
+  return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small" style="margin-top:0"><b>Your journey is safe.</b> It saves itself to your account, and comes back when you sign in on a new phone.</p><p class="small muted" id="acState">${state}</p>
+  <details><summary class="small">Account settings</summary><div class="row" style="margin-top:8px">${AC.canPasskey() ? '<button class="btn small alt" id="acKey">Add a passkey on this phone</button>' : ''}<button class="btn small alt" id="acCode">New recovery code</button><button class="btn small alt" id="acDl">Download my data</button><button class="btn small alt" id="acOut">Sign out</button><button class="btn small ghost" id="acDel">Delete account</button></div></details></div>`;
+}
+const acErr = e => toast(e?.name === 'NotAllowedError' || e?.name === 'AbortError' ? 'Cancelled' : /unknown passkey/.test(e?.message) ? 'That passkey has no account<small>It may belong to an account that was deleted.</small>' : /unknown code/.test(e?.message) ? "That code doesn't match an account<small>Check the letters and try again.</small>" : navigator.onLine ? 'That did not work<small>Please try again in a minute.</small>' : 'You are offline<small>Try again when you have signal.</small>');
+function showCode(code, first) {
+  openModal(`<h2>${first ? 'Your journey is safe' : 'Your new recovery code'}</h2>${first ? `<p class="muted">From now on it saves itself whenever you have signal. On a new phone, open Me, tap <b>I have an account</b> and ${AC.canPasskey() ? 'use your passkey' : 'enter this code'}.</p>` : '<p class="muted">Your old code no longer works.</p>'}
+  <p class="muted">Keep this recovery code somewhere safe: a photo, your password manager or paper. It is the only way back in ${AC.canPasskey() ? 'if you lose your passkey' : 'on a new phone'}, and we can't show it again.</p>
+  <p id="acShow" style="font:700 22px/1.4 ui-monospace,monospace;letter-spacing:1px;text-align:center;user-select:all;overflow-wrap:anywhere">${esc(code)}</p>
+  <div class="row"><button class="btn alt" id="acCopy">Copy code</button><button class="btn" id="acDone">Done</button></div>`);
+  $('acCopy').onclick = () => navigator.clipboard.writeText(code).then(() => toast('Code copied'), () => toast('Copy is blocked here. Write the code down.'));
+  $('acDone').onclick = closeModal;
+}
+function signInBox() {
+  openModal(`<h2>Sign in</h2><p class="muted">Your journey comes back, and anything new on this phone is kept too.</p>
+  ${window.PublicKeyCredential ? '<button class="btn" id="acPk" style="width:100%">Use my passkey</button><p class="small muted" style="text-align:center">or</p>' : ''}
+  <label for="acIn2">Recovery code</label><input id="acIn2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+  <div class="row" style="margin-top:10px"><button class="btn alt" id="acGo">Sign in with code</button><button class="btn ghost" id="acNo">Cancel</button></div>`);
+  const done = () => { closeModal(); toast('Signed in<small>Your journey is back on this phone.</small>'); renderMe(); };
+  if ($('acPk')) $('acPk').onclick = () => AC.signIn().then(done, acErr);
+  $('acGo').onclick = () => AC.recover($('acIn2').value).then(() => { done(); if (AC.canPasskey()) setTimeout(() => toast('Tip<small>Add a passkey in Account settings, then you won’t need the code next time.</small>'), 800); }, acErr);
+  $('acNo').onclick = closeModal;
+}
+function wireAccount() {
+  if (!AC?.on) return;
+  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  on('acNew', () => AC.create(S.profile?.name).then(code => { showCode(code, true); renderMe(); }, acErr));
+  on('acIn', signInBox);
+  on('acKey', () => AC.addPasskey().then(() => toast('Passkey added<small>Sign in with your fingerprint, face or screen lock next time.</small>'), acErr));
+  on('acCode', () => AC.newCode().then(code => showCode(code), acErr));
+  on('acDl', () => AC.exportAll().then(d => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'})); a.download = `stillspot-account-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, acErr));
+  on('acOut', () => confirmBox('Sign out on this phone?', 'Your journey stays on this phone and in your account. Changes made while signed out are not saved to your account.', 'Sign out', () => AC.signOut().then(renderMe)));
+  on('acDel', () => confirmBox('Delete your account?', 'Your account and the copy of your journey on our server are deleted at once, and your passkey stops working. The journey on this phone stays. Things you shared on the map are separate: use Delete what I shared for those.', 'Delete', () => AC.remove().then(() => { toast('Account deleted'); renderMe(); }, acErr)));
+}
 
 // ================= modal & onboarding =================
 const modal = $('modal'), mcard = $('modalCard');
@@ -1345,7 +1388,10 @@ window.claude?.hot?.snapshot?.(() => ({S}));
 async function boot(hot) {
   // register first, so a slow or failed map load still leaves the app installable and offline-ready
   if ('serviceWorker' in navigator && isSecureContext && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  await AC?.ready; // a one-time move from the old address lands in local storage first
   S = loadState(hot || {}); refresh(); renderFilters(); applyEasy();
+  AC?.bind({get: () => S, set: o => { S = loadStateFrom(o); route = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refresh(); renderAll(); }, changed: () => { if ($('v-me').classList.contains('on') && !modal.classList.contains('on')) renderMe(); }});
+  if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
   try {

@@ -19,6 +19,12 @@ function meteo(u) {
     : { daily: { time: days(n), temperature_2m_min: Array(n).fill(-2), temperature_2m_max: Array(n).fill(6), precipitation_sum: Array(n).fill(0.4), wind_speed_10m_max: Array(n).fill(6), wind_gusts_10m_max: Array(n).fill(11), sunrise: days(n).map(d => d + 'T08:30'), sunset: days(n).map(d => d + 'T15:10'), sunshine_duration: Array.from({ length: n }, (_, d) => 3600 * ((i * 7 + d * 3) % 9)) } };
   return lats.length > 1 ? lats.map(one) : one(lats[0], 0);
 }
+// MET Norway as our Worker trims it (/api/wx): hourly for 60 h, then every 6 h to 9 days.
+function met() {
+  const t0 = Math.floor(Date.now() / 36e5) * 36e5, o = { t0, t: [], T: [], c: [], w: [], g: [], p: [] };
+  for (let h = 0; h <= 216; h += h < 60 ? 1 : 6) { o.t.push(h); o.T.push(h % 24 < 12 ? -2 : 6); o.c.push(20); o.w.push(6); o.g.push(11); o.p.push(0.1); }
+  return o;
+}
 function osrm(u) {
   const pts = new URL(u).pathname.split('/').pop().split(';').map(s => s.split(',').map(Number)), coords = [];
   for (let k = 1; k < pts.length; k++) for (let i = 0; i <= 60; i++) coords.push([pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * i / 60, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * i / 60 + Math.sin(i / 9) * .05]);
@@ -31,6 +37,7 @@ const photon = u => { const q = new URL(u).searchParams.get('q').toLowerCase(), 
 async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
   const ctx = await browser.newContext({ ...device, locale, geolocation: { latitude: at[0], longitude: at[1] }, permissions: ['geolocation'] });
   const posts = [];
+  await ctx.route(/\/api\/wx\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(met()) }));
   await ctx.route(u => !u.href.startsWith(BASE), r => {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
     if (u.includes('ntfy.sh')) { if (r.request().method() === 'POST') posts.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' }); }
@@ -39,6 +46,16 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     if (u.includes('photon')) return json(photon(u));
     if (u.includes('swpc.noaa')) return json([{ time_tag: new Date().toISOString().slice(0, 16).replace('T', ' '), kp: 4 }]);
     return r.abort();
+  });
+  // Our own server (worker/index.js) passes routing and search through and takes shared posts.
+  await ctx.route(BASE + 'api/**', r => {
+    const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
+    if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
+    if (u.includes('/api/route/')) return json(osrm(u));
+    if (u.includes('/api/geo')) return json(photon(u));
+    if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
+    if (u.includes('/api/wx')) return r.fallback();
+    return r.fulfill({ status: 404, body: '{}' });
   });
   const page = await ctx.newPage(); page.errors = []; page.posts = posts; page.taps = 0;
   page.on('pageerror', e => page.errors.push(e.message));
