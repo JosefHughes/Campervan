@@ -16,6 +16,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Two-tap Still good / Something changed / Closed checks
 - [x] Simple mode for older travellers, offline country download, share location and 112
 - [x] Help pins between travellers (live once the community database is on)
+- [x] Saved trips: several trips, stops on the way, a start date that drives the weather, kept after reload
 
 ## Next
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
