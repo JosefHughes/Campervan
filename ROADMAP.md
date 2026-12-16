@@ -18,6 +18,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Help pins between travellers (live once the community database is on)
 - [x] Saved trips: several trips, stops on the way, a start date that drives the weather, kept after reload
 - [x] Seasonal campsites: likely closed this month is flagged, faded on the map and ranked last; open all year ranks first in winter
+- [x] Trip planner lists stickers, vignettes, tolls and low-emission zones (Crit'Air, Umweltplakette, CH/AT vignettes) for every country on the route
 
 ## Next
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts

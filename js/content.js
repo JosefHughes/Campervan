@@ -122,5 +122,27 @@ window.RQ = (() => {
     trollstigen: [10, 5, 'https://www.vegvesen.no/trafikk/'], strynefjell: [10, 6, 'https://www.vegvesen.no/trafikk/'], sognefjell: [11, 5, 'https://www.vegvesen.no/trafikk/'],
     aurland: [11, 6, 'https://www.vegvesen.no/trafikk/'], valdresflye: [12, 4, 'https://www.vegvesen.no/trafikk/'], vildmark: [10, 6, 'https://www.trafikverket.se/trafikinformation/'],
   };
-  return {TYPES, GROUPS, LM, QUESTS, levels, COSMETICS, RULES, SEASON_TIERS, WINTER};
+  // Road charges and low-emission zones per country, for the trip planner. Official sites only. Over 3.5 t, most vignettes become distance tolls.
+  const ROAD = {
+    Germany: ['Low-emission zones (Umweltzonen) in about 35 cities need the green Umweltplakette sticker, foreign vans too. Get it at a TÜV or DEKRA station before you go.', 'https://www.umweltbundesamt.de/en/topics/air/particulate-matter-pm10/low-emission-zones-in-germany'],
+    France: ["Low-emission zones (ZFE) in Paris, Lyon, Grenoble, Strasbourg and other cities need a Crit'Air sticker. Order it only from the official site, it takes days to arrive. Many motorways are tolled, pay at the booth.", 'https://www.certificat-air.gouv.fr/en/'],
+    Belgium: ['Brussels, Antwerp and Ghent have low-emission zones. Foreign vehicles must register for free before driving in.', 'https://lez.brussels/mytax/en'],
+    Netherlands: ['Some cities ban older diesels from their centres (milieuzones). Check your van before driving into a city.', 'https://www.milieuzones.nl/english'],
+    Denmark: ['Copenhagen, Aarhus, Odense and Aalborg have environmental zones for diesel vans and vehicles over 3.5 t. The Great Belt and Øresund bridges are tolled.', 'https://miljoezoner.dk/en/'],
+    Sweden: ['Stockholm and Gothenburg charge a congestion tax by number plate camera; foreign vehicles get an invoice through Epass24. Motala and Sundsvall bridges are tolled the same way.', 'https://www.transportstyrelsen.se/en/road/road-tolls/'],
+    Norway: ['Most roads, tunnels and many ferries have automatic AutoPASS tolls. Register your plate with Epass24 to get one bill instead of a fee per letter.', 'https://www.epass24.com'],
+    Switzerland: ['Motorways need a vignette, bought online as an e-vignette for your plate. Over 3.5 t you pay the heavy vehicle charge instead.', 'https://via.admin.ch'],
+    Austria: ['Motorways need a vignette, digital ones for your plate are sold online. Over 3.5 t you need a GO-Box for distance tolls.', 'https://shop.asfinag.at'],
+    Slovenia: ['Motorways need an e-vignette for your plate. Over 3.5 t: DarsGo distance tolls.', 'https://evinjeta.dars.si'],
+    Czechia: ['Motorways need an e-vignette for your plate.', 'https://edalnice.cz/en/'],
+    Slovakia: ['Motorways need an e-vignette for your plate.', 'https://eznamka.sk/en'],
+    Hungary: ['Motorways need an e-vignette (e-matrica) for your plate.', 'https://ematrica.nemzetiutdij.hu/en'],
+    Romania: ['National roads outside towns need a rovinieta e-vignette.', 'https://www.erovinieta.ro'],
+    Bulgaria: ['Main roads need an e-vignette for your plate.', 'https://web.bgtoll.bg'],
+    Italy: ['Most historic centres are ZTL limited traffic zones with cameras and fines by post. Never pass a ZTL sign. Motorways are tolled, pay at the booth.', 'https://www.autostrade.it/en'],
+    Spain: ['Madrid, Barcelona and over 50 cities have low-emission zones (ZBE) that use the DGT label. Some motorways are tolled.', 'https://www.dgt.es/en/'],
+    Portugal: ['Some motorways only have electronic tolls with no booths. Register your card or buy a toll pass before you drive them.', 'https://www.portugaltolls.com'],
+    Poland: ['Over 3.5 t you need e-TOLL for motorways and main roads. Warsaw and Kraków have clean transport zones.', 'https://etoll.gov.pl/en/'],
+  };
+  return {TYPES, GROUPS, LM, QUESTS, levels, COSMETICS, RULES, SEASON_TIERS, WINTER, ROAD};
 })();
