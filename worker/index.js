@@ -68,9 +68,33 @@ async function sessionUser(db, req) {
   return {id: s.user, token: h};
 }
 
+// ---------- weather: MET Norway locationforecast (free, CC BY 4.0, commercial use allowed) ----------
+// GET /api/wx?lat=..&lon=.. (one point per request: the free plan allows 10 ms of CPU, and parsing one MET answer
+// takes about 1 ms). The trimmed answer is kept in the edge cache for 30 minutes, so travellers near the same place
+// cost MET one request: {t0, t: hours since t0, T: °C, c: cloud %, w: wind m/s, g: gust m/s, p: rain mm until the next step}.
+const MET_UA = 'Stillspot/1.0 https://stillspot.app (travel app for campervans)';
+async function wx(url) {
+  const lat = +url.searchParams.get('lat'), lon = +url.searchParams.get('lon');
+  if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) return fail(400, 'bad point');
+  const la = lat.toFixed(2), lo = lon.toFixed(2), key = new Request(`${url.origin}/api/wx?lat=${la}&lon=${lo}`), cache = caches.default;
+  const hit = await cache.match(key); if (hit) return hit;
+  const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${+la}&lon=${+lo}`, {headers: {'user-agent': MET_UA}});
+  if (!r.ok) return fail(502, 'forecast unavailable');
+  const ts = (await r.json()).properties?.timeseries || [], t0 = Date.parse(ts[0]?.time), o = {t0, t: [], T: [], c: [], w: [], g: [], p: []};
+  ts.forEach((x, i) => {
+    const d = x.data?.instant?.details || {}, step = i + 1 < ts.length ? (Date.parse(ts[i + 1].time) - Date.parse(x.time)) / 36e5 : 1;
+    const rain = (step <= 1 ? x.data?.next_1_hours : step <= 6 ? x.data?.next_6_hours : x.data?.next_12_hours)?.details?.precipitation_amount;
+    o.t.push(Math.round((Date.parse(x.time) - t0) / 36e5)); o.T.push(d.air_temperature ?? null); o.c.push(d.cloud_area_fraction ?? null);
+    o.w.push(d.wind_speed ?? null); o.g.push(d.wind_speed_of_gust ?? d.wind_speed ?? null); o.p.push(rain ?? 0);
+  });
+  const res = new Response(JSON.stringify(o), {headers: {'content-type': 'application/json', 'cache-control': 'public, max-age=1800'}});
+  await cache.put(key, res.clone()); return res;
+}
+
 // ---------- API ----------
 async function api(req, env, url, ctx) {
   const db = env.DB, path = url.pathname.slice(4), m = req.method;
+  if (path === '/wx' && m === 'GET') return wx(url);
   if (path === '/health') return new Response('ok', {headers: {'access-control-allow-origin': '*', 'cache-control': 'no-store'}});
   // Same-origin only: browsers send Origin on POST/PUT/DELETE, and nothing else may call in with a stolen token.
   if (m !== 'GET' && req.headers.get('origin') !== url.origin) return fail(403, 'wrong origin');

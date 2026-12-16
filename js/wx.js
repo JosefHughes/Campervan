@@ -1,0 +1,63 @@
+// Forecasts for the app in one place. On stillspot.app they come from MET Norway (CC BY 4.0, commercial use allowed)
+// through our Worker (/api/wx, cached); sunrise, sunset and sunshine hours are worked out on the phone from the sun's
+// position and the cloud forecast. Without the Worker (the old github.io copy) it falls back to Open-Meteo.
+// daily(points, days) gives, per point, {time, temperature_2m_min, temperature_2m_max, precipitation_sum,
+// wind_speed_10m_max, wind_gusts_10m_max, sunshine_duration (s), sunrise, sunset} with local 'YYYY-MM-DDTHH:MM' times.
+// hourly(lat, lon) gives {time (UTC), cloud_cover, is_day} for the next two days.
+window.RQWx = (() => {
+  const cfg = window.RQ_CONFIG || {}, rad = Math.PI / 180;
+  const credit = cfg.api ? 'MET Norway' : 'Open-Meteo';
+  // Sun elevation in degrees (low-precision solar position, good to a few minutes).
+  const sunEl = (t, lat, lon) => {
+    const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * rad, q = 280.459 + .98564736 * d;
+    const L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * rad, e = (23.439 - 3.6e-7 * d) * rad;
+    const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+    const H = ((18.697374558 + 24.06570982441908 * d) * 15 + lon) * rad - ra;
+    return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(H)) / rad;
+  };
+  const pad = n => String(n).padStart(2, '0');
+  const local = t => { const x = new Date(t); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`; };
+  const dayStart = key => new Date(key + 'T00:00').getTime();
+  // First rise and last set of a local day, scanning in 5-minute steps; null in polar day or night.
+  function riseSet(key, lat, lon) {
+    let rise = null, set = null, prev = sunEl(dayStart(key), lat, lon) > -.833;
+    for (let m = 5; m <= 1440; m += 5) { const t = dayStart(key) + m * 6e4, up = sunEl(t, lat, lon) > -.833; if (up && !prev && !rise) rise = local(t); if (!up && prev) set = local(t); prev = up; }
+    return [rise, set];
+  }
+  // One MET point (trimmed by the Worker) to daily values.
+  function toDaily(o, lat, lon, days) {
+    if (!o) return null;
+    const D = new Map();
+    o.t.forEach((h, i) => {
+      const t = o.t0 + h * 36e5, step = i + 1 < o.t.length ? o.t[i + 1] - h : 1;
+      for (let k = 0; k < step; k++) {
+        const tt = t + k * 36e5, key = local(tt).slice(0, 10);
+        if (!D.has(key)) D.set(key, {tmin: 99, tmax: -99, rain: 0, wind: 0, gust: 0, sun: 0});
+        const x = D.get(key);
+        if (o.T[i] != null) { x.tmin = Math.min(x.tmin, o.T[i]); x.tmax = Math.max(x.tmax, o.T[i]); }
+        x.wind = Math.max(x.wind, o.w[i] || 0); x.gust = Math.max(x.gust, o.g[i] || 0);
+        if (k === 0) x.rain += o.p[i] || 0;
+        if (sunEl(tt + 18e5, lat, lon) > 0) x.sun += 3600 * (1 - (o.c[i] ?? 100) / 100);
+      }
+    });
+    const keys = [...D.keys()].filter(k => D.get(k).tmax > -99).slice(0, days), rs = keys.map(k => riseSet(k, lat, lon)), col = f => keys.map(k => f(D.get(k)));
+    return {time: keys, temperature_2m_min: col(x => x.tmin), temperature_2m_max: col(x => x.tmax), precipitation_sum: col(x => Math.round(x.rain * 10) / 10),
+      wind_speed_10m_max: col(x => x.wind), wind_gusts_10m_max: col(x => x.gust), sunshine_duration: col(x => x.sun), sunrise: rs.map(r => r[0]), sunset: rs.map(r => r[1])};
+  }
+  // One request per point: the Worker and the browser cache each for 30 minutes.
+  const met = pts => Promise.all(pts.map(p => fetch(`${cfg.api}/wx?lat=${(+p.lat).toFixed(2)}&lon=${(+p.lon).toFixed(2)}`).then(r => r.ok ? r.json() : null).catch(() => null)));
+  async function daily(pts, days = 7) {
+    if (cfg.api) return (await met(pts)).map((o, i) => toDaily(o, pts[i].lat, pts[i].lon, days));
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => (+p.lat).toFixed(2)).join(',')}&longitude=${pts.map(p => (+p.lon).toFixed(2)).join(',')}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunshine_duration,sunrise,sunset&wind_speed_unit=ms&timezone=auto&forecast_days=${Math.min(16, days)}`;
+    try { const r = await fetch(u); if (!r.ok) return pts.map(() => null); let j = await r.json(); if (!Array.isArray(j)) j = [j]; return pts.map((_, i) => j[i]?.daily || null); } catch (e) { return pts.map(() => null); }
+  }
+  async function hourly(lat, lon) {
+    if (cfg.api) {
+      const [o] = await met([{lat, lon}]); if (!o) return null; const h = {time: [], cloud_cover: [], is_day: []};
+      o.t.forEach((x, i) => { if (i + 1 < o.t.length && o.t[i + 1] - x > 1) return; const t = o.t0 + x * 36e5; h.time.push(new Date(t).toISOString().slice(0, 16)); h.cloud_cover.push(o.c[i]); h.is_day.push(sunEl(t, lat, lon) > -.833 ? 1 : 0); });
+      return h;
+    }
+    try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=cloud_cover,is_day&forecast_days=2&timezone=GMT`); return r.ok ? (await r.json()).hourly : null; } catch (e) { return null; }
+  }
+  return {daily, hourly, credit, sunEl};
+})();
