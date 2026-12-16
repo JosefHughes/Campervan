@@ -68,6 +68,62 @@ async function sessionUser(db, req) {
   return {id: s.user, token: h};
 }
 
+// ---------- outside services, through our server ----------
+// The app asks us, not the free services directly: one polite client with a real User-Agent, answers cached at
+// Cloudflare's edge (so a popular route or search costs them one request), and their servers never see travellers' IPs.
+const UA = {'user-agent': 'Stillspot/1.0 (+https://stillspot.app; github.com/JosefHughes/Campervan)'};
+async function relay(ctx, key, upstream, ttl) {
+  const cache = caches.default, hit = await cache.match(key);
+  if (hit) return hit;
+  let up; try { up = await fetch(upstream, {headers: UA}); } catch (e) { return fail(502, 'upstream down'); }
+  const r = new Response(up.body, {status: up.ok ? 200 : 502, headers: {'content-type': up.headers.get('content-type') || 'application/json', 'cache-control': up.ok ? `public, max-age=${ttl}` : 'no-store'}});
+  if (up.ok) ctx.waitUntil(cache.put(key, r.clone()));
+  return r;
+}
+const COORDS = /^-?\d{1,3}(\.\d{1,3})?,-?\d{1,2}(\.\d{1,3})?(;-?\d{1,3}(\.\d{1,3})?,-?\d{1,2}(\.\d{1,3})?){1,24}$/;
+function services(url, ctx) {
+  const p = url.pathname;
+  // Driving routes (OSRM). The app rounds points to about 100 m so trips share cache entries, and falls back to a straight line.
+  if (p.startsWith('/api/route/')) {
+    const c = decodeURIComponent(p.slice(11)); if (!COORDS.test(c)) return fail(400, 'bad points');
+    return relay(ctx, url.origin + '/api/route/' + c, `https://router.project-osrm.org/route/v1/driving/${c}?overview=full&geometries=geojson`, 7 * 86400);
+  }
+  // Place search (Photon by komoot), kept 30 days per search text.
+  if (p === '/api/geo') {
+    const q = (url.searchParams.get('q') || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 100); if (q.length < 2) return fail(400, 'short');
+    return relay(ctx, url.origin + '/api/geo?q=' + encodeURIComponent(q), `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`, 30 * 86400);
+  }
+  // Shared checks, spots and pins merged by the community job, refreshed every 5 minutes.
+  if (p === '/api/community') return relay(ctx, url.origin + '/api/community', 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json', 300);
+}
+
+// ---------- shared posts (checks, spots, pins, flags, owner listings, erasures) ----------
+// Posts land here first: shape and size checked, rate-limited per pseudonym and per network, kept 2 days.
+// tools/community.py reads them with GET /api/posts (same lines as ntfy) and does the full validation and merge.
+// The app falls back to the public ntfy topic only when this server can't be reached.
+const KINDS = new Set(['r', 's', 'p', 'f', 'o', 'x']);
+export async function limited(db, key, max, windowMs) {
+  const now = Date.now(), r = await db.prepare('SELECT count(*) AS n FROM hits WHERE k = ? AND t > ?').bind(key, now - windowMs).first();
+  if (r.n >= max) return true;
+  await db.prepare('INSERT INTO hits (k, t) VALUES (?, ?)').bind(key, now).run();
+  return false;
+}
+async function addPost(db, req, body) {
+  const txt = JSON.stringify(body);
+  if (body?.v !== 1 || !KINDS.has(body.k) || !body.d || typeof body.d !== 'object' || txt.length > 8000) return fail(400, 'bad post');
+  // The network is only kept as a salted daily hash, for an hour, to slow down floods.
+  const net = 'n' + (await hashId(new Date().toISOString().slice(0, 10) + (req.headers.get('cf-connecting-ip') || ''))).slice(0, 16);
+  if (await limited(db, net, 60, 36e5) || (typeof body.d.device === 'string' && await limited(db, 'd' + body.d.device.slice(0, 24), 20, 36e5))) return fail(429, 'slow down');
+  const id = 'w' + b64(rand(9));
+  await db.prepare('INSERT INTO posts (id, t, body) VALUES (?, ?, ?)').bind(id, Date.now(), txt).run();
+  return json({id});
+}
+async function listPosts(db, url) {
+  const m = (url.searchParams.get('since') || '12h').match(/^(\d+)h$/), since = Date.now() - Math.min(48, +(m?.[1] || 12)) * 36e5;
+  const {results} = await db.prepare('SELECT id, t, body FROM posts WHERE t > ? ORDER BY t').bind(since).all();
+  return new Response(results.map(r => JSON.stringify({id: r.id, time: Math.floor(r.t / 1000), event: 'message', message: r.body})).join('\n'), {headers: {'content-type': 'application/x-ndjson', 'cache-control': 'public, max-age=30', 'access-control-allow-origin': '*'}});
+}
+
 // ---------- weather: MET Norway locationforecast (free, CC BY 4.0, commercial use allowed) ----------
 // GET /api/wx?lat=..&lon=.. (one point per request: the free plan allows 10 ms of CPU, and parsing one MET answer
 // takes about 1 ms). The trimmed answer is kept in the edge cache for 30 minutes, so travellers near the same place
@@ -96,12 +152,15 @@ async function api(req, env, url, ctx) {
   const db = env.DB, path = url.pathname.slice(4), m = req.method;
   if (path === '/wx' && m === 'GET') return wx(url);
   if (path === '/health') return new Response('ok', {headers: {'access-control-allow-origin': '*', 'cache-control': 'no-store'}});
+  if (m === 'GET') { const r = services(url, ctx); if (r) return r; }
+  if (path === '/posts' && m === 'GET') return listPosts(db, url);
   // Same-origin only: browsers send Origin on POST/PUT/DELETE, and nothing else may call in with a stolen token.
   if (m !== 'GET' && req.headers.get('origin') !== url.origin) return fail(403, 'wrong origin');
   if (path === '/m' && m === 'POST') return metrics.post(req, env);
   if (path === '/metrics' && m === 'GET') return metrics.report(req, env, ctx);
   const body = m === 'POST' || m === 'PUT' ? await req.json().catch(() => ({})) : {};
 
+  if (path === '/post' && m === 'POST') return addPost(db, req, body);
   if (path === '/challenge' && m === 'POST') {
     const c = b64(rand(32)), now = Date.now();
     await db.batch([db.prepare('DELETE FROM challenges WHERE exp < ?').bind(now), db.prepare('INSERT INTO challenges (c, exp) VALUES (?, ?)').bind(c, now + 5 * 60e3)]);
@@ -162,7 +221,7 @@ async function api(req, env, url, ctx) {
 }
 
 export default {
-  // Daily: delete accounts nobody has used for 2 years (privacy policy), and stale sign-ins and challenges.
+  // Daily: delete accounts nobody has used for 2 years (privacy policy), stale sign-ins and challenges, posts already merged, rate-limit counts.
   async scheduled(event, env) {
     await metrics.rollup(env);
     const db = env.DB, now = Date.now(), idle = 'SELECT id FROM users WHERE created < ?1 AND id NOT IN (SELECT user FROM sessions WHERE seen > ?1)';
@@ -170,7 +229,9 @@ export default {
       db.prepare(`DELETE FROM creds WHERE user IN (${idle})`).bind(now - 730 * DAY),
       db.prepare(`DELETE FROM users WHERE id IN (${idle})`).bind(now - 730 * DAY),
       db.prepare('DELETE FROM sessions WHERE seen < ?').bind(now - SESSION_DAYS * DAY),
-      db.prepare('DELETE FROM challenges WHERE exp < ?').bind(now)]);
+      db.prepare('DELETE FROM challenges WHERE exp < ?').bind(now),
+      db.prepare('DELETE FROM posts WHERE t < ?').bind(now - 2 * DAY),
+      db.prepare('DELETE FROM hits WHERE t < ?').bind(now - DAY)]);
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname; metrics.countRequest(env, ctx);

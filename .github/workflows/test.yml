@@ -42,5 +42,4 @@ jobs:
           npx wrangler d1 execute stillspot --local --file worker/schema.sql
           npx wrangler dev --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
           for i in $(seq 30); do curl -fs localhost:8787/api/health && break; sleep 1; done
-          node tests/account.js || { cat wrangler.log; exit 1; }
-          node tests/metrics.js || { cat wrangler.log; exit 1; }
+          node tests/account.js && node tests/services.js && node tests/metrics.js || { cat wrangler.log; exit 1; }

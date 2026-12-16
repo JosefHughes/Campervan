@@ -49,6 +49,16 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     if (u.includes('swpc.noaa')) return json([{ time_tag: new Date().toISOString().slice(0, 16).replace('T', ' '), kp: 4 }]);
     return r.abort();
   });
+  // Our own server (worker/index.js) passes routing and search through and takes shared posts.
+  await ctx.route(BASE + 'api/**', r => {
+    const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
+    if (u.includes('/api/post') && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
+    if (u.includes('/api/route/')) return json(osrm(u));
+    if (u.includes('/api/geo')) return json(photon(u));
+    if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
+    if (u.includes('/api/wx')) return r.fallback();
+    return r.fulfill({ status: 404, body: '{}' });
+  });
   const page = await ctx.newPage(); page.errors = []; page.posts = posts; page.taps = 0;
   page.on('pageerror', e => page.errors.push(e.message));
   await page.goto(BASE + url); await page.waitForSelector('#modal.on', { timeout: 10000 });
