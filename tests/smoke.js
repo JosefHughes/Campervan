@@ -4,6 +4,8 @@ const { chromium, devices } = require('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
+const SCRIPT_KB = 180; // lower this as app.js is split further (ROADMAP: under 100 KB)
+const fs = require('fs');
 const HOME = { latitude: 59.33, longitude: 18.06 };
 let failed = 0;
 const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) failed++; };
@@ -14,6 +16,8 @@ async function open(browser, device, opts = {}) {
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
+  page.scripts = [];
+  page.on('request', r => r.resourceType() === 'script' && page.scripts.push(r.url().slice(BASE.length).split('?')[0]));
   await page.goto(BASE);
   await page.waitForSelector('#modal.on', { timeout: 10000 });
   return { ctx, page };
@@ -31,6 +35,10 @@ const browser = await chromium.launch();
 for (const [name, device] of Object.entries(PHONES)) {
   console.log(name);
   const { ctx, page } = await open(browser, device);
+  if (name === 'Pixel 5') { // the first screen must stay light on slow mobile networks; the map library loads async and is not counted
+    const own = page.scripts.filter(u => !u.includes('maplibre')), kb = Math.round(own.reduce((n, u) => n + fs.statSync(u).size, 0) / 1024);
+    check(!own.some(u => /js\/(trip|play)\.js/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip and game screens wait until opened`);
+  }
   check(await page.evaluate(() => document.fonts.check('600 20px Fredoka') && document.fonts.check('16px Inter')), 'own fonts load without Google');
   check(await overflow(page) <= 0, 'no sideways scrolling on first screen');
   await page.locator('#oNear').click();
@@ -55,7 +63,8 @@ for (const [name, device] of Object.entries(PHONES)) {
   check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));
   for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
     await page.locator(`nav button[data-v=${v}]`).click();
-    check(await page.locator(`#v-${v}.on`).count() === 1 && await overflow(page) <= 0, `${v} tab opens and fits the screen`);
+    if (v !== 'map') await page.locator(`#${v}Out > *`).first().waitFor({ timeout: 5000 }).catch(() => {});
+    check(await page.locator(`#v-${v}.on`).count() === 1 && (v === 'map' || await page.locator(`#${v}Out > *`).count() > 0) && await overflow(page) <= 0, `${v} tab opens, shows its content and fits the screen`);
   }
   await page.locator('[data-close]').first().click().catch(() => {});
   await page.waitForTimeout(300);
@@ -120,6 +129,11 @@ console.log('Offline');
   await page.locator('#tonightBtn').click({ timeout: 10000 });
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
   check(await page.locator('#sheet [data-k]').count() > 5, 'app opens offline and still lists nearby sleep spots');
+  await page.keyboard.press('Escape');
+  await page.locator('#routeBtn').click();
+  check(await page.locator('#sheet.on h2', { hasText: 'Plan a trip' }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'route planner opens offline (its screen file is cached)');
+  await page.locator('nav button[data-v=me]').click();
+  check(await page.locator('#meOut > *').first().waitFor({ timeout: 5000 }).then(() => true, () => false), 'Me screen opens offline');
   await ctx.close();
 }
 
