@@ -1,0 +1,139 @@
+// Swedish interface without touching the app code: rendered text and a few attributes are swapped
+// through a phrase table. Numbers are matched as "#" and put back in order. Missing phrases stay English.
+// Language: Settings > Language, else the phone's language.
+(() => {
+  let pick = 'auto';
+  try { pick = JSON.parse(localStorage.getItem('roamquest.v2') || '{}').settings?.lang || 'auto'; } catch (e) {}
+  const lang = pick === 'auto' ? (/^sv/i.test(navigator.language || '') ? 'sv' : 'en') : pick;
+  window.RQLang = {lang, pick};
+  if (lang !== 'sv') return;
+  document.documentElement.lang = 'sv';
+  const SV = {
+    // navigation and header
+    'Map': 'Karta', 'Quests': 'Uppdrag', 'Journal': 'Dagbok', 'Van': 'Bilen', 'Me': 'Jag', 'Roamquest': 'Roamquest',
+    'Level #': 'Nivå #', 'Coins': 'Mynt', '# coins': '# mynt', 'Your level and XP': 'Din nivå och XP',
+    'Sleep spots near here': 'Sovplatser i närheten', 'Check in': 'Checka in', 'Show my location': 'Visa min position',
+    'Chase the sun': 'Jaga solen', 'Plan a route': 'Planera rutt', 'Help on the road': 'Hjälp på vägen', 'Add a spot that is missing from the map': 'Lägg till en plats som saknas på kartan',
+    'Explorer view: fog of war': 'Upptäckarläge: krigsdimma', 'Top spots only': 'Bara toppställen', 'Sleep': 'Sova', 'Water and dump': 'Vatten och tömning',
+    'Toilets': 'Toaletter', 'Fuel and EV': 'Bränsle och laddning', 'Views': 'Utsikter', 'Sauna and laundry': 'Bastu och tvätt', 'What to show': 'Vad som visas',
+    'Map of places to sleep, water, toilets and more': 'Karta med sovplatser, vatten, toaletter med mera', 'Toggle attribution': 'Visa källor',
+    // onboarding
+    'Find a good place to sleep tonight, and turn every road into a level.': 'Hitta en bra plats att sova på i kväll, och gör varje väg till en ny nivå.',
+    'Your traveller name': 'Ditt resenärsnamn', 'Traveller': 'Resenär', 'Start exploring': 'Börja utforska', 'See a sample trip': 'Visa en exempelresa',
+    'The sample adds a three-week trip from the Swedish west coast to Lapland so you can see the game side. You can clear it any time.': 'Exemplet lägger till en treveckorsresa från västkusten till Lappland så att du ser spelets sida. Du kan rensa den när som helst.',
+    'Sample trip loaded': 'Exempelresa inläst', 'Fog of war is on. Clear it any time in Me > Reset, or open the Journal.': 'Krigsdimman är på. Rensa den under Jag > Återställ, eller öppna dagboken.',
+    'Check in each night. Your journal, map and XP build themselves.': 'Checka in varje kväll. Dagbok, karta och XP bygger sig själva.',
+    'Check in where you sleep tonight. Roamquest turns it into a journal, a travel map and XP.': 'Checka in där du sover i kväll. Roamquest gör det till en dagbok, en reskarta och XP.',
+    'Install Roamquest': 'Installera Roamquest', 'Install app': 'Installera appen',
+    'Add it to your home screen for full-screen use and offline maps of places you have browsed.': 'Lägg den på hemskärmen för helskärm och offlinekarta över platser du har tittat på.',
+    '# sleep spots': '# sovplatser', ', # water points and # toilets across Europe.': ', # vattenposter och # toaletter i hela Europa.', 'Verify spots': 'Kontrollera platser',
+    'you visit to keep the map fresh and earn XP.': 'du besöker för att hålla kartan färsk och tjäna XP.', 'Check in each night': 'Checka in varje kväll',
+    'to build your journal, clear the fog and finish quests.': 'för att bygga din dagbok, skingra dimman och klara uppdrag.', "Your van's name": 'Bilens namn',
+    'Sweden · # km from map centre': 'Sverige · # km från kartans mitt', 'Norway · # km from map centre': 'Norge · # km från kartans mitt', 'Finland · # km from map centre': 'Finland · # km från kartans mitt',
+    'Denmark · # km from map centre': 'Danmark · # km från kartans mitt', 'Sweden · # m from map centre': 'Sverige · # m från kartans mitt', 'Norway · # m from map centre': 'Norge · # m från kartans mitt',
+    // place types and facts
+    'Campsite': 'Camping', 'Motorhome parking': 'Ställplats', 'Campsite · free': 'Camping · gratis', 'Campsite · paid': 'Camping · betald', 'Motorhome parking · free': 'Ställplats · gratis',
+    'Unnamed motorhome parking': 'Namnlös ställplats', 'Free or wild spot': 'Gratis eller fri plats', 'Water': 'Vatten', 'Dump': 'Tömning', 'Showers': 'Duschar', 'Power': 'El',
+    'Bins': 'Sopkärl', 'Wi-Fi': 'Wi-Fi', 'Dogs OK': 'Hundar OK', 'Motorhomes OK': 'Husbilar OK', 'Free': 'Gratis', 'Paid': 'Betald', 'Top spots': 'Toppställen', 'Website': 'Webbplats',
+    'Overnight allowed': 'Övernattning tillåten', 'Day parking only': 'Bara dagparkering', 'Overnight unknown': 'Övernattning okänd', 'Not checked yet': 'Inte kontrollerad än',
+    'Checked today': 'Kontrollerad i dag', 'Checked yesterday': 'Kontrollerad i går', 'Checked # days ago': 'Kontrollerad för # dagar sedan', 'Checked # months ago': 'Kontrollerad för # månader sedan',
+    'Last checked # months ago': 'Senast kontrollerad för # månader sedan', 'Last checked # years ago': 'Senast kontrollerad för # år sedan',
+    'No details yet. Be the first to verify it.': 'Inga detaljer än. Bli först att kontrollera den.', 'Roamquest score: better than #% of spots': 'Roamquest-betyg: bättre än #% av platserna',
+    'Navigate': 'Navigera', 'Sleep here': 'Sov här', 'Verify': 'Kontrollera', 'Save': 'Spara', 'Saved': 'Sparad', 'Been here today?': 'Varit här i dag?', 'Still good': 'Fortfarande bra',
+    'Something changed': 'Något har ändrats', 'No overnight or closed': 'Ingen övernattning eller stängt', 'Emergency:': 'Nödläge:', 'Share this spot': 'Dela platsen',
+    'Source: OpenStreetMap contributors via Overture Maps, November #. Is something wrong? Verify it.': 'Källa: OpenStreetMap-bidragsgivare via Overture Maps, november #. Stämmer något inte? Kontrollera det.',
+    'Added by you': 'Tillagd av dig', 'Part of': 'Del av', 'Quest landmark': 'Uppdragsmål', 'Too low for your van (max # m)': 'Ditt fordon är för högt (max # m)',
+    'Too long for your van (max # m)': 'Ditt fordon är för långt (max # m)', 'No motorhomes allowed': 'Husbilar inte tillåtna',
+    '# within # km in Sweden and around. Tap the location button to search around you.': '# inom # km i Sverige med omnejd. Tryck på positionsknappen för att söka runt dig.',
+    'Loading places…': 'Laddar platser…', 'Sleep spots': 'Sovplatser', 'Sleep spots nearby': 'Sovplatser i närheten', 'Sleep spots near you': 'Sovplatser nära dig', 'Sleep spots near there': 'Sovplatser där',
+    'Nothing matches. Remove a filter, or add a spot you know.': 'Inget matchar. Ta bort ett filter, eller lägg till en plats du känner till.',
+    'No known spot within # km. Look for a lay-by where signs allow, and add it for +# XP.': 'Ingen känd plats inom # km. Leta efter en rastplats där skyltarna tillåter, och lägg till den för +# XP.',
+    'Campsites and parkings scoring #+ (the best #%) or with several recent traveller OKs.': 'Campingar och parkeringar med betyg #+ (de bästa #%) eller flera färska OK från resenärer.',
+    // verify and add
+    'Verify this campsite': 'Kontrollera campingen', 'Verify this motorhome parking': 'Kontrollera ställplatsen', 'Can you stay overnight here?': 'Kan man övernatta här?', 'Is it working and open?': 'Fungerar det och är det öppet?',
+    'Yes': 'Ja', 'No': 'Nej', 'Not sure': 'Vet inte', 'Price per night': 'Pris per natt', 'Amount in kr (optional)': 'Belopp i kr (valfritt)', 'How quiet was it?': 'Hur lugnt var det?',
+    'What is here?': 'Vad finns här?', 'Anything others should know?': 'Något andra bör veta?', 'Send verification': 'Skicka kontroll', 'Answer the first question, even with "Not sure"': 'Svara på första frågan, även med "Vet inte"',
+    'Shared with every traveller under your name, and kept on this device.': 'Delas med alla resenärer under ditt namn, och sparas på den här enheten.',
+'Add a missing spot': 'Lägg till en plats som saknas', 'Add spot': 'Lägg till plats',
+    'Tap the map to place it': 'Tryck på kartan för att placera den', 'Cancel': 'Avbryt', 'What is it?': 'Vad är det?', 'Name this place': 'Namnge platsen', 'Name': 'Namn',
+    'Confirmed for other travellers': 'Bekräftat för andra resenärer', 'Warning saved for other travellers': 'Varning sparad för andra resenärer', 'New spot on the map': 'Ny plats på kartan',
+    // check-in
+    'Where did you sleep?': 'Var sov du?', 'Where are you sleeping tonight?': 'Var sover du i natt?', 'Use my location': 'Använd min position', 'Pick on the map': 'Välj på kartan', 'Pick on map': 'Välj på kartan',
+    'Date': 'Datum', 'Nights here': 'Nätter här', 'Km driven to get here': 'Km körda hit', 'Spent today (kr)': 'Spenderat i dag (kr)', 'Journal note': 'Dagboksanteckning', 'Photo': 'Foto',
+    'What happened today?': 'Vad hände i dag?', 'Photo ready': 'Fotot är klart', 'Photo attached': 'Foto bifogat', 'Check-in updated': 'Incheckning uppdaterad', 'Change': 'Ändra', 'Details': 'Detaljer',
+    'My location': 'Min position', 'Notes': 'Anteckningar', 'Done': 'Klar', 'Close': 'Stäng', 'Edit': 'Redigera', 'Delete': 'Ta bort', 'Other': 'Annat', 'Friend or host': 'Vän eller värd',
+    'Could not get your location': 'Kunde inte hämta din position', 'Location is not available in this browser': 'Position är inte tillgänglig i den här webbläsaren',
+    'Allow location for this site, or open Roamquest from its own web address. You can still pick a spot on the map.': 'Tillåt position för sidan, eller öppna Roamquest från sin egen adress. Du kan fortfarande välja en plats på kartan.',
+    // route and sun
+    'From': 'Från', 'Driving per day': 'Körning per dag', 'Find sleep spots on the way': 'Hitta sovplatser längs vägen', 'Get a place to sleep at the end of every driving day.': 'Få en sovplats i slutet av varje kördag.',
+    'Clear route': 'Rensa rutt', 'Routing and searching for spots…': 'Beräknar rutt och söker platser…', 'Search a place, e.g. Lofoten or Abisko': 'Sök en plats, t.ex. Lofoten eller Abisko', 'Drive # km': 'Kör # km',
+    'Hours of sunshine forecast around the map centre. Yellow is sunny, grey is cloudy.': 'Prognos för soltimmar runt kartans mitt. Gult är soligt, grått är mulet.', 'Fetching the forecast…': 'Hämtar prognosen…',
+    'Plan a #-day sun trail': 'Planera en solrutt på # dagar', 'Your sun trail': 'Din solrutt', 'Search within': 'Sök inom', 'Today': 'I dag', 'Tomorrow': 'I morgon',
+    'Forecasts beyond three days change often. Check again each morning.': 'Prognoser längre än tre dagar ändras ofta. Kolla igen varje morgon.',
+    'The forecast could not be loaded right now. Check your connection and try again.': 'Prognosen kunde inte laddas just nu. Kontrollera anslutningen och försök igen.',
+    '# Mon': '# mån', '# Tue': '# tis', '# Wed': '# ons', '# Thu': '# tor', '# Fri': '# fre', '# Sat': '# lör', '# Sun': '# sön',
+    // help pins
+    'Ask for a hand, offer one, or warn others. Pins disappear after a day.': 'Be om hjälp, erbjud hjälp eller varna andra. Nålar försvinner efter ett dygn.',
+    'I need help': 'Jag behöver hjälp', 'I can help or share': 'Jag kan hjälpa eller dela', 'Warning for others': 'Varning till andra', 'Meet up': 'Träffas', "What's up?": 'Vad gäller det?',
+    'How long should it show?': 'Hur länge ska den synas?', 'Drop a pin': 'Sätt ut en nål', 'Pin at my location': 'Nål på min position', 'No pins within # km right now.': 'Inga nålar inom # km just nu.',
+    'Write a short title first': 'Skriv en kort rubrik först', 'Thanks for looking out for others.': 'Tack för att du ser efter andra.', 'Show on map': 'Visa på kartan',
+    'Travellers nearby can see it. Stay safe, and call # in an emergency.': 'Resenärer i närheten ser den. Var rädd om dig, och ring # i nödläge.',
+    'Meet in public places and trust your instincts. Emergencies: call #.': 'Träffas på allmänna platser och lita på magkänslan. Nödläge: ring #.', '# hours': '# timmar', '# day': '# dygn', '# days': '# dagar',
+    // quests, journal, van, me
+    "This week's missions": 'Veckans uppdrag', 'Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.': 'Veckouppdrag håller kartan färsk. Uppdragslinjer tar dig till nordens bästa vägar.',
+    'Quest lines · # of # complete': 'Uppdragslinjer · # av # klara', 'Complete': 'Klar', 'Reached': 'Nådd', 'Verify # spots': 'Kontrollera # platser', 'Add # missing spots': 'Lägg till # saknade platser',
+    'Spend # nights on the road': 'Tillbringa # nätter på vägen', 'Discover # map tiles': 'Upptäck # kartrutor', 'Write # journal notes': 'Skriv # dagboksanteckningar', 'Add # photos': 'Lägg till # foton',
+    'Sleep at free or wild spots # nights': 'Sov gratis eller fritt # nätter', 'Travel # days in a row': 'Res # dagar i rad', 'Make your first check-in': 'Gör din första incheckning',
+    'No nights logged yet': 'Inga nätter loggade än', 'Saved places': 'Sparade platser', '# places to sleep': '# sovplatser', 'Days on the road in a row': 'Dagar i rad på vägen',
+    'The Van': 'Bilen', 'Paint': 'Lack', 'Roof': 'Tak', 'Gear': 'Utrustning', 'Wheels': 'Hjul', 'Decals': 'Dekaler', 'Equipped': 'Vald', 'Tap to equip': 'Tryck för att välja',
+    'Coins come from nights on the road, verifying spots and quests.': 'Mynt får du för nätter på vägen, kontrollerade platser och uppdrag.',
+    'Edit profile': 'Redigera profil', 'Settings': 'Inställningar', 'Currency': 'Valuta', 'Daily budget': 'Dagsbudget', 'Fuel use (L/# km)': 'Förbrukning (l/# km)', 'Fuel price per litre': 'Bränslepris per liter',
+    'Vehicle length (m)': 'Fordonets längd (m)', 'Vehicle height (m)': 'Fordonets höjd (m)', 'Not set': 'Ej angivet', 'Language': 'Språk', 'Phone language': 'Telefonens språk',
+    'Places with a lower height or length limit are left out of your sleep list.': 'Platser med lägre höjd- eller längdgräns visas inte i din sovlista.',
+    'Simple mode: bigger text, no game elements': 'Enkelt läge: större text, inget spel', 'Sound effects': 'Ljudeffekter', 'Offline': 'Offline',
+    'Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.': 'Spara alla platser i ett land på enheten, så fungerar listan och platssidorna utan täckning. Kartbakgrunder sparas när du tittar på dem.',
+    'Backup': 'Säkerhetskopia', 'Copy backup': 'Kopiera säkerhetskopia', 'Reset everything': 'Återställ allt', 'Restore from a backup': 'Återställ från säkerhetskopia', 'Restore': 'Återställ', 'Paste a backup here': 'Klistra in en säkerhetskopia här',
+    'Your journey lives on this device. Copy a backup now and then, and paste it here to restore on another device. Photos stay on this device.': 'Din resa sparas på den här enheten. Kopiera en säkerhetskopia ibland och klistra in den här för att återställa på en annan enhet. Foton stannar på enheten.',
+    'Backup copied': 'Säkerhetskopia kopierad', 'Backup restored': 'Säkerhetskopia återställd', 'That does not look like a Roamquest backup': 'Det ser inte ut som en säkerhetskopia från Roamquest',
+    'Place data © OpenStreetMap contributors (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Roamquest is in early access.': 'Platsdata © OpenStreetMap-bidragsgivare (ODbL) via Overture Maps. Kartor från OpenFreeMap. Roamquest är i tidig version.',
+    'Badges · # of #': 'Märken · # av #', 'Overnight rules': 'Regler för övernattning', 'Overnight rules in Sweden': 'Regler för övernattning i Sverige', 'Overnight rules in Norway': 'Regler för övernattning i Norge',
+    'Overnight rules in Finland': 'Regler för övernattning i Finland', 'Overnight rules in Denmark': 'Regler för övernattning i Danmark', 'Sweden:': 'Sverige:', 'Norway:': 'Norge:', 'Finland:': 'Finland:', 'Denmark:': 'Danmark:',
+    'Sweden': 'Sverige', 'Norway': 'Norge', 'Denmark': 'Danmark', 'Germany': 'Tyskland', 'France': 'Frankrike', 'Spain': 'Spanien', 'Italy': 'Italien', 'Croatia': 'Kroatien',
+    'A plain summary, not legal advice. Local signs always win.': 'En enkel sammanfattning, inte juridisk rådgivning. Lokala skyltar gäller alltid.',
+    'Could not load place data': 'Kunde inte ladda platsdata', 'Location copied': 'Position kopierad', 'Copy is blocked here. The backup is in the box below.': 'Kopiering är blockerad här. Säkerhetskopian finns i rutan nedan.',
+    'Explorer view': 'Upptäckarläge', 'Fog clears where you check in. Your first night lifts the first patch.': 'Dimman lättar där du checkar in. Din första natt lyfter den första fläcken.',
+    'Weekly mission complete': 'Veckouppdrag klart', 'Verify a spot for other travellers': 'Kontrollera en plats åt andra resenärer', 'nights on the road': 'nätter på vägen',
+    'Level # · Van Dweller · # XP to level #': 'Nivå # · Vanlever · # XP till nivå #', 'Sleep north of #°': 'Sov norr om #°',
+    // rules (Sweden in full, short lines for the neighbours)
+    'Park overnight where signs allow. Allemansrätten covers tents, not vehicles.': 'Övernatta där skyltarna tillåter. Allemansrätten gäller tält, inte fordon.',
+    'You can usually sleep in a campervan on public parking areas and lay-bys (rastplatser) unless a sign forbids it. One night and moving on is the norm.': 'Du kan oftast sova i husbilen på allmänna parkeringar och rastplatser om ingen skylt förbjuder det. En natt och sedan vidare är normen.',
+    'The right of public access (allemansrätten) lets you walk and pitch a tent for a night or two, away from homes. It does not cover motor vehicles.': 'Allemansrätten låter dig vandra och tälta en natt eller två på avstånd från bostäder. Den gäller inte motorfordon.',
+    'Many coastal towns ban overnight parking in summer. Look for "Förbud mot camping" or time limits on parking signs.': 'Många kustorter förbjuder övernattning på sommaren. Håll utkik efter "Förbud mot camping" eller tidsgränser på parkeringsskyltar.',
+    'Use dump stations for grey and black water. Emptying in nature or laybys is illegal and fined.': 'Töm grå- och svartvatten vid tömningsstationer. Att tömma i naturen eller på rastplatser är olagligt och ger böter.',
+    'Open fires need the landowner\'s permission and are banned under forest fire warnings.': 'Öppen eld kräver markägarens tillstånd och är förbjuden vid brandrisk.',
+    'Driving off-road on bare ground is banned, so stay on roads and proper parking surfaces.': 'Terrängkörning på barmark är förbjuden, så håll dig på vägar och riktiga parkeringsytor.',
+    'Lay-bys and parkings are fine unless signed. Never drive off-road.': 'Rastplatser och parkeringar går bra om inte skyltat. Kör aldrig i terrängen.',
+    "Everyman's rights for tents; vehicles stay on roads and parkings.": 'Allemansrätt för tält; fordon stannar på vägar och parkeringar.',
+    'Wild camping in a vehicle is not allowed. Use campsites and designated spots.': 'Fri camping med fordon är inte tillåten. Använd campingar och anvisade platser.',
+  };
+  const NUM = /\d+(?:[.,]\d+)?/g;
+  const tr = s => {
+    const t = s.trim(); if (!t || t.length > 400) return s;
+    let v = SV[t];
+    if (v == null) { const n = t.match(NUM); if (n) { const w = SV[t.replace(NUM, '#')]; if (w != null) { let i = 0; v = w.replace(/#/g, () => n[i++] ?? '#'); } } }
+    return v == null ? s : s.replace(t, v);
+  };
+  const ATTR = ['placeholder', 'title', 'aria-label'];
+  const fix = n => {
+    if (n.nodeType === 3) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; return; }
+    if (n.nodeType !== 1 || n.closest?.('.maplibregl-canvas-container')) return;
+    for (const a of ATTR) { const o = n.getAttribute(a); if (o) { const v = tr(o); if (v !== o) n.setAttribute(a, v); } }
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let x;
+    while ((x = w.nextNode())) { if (x.nodeType === 3) { const v = tr(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; } else for (const a of ATTR) { const o = x.getAttribute(a); if (o) { const v = tr(o); if (v !== o) x.setAttribute(a, v); } } }
+  };
+  const start = () => {
+    fix(document.body);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(fix); } }).observe(document.body, {childList: true, subtree: true, characterData: true});
+  };
+  document.body ? start() : addEventListener('DOMContentLoaded', start);
+})();
