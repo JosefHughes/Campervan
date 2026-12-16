@@ -1,4 +1,4 @@
-// Four real travellers take Roamquest through a whole trip on their own phones.
+// Four real travellers take Stillspot through a whole trip on their own phones.
 // Run: python3 -m http.server 8765 & node tests/personas.js   (SHOTS=dir saves a screenshot per step)
 // Outside services are answered with realistic fakes, so a run is repeatable and needs no network.
 // A FAIL is a traveller who cannot finish their task; a NOTE is friction worth fixing.
@@ -50,7 +50,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
   // Our own server (worker/index.js) passes routing and search through and takes shared posts.
   await ctx.route(BASE + 'api/**', r => {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
-    if (u.includes('/api/post') && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
+    if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
     if (u.includes('/api/route/')) return json(osrm(u));
     if (u.includes('/api/geo')) return json(photon(u));
     if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
@@ -135,7 +135,7 @@ const browser = await chromium.launch();
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');
   check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor'), 'her signal report (Telenor, good) is shared');
   await tap(page, '[data-close]'); await tap(page, '#checkBtn'); await tap(page, '#useGps'); await tap(page, '#fsave');
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem('roamquest.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal');
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal');
   await done(who, page, ctx);
 }
 
@@ -164,7 +164,7 @@ const browser = await chromium.launch();
   const en = await english(page); if (en.length) note(who, 'English left in the German sleep list: ' + en.join(' | '));
   if (n) { await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
     check(/°/.test(await sheetText(page)), 'spot page shows the weather');
-    await tap(page, '#pFav'); check(await page.evaluate(() => JSON.parse(localStorage.getItem('roamquest.v2')).favs.length) === 1, 'they can save the spot for later'); }
+    await tap(page, '#pFav'); check(await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).favs.length) === 1, 'they can save the spot for later'); }
   await tap(page, 'nav button[data-v="me"]');
   const off = page.locator('[data-off="Sweden"]'); check(await off.count() === 1, 'they can save Sweden for offline use');
   await done(who, page, ctx);
@@ -206,7 +206,7 @@ const browser = await chromium.launch();
   else {
     await tap(page, '#pOwn');
     page.taps += 3; await page.fill('#oN', 'Motorhomes welcome all year, pay at the honesty box.'); await page.fill('#oP', '250 kr'); await page.fill('#oW', 'https://osterskog.se/');
-    check(/josefhughes\.github\.io\/Campervan\/\?s=(camp|mh),\d+\.\d{4},\d+\.\d{4}/.test(await page.inputValue('#oB')), 'she gets badge code that links to her spot');
+    check(/stillspot\.app\/\?s=(camp|mh),\d+\.\d{4},\d+\.\d{4}/.test(await page.inputValue('#oB')), 'she gets badge code that links to her spot');
     await tap(page, '#oSend');
     const o = page.posts.find(p => p.k === 'o');
     check(o?.d?.web === 'https://osterskog.se/' && o?.d?.price === '250 kr', 'her details are sent for verification');

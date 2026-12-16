@@ -47,7 +47,7 @@ nav button.on{color:var(--gold)}
 .filters button i{width:11px;height:11px;border-radius:50%;display:block}
 .filters button[aria-pressed=false]{opacity:.55}
 .filters button[aria-pressed=false] i{background:transparent!important;border:2px solid var(--mute)}
-.mapbtns{position:absolute;right:10px;top:64px;display:flex;flex-direction:column;gap:8px}
+.mapbtns{position:absolute;right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
 .mbtn{background:#0a2126e6;border:1px solid var(--line);border-radius:12px;width:46px;height:46px;display:grid;place-items:center;box-shadow:0 2px 8px #0004}
 .mbtn svg{width:22px;height:22px}.mbtn.on{background:var(--gold);color:#1a1a1a}
 .bottom{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px)*0);display:flex;gap:10px;justify-content:space-between;align-items:flex-end;pointer-events:none}
@@ -58,7 +58,7 @@ nav button.on{color:var(--gold)}
 .fab svg{width:22px;height:22px}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:18px 18px 28px;box-shadow:0 -10px 40px #0009;transform:translateY(105%);transition:transform .25s;z-index:5}
 .sheet.on{transform:none}
-@media(min-width:900px){.sheet{left:auto;right:16px;bottom:16px;top:16px;width:420px;max-height:none;border-radius:22px;transform:translateX(120%)}.sheet.on{transform:none}.mapbtns{right:auto;left:12px}}
+@media(min-width:900px){.sheet{left:auto;right:16px;bottom:16px;top:16px;width:420px;max-height:none;border-radius:22px;transform:translateX(120%)}.sheet.on{transform:none}.mapbtns{right:auto;left:12px;top:64px;bottom:auto}}
 .x{float:right;width:44px;height:44px;margin:-8px -8px 0 0;border-radius:12px;display:grid;place-items:center}
 .x svg{width:22px;height:22px}
 .btn{background:var(--accb);color:#fff;font-weight:600;border-radius:12px;padding:11px 16px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
@@ -168,3 +168,19 @@ nav button.on{color:var(--gold)}
 .linkbtn{background:none;border:0;padding:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer}
 button.link{background:none;border:0;padding:0 4px;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer;min-height:44px}
 .wph{display:flex;gap:8px;overflow-x:auto;margin:10px 0 0;flex-wrap:wrap}.wph a{flex:0 0 31%;color:var(--mute);text-decoration:none}.wph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:#0b2228}.wph small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wph p{flex-basis:100%;margin:2px 0 0}
+/* phone first: native feel, thumb reach, sheets instead of pop-ups */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html,body{overscroll-behavior:none} /* no accidental pull-to-refresh while panning the map */
+button,a,.btn,nav,.filters{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button:active,.btn:active{transform:scale(.97)}
+.sheet,.modal .card{overscroll-behavior:contain}
+.sheet::before,.modal .card::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 8px}
+@media(max-width:599px){
+  .modal{place-items:end stretch;padding:0}
+  .modal .card{max-width:none;max-height:92dvh;border-radius:22px 22px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+}
+@media(min-width:600px){.modal .card::before{display:none}}
+@media(min-width:900px){.sheet::before{display:none}}
+@keyframes up{from{transform:translateY(40%);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.modal .card{animation:none}.sheet{transition:none}button:active,.btn:active{transform:none}}
+@media(max-height:760px){.mapbtns{gap:6px}.mbtn{width:42px;height:42px}}

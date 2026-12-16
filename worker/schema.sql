@@ -9,3 +9,9 @@ CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, t INTEGER NOT NULL, body 
 CREATE INDEX IF NOT EXISTS posts_t ON posts (t);
 CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS hits_k ON hits (k, t);
+-- Anonymous usage (worker/metrics.js): raw tallies for today, daily totals after the nightly roll-up, feedback, sampled request counts.
+CREATE TABLE IF NOT EXISTS tallies (id INTEGER PRIMARY KEY, day TEXT NOT NULL, body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS tallies_day ON tallies (day);
+CREATE TABLE IF NOT EXISTS usage (day TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY, day TEXT NOT NULL, r INTEGER NOT NULL, t TEXT NOT NULL, w TEXT, l TEXT);
+CREATE TABLE IF NOT EXISTS requests (day TEXT PRIMARY KEY, n INTEGER NOT NULL);

@@ -1,12 +1,14 @@
-# Roamquest
+# Stillspot
 
-**Find a fresh place to sleep tonight.** Roamquest is a campervan and van-life companion for the Nordics, with a game layer that rewards travellers for keeping spots up to date.
+**Find a fresh place to sleep tonight.** Stillspot is a campervan and van-life companion for the Nordics, with a game layer that rewards travellers for keeping spots up to date.
 
-Live app: https://josefhughes.github.io/Campervan/ (installable on Android and iPhone from the browser menu)
+Live app: https://stillspot.app/ (installable on Android and iPhone from the browser menu)
+
+Domain: `stillspot.app` is served by the Cloudflare Worker; canonical URLs and sitemaps use it (`SITE` in `.github/workflows/pages.yml`). GitHub Pages stays on `josefhughes.github.io/Campervan/` with no custom domain, as the bridge that carries old on-device data over.
 
 ## Why it exists
 
-The leading spot apps have millions of users and huge databases, but their most common complaint is stale information: places marked as overnight spots that turn out to be "day parking only", closed, or changed. Roamquest's bet is that a good game loop (XP, weekly missions, quests, a van to upgrade) can make checking and updating spots something people want to do, the way Waze made traffic reports fun.
+The leading spot apps have millions of users and huge databases, but their most common complaint is stale information: places marked as overnight spots that turn out to be "day parking only", closed, or changed. Stillspot's bet is that a good game loop (XP, weekly missions, quests, a van to upgrade) can make checking and updating spots something people want to do, the way Waze made traffic reports fun.
 
 ## What it does today
 
@@ -28,7 +30,7 @@ stillspot.app is one Cloudflare Worker on the free plan (`worker/index.js`, `wra
 
 Community sharing costs nothing and needs no accounts: the app posts each report to a public [ntfy](https://ntfy.sh) topic (through an offline outbox), `.github/workflows/community.yml` merges and validates posts every 30 minutes into `data/community.json` on the `community` branch (one commit, replaced each run, so erased posts leave no history), and the app reads that file plus the last 12 hours live from ntfy. Posts carry a pseudonym, the hash of a random secret that stays on the device; "Delete what I shared" in the app sends that secret back and every post under the pseudonym is removed. To block a spammer, add their pseudonym to `tools/community_block.txt`. ntfy is open source, so the topic can move to a self-hosted server later by changing `js/config.js`.
 
-Usage is measured without cookies or identifiers: `js/metrics.js` counts taps on buttons by id and sends one anonymous tally per visit to the ntfy topic `roamquest-eu-metrics-v1`; `.github/workflows/metrics.yml` adds them up hourly into daily totals on the `metrics` branch, shown with shared-check numbers and in-app feedback on the public dashboard [metrics.html](https://josefhughes.github.io/Campervan/metrics.html). Give new buttons an `id` and they are counted; add a friendly name in `LABEL` in metrics.html.
+Usage is measured without cookies or identifiers: `js/metrics.js` counts taps on buttons by id and sends one anonymous tally per visit. On stillspot.app it goes to the Worker (`POST /api/m`, `worker/metrics.js`), stored in D1 and rolled into daily totals each night (`GET /api/metrics`); on github.io it falls back to the ntfy topic `stillspot-eu-metrics-v1`, which `.github/workflows/metrics.yml` adds up hourly on the `metrics` branch. Both are merged and shown with shared-check numbers and in-app feedback on the public dashboard [metrics.html](https://josefhughes.github.io/Campervan/metrics.html). `.github/workflows/health.yml` checks the Worker daily and opens an issue when requests near the free 100,000/day cap. Give new buttons an `id` and they are counted; add a friendly name in `LABEL` in metrics.html.
 
 ```
 index.html, css/, js/app.js (app), js/content.js (quests, rules, cosmetics)

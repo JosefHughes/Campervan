@@ -3,6 +3,7 @@
 // Accounts are optional and passwordless: a passkey (fingerprint, face or screen lock) or a recovery code.
 // No email, name or password is stored. The journey is one JSON document per account with a revision number;
 // the app merges when two phones changed it while offline (js/account.js).
+import * as metrics from './metrics.js';
 const PAGES = 'https://josefhughes.github.io/Campervan';
 const MAX_DATA = 1 << 20; // 1 MB of journey per account; photos stay on the phone
 const SESSION_DAYS = 400, DAY = 864e5;
@@ -155,6 +156,8 @@ async function api(req, env, url, ctx) {
   if (path === '/posts' && m === 'GET') return listPosts(db, url);
   // Same-origin only: browsers send Origin on POST/PUT/DELETE, and nothing else may call in with a stolen token.
   if (m !== 'GET' && req.headers.get('origin') !== url.origin) return fail(403, 'wrong origin');
+  if (path === '/m' && m === 'POST') return metrics.post(req, env);
+  if (path === '/metrics' && m === 'GET') return metrics.report(req, env, ctx);
   const body = m === 'POST' || m === 'PUT' ? await req.json().catch(() => ({})) : {};
 
   if (path === '/post' && m === 'POST') return addPost(db, req, body);
@@ -220,6 +223,7 @@ async function api(req, env, url, ctx) {
 export default {
   // Daily: delete accounts nobody has used for 2 years (privacy policy), stale sign-ins and challenges, posts already merged, rate-limit counts.
   async scheduled(event, env) {
+    await metrics.rollup(env);
     const db = env.DB, now = Date.now(), idle = 'SELECT id FROM users WHERE created < ?1 AND id NOT IN (SELECT user FROM sessions WHERE seen > ?1)';
     await db.batch([
       db.prepare(`DELETE FROM creds WHERE user IN (${idle})`).bind(now - 730 * DAY),
@@ -230,7 +234,7 @@ export default {
       db.prepare('DELETE FROM hits WHERE t < ?').bind(now - DAY)]);
   },
   async fetch(req, env, ctx) {
-    const url = new URL(req.url), p = url.pathname;
+    const url = new URL(req.url), p = url.pathname; metrics.countRequest(env, ctx);
     if (p.startsWith('/api/')) { try { return await api(req, env, url, ctx); } catch (e) { console.error(e); return fail(500, 'server error'); } }
     // Spot pages and sitemaps are built by the GitHub Pages job (56k files, over the free asset limit), so fetch them from there.
     if (p.startsWith('/s/') || /^\/(sitemap[\w-]*\.xml|robots\.txt)$/.test(p)) {

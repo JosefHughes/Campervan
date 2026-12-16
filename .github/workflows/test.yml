@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Check scripts parse
         run: for f in js/*.js sw.js tools/*.js worker/*.js; do node --check "$f"; done
+      - name: No old app name outside the migration code
+        run: "! git grep -n -i 'roam[q]uest' -- . ':!js/legacy.js' ':!tests/legacy.js'"
       - name: Install browser
         run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Run phone tests
@@ -24,6 +26,7 @@ jobs:
           sleep 1
           node tests/smoke.js
           node tests/personas.js
+          node tests/legacy.js
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -42,4 +45,4 @@ jobs:
           npx wrangler d1 execute stillspot --local --file worker/schema.sql
           npx wrangler dev --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
           for i in $(seq 30); do curl -fs localhost:8787/api/health && break; sleep 1; done
-          node tests/account.js && node tests/services.js || { cat wrangler.log; exit 1; }
+          node tests/account.js && node tests/services.js && node tests/metrics.js || { cat wrangler.log; exit 1; }

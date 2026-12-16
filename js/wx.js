@@ -4,8 +4,8 @@
 // daily(points, days) gives, per point, {time, temperature_2m_min, temperature_2m_max, precipitation_sum,
 // wind_speed_10m_max, wind_gusts_10m_max, sunshine_duration (s), sunrise, sunset} with local 'YYYY-MM-DDTHH:MM' times.
 // hourly(lat, lon) gives {time (UTC), cloud_cover, is_day} for the next two days.
-window.RQWx = (() => {
-  const cfg = window.RQ_CONFIG || {}, rad = Math.PI / 180;
+window.StillWx = (() => {
+  const cfg = window.STILL_CONFIG || {}, rad = Math.PI / 180;
   const credit = cfg.api ? 'MET Norway' : 'Open-Meteo';
   // Sun elevation in degrees (low-precision solar position, good to a few minutes).
   const sunEl = (t, lat, lon) => {

@@ -1,10 +1,11 @@
 // Anonymous usage counts: no cookies, no identifier, no position. Each visit sends one small summary (which buttons were used, how
-// often, for how long) to a public ntfy topic when the page is hidden; .github/workflows/metrics.yml adds them
-// up into daily totals for the public dashboard (metrics.html). Do Not Track, Global Privacy Control or
+// often, for how long) when the page is hidden: to /api/m on stillspot.app (worker/metrics.js), else to a public
+// ntfy topic that .github/workflows/metrics.yml adds up. The public dashboard is metrics.html. Do Not Track, Global Privacy Control or
 // Me > Privacy turn it off. Feedback from Me > Feedback goes the same way, without counts.
-window.RQMetrics = (() => {
-  const cfg = window.RQ_CONFIG || {}, url = cfg.metrics && (cfg.ntfy || '').replace(/\/$/, '') + '/' + cfg.metrics;
-  const optedOut = () => { try { return !!localStorage.getItem('roamquest.nostats'); } catch (e) { return false; } };
+window.StillMetrics = (() => {
+  // On stillspot.app tallies go to our own Worker (worker/metrics.js, D1); the old github.io copy falls back to ntfy.
+  const cfg = window.STILL_CONFIG || {}, url = cfg.api ? cfg.api + '/m' : cfg.metrics && (cfg.ntfy || '').replace(/\/$/, '') + '/' + cfg.metrics;
+  const optedOut = () => { try { return !!localStorage.getItem('stillspot.nostats'); } catch (e) { return false; } };
   const off = () => !url || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || optedOut();
   const q = new URLSearchParams(location.search);
   const src = (q.get('src') || (q.get('partner') ? 'p-' + q.get('partner') : '')).slice(0, 30);
@@ -21,8 +22,8 @@ window.RQMetrics = (() => {
   // (new, 1, 7, 30 or more days), so active phones and weekly return can be counted. Only that date is kept.
   const gap = () => {
     try {
-      const d = new Date().toISOString().slice(0, 10), last = localStorage.getItem('roamquest.lastday'); if (last === d) return '';
-      localStorage.setItem('roamquest.lastday', d); const g = last ? Math.round((Date.parse(d) - Date.parse(last)) / 864e5) : -1;
+      const d = new Date().toISOString().slice(0, 10), last = localStorage.getItem('stillspot.lastday'); if (last === d) return '';
+      localStorage.setItem('stillspot.lastday', d); const g = last ? Math.round((Date.parse(d) - Date.parse(last)) / 864e5) : -1;
       return g < 0 ? 'new' : g <= 1 ? '1' : g <= 7 ? '7' : g <= 30 ? '30' : '99';
     } catch (e) { return ''; }
   };
@@ -33,7 +34,7 @@ window.RQMetrics = (() => {
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     const u = gap();
     post({v: 1, k: 'u', d: new Date().toISOString().slice(0, 10), n: first ? 1 : 0, ...(u && {u}), s: Math.min(3600, Math.round(active / 1000)), e: ev,
-      l: window.RQLang?.lang || 'en', a: standalone ? 1 : 0, ...(first && src && {r: src}), ...(first && ref && {h: ref.slice(0, 40)}), ...(cc && !ccSent && {c: cc}),
+      l: window.StillLang?.lang || 'en', a: standalone ? 1 : 0, ...(first && src && {r: src}), ...(first && ref && {h: ref.slice(0, 40)}), ...(cc && !ccSent && {c: cc}),
       ...(document.documentElement.classList.contains('easy') && {m: 'simple'})});
     first = false; ev = {}; active = 0; ccSent = !!cc;
   }
@@ -44,7 +45,7 @@ window.RQMetrics = (() => {
   return {
     hit, get off() { return off(); }, get optedOut() { return optedOut(); },
     country: c => { if (!cc && c) cc = String(c).slice(0, 30); },
-    optOut: v => { try { if (v) { localStorage.setItem('roamquest.nostats', '1'); localStorage.removeItem('roamquest.lastday'); } else localStorage.removeItem('roamquest.nostats'); } catch (e) {} },
-    feedback: (rate, text, where) => url ? post({v: 1, k: 'f', d: new Date().toISOString().slice(0, 10), r: rate, t: scrub(text), w: String(where || '').slice(0, 20), l: window.RQLang?.lang || 'en'}) : Promise.resolve(false),
+    optOut: v => { try { if (v) { localStorage.setItem('stillspot.nostats', '1'); localStorage.removeItem('stillspot.lastday'); } else localStorage.removeItem('stillspot.nostats'); } catch (e) {} },
+    feedback: (rate, text, where) => url ? post({v: 1, k: 'f', d: new Date().toISOString().slice(0, 10), r: rate, t: scrub(text), w: String(where || '').slice(0, 20), l: window.StillLang?.lang || 'en'}) : Promise.resolve(false),
   };
 })();

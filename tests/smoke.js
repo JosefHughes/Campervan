@@ -63,7 +63,18 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
   const ovn = await page.evaluate(() => [overnightOf({k: 'x1', t: 'mh', g: {amenity: 'parking', motorhome: 'yes'}}), overnightOf({k: 'x2', t: 'mh', g: {amenity: 'parking', overnight: 'yes'}}), overnightOf({k: 'x3', t: 'mh', g: {}})].join());
   check(ovn === 'unknown,yes,yes', 'a car park open to motorhomes is not promised as an overnight spot: ' + ovn);
-  const sent = page.waitForRequest(r => r.url().includes('metrics') && r.method() === 'POST', { timeout: 3000 }).catch(() => null);
+  const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });
+  check(!clash, 'map buttons sit below the filter chips, in thumb reach');
+  // phone feel: Android back closes the sheet, a swipe down closes it too
+  await page.locator('#tonightBtn').click(); await page.waitForSelector('#sheet.on');
+  await page.goBack(); await page.waitForTimeout(300);
+  check(!(await page.locator('#sheet.on').count()) && page.url().startsWith(BASE), 'back button closes the sheet and stays in the app');
+  await page.locator('#tonightBtn').click(); await page.waitForSelector('#sheet.on');
+  await page.evaluate(() => { const el = document.getElementById('sheet'), r = el.getBoundingClientRect(), t = y => [new Touch({identifier: 1, target: el, clientX: r.x + 100, clientY: y})];
+    el.dispatchEvent(new TouchEvent('touchstart', {touches: t(r.y + 20), bubbles: true})); el.dispatchEvent(new TouchEvent('touchmove', {touches: t(r.y + 220), bubbles: true})); el.dispatchEvent(new TouchEvent('touchend', {touches: [], bubbles: true})); });
+  await page.waitForTimeout(300);
+  check(!(await page.locator('#sheet.on').count()), 'swiping the sheet down closes it');
+  const sent = page.waitForRequest(r => /metrics|\/api\/m$/.test(r.url()) && r.method() === 'POST', { timeout: 3000 }).catch(() => null);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   const tally = JSON.parse((await sent)?.postData() || '{}');
   check(tally.k === 'u' && tally.n === 1 && tally.u === 'new' && tally.e?.oNear === 1 && !/device|lat|lon/.test(JSON.stringify(tally)), 'leaving the app sends one anonymous tally of taps, with no id or position');
@@ -81,6 +92,18 @@ console.log('Simple mode and Swedish');
   check(await page.evaluate(() => document.documentElement.classList.contains('easy')), 'simple mode turns on from the welcome screen');
   for (const v of ['me', 'map']) { await page.locator(`nav button[data-v=${v}]`).click(); check(await overflow(page) <= 0, `big text fits at 320 px on ${v}`); }
   check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
+console.log('Home-screen shortcuts');
+{
+  const { ctx, page } = await open(browser, PHONES['Pixel 5']);
+  await page.locator('#oGo').click();
+  await page.goto(BASE + '?go=tonight');
+  await page.waitForSelector('#sheet.on', { timeout: 10000 }).catch(() => {});
+  check(await page.locator('#sheet.on').count() === 1 && !page.url().includes('go='), 'Sleep spots shortcut opens the nearby list');
+  const m = await (await page.request.get(BASE + 'manifest.webmanifest')).json();
+  check(m.shortcuts?.length >= 2 && m.display === 'standalone', 'manifest has app shortcuts and standalone display');
   await ctx.close();
 }
 

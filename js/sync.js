@@ -4,21 +4,21 @@
 // plus anything posted in the last 12 hours straight from ntfy, so new reports show up at once.
 // Privacy: posts carry a pseudonym (hash of a random secret kept on this device), created only on the first post
 // or invite. Sending the secret back ("forget") erases every post with that pseudonym, then a new one is made.
-window.RQSync = (() => {
-  const cfg = window.RQ_CONFIG || {};
+window.StillSync = (() => {
+  const cfg = window.STILL_CONFIG || {};
   const on = !!(cfg.ntfy && cfg.topic);
   const topicUrl = (cfg.ntfy || '').replace(/\/$/, '') + '/' + cfg.topic;
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   const pidOf = async sec => 'h' + hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sec))).slice(0, 16);
-  let device = ls('roamquest.pid') || '';
+  let device = ls('stillspot.pid') || '';
   async function me() {
     if (device) return device;
-    let sec = ls('roamquest.device');
-    if (!sec) { sec = hex(crypto.getRandomValues(new Uint8Array(16))); ls('roamquest.device', sec); }
-    device = await pidOf(sec); ls('roamquest.pid', device); return device;
+    let sec = ls('stillspot.device');
+    if (!sec) { sec = hex(crypto.getRandomValues(new Uint8Array(16))); ls('stillspot.device', sec); }
+    device = await pidOf(sec); ls('stillspot.pid', device); return device;
   }
-  const queueKey = 'roamquest.outbox';
+  const queueKey = 'stillspot.outbox';
   const readQ = () => { try { return JSON.parse(ls(queueKey) || '[]'); } catch (e) { return []; } };
   const writeQ = q => ls(queueKey, JSON.stringify(q.slice(-200)));
   const KIND = {r: 'reports', s: 'spots', p: 'pins'};
@@ -63,7 +63,7 @@ window.RQSync = (() => {
   async function send(k, row) {
     const id = await me();
     // Launch channel (?src=) and inviter (?ref=) ride along once, on the device's first post.
-    let src = '', ref = ''; if (!ls('roamquest.srcSent')) { src = ls('roamquest.src') || ''; try { ref = JSON.parse(ls('roamquest.v2') || '{}').ref || ''; } catch (e) {} ls('roamquest.srcSent', '1'); }
+    let src = '', ref = ''; if (!ls('stillspot.srcSent')) { src = ls('stillspot.src') || ''; try { ref = JSON.parse(ls('stillspot.v2') || '{}').ref || ''; } catch (e) {} ls('stillspot.srcSent', '1'); }
     const q = readQ(); q.push({v: 1, k, d: {created_at: new Date().toISOString(), ...row, device: id, ...(src && {src}), ...(ref && {ref})}}); writeQ(q); cacheAt = 0; return flush();
   }
   let flushing = false;
@@ -74,9 +74,9 @@ window.RQSync = (() => {
   }
   // Right to erasure: remove everything this device shared, then start a fresh pseudonym.
   async function forget() {
-    const sec = ls('roamquest.device');
+    const sec = ls('stillspot.device');
     if (sec && !await post({v: 1, k: 'x', d: {secret: sec, created_at: new Date().toISOString()}})) return false;
-    for (const k of ['roamquest.device', 'roamquest.pid', queueKey]) ls(k, null);
+    for (const k of ['stillspot.device', 'stillspot.pid', queueKey]) ls(k, null);
     device = ''; cacheAt = 0; return true;
   }
   addEventListener('online', flush);
