@@ -120,6 +120,15 @@ def main():
     db['flags'] = [f for f in db['flags'] if f['created_at'] > cut]
     for k in db:
         db[k].sort(key=lambda x: x['created_at'])
+    # Open data: traveller checks as GeoJSON under ODbL, without device ids.
+    feats = [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [r['lon'], r['lat']]},
+              'properties': {k: r[k] for k in ('spot_key', 'overnight', 'price', 'quiet', 'has', 'note', 'sig', 'op', 'created_at') if k in r}} for r in db['reports']]
+    feats += [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [x['lon'], x['lat']]},
+               'properties': {'added_spot': x['key'], 'type': x['type'], 'name': x.get('name', ''), 'created_at': x['created_at']}} for x in db['spots']]
+    gj = json.dumps({'type': 'FeatureCollection', 'license': 'ODbL-1.0', 'attribution': 'Roamquest travellers, OpenStreetMap contributors', 'features': feats}, separators=(',', ':'), ensure_ascii=False)
+    gp = os.path.join(os.path.dirname(OUT), 'open', 'community.geojson'); os.makedirs(os.path.dirname(gp), exist_ok=True)
+    if not os.path.exists(gp) or open(gp).read() != gj:
+        open(gp, 'w').write(gj)
     txt = json.dumps(db, separators=(',', ':'), ensure_ascii=False)
     old = open(OUT).read() if os.path.exists(OUT) else ''
     if txt != old:
