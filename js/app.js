@@ -344,6 +344,18 @@ function refreshRoute() {
   map.setPaintProperty('lm', 'circle-color', ['case', ['in', ['get', 'id'], ['literal', [...ST.lmSeen]]], '#ffd166', '#0a2126']);
 }
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
+// Links: ?s=type,lat,lon opens a spot (shared links and the public spot pages); ?src= remembers the channel.
+async function openLink() {
+  const q = new URLSearchParams(location.search);
+  try { const src = (q.get('src') || q.get('partner') || '').slice(0, 30); if (src && !localStorage.getItem('roamquest.src')) localStorage.setItem('roamquest.src', src); } catch (e) {}
+  const [t, lat, lon] = (q.get('s') || '').split(','); if (!C.TYPES[t] || !isFinite(+lat) || !isFinite(+lon)) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const waitMap = () => new Promise(r => mapReady ? r() : map.once('load', r));
+  await Promise.all([loadAround(+lat, +lon, 0), waitMap()]); const k = keyOf(t, +lon, +lat);
+  if (!getPoi(k)) return flyTo(+lon, +lat, 13);
+  setView('map'); closeModal(); map.once('moveend', () => openPoi(k)); flyTo(+lon, +lat, 13);
+}
+const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
 function flyTo(lon, lat, z) { if (!mapReady) return; map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
 function drawFog() {
   const r = fogCv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
@@ -415,9 +427,9 @@ function openPoi(k) {
     <div class="card" style="margin-top:14px;padding:12px"><b>Been here today?</b><div class="row" style="margin-top:8px"><button class="btn small" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" data-quick="changed">Something changed</button><button class="btn small ghost" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button></div></div>
     ${site || g.phone || g.opening_hours ? `<p class="small" style="margin:14px 0 0">${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}
     ${isSleep ? ruleBox(cc) : ''}
-    <p class="small" style="margin:14px 0 0">Emergency: <b>112</b> anywhere in Europe. <button class="btn small ghost" id="pShare">Share this location</button></p>
+    <p class="small" style="margin:14px 0 0">Emergency: <b>112</b> anywhere in Europe. <button class="btn small ghost" id="pShare">Share this spot</button></p>
     <p class="small muted" style="margin-top:14px">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>`);
-  $('pShare').onclick = async () => { const txt = `${p.n || T.label}: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
+  $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Roamquest)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
   if ($('pCheck')) $('pCheck').onclick = () => { newDraft(); draft.loc = {key: k, lat: p.lat, lon: p.lon, name: p.n || T.label, cc}; openCheckin(); };
   $('pVerify').onclick = () => openVerify(k);
   sheet.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => { const v = b.dataset.quick; if (v === 'changed') return openVerify(k); quickReport(p, v); });
@@ -969,6 +981,7 @@ async function boot(hot) {
     refresh(); renderAll();
   } catch (e) { console.error(e); toast('Could not load place data'); }
   await initMap();
+  openLink();
   window.RQSync?.flush();
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

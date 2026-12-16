@@ -24,6 +24,7 @@ jobs:
           mkdir _site
           cp -r index.html manifest.webmanifest sw.js css js vendor data icons _site/
           touch _site/.nojekyll
+          node tools/spot_pages.js _site https://josefhughes.github.io/Campervan/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

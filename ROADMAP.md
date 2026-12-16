@@ -21,9 +21,16 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
 - [x] Freshness badge on every spot ("Checked 3 days ago"), fresh spots rank higher
 - [x] Vehicle length and height in settings; spots with lower limits or no motorhomes are left out (weight next)
+- [x] Spot links (?s=type,lat,lon) open the app on that spot; Share sends the link with overnight status
+- [x] Link previews (Open Graph image and tags) for Facebook groups and forums
+- [x] Launch channel tracking: ?src= is stored and sent once with the device's first community post
+- [ ] Swedish interface (auto from phone language, with a switch)
+- [ ] First run straight to value: sleep spots after one location tap, profile later; simple mode offered on the first screen
+- [ ] Invite link with Convoy badge; Founding Roamer badge for the first 1,000 devices
+- [ ] Morning-after nudge after a check-in; double XP in areas with few fresh checks
 - [ ] Mobile signal per operator and wind warnings in check-ins
 - [ ] Family follow-along link for the journal
-- [ ] Public web page per spot for search traffic (in progress)
+- [x] Public web page per spot (56,000 pages, country indexes, sitemaps), built at deploy time
 - [ ] LPG refill points and accessible toilets layers
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region
 - [ ] Photos on spots, moderation and trust scores (verifications from high-level players count more)

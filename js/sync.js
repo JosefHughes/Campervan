@@ -33,7 +33,8 @@ window.RQSync = (() => {
   }
   // Writes go through an outbox so nothing is lost when offline (common in the mountains).
   function send(k, row) {
-    const q = readQ(); q.push({v: 1, k, d: {created_at: new Date().toISOString(), ...row, device}}); writeQ(q); cacheAt = 0; return flush();
+    let src = ''; try { if (!localStorage.getItem('roamquest.srcSent')) { src = localStorage.getItem('roamquest.src') || ''; localStorage.setItem('roamquest.srcSent', '1'); } } catch (e) {}
+    const q = readQ(); q.push({v: 1, k, d: {created_at: new Date().toISOString(), ...row, device, ...(src && {src})}}); writeQ(q); cacheAt = 0; return flush();
   }
   let flushing = false;
   async function flush() {

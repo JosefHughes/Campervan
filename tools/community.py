@@ -39,6 +39,8 @@ def geo(d):
 def clean(k, d, mid):
     lat, lon = geo(d)
     base = {'id': mid, 'lat': lat, 'lon': lon, 'author': s(d.get('author'), 30) or 'Traveller', 'device': s(d.get('device'), 24)}
+    if d.get('src'):
+        base['src'] = s(d['src'], 30)  # launch channel, sent once per device
     created = when(d.get('created_at'))
     if not created:
         return None
