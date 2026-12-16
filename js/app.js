@@ -29,7 +29,7 @@ const ICON = {
 // ================= state =================
 const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], sample:false});
 let S = fresh(), draft = null;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.RQAccount?.saved(); };
 function loadState(hot) {
   let st = null;
   try { const raw = localStorage.getItem(KEY); if (raw) st = JSON.parse(raw); } catch (e) {}
@@ -1183,6 +1183,7 @@ function renderMe() {
   <h3 style="margin:22px 0 8px">Offline</h3>
   <div class="card"><p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.</p>
   <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p></div>
+  ${accountCard()}
   <h3 style="margin:22px 0 8px">Backup</h3>
   <div class="card"><p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
   <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
@@ -1196,7 +1197,7 @@ function renderMe() {
   <h3 style="margin:22px 0 8px">Feedback</h3>
   <div class="card"><p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button></div>
   <h3 style="margin:22px 0 8px">Privacy</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">No account, no ads, no tracking. Your journey stays on this phone. Checks, spots and pins you share are public under a nickname you choose.</p>
+  <div class="card"><p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.RQMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a href="metrics.html">See the numbers</a></label>
   <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div></div>
   <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by Open-Meteo. Roamquest is in early access.</p>`;
@@ -1221,6 +1222,7 @@ function renderMe() {
     try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: name}); toast('Backup saved'); return renderMe(); } } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Backup saved'); renderMe();
   };
+  wireAccount();
   $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { S = fresh(); save(); refresh(); renderAll(); onboarding(); });
 }
 async function saveOffline(cc) {
@@ -1233,6 +1235,47 @@ async function saveOffline(cc) {
 }
 function applyEasy() { document.documentElement.classList.toggle('easy', !!S.settings.easy); }
 const loadStateFrom = o => { const f = fresh(); const st = Object.assign(f, o); for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]); return st; };
+
+// ================= account (js/account.js) =================
+const AC = window.RQAccount;
+function accountCard() {
+  if (!AC?.on) return '';
+  if (!AC.signedIn) return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small muted" style="margin-top:0">Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.</p>
+  <div class="row"><button class="btn" id="acNew">Keep my journey safe</button><button class="btn alt" id="acIn">I have an account</button></div></div>`;
+  const when = AC.lastSync && new Date(AC.lastSync), state = AC.pending ? (navigator.onLine ? 'Saving…' : 'Saved on this phone. It goes to your account when you have signal.') : when ? `Last saved ${ymd(when) === today() ? 'today' : fmtDate(ymd(when))} at ${pad(when.getHours())}:${pad(when.getMinutes())}.` : 'Saving…';
+  return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small" style="margin-top:0"><b>Your journey is safe.</b> It saves itself to your account, and comes back when you sign in on a new phone.</p><p class="small muted" id="acState">${state}</p>
+  <details><summary class="small">Account settings</summary><div class="row" style="margin-top:8px">${AC.canPasskey() ? '<button class="btn small alt" id="acKey">Add a passkey on this phone</button>' : ''}<button class="btn small alt" id="acCode">New recovery code</button><button class="btn small alt" id="acDl">Download my data</button><button class="btn small alt" id="acOut">Sign out</button><button class="btn small ghost" id="acDel">Delete account</button></div></details></div>`;
+}
+const acErr = e => toast(e?.name === 'NotAllowedError' || e?.name === 'AbortError' ? 'Cancelled' : /unknown passkey/.test(e?.message) ? 'That passkey has no account<small>It may belong to an account that was deleted.</small>' : /unknown code/.test(e?.message) ? "That code doesn't match an account<small>Check the letters and try again.</small>" : navigator.onLine ? 'That did not work<small>Please try again in a minute.</small>' : 'You are offline<small>Try again when you have signal.</small>');
+function showCode(code, first) {
+  openModal(`<h2>${first ? 'Your journey is safe' : 'Your new recovery code'}</h2>${first ? `<p class="muted">From now on it saves itself whenever you have signal. On a new phone, open Me, tap <b>I have an account</b> and ${AC.canPasskey() ? 'use your passkey' : 'enter this code'}.</p>` : '<p class="muted">Your old code no longer works.</p>'}
+  <p class="muted">Keep this recovery code somewhere safe: a photo, your password manager or paper. It is the only way back in ${AC.canPasskey() ? 'if you lose your passkey' : 'on a new phone'}, and we can't show it again.</p>
+  <p id="acShow" style="font:700 22px/1.4 ui-monospace,monospace;letter-spacing:1px;text-align:center;user-select:all;overflow-wrap:anywhere">${esc(code)}</p>
+  <div class="row"><button class="btn alt" id="acCopy">Copy code</button><button class="btn" id="acDone">Done</button></div>`);
+  $('acCopy').onclick = () => navigator.clipboard.writeText(code).then(() => toast('Code copied'), () => toast('Copy is blocked here. Write the code down.'));
+  $('acDone').onclick = closeModal;
+}
+function signInBox() {
+  openModal(`<h2>Sign in</h2><p class="muted">Your journey comes back, and anything new on this phone is kept too.</p>
+  ${window.PublicKeyCredential ? '<button class="btn" id="acPk" style="width:100%">Use my passkey</button><p class="small muted" style="text-align:center">or</p>' : ''}
+  <label for="acIn2">Recovery code</label><input id="acIn2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+  <div class="row" style="margin-top:10px"><button class="btn alt" id="acGo">Sign in with code</button><button class="btn ghost" id="acNo">Cancel</button></div>`);
+  const done = () => { closeModal(); toast('Signed in<small>Your journey is back on this phone.</small>'); renderMe(); };
+  if ($('acPk')) $('acPk').onclick = () => AC.signIn().then(done, acErr);
+  $('acGo').onclick = () => AC.recover($('acIn2').value).then(() => { done(); if (AC.canPasskey()) setTimeout(() => toast('Tip<small>Add a passkey in Account settings, then you won’t need the code next time.</small>'), 800); }, acErr);
+  $('acNo').onclick = closeModal;
+}
+function wireAccount() {
+  if (!AC?.on) return;
+  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  on('acNew', () => AC.create(S.profile?.name).then(code => { showCode(code, true); renderMe(); }, acErr));
+  on('acIn', signInBox);
+  on('acKey', () => AC.addPasskey().then(() => toast('Passkey added<small>Sign in with your fingerprint, face or screen lock next time.</small>'), acErr));
+  on('acCode', () => AC.newCode().then(code => showCode(code), acErr));
+  on('acDl', () => AC.exportAll().then(d => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'})); a.download = `stillspot-account-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, acErr));
+  on('acOut', () => confirmBox('Sign out on this phone?', 'Your journey stays on this phone and in your account. Changes made while signed out are not saved to your account.', 'Sign out', () => AC.signOut().then(renderMe)));
+  on('acDel', () => confirmBox('Delete your account?', 'Your account and the copy of your journey on our server are deleted at once, and your passkey stops working. The journey on this phone stays. Things you shared on the map are separate: use Delete what I shared for those.', 'Delete', () => AC.remove().then(() => { toast('Account deleted'); renderMe(); }, acErr)));
+}
 
 // ================= modal & onboarding =================
 const modal = $('modal'), mcard = $('modalCard');
@@ -1345,7 +1388,10 @@ window.claude?.hot?.snapshot?.(() => ({S}));
 async function boot(hot) {
   // register first, so a slow or failed map load still leaves the app installable and offline-ready
   if ('serviceWorker' in navigator && isSecureContext && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  await AC?.ready; // a one-time move from the old address lands in local storage first
   S = loadState(hot || {}); refresh(); renderFilters(); applyEasy();
+  AC?.bind({get: () => S, set: o => { S = loadStateFrom(o); route = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refresh(); renderAll(); }, changed: () => { if ($('v-me').classList.contains('on') && !modal.classList.contains('on')) renderMe(); }});
+  if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
   try {

@@ -1,0 +1,157 @@
+// Stillspot on Cloudflare (free tier): one Worker serves the app files, the accounts API under /api,
+// and the spot pages that the GitHub Pages build makes (/s/..., sitemaps, robots.txt), so all of it lives on stillspot.app.
+// Accounts are optional and passwordless: a passkey (fingerprint, face or screen lock) or a recovery code.
+// No email, name or password is stored. The journey is one JSON document per account with a revision number;
+// the app merges when two phones changed it while offline (js/account.js).
+const PAGES = 'https://josefhughes.github.io/Campervan';
+const MAX_DATA = 1 << 20; // 1 MB of journey per account; photos stay on the phone
+const SESSION_DAYS = 400, DAY = 864e5;
+const enc = new TextEncoder();
+const b64 = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64 = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+const sha = async data => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? enc.encode(data) : data));
+const hashId = async s => b64(await sha(s));
+const json = (body, status = 200) => new Response(JSON.stringify(body), {status, headers: {'content-type': 'application/json', 'cache-control': 'no-store'}});
+const fail = (status, error) => json({error}, status);
+
+// Recovery codes: 20 letters and digits without look-alikes (100 bits), shown once, stored only as a hash.
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => [...rand(20)].map(b => ABC[b & 31]).join('').match(/.{5}/g).join('-');
+const codeHash = c => hashId('code:' + String(c).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/I/g, '1'));
+
+// ---------- WebAuthn (passkeys), verified with WebCrypto ----------
+async function takeChallenge(db, c) {
+  const r = await db.prepare('DELETE FROM challenges WHERE c = ? AND exp > ? RETURNING c').bind(c, Date.now()).first();
+  return !!r;
+}
+async function checkClientData(db, url, clientData, type) {
+  let cd; try { cd = JSON.parse(new TextDecoder().decode(unb64(clientData))); } catch (e) { return false; }
+  return cd.type === type && cd.origin === url.origin && await takeChallenge(db, cd.challenge);
+}
+// ECDSA signatures arrive DER-encoded; WebCrypto wants r and s as two 32-byte numbers.
+function derToRaw(der) {
+  let i = 2; if (der[1] & 0x80) i += der[1] & 0x7f;
+  const int = () => { const len = der[i + 1]; let v = der.slice(i + 2, i + 2 + len); i += 2 + len; while (v.length > 32 && v[0] === 0) v = v.slice(1); const o = new Uint8Array(32); o.set(v, 32 - v.length); return o; };
+  const out = new Uint8Array(64); out.set(int()); out.set(int(), 32); return out;
+}
+async function verifyAssertion(cred, url, authData, clientData, signature) {
+  const ad = unb64(authData), cdj = unb64(clientData), sig = unb64(signature);
+  const rpHash = await sha(url.hostname);
+  if (ad.length < 37 || rpHash.some((b, i) => ad[i] !== b) || !(ad[32] & 1)) return false; // right site, user present
+  const signed = new Uint8Array(ad.length + 32); signed.set(ad); signed.set(await sha(cdj), ad.length);
+  const ec = cred.alg === -7;
+  const key = await crypto.subtle.importKey('spki', unb64(cred.pk), ec ? {name: 'ECDSA', namedCurve: 'P-256'} : {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']);
+  return crypto.subtle.verify(ec ? {name: 'ECDSA', hash: 'SHA-256'} : 'RSASSA-PKCS1-v1_5', key, ec ? derToRaw(sig) : sig, signed);
+}
+async function addPasskey(db, url, user, c) {
+  if (!c || typeof c.id !== 'string' || typeof c.publicKey !== 'string' || ![-7, -257].includes(c.alg)) return 'bad passkey';
+  if (!await checkClientData(db, url, c.clientData, 'webauthn.create')) return 'passkey check failed';
+  try { await crypto.subtle.importKey('spki', unb64(c.publicKey), c.alg === -7 ? {name: 'ECDSA', namedCurve: 'P-256'} : {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['verify']); } catch (e) { return 'bad passkey'; }
+  await db.prepare('INSERT OR REPLACE INTO creds (id, user, pk, alg, created) VALUES (?, ?, ?, ?, ?)').bind(c.id, user, c.publicKey, c.alg, Date.now()).run();
+  return '';
+}
+
+// ---------- sessions ----------
+async function newSession(db, user) {
+  const token = b64(rand(32));
+  await db.prepare('INSERT INTO sessions (token, user, seen) VALUES (?, ?, ?)').bind(await hashId(token), user, Date.now()).run();
+  return token;
+}
+async function sessionUser(db, req) {
+  const t = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
+  if (!t) return null;
+  const h = await hashId(t), s = await db.prepare('SELECT user, seen FROM sessions WHERE token = ?').bind(h).first();
+  if (!s || Date.now() - s.seen > SESSION_DAYS * DAY) return null;
+  if (Date.now() - s.seen > DAY) await db.prepare('UPDATE sessions SET seen = ? WHERE token = ?').bind(Date.now(), h).run(); // sliding expiry, one write a day
+  return {id: s.user, token: h};
+}
+
+// ---------- API ----------
+async function api(req, env, url) {
+  const db = env.DB, path = url.pathname.slice(4), m = req.method;
+  if (path === '/health') return new Response('ok', {headers: {'access-control-allow-origin': '*', 'cache-control': 'no-store'}});
+  // Same-origin only: browsers send Origin on POST/PUT/DELETE, and nothing else may call in with a stolen token.
+  if (m !== 'GET' && req.headers.get('origin') !== url.origin) return fail(403, 'wrong origin');
+  const body = m === 'POST' || m === 'PUT' ? await req.json().catch(() => ({})) : {};
+
+  if (path === '/challenge' && m === 'POST') {
+    const c = b64(rand(32)), now = Date.now();
+    await db.batch([db.prepare('DELETE FROM challenges WHERE exp < ?').bind(now), db.prepare('INSERT INTO challenges (c, exp) VALUES (?, ?)').bind(c, now + 5 * 60e3)]);
+    return json({challenge: c});
+  }
+  if (path === '/register' && m === 'POST') {
+    const user = b64(rand(16)), code = newCode();
+    await db.prepare('INSERT INTO users (id, recovery, created) VALUES (?, ?, ?)').bind(user, await codeHash(code), Date.now()).run();
+    if (body.credential) { const e = await addPasskey(db, url, user, body.credential); if (e) { await db.prepare('DELETE FROM users WHERE id = ?').bind(user).run(); return fail(400, e); } }
+    return json({token: await newSession(db, user), recovery: code, passkey: !!body.credential});
+  }
+  if (path === '/login' && m === 'POST') {
+    const cred = typeof body.id === 'string' && await db.prepare('SELECT * FROM creds WHERE id = ?').bind(body.id).first();
+    if (!cred) return fail(404, 'unknown passkey');
+    if (!await checkClientData(db, url, body.clientData, 'webauthn.get')) return fail(400, 'passkey check failed');
+    let ok = false; try { ok = await verifyAssertion(cred, url, body.authData, body.clientData, body.signature); } catch (e) {}
+    if (!ok) return fail(401, 'passkey check failed');
+    await db.prepare('UPDATE creds SET used = ? WHERE id = ?').bind(Date.now(), cred.id).run();
+    return json({token: await newSession(db, cred.user)});
+  }
+  if (path === '/recover' && m === 'POST') {
+    const u = await db.prepare('SELECT id FROM users WHERE recovery = ?').bind(await codeHash(body.code || '')).first();
+    if (!u) return fail(404, 'unknown code');
+    return json({token: await newSession(db, u.id)});
+  }
+
+  const me = await sessionUser(db, req);
+  if (!me) return fail(401, 'signed out');
+  if (path === '/state' && m === 'GET') {
+    const u = await db.prepare('SELECT rev, updated, CASE WHEN rev = ? THEN NULL ELSE data END AS data FROM users WHERE id = ?').bind(+url.searchParams.get('have') || 0, me.id).first();
+    if (!u) return fail(401, 'signed out');
+    return json(u.data == null ? {rev: u.rev, updated: u.updated} : {rev: u.rev, updated: u.updated, data: JSON.parse(u.data)});
+  }
+  if (path === '/state' && m === 'PUT') {
+    const data = JSON.stringify(body.data ?? null);
+    if (!body.data || typeof body.data !== 'object' || data.length > MAX_DATA) return fail(413, 'too large');
+    const now = Date.now(), r = await db.prepare('UPDATE users SET data = ?, rev = rev + 1, updated = ? WHERE id = ? AND rev = ? RETURNING rev').bind(data, now, me.id, +body.base || 0).first();
+    if (r) return json({rev: r.rev, updated: now});
+    const cur = await db.prepare('SELECT rev, data FROM users WHERE id = ?').bind(me.id).first(); // someone else saved first: send theirs to merge
+    return json({rev: cur.rev, data: JSON.parse(cur.data)}, 409);
+  }
+  if (path === '/passkey' && m === 'POST') { const e = await addPasskey(db, url, me.id, body.credential); return e ? fail(400, e) : json({ok: true}); }
+  if (path === '/recovery' && m === 'POST') { const code = newCode(); await db.prepare('UPDATE users SET recovery = ? WHERE id = ?').bind(await codeHash(code), me.id).run(); return json({recovery: code}); }
+  if (path === '/export' && m === 'GET') {
+    const [u, creds, sessions] = await Promise.all([
+      db.prepare('SELECT created, updated, rev, data FROM users WHERE id = ?').bind(me.id).first(),
+      db.prepare('SELECT created, used, alg FROM creds WHERE user = ?').bind(me.id).all(),
+      db.prepare('SELECT seen FROM sessions WHERE user = ?').bind(me.id).all()]);
+    const iso = t => t ? new Date(t).toISOString() : null;
+    return json({account: {created: iso(u.created), updated: iso(u.updated), revision: u.rev, passkeys: creds.results.map(c => ({added: iso(c.created), lastUsed: iso(c.used)})), signedInDevices: sessions.results.map(s => ({lastSeen: iso(s.seen)}))}, journey: JSON.parse(u.data)});
+  }
+  if (path === '/logout' && m === 'POST') { await db.prepare('DELETE FROM sessions WHERE token = ?').bind(me.token).run(); return json({ok: true}); }
+  if (path === '/account' && m === 'DELETE') {
+    await db.batch(['sessions', 'creds'].map(t => db.prepare(`DELETE FROM ${t} WHERE user = ?`).bind(me.id)).concat(db.prepare('DELETE FROM users WHERE id = ?').bind(me.id)));
+    return json({ok: true});
+  }
+  return fail(404, 'not found');
+}
+
+export default {
+  // Daily: delete accounts nobody has used for 2 years (privacy policy), and stale sign-ins and challenges.
+  async scheduled(event, env) {
+    const db = env.DB, now = Date.now(), idle = 'SELECT id FROM users WHERE created < ?1 AND id NOT IN (SELECT user FROM sessions WHERE seen > ?1)';
+    await db.batch([
+      db.prepare(`DELETE FROM creds WHERE user IN (${idle})`).bind(now - 730 * DAY),
+      db.prepare(`DELETE FROM users WHERE id IN (${idle})`).bind(now - 730 * DAY),
+      db.prepare('DELETE FROM sessions WHERE seen < ?').bind(now - SESSION_DAYS * DAY),
+      db.prepare('DELETE FROM challenges WHERE exp < ?').bind(now)]);
+  },
+  async fetch(req, env) {
+    const url = new URL(req.url), p = url.pathname;
+    if (p.startsWith('/api/')) { try { return await api(req, env, url); } catch (e) { console.error(e); return fail(500, 'server error'); } }
+    // Spot pages and sitemaps are built by the GitHub Pages job (56k files, over the free asset limit), so fetch them from there.
+    if (p.startsWith('/s/') || /^\/(sitemap[\w-]*\.xml|robots\.txt)$/.test(p)) {
+      const r = await fetch(PAGES + p + url.search, {cf: {cacheEverything: true, cacheTtl: 3600}});
+      return new Response(r.body, {status: r.status, headers: {'content-type': r.headers.get('content-type') || 'text/html', 'cache-control': 'public, max-age=3600'}});
+    }
+    return env.ASSETS.fetch(req);
+  },
+};
