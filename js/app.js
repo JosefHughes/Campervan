@@ -101,6 +101,11 @@ function noFit(p) {
   if (s.vLen >= 6 && g.motorhome === 'no') return 'No motorhomes allowed';
   return '';
 }
+// Double XP where the map is thin: fewer than 3 traveller checks within 25 km in the last 90 days.
+function sparseAt(p) {
+  let n = 0; for (const rs of COMM.reports.values()) for (const r of rs) if (Date.now() - Date.parse(r.created_at) < 90 * 864e5 && hav(p, r) < 25 && ++n >= 3) return false;
+  return true;
+}
 function communityOk(k) { const rs = COMM.reports.get(k) || []; return rs.filter(r => r.overnight === 'yes' && Date.now() - Date.parse(r.created_at) < 90 * 864e5).length; }
 async function loadCommunity() {
   if (!window.RQSync?.on || !mapReady || map.getZoom() < 6.5) return;
@@ -198,7 +203,7 @@ function derive() {
     const e = {c, parts, gained, newTiles: nt}; st.per.push(e); st.byId[c.id] = e; prev = c;
   }
   // contributions
-  for (const k in S.reports) { let lastT = -1e15; for (const r of S.reports[k]) { const fresh30 = r.t - lastT > 30 * 864e5; const g = fresh30 ? 60 : 5; xp += g; coins += Math.round(g / 2); if (fresh30) { st.verifies++; W(r.date).verifies++; } st.contrib.push({t: r.t, k, g, kind: 'verify'}); lastT = r.t; } }
+  for (const k in S.reports) { let lastT = -1e15; for (const r of S.reports[k]) { const fresh30 = r.t - lastT > 30 * 864e5; const g = fresh30 ? (r.sparse ? 120 : 60) : 5; xp += g; coins += Math.round(g / 2); if (fresh30) { st.verifies++; W(r.date).verifies++; } st.contrib.push({t: r.t, k, g, kind: 'verify'}); lastT = r.t; } }
   for (const a of S.added) { xp += 120; coins += 60; W(a.date || today()).adds++; st.contrib.push({t: a.tm, k: a.k, g: 120, kind: 'add'}); }
   // weekly missions
   st.week = week; st.missionsDone = 0; st.thisWeek = week[weekStart(today())] || {verifies: 0, adds: 0, nights: 0};
@@ -348,17 +353,26 @@ function refreshRoute() {
 }
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // Links: ?s=type,lat,lon opens a spot (shared links and the public spot pages); ?src= remembers the channel.
+// The morning after a check-in at a known spot, ask how it was: two taps help the next van.
+async function morningAfter() {
+  const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1);
+  if (!c || (S.reports[c.key] || []).some(r => r.t > c.t) || (S.nudged ||= []).includes(c.id)) return;
+  await loadAround(c.lat, c.lon, 0); if (!getPoi(c.key)) return;
+  S.nudged = [...S.nudged.slice(-20), c.id]; save();
+  map.once('moveend', () => openPoi(c.key)); flyTo(c.lon, c.lat, 13); toast(`How was the night at ${esc(c.name)}?<small>Two taps below help the next van.</small>`);
+}
 async function openLink() {
   const q = new URLSearchParams(location.search);
-  try { const src = (q.get('src') || q.get('partner') || '').slice(0, 30); if (src && !localStorage.getItem('roamquest.src')) localStorage.setItem('roamquest.src', src); } catch (e) {}
+  try { const src = (q.get('src') || (q.get('partner') ? 'p-' + q.get('partner') : '')).slice(0, 30); if (src && !localStorage.getItem('roamquest.src')) localStorage.setItem('roamquest.src', src); } catch (e) {}
+  const partner = (q.get('partner') || '').trim().slice(0, 40); if (partner) toast(`Welcome, ${esc(partner)} guest<small>Tap "Sleep spots near here" to find tonight's spot. Free, no sign-up.</small>`);
   const ref = (q.get('ref') || '').slice(0, 24); if (ref && !S.ref && ref !== window.RQSync?.device && !ST.verifies) { S.ref = ref; save(); toast('Welcome to the convoy<small>Check your first spot and you and your friend both get 100 coins.</small>'); }
   if (q.has('ref') || q.has('src') || q.has('partner')) history.replaceState(null, '', location.pathname + location.hash);
   const [t, lat, lon] = (q.get('s') || '').split(','); if (!C.TYPES[t] || !isFinite(+lat) || !isFinite(+lon)) return;
   history.replaceState(null, '', location.pathname + location.hash);
   const waitMap = () => new Promise(r => mapReady ? r() : map.once('load', r));
   await Promise.all([loadAround(+lat, +lon, 0), waitMap()]); const k = keyOf(t, +lon, +lat);
-  if (!getPoi(k)) return flyTo(+lon, +lat, 13);
-  setView('map'); closeModal(); map.once('moveend', () => openPoi(k)); flyTo(+lon, +lat, 13);
+  if (!getPoi(k)) { flyTo(+lon, +lat, 13); return true; }
+  setView('map'); closeModal(); map.once('moveend', () => openPoi(k)); flyTo(+lon, +lat, 13); return true;
 }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
@@ -435,7 +449,7 @@ function openPoi(k) {
     <div class="fresh" id="wx" style="display:none"></div>
     <div class="row" style="margin-top:6px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
     ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
-    <button class="btn alt" id="pVerify">${ICON.check} Verify<span class="xpb" style="color:var(--gold)"> +60 XP</span></button>
+    <button class="btn alt" id="pVerify">${ICON.check} Verify<span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span></button>
     <button class="btn ghost" id="pFav" aria-pressed="${fav}">${fav ? 'Saved' : 'Save'}</button></div>
     <div class="card" style="margin-top:14px;padding:12px"><b>Been here today?</b><div class="row" style="margin-top:8px"><button class="btn small" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" data-quick="changed">Something changed</button><button class="btn small ghost" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button></div></div>
     ${site || g.phone || g.opening_hours ? `<p class="small" style="margin:14px 0 0">${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}
@@ -651,7 +665,7 @@ async function planRoute(st) {
 }
 
 function quickReport(p, v) {
-  const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today()};
+  const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today(), sparse: sparseAt(p)};
   (S.reports[p.k] ||= []).push(rec); save();
   posted(); window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller'});
   refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers'); openPoi(p.k);
@@ -682,7 +696,7 @@ function openVerify(k) {
   const p = getPoi(k); if (!p) return; const T = C.TYPES[p.t];
   const v = {overnight: T.group === 'sleep' ? '' : 'na', price: '', amount: '', quiet: 0, has: [], note: ''};
   const last = (S.reports[k] || []).at(-1), recent = last && Date.now() - last.t < 30 * 864e5;
-  openSheet(`<h2>Verify this ${esc(T.label.toLowerCase())}</h2><p class="small muted" style="margin:4px 0 0">${esc(p.n || '')} · What did you see today? ${recent ? 'You verified it recently, so this one earns +5 XP.' : 'Earns +60 XP.'}</p>
+  openSheet(`<h2>Verify this ${esc(T.label.toLowerCase())}</h2><p class="small muted" style="margin:4px 0 0">${esc(p.n || '')} · What did you see today? ${recent ? 'You verified it recently, so this one earns +5 XP.' : sparseAt(p) ? 'Few fresh checks around here, so this one earns double: +120 XP.' : 'Earns +60 XP.'}</p>
     ${T.group === 'sleep' ? `<label>Can you stay overnight here?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>
     <label>Price per night</label><div class="seg" data-q="price"><button data-v="free">Free</button><button data-v="paid">Paid</button></div><input id="vAmt" type="number" min="0" placeholder="Amount in ${esc(S.settings.cur)} (optional)" style="margin-top:8px">
     <label>How quiet was it?</label><div class="seg" data-q="quiet">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div>` : `<label>Is it working and open?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>`}
@@ -694,7 +708,7 @@ function openVerify(k) {
   $('vSave').onclick = () => {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value || ''; v.note = $('vNote').value.trim().slice(0, 300);
-    (S.reports[k] ||= []).push({...v, t: Date.now(), date: today()}); save();
+    (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p)}); save();
     posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, author: S.profile?.name || 'Traveller'}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
@@ -1004,7 +1018,7 @@ async function boot(hot) {
     refresh(); renderAll();
   } catch (e) { console.error(e); toast('Could not load place data'); }
   await initMap();
-  openLink(); communityStats();
+  if (!(await openLink())) morningAfter(); communityStats();
   window.RQSync?.flush();
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

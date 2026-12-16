@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roamquest for campsites and van rentals: free QR card</title>
+<meta name="description" content="Give your guests Roamquest, the free app for fresh overnight spots, water and dump stations. Get your own link and a printable QR card in seconds.">
+<meta property="og:image" content="https://josefhughes.github.io/Campervan/icons/og.jpg">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+body{margin:0;font:17px/1.55 system-ui,sans-serif;background:#0f2a30;color:#f3efe6}
+main{max-width:760px;margin:0 auto;padding:18px}
+h1{font-size:28px;line-height:1.2}a{color:#7fd1e0}
+input{font:inherit;padding:12px;border-radius:10px;border:1px solid #2c5a62;background:#163a41;color:inherit;width:100%;box-sizing:border-box}
+button{font:inherit;font-weight:600;background:#ff5d3a;color:#fff;border:0;border-radius:12px;padding:12px 18px;margin:10px 8px 0 0;cursor:pointer}
+.alt{background:#1f4a52}
+#card{display:none;margin-top:24px;background:#fff;color:#123;border-radius:16px;padding:28px;text-align:center;max-width:420px}
+#card h2{margin:0 0 6px;font-size:26px}#card p{margin:6px 0}#qr svg{width:240px;height:240px}
+#link{word-break:break-all;font-size:14px}
+@media print{body{background:#fff}main>*:not(#card){display:none}#card{display:block!important;margin:0 auto;box-shadow:none;width:128mm;height:auto}@page{size:A5;margin:12mm}}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">Roamquest</a></p>
+<h1>Give your guests the best map for the road</h1>
+<p>Roamquest is a free app for campervan and motorhome travellers: places to sleep checked by other travellers, drinking water, dump stations, toilets, weather and overnight rules in plain words. No sign-up and no ads.</p>
+<p>Enter your business name to get your own link and a QR card to print for reception, the van or the welcome pack. Guests who open it see a welcome from you.</p>
+<label for="name">Your campsite or rental company</label>
+<input id="name" maxlength="40" placeholder="e.g. Småland Campers">
+<button id="make">Make my card</button>
+<div id="card"><h2>Find a place to sleep tonight</h2><p id="who"></p><div id="qr"></div><p><b>Scan to open Roamquest</b><br>Free campervan map: sleep spots, water, dump stations</p><p id="link"></p></div>
+<p id="actions" style="display:none"><button id="print">Print A5 card</button><button class="alt" id="copy">Copy link</button></p>
+</main>
+<script src="vendor/qrcode.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const slug = s => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+$('make').onclick = () => {
+  const name = $('name').value.trim(); if (name.length < 2) { $('name').focus(); return; }
+  const url = new URL('./', location.href); url.searchParams.set('partner', name.slice(0, 40)); url.searchParams.set('src', 'p-' + slug(name));
+  const q = qrcode(0, 'M'); q.addData(url.href); q.make();
+  $('qr').innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true});
+  $('who').textContent = 'Recommended by ' + name; $('link').textContent = url.href;
+  $('card').style.display = 'block'; $('actions').style.display = 'block';
+};
+$('print').onclick = () => print();
+$('copy').onclick = () => navigator.clipboard.writeText($('link').textContent).then(() => { $('copy').textContent = 'Copied'; });
+</script>
+</body>
+</html>
