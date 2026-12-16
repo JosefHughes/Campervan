@@ -2,6 +2,11 @@
 RQI18N({
   months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
   dict: {
+    'Map info updated today': 'Infos carte mises à jour aujourd’hui',
+    'Map info updated yesterday': 'Infos carte mises à jour hier',
+    'Map info updated # days ago': 'Infos carte mises à jour il y a # jours',
+    'Map info updated # months ago': 'Infos carte mises à jour il y a # mois',
+    'Map info updated # years ago': 'Infos carte mises à jour il y a # ans',
     'Level # · {t} · # XP to level #': "Niveau # · {t} · # XP avant le niveau #",
     // navigation and header
     'Map': "Carte", 'Quests': "Quêtes", 'Journal': "Carnet", 'Van': "Fourgon", 'Me': "Moi", 'Roamquest': "Roamquest",

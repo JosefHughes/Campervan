@@ -23,6 +23,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Along-route finder: next water, dump, LPG, fuel and toilet ahead, by distance along the road
 - [x] German, French and Dutch interface (phone language or Settings), phrase tables in js/lang/
 - [x] Anonymous daily usage counts (no ids) into data/metrics.json on the community branch
+- [x] Honest freshness: spots never checked show when OSM last edited them (tools/osm_dates.py via dates.yml)
 
 ## Next
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts

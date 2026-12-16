@@ -2,6 +2,11 @@
 RQI18N({
   months: ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'],
   dict: {
+    'Map info updated today': 'Kartinfo uppdaterad i dag',
+    'Map info updated yesterday': 'Kartinfo uppdaterad i går',
+    'Map info updated # days ago': 'Kartinfo uppdaterad för # dagar sedan',
+    'Map info updated # months ago': 'Kartinfo uppdaterad för # månader sedan',
+    'Map info updated # years ago': 'Kartinfo uppdaterad för # år sedan',
     'Level # · {t} · # XP to level #': 'Nivå # · {t} · # XP till nivå #',
     // navigation and header
     'Map': 'Karta', 'Quests': 'Uppdrag', 'Journal': 'Dagbok', 'Van': 'Bilen', 'Me': 'Jag', 'Roamquest': 'Roamquest',

@@ -90,11 +90,15 @@ function lastCheck(p) {
   const d = Date.parse((p.g || {}).check_date || (p.g || {})['survey:date'] || ''); if (d) ts.push(d);
   return Math.max(0, ...ts);
 }
+const agoD = d => d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? Math.round(d) + ' days ago' : d < 730 ? Math.round(d / 30) + ' months ago' : Math.round(d / 365) + ' years ago';
 function freshOf(p) {
   const t = lastCheck(p), d = (Date.now() - t) / 864e5;
-  if (!t) return ['Not checked yet', 'var(--mute)', 0];
-  const when = d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? Math.round(d) + ' days ago' : d < 730 ? Math.round(d / 30) + ' months ago' : Math.round(d / 365) + ' years ago';
-  return d < 30 ? ['Checked ' + when, 'var(--good)', 30] : d < 365 ? ['Checked ' + when, 'var(--gold)', 12] : ['Last checked ' + when, 'var(--mute)', 0];
+  if (!t) {
+    // No check yet: say honestly when the map entry was last edited in OpenStreetMap, which is weaker than a check.
+    const e = Date.parse((p.g || {})._ed || ''), de = (Date.now() - e) / 864e5;
+    return e ? ['Map info updated ' + agoD(de), de < 365 ? 'var(--gold)' : 'var(--mute)', de < 365 ? 4 : 0] : ['Not checked yet', 'var(--mute)', 0];
+  }
+  return d < 30 ? ['Checked ' + agoD(d), 'var(--good)', 30] : d < 365 ? ['Checked ' + agoD(d), 'var(--gold)', 12] : ['Last checked ' + agoD(d), 'var(--mute)', 0];
 }
 // Season: which months a place is open, from OSM seasonal and opening_hours. 12 booleans, or null when unknown.
 const MS = 'janfebmaraprmayjunjulaugsepoctnovdec', SEAS = {spring: [2, 4], summer: [4, 8], autumn: [8, 10], fall: [8, 10], winter: [11, 2]};
