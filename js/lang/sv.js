@@ -4,6 +4,8 @@ RQI18N({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österrike","Bosnia and Herz.":"Bosnien och Hercegovina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Cypern","Czechia":"Tjeckien","Germany":"Tyskland","Denmark":"Danmark","Estonia":"Estland","Spain":"Spanien","France":"Frankrike","United Kingdom":"Storbritannien","Greece":"Grekland","Croatia":"Kroatien","Hungary":"Ungern","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Moldavien","Macedonia":"Nordmakedonien","Netherlands":"Nederländerna","Norway":"Norge","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Ryssland","Sweden":"Sverige","Slovenia":"Slovenien","Slovakia":"Slovakien","Turkey":"Turkiet","Ukraine":"Ukraina","Morocco":"Marocko"},
   dict: {
+    'Photo near this spot': "Foto nära platsen",
+    'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Foton tagna i närheten, från Wikimedia Commons. De visar kanske inte själva platsen.",
     'Map info updated today': 'Kartinfo uppdaterad i dag',
     'Map info updated yesterday': 'Kartinfo uppdaterad i går',
     'Map info updated # days ago': 'Kartinfo uppdaterad för # dagar sedan',

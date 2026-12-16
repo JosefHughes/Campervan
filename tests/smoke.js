@@ -43,9 +43,11 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(await page.locator('#tfil [data-f=acc][aria-pressed=true]').count() === 1 && !page.errors.length, 'step-free filter works: ' + await page.locator('#sheet .list li').count() + ' rows');
   await page.locator('#tfil [data-f=acc]').click();
   await page.waitForTimeout(300);
+  await ctx.route(/commons\.wikimedia\.org/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ query: { pages: { 1: { imageinfo: [{ mime: 'image/jpeg', thumburl: BASE + 'icons/og.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:X.jpg', extmetadata: { Artist: { value: '<a href="#">Jane Doe</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } }] } } } }) }));
   await rows.first().click();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(800);
   check(await page.locator('#sheet').getByText('Navigate').count() > 0, 'spot page has a Navigate button');
+  check(await page.locator('#wph img').count() === 1 && /Jane Doe · CC BY-SA 4\.0/.test(await page.locator('#wph').innerText()), 'nearby Wikimedia photo shows with author and licence');
   check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));
   for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
     await page.locator(`nav button[data-v=${v}]`).click();

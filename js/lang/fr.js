@@ -4,6 +4,8 @@ RQI18N({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra":"Andorre","Albania":"Albanie","Austria":"Autriche","Bosnia and Herz.":"Bosnie-Herzégovine","Belgium":"Belgique","Bulgaria":"Bulgarie","Belarus":"Biélorussie","Switzerland":"Suisse","Cyprus":"Chypre","Czechia":"Tchéquie","Germany":"Allemagne","Denmark":"Danemark","Estonia":"Estonie","Spain":"Espagne","Finland":"Finlande","United Kingdom":"Royaume-Uni","Greece":"Grèce","Croatia":"Croatie","Hungary":"Hongrie","Ireland":"Irlande","Iceland":"Islande","Italy":"Italie","Lithuania":"Lituanie","Latvia":"Lettonie","Moldova":"Moldavie","Montenegro":"Monténégro","Macedonia":"Macédoine du Nord","Malta":"Malte","Netherlands":"Pays-Bas","Norway":"Norvège","Poland":"Pologne","Romania":"Roumanie","Serbia":"Serbie","Russia":"Russie","Sweden":"Suède","Slovenia":"Slovénie","Slovakia":"Slovaquie","San Marino":"Saint-Marin","Turkey":"Turquie","Morocco":"Maroc"},
   dict: {
+    'Photo near this spot': "Photo près de ce lieu",
+    'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Photos prises à proximité, issues de Wikimedia Commons. Elles ne montrent pas forcément le lieu lui-même.",
     'Map info updated today': 'Infos carte mises à jour aujourd’hui',
     'Map info updated yesterday': 'Infos carte mises à jour hier',
     'Map info updated # days ago': 'Infos carte mises à jour il y a # jours',
