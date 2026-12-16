@@ -2,6 +2,8 @@
 RQI18N({
   months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
   dict: {
+    'Photo near this spot': "Foto in der Nähe dieses Platzes",
+    'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Fotos aus der Nähe, von Wikimedia Commons. Sie zeigen vielleicht nicht den Platz selbst.",
     'Map info updated today': 'Karteninfo aktualisiert heute',
     'Map info updated yesterday': 'Karteninfo aktualisiert gestern',
     'Map info updated # days ago': 'Karteninfo aktualisiert vor # Tagen',
