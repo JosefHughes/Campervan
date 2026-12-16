@@ -38,7 +38,7 @@ window.RQSync = (() => {
       cfg.feed ? fetch(cfg.feed, {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})) : {},
       fetch(topicUrl + '/json?poll=1&since=12h').then(r => r.ok ? r.text() : '').catch(() => ''),
     ]);
-    out.ok = Array.isArray(arch.reports);
+    out.ok = Array.isArray(arch.reports); out.owners = (arch.owners || []).filter(o => o.ok); // only owners verified by their website
     for (const k of ['reports', 'spots', 'pins']) out[k].push(...(arch[k] || []));
     const seen = new Set([...out.reports, ...out.spots, ...out.pins].map(x => x.id)), gone = [];
     for (const line of live.split('\n')) {
@@ -89,6 +89,8 @@ window.RQSync = (() => {
       const after = new Set(a.reports.filter(r => device && r.device !== device && mine?.[r.spot_key] && Date.parse(r.created_at) > mine[r.spot_key]).map(r => r.device));
       return {devices: a.ok ? new Set(rows.map(x => x.device)).size : Infinity, convoy: device ? new Set(rows.filter(x => x.ref === device).map(x => x.device)).size : 0, helped: after.size};
     },
+    owner: async k => (await all()).owners?.find(o => o.spot_key === k),
+    addOwner: o => send('o', o),
     addReport: r => send('r', r), addSpot: s => send('s', s), addPin: p => send('p', p), addFlag: f => send('f', f),
   };
 })();
