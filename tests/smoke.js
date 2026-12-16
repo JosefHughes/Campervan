@@ -38,6 +38,11 @@ for (const [name, device] of Object.entries(PHONES)) {
   const rows = page.locator('#sheet [data-k]');
   await rows.first().waitFor({ timeout: 10000 });
   check(await rows.count() > 5, 'sleep spots near Stockholm are listed');
+  await page.locator('#tfil [data-f=acc]').click();
+  await page.waitForTimeout(300);
+  check(await page.locator('#tfil [data-f=acc][aria-pressed=true]').count() === 1 && !page.errors.length, 'step-free filter works: ' + await page.locator('#sheet .list li').count() + ' rows');
+  await page.locator('#tfil [data-f=acc]').click();
+  await page.waitForTimeout(300);
   await rows.first().click();
   await page.waitForTimeout(500);
   check(await page.locator('#sheet').getByText('Navigate').count() > 0, 'spot page has a Navigate button');

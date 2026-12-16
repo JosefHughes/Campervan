@@ -22,6 +22,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Backup to a file (share sheet on phones, download on computers) and restore from file
 - [x] Along-route finder: next water, dump, LPG, fuel and toilet ahead, by distance along the road
 - [x] German, French and Dutch interface (phone language or Settings), phrase tables in js/lang/
+- [x] Honest freshness: spots never checked show when OSM last edited them (tools/osm_dates.py via dates.yml)
 
 ## Next
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
@@ -46,10 +47,13 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Public web page per spot (56,000 pages, country indexes, sitemaps), built at deploy time
 - [x] Town pages: 3,600 "Ställplatser och camping nära X" / "near X" pages for Nordic towns; ?at=lat,lon opens sleep spots there
 - [x] Honest overnight status and traveller freshness on spot pages; Swedish pages for Swedish spots; rule guides (EN for SE/NO/FI/DK, SV: var får man sova, gratis ställplatser, tömningsstationer); IndexNow submission
-- [x] LPG refill points (accessible toilets still to do)
+- [x] LPG refill points
+- [x] Wheelchair access: shown on every spot and toilet, Step-free filter for sleep spots, step-free toilets flagged on the route, travellers can tick Step-free in a check
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region
 - [x] Trust: reports from higher-level travellers weigh more; Report button on notes and pins; 3 reports from different devices remove a post
 - [ ] Photos on spots
+- [ ] Vehicle weight limits (maxweight) in the data rebuild, filtered like length and height
+- [ ] Accessible toilets as their own map filter and an "Accessible toilet ahead" row on the route
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
 - [x] Three-day weather on every spot
 - [x] Anonymous usage counts (no cookies, no ID), in-app feedback and a public numbers page (metrics.html)

@@ -15,7 +15,7 @@ OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'community.json')
 BLOCK = os.path.join(os.path.dirname(__file__), 'community_block.txt')  # one device id per line
 PER_DEVICE = 40  # max accepted posts per device per run
 TYPES = {'camp', 'mh', 'mine', 'dump', 'water', 'wc', 'fuel', 'ev', 'view', 'sauna', 'laundry', 'rest'}
-HAS = {'Water', 'Toilets', 'Dump', 'Power', 'Showers', 'Bins', 'Wi-Fi'}
+HAS = {'Water', 'Toilets', 'Dump', 'Power', 'Showers', 'Bins', 'Wi-Fi', 'Step-free'}
 
 
 def s(v, n):
