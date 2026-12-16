@@ -58,6 +58,8 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
 - [x] Three-day weather on every spot
 - [x] Persona trip tests in CI (70s Swedish couple, digital nomad, German family, first-time renter); fixes: 112 in Help, empty-list rescue, GPS for the first sleep search, country names translated in any sentence
+- [x] Owners add their note, price, season, website and phone free; shown once their website links to the spot (checked daily); never affects ranking
+- [x] Plus demand test in Me (business-plan prices, nothing sold), shown on metrics.html
 - [x] Anonymous usage counts (no cookies, no ID), in-app feedback and a public numbers page (metrics.html)
 - [x] Route planner with a sleep spot for each driving day
 - [x] Winter closures for mountain passes (typical months, link to official road status) on landmarks and in the route planner

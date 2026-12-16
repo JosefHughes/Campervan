@@ -178,6 +178,26 @@ const browser = await chromium.launch();
   await done(who, page, ctx);
 }
 
+// 5. Anna (52): runs a small lakeside campsite in Småland and wants her own note, price and phone on her listing.
+{ const who = 'Anna, campsite owner';
+  console.log(who);
+  const { ctx, page } = await phone(browser, devices['Pixel 5'], { at: [57.5274, 14.2887] });
+  await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
+  if (!check(await page.locator('#pOwn').count() === 1, 'her spot page offers "add your details for free"')) { await done(who, page, ctx); }
+  else {
+    await tap(page, '#pOwn');
+    page.taps += 3; await page.fill('#oN', 'Motorhomes welcome all year, pay at the honesty box.'); await page.fill('#oP', '250 kr'); await page.fill('#oW', 'https://osterskog.se/');
+    check(/josefhughes\.github\.io\/Campervan\/\?s=(camp|mh),\d+\.\d{4},\d+\.\d{4}/.test(await page.inputValue('#oB')), 'she gets badge code that links to her spot');
+    await tap(page, '#oSend');
+    const o = page.posts.find(p => p.k === 'o');
+    check(o?.d?.web === 'https://osterskog.se/' && o?.d?.price === '250 kr', 'her details are sent for verification');
+    await tap(page, 'nav button[data-v="me"]'); await tap(page, '#plusY');
+    check(/€12.99/.test(await page.locator('#meOut').innerText()), 'she can say what she would pay for Plus, and nothing is charged');
+    await done(who, page, ctx);
+  }
+}
+
 await browser.close();
 console.log(`\n${notes.length} note(s) for the build list:\n` + notes.map(n => ' - ' + n).join('\n'));
 console.log(failed ? `${failed} check(s) failed` : 'Every traveller finished their trip');
