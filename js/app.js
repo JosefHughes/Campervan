@@ -501,7 +501,7 @@ function openPoi(k) {
     <p style="margin:10px 0 0;font-weight:600">${isSleep ? `<span style="color:${OVN[overnightOf(p)][1]}">${OVN[overnightOf(p)][0]}</span> · ` : ''}<span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="facts">${facts(g) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     ${scoreBox(p)}<div id="commBox">${communityBox(k)}</div>${reportSummary(k)}
-    <div class="fresh" id="wx" style="display:none"></div>
+    <div class="fresh" id="wx" style="display:none"></div><div class="fresh" id="sky" style="display:none"></div>
     <div class="row" style="margin-top:6px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
     ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
     <button class="btn alt" id="pVerify">${ICON.check} Verify<span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span></button>
@@ -516,6 +516,7 @@ function openPoi(k) {
   $('pVerify').onclick = () => openVerify(k);
   sheet.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => { const v = b.dataset.quick; if (v === 'changed') return openVerify(k); quickReport(p, v); });
   weather(p.lat, p.lon).then(w => { const el = $('wx'); if (!w || !el || selKey !== k) return; el.style.display = 'flex'; el.innerHTML = w; });
+  if (isSleep) sky(p.lat, p.lon).then(w => { const el = $('sky'); if (!w || !el || selKey !== k) return; el.style.display = 'flex'; el.innerHTML = w; });
   $('pFav').onclick = () => { S.favs = fav ? S.favs.filter(x => x !== k) : [...S.favs, k]; save(); openPoi(k); };
 }
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -555,7 +556,9 @@ function communityBox(k) {
   const notes = rs.filter(r => r.note).slice(0, 2).map(r => `<br><span class="muted">"${esc(r.note)}" · ${esc(r.author || 'traveller')}${r.id ? ` · <button class="linkbtn" data-flag="${esc(r.id)}">Report</button>` : ''}</span>`).join('');
   const sigs = rs.filter(r => r.sig != null).slice(0, 5), SIG = ['no signal', 'weak signal', 'good signal'];
   const sig = sigs.length ? `<br>${[...new Map(sigs.map(r => [r.op || '', r])).values()].map(r => (r.op ? esc(r.op) + ': ' : '') + SIG[r.sig]).join(', ')}` : '';
-  return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${notes}</div></div>`;
+  const med = f => { const xs = rs.map(r => r[f]).filter(x => x != null).sort((a, b) => a - b); return xs.length ? xs[xs.length >> 1] : null; }, tl = med('tilt'), db = med('db');
+  const meas = tl != null || db != null ? `<br>Measured by phone: ${[tl != null && `${tl < 1 ? 'level' : tl.toFixed(1) + '° slope'}`, db != null && `${db} dB (${dbWord(db)})`].filter(Boolean).join(', ')}` : '';
+  return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${meas}${notes}</div></div>`;
 }
 
 sheet.addEventListener('click', e => { const b = e.target.closest('[data-flag]'); if (!b) return; flag(b.dataset.flag); b.closest('span, p')?.remove(); refreshPins(); });
@@ -663,6 +666,26 @@ async function weather(lat, lon) {
   const gust = Math.round(Math.max(...(d.wind_gusts_10m_max || [0]).slice(0, 2))), windy = d.wind_speed_10m_max[0] >= 14 || gust >= 17, cold = d.temperature_2m_min[0] <= -15;
   const storm = gust >= 20 ? `<p style="margin:0 0 6px;color:var(--bad);font-weight:600">Storm warning: gusts up to ${gust} m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.</p>` : '';
   return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted">Sun ${t(d.sunrise[0])} to ${t(d.sunset[0])}${windy ? ' · strong wind, park sheltered' : ''}${cold ? ' · very cold night' : ''}</span></div>`;
+}
+
+// ----- sky tonight: darkness, cloud, moon and aurora chance (Open-Meteo + NOAA Kp, both free, no key) -----
+let kpP = null;
+const kpForecast = () => kpP ||= fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : []).then(rows => rows.map(r => Array.isArray(r) ? {t: r[0], kp: +r[1]} : {t: r.time_tag, kp: +r.kp}).filter(r => r.t && !isNaN(r.kp)).map(r => ({t: Date.parse(r.t.replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(r.t) ? '' : 'Z')), kp: r.kp}))).catch(() => []);
+const moonLit = t => { const age = ((t / 864e5 - 10962.7604) % 29.530589 + 29.530589) % 29.530589; return (1 - Math.cos(2 * Math.PI * age / 29.530589)) / 2; };
+// Rough equatorward edge of a visible aurora in northern Europe, in geographic latitude.
+const auroraLat = kp => 67 - 2.1 * kp;
+async function sky(lat, lon) {
+  const [w, kp] = await Promise.all([fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=cloud_cover,is_day&forecast_days=2&timezone=GMT`).then(r => r.ok ? r.json() : null).catch(() => null), kpForecast()]);
+  const h = w?.hourly; if (!h) return '';
+  const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i], d: h.is_day[i]})).filter(x => !x.d && x.t > now - 36e5 && x.t < now + 22 * 36e5);
+  const gap = night.findIndex((x, i) => i && x.t - night[i - 1].t > 36e5), dark = gap < 0 ? night : night.slice(0, gap); // first continuous night
+  if (dark.length < 2) return `<i style="background:#9ec7ff"></i><div><b>Light night</b><br><span class="muted">The sun barely sets here now: no stars or aurora, but easy late arrivals.</span></div>`;
+  const clear = dark.filter(x => x.c < 40).length / dark.length, moon = moonLit(dark[0].t + dark.length * 18e5);
+  const kmax = Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp)), edge = auroraLat(kmax);
+  const hrs = t => new Date(t).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
+  const aur = !kp.length ? '' : lat >= edge + 2 ? 'likely overhead or high in the north' : lat >= edge - 1 ? 'possible low on the northern horizon' : '';
+  const good = clear >= .6, tone = aur && good ? '#7cf2a0' : good ? 'var(--gold)' : 'var(--mute)';
+  return `<i style="background:${tone}"></i><div><b>${aur && good ? 'Aurora chance tonight' : good ? 'Clear night for stars' : 'Cloudy night'}</b><br><span class="muted">Dark ${hrs(dark[0].t)} to ${hrs(dark.at(-1).t + 36e5)} · ${Math.round(clear * 100)}% of it clear · moon ${Math.round(moon * 100)}% lit${kp.length ? ` · Kp ${kmax.toFixed(1)}${aur ? `: aurora ${aur}` : ''}` : ''}</span></div>`;
 }
 
 // ----- route planner -----
@@ -773,18 +796,43 @@ function openVerify(k) {
     <label>What is here?</label><div class="seg" data-q="has" data-multi="1">${HAS.map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
     ${T.group === 'sleep' ? `<label>Mobile signal here?</label><div class="seg" data-q="sig"><button data-v="0">None</button><button data-v="1">Weak</button><button data-v="2">Good, can stream</button></div>
     <input id="vOp" maxlength="20" placeholder="Network, e.g. Telia, Telenor, Elisa (optional)" style="margin-top:8px" list="ops"><datalist id="ops">${['Telia', 'Tele2', 'Telenor', 'Tre', 'Ice', 'Elisa', 'DNA', 'TDC', 'Vodafone', 'Orange', 'O2', 'Starlink'].map(o => `<option>${o}</option>`).join('')}</datalist>` : ''}
+    ${T.group === 'sleep' ? `<label>Measure it with your phone <span class="muted">(optional)</span></label><div class="row"><button class="btn small alt" id="mLvl">Phone flat, top to the front: level</button><button class="btn small alt" id="mDb">Listen 4 s: noise</button></div><p class="small muted" id="mOut" style="margin:6px 0 0"></p>` : ''}
     <label for="vNote">Anything others should know?</label><textarea id="vNote" rows="2" maxlength="300" placeholder="Gate closes at 22, flat spots by the lake"></textarea>
     <div class="row" style="margin-top:14px"><button class="btn" id="vSave">Send verification</button><button class="btn alt" data-close>Cancel</button></div>
     <p class="small muted">Shared with every traveller under your name, and kept on this device.</p>`);
   sheet.querySelectorAll('.seg[data-q]').forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = sg.dataset.q; if (sg.dataset.multi) { b.classList.toggle('on'); v.has = [...sg.querySelectorAll('.on')].map(x => x.dataset.v); } else { sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); v[q] = q === 'quiet' ? +b.dataset.v : b.dataset.v; } });
+  const mShow = () => { $('mOut').textContent = [v.tilt != null && `Slope ${v.tilt}°${v.lvl || ''}`, v.db != null && `${v.db} dB, ${dbWord(v.db)}`].filter(Boolean).join(' · '); };
+  if ($('mLvl')) $('mLvl').onclick = async () => { $('mOut').textContent = 'Hold still…'; try { const m = await measureLevel(); v.tilt = m.tilt; v.lvl = m.tilt < 1 ? ', level' : `: raise the ${m.b > 0 ? 'rear' : 'front'} about ${m.front} cm${m.side > 2 ? ` and the ${m.g > 0 ? 'right' : 'left'} side ${m.side} cm` : ''}`; mShow(); } catch (e) { $('mOut').textContent = e.message; } };
+  if ($('mDb')) $('mDb').onclick = async () => { $('mOut').textContent = 'Listening… nothing is recorded or sent, only the level.'; try { v.db = await measureNoise(); mShow(); } catch (e) { $('mOut').textContent = 'Microphone not available'; } };
   $('vSave').onclick = () => {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value || ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p)}); save();
-    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
+    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }
+
+// ----- measured, not guessed: the phone as a spirit level and a sound meter -----
+async function measureLevel() {
+  const DOE = window.DeviceOrientationEvent; if (!DOE) throw new Error('No tilt sensor on this device');
+  if (DOE.requestPermission) await DOE.requestPermission().catch(() => {}); // iPhone asks; elsewhere readings decide
+  const xs = []; const on = e => e.beta != null && xs.push([e.beta, e.gamma]);
+  addEventListener('deviceorientation', on); await new Promise(r => setTimeout(r, 2500)); removeEventListener('deviceorientation', on);
+  if (xs.length < 3) throw new Error('No tilt readings. Allow motion access, or try on a phone');
+  const [b, g] = [0, 1].map(i => xs.reduce((a, x) => a + x[i], 0) / xs.length), wb = (S.settings.vLen || 6) * .6, cm = (deg, m) => Math.round(Math.tan(Math.abs(deg) * rad) * m * 100);
+  return {tilt: +Math.hypot(b, g).toFixed(1), front: cm(b, wb), side: cm(g, 1.7), b, g};
+}
+async function measureNoise() {
+  const st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+  const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), buf = new Float32Array(2048), lv = [];
+  ac.createMediaStreamSource(st).connect(an);
+  await new Promise(r => { const id = setInterval(() => { an.getFloatTimeDomainData(buf); lv.push(Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length)); if (lv.length >= 40) { clearInterval(id); r(); } }, 100); });
+  st.getTracks().forEach(t => t.stop()); ac.close();
+  lv.sort((a, b) => a - b); // median ignores a single slammed door
+  return Math.max(20, Math.min(100, Math.round(20 * Math.log10(lv[20] || 1e-6) + 100))); // rough dB(A), uncalibrated
+}
+const dbWord = db => db < 35 ? 'very quiet' : db < 45 ? 'quiet' : db < 55 ? 'some noise' : 'noisy';
 
 // ----- add spot -----
 function startAdd() {
