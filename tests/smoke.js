@@ -46,6 +46,10 @@ for (const [name, device] of Object.entries(PHONES)) {
     await page.locator(`nav button[data-v=${v}]`).click();
     check(await page.locator(`#v-${v}.on`).count() === 1 && await overflow(page) <= 0, `${v} tab opens and fits the screen`);
   }
+  await page.locator('[data-close]').first().click().catch(() => {});
+  await page.waitForTimeout(300);
+  const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
+  check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
   check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
   await ctx.close();
 }

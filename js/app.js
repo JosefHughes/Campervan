@@ -315,6 +315,9 @@ async function initMap() {
   hasGlyphs = !!style.glyphs;
   map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: {compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="legal.html">Privacy, terms, credits</a>'}, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation();
+  // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
+  const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
+  foldCredits(); map.once('idle', foldCredits); map.once('error', foldCredits);
   map.on('load', () => {
     mapReady = true;
     map.addSource('overview', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 42, clusterMaxZoom: 8});
