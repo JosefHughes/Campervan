@@ -97,7 +97,12 @@
     'Allow location for this site, or open Roamquest from its own web address. You can still pick a spot on the map.': 'Tillåt position för sidan, eller öppna Roamquest från sin egen adress. Du kan fortfarande välja en plats på kartan.',
     // route and sun
     'From': 'Från', 'Driving per day': 'Körning per dag', 'Find sleep spots on the way': 'Hitta sovplatser längs vägen', 'Get a place to sleep at the end of every driving day.': 'Få en sovplats i slutet av varje kördag.',
-    'Clear route': 'Rensa rutt', 'Routing and searching for spots…': 'Beräknar rutt och söker platser…', 'Search a place, e.g. Lofoten or Abisko': 'Sök en plats, t.ex. Lofoten eller Abisko', 'Drive # km': 'Kör # km',
+    'Clear route': 'Rensa rutt', 'Plan a trip': 'Planera en resa', 'Plan my trip': 'Planera min resa', 'Where to? e.g. Provence, Lofoten, Montpellier': 'Vart? t.ex. Provence, Lofoten, Montpellier',
+    'The best place to sleep each night, sights and water stops on the way, and the weather for every night.': 'Bästa sovplatsen varje natt, sevärdheter och vattenstopp på vägen, och vädret för varje natt.',
+    'Replan from where I am now': 'Planera om härifrån', 'Best pick': 'Bästa valet', 'Alternative': 'Alternativ', 'On the way:': 'På vägen:', 'Water and dump:': 'Vatten och tömning:',
+    'Plans use spot scores, traveller checks, your van size and the forecast. Replan each morning: it adapts to weather and new checks.': 'Planen bygger på platsbetyg, resenärers kontroller, din bils mått och prognosen. Planera om varje morgon så anpassas den efter väder och nya kontroller.',
+    'Measure it with your phone': 'Mät med mobilen', 'Phone flat, top to the front: level': 'Mobilen plant, toppen framåt: lutning', 'Listen 4 s: noise': 'Lyssna 4 s: ljud',
+    'Aurora chance tonight': 'Chans till norrsken i natt', 'Clear night for stars': 'Klar natt för stjärnor', 'Cloudy night': 'Molnig natt', 'Light night': 'Ljus natt', 'Routing and searching for spots…': 'Beräknar rutt och söker platser…', 'Search a place, e.g. Lofoten or Abisko': 'Sök en plats, t.ex. Lofoten eller Abisko', 'Drive # km': 'Kör # km',
     'Hours of sunshine forecast around the map centre. Yellow is sunny, grey is cloudy.': 'Prognos för soltimmar runt kartans mitt. Gult är soligt, grått är mulet.', 'Fetching the forecast…': 'Hämtar prognosen…',
     'Plan a #-day sun trail': 'Planera en solrutt på # dagar', 'Your sun trail': 'Din solrutt', 'Search within': 'Sök inom', 'Today': 'I dag', 'Tomorrow': 'I morgon',
     'Forecasts beyond three days change often. Check again each morning.': 'Prognoser längre än tre dagar ändras ofta. Kolla igen varje morgon.',
