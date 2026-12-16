@@ -96,6 +96,40 @@ function freshOf(p) {
   const when = d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? Math.round(d) + ' days ago' : d < 730 ? Math.round(d / 30) + ' months ago' : Math.round(d / 365) + ' years ago';
   return d < 30 ? ['Checked ' + when, 'var(--good)', 30] : d < 365 ? ['Checked ' + when, 'var(--gold)', 12] : ['Last checked ' + when, 'var(--mute)', 0];
 }
+// Season: which months a place is open, from OSM seasonal and opening_hours. 12 booleans, or null when unknown.
+const MS = 'janfebmaraprmayjunjulaugsepoctnovdec', SEAS = {spring: [2, 4], summer: [4, 8], autumn: [8, 10], fall: [8, 10], winter: [11, 2]};
+const span = (a, b, o = Array(12).fill(false)) => { for (let i = a; ; i = (i + 1) % 12) { o[i] = true; if (i === b) return o; } };
+function monthsIn(txt) {
+  let o = null; const re = /([a-z]{3,9})\.?\s*\d{0,2}\s*(?:-|–|to)\s*([a-z]{3,9})/gi; let m;
+  while ((m = re.exec(txt))) { const a = MS.indexOf(m[1].slice(0, 3).toLowerCase()) / 3, b = MS.indexOf(m[2].slice(0, 3).toLowerCase()) / 3; if (a % 1 || b % 1 || a < 0 || b < 0) continue; o = span(a, b, o || undefined); }
+  return o;
+}
+function openMonths(p) {
+  if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || ''; let o = null;
+  if (/^(no|all)$/.test(sv) || /^(24\/7|jan\s*-\s*dec)/i.test(oh.trim())) o = Array(12).fill(true);
+  else if (oh) {
+    let on = null, off = null;
+    for (const seg of oh.split(';')) { const m = monthsIn(seg); if (m) /\b(off|closed)\b/i.test(seg) ? off = m.map((x, i) => x || off?.[i]) : on = m.map((x, i) => x || on?.[i]); }
+    if (on || off) o = Array.from({length: 12}, (_, i) => (on ? !!on[i] : true) && !(off && off[i]));
+  }
+  if (!o && sv) { o = monthsIn(sv); for (const w of sv.split(/[^a-z]+/)) if (SEAS[w]) o = span(...SEAS[w], o || undefined); }
+  return (p._sea = o);
+}
+// 1 open, 0 likely closed, -1 seasonal with unknown months and it's winter, null unknown. m is 0-11.
+function openIn(p, m = new Date().getMonth()) {
+  const o = openMonths(p); if (o) return o[m] ? 1 : 0;
+  return /^yes/.test((p.g || {}).seasonal || '') && (m >= 10 || m <= 2) ? -1 : null;
+}
+const closedNow = (p, m) => openIn(p, m) === 0 && !communityOk(p.k);
+const allYear = p => !!openMonths(p)?.every(Boolean);
+function seasonTxt(p, m = new Date().getMonth()) {
+  const o = openMonths(p), s = openIn(p, m);
+  if (o && o.every(Boolean)) return ['Open all year', 'var(--good)'];
+  if (s === -1) return ['Seasonal: may be closed in winter', 'var(--gold)'];
+  if (!o || !o.some(Boolean)) return null;
+  let a = o.findIndex((x, i) => x && !o[(i + 11) % 12]), b = a; while (o[(b + 1) % 12]) b = (b + 1) % 12;
+  return s ? [`Open ${MON[a]} to ${MON[b]}`, 'var(--good)'] : [`Likely closed in ${MON[m]}. Usually open ${MON[a]} to ${MON[b]}`, 'var(--bad)'];
+}
 // Vehicle fit: a reason the van won't fit, or '' (unknown limits count as fitting).
 const metres = v => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/.exec(v || ''); return m ? +m[1].replace(',', '.') : 0; };
 function noFit(p) {
@@ -298,7 +332,7 @@ async function initMap() {
     map.addLayer({id: 'clusters', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-opacity': .88, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22, 500, 28]}});
     if (hasGlyphs) map.addLayer({id: 'cluster-count', type: 'symbol', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Bold']}, paint: {'text-color': '#fff'}});
     map.addLayer({id: 'ov-pts', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['!', ['has', 'point_count']], paint: {'circle-color': typeColor, 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}});
-    map.addLayer({id: 'pois', type: 'circle', source: 'detail', minzoom: 7, paint: {'circle-color': typeColor, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 5, 3.5], 13, ['match', ['get', 'grp'], 'sleep', 9, 7]], 'circle-stroke-color': ['case', ['get', 'top'], '#ffd166', ['get', 'ver'], '#7fd17a', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'top'], 3.2, ['get', 'ver'], 3, 1.6]}});
+    map.addLayer({id: 'pois', type: 'circle', source: 'detail', minzoom: 7, paint: {'circle-color': typeColor, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 5, 3.5], 13, ['match', ['get', 'grp'], 'sleep', 9, 7]], 'circle-stroke-color': ['case', ['get', 'top'], '#ffd166', ['get', 'ver'], '#7fd17a', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'top'], 3.2, ['get', 'ver'], 3, 1.6], 'circle-opacity': ['case', ['get', 'off'], .35, 1], 'circle-stroke-opacity': ['case', ['get', 'off'], .35, 1]}});
     map.addLayer({id: 'pins', type: 'circle', source: 'pins', paint: {'circle-color': ['match', ['get', 'kind'], 'help', '#ff4d4d', 'offer', '#7fd17a', 'warning', '#ffb020', '#3aa0ff'], 'circle-radius': 10, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
     if (hasGlyphs) map.addLayer({id: 'poi-labels', type: 'symbol', source: 'detail', minzoom: 11.5, filter: ['all', ['==', ['get', 'grp'], 'sleep'], ['!=', ['get', 'n'], '']], layout: {'text-field': ['get', 'n'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-font': ['Noto Sans Regular'], 'text-optional': true}, paint: {'text-color': '#1d2a2e', 'text-halo-color': '#fff', 'text-halo-width': 1.4}});
     map.addLayer({id: 'lm', type: 'circle', source: 'lm', paint: {'circle-color': ['case', ['in', ['get', 'id'], ['literal', []]], '#ffd166', '#0a2126'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 5, 10, 9], 'circle-stroke-color': '#ffd166', 'circle-stroke-width': 2.5}});
@@ -343,7 +377,7 @@ function refreshDetail() {
   if (!mapReady) return;
   const on = g => S.filters[g];
   const feats = [];
-  const push = p => { const grp = C.TYPES[p.t]?.group || 'extra'; if (!on(grp) && !p.mine) return; const top = grp === 'sleep' && isTop(p); if (S.filters.top && grp === 'sleep' && !top && !p.mine) return; feats.push({type: 'Feature', properties: {k: p.k, t: p.t, grp, n: p.n || '', ver: !!S.reports[p.k] || COMM.reports.has(p.k), top}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}); };
+  const push = p => { const grp = C.TYPES[p.t]?.group || 'extra'; if (!on(grp) && !p.mine) return; const top = grp === 'sleep' && isTop(p); if (S.filters.top && grp === 'sleep' && !top && !p.mine) return; feats.push({type: 'Feature', properties: {k: p.k, t: p.t, grp, n: p.n || '', ver: !!S.reports[p.k] || COMM.reports.has(p.k), top, off: closedNow(p)}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}); };
   for (const p of POI.values()) push(p);
   userPois().forEach(push);
   map.getSource('detail').setData({type: 'FeatureCollection', features: feats});
@@ -498,7 +532,7 @@ function openPoi(k) {
   openSheet(`<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? ' <span class="tag">Added by you</span>' : ''}
     <h2 style="margin:10px 0 4px">${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}</h2>
     <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
-    <p style="margin:10px 0 0;font-weight:600">${isSleep ? `<span style="color:${OVN[overnightOf(p)][1]}">${OVN[overnightOf(p)][0]}</span> · ` : ''}<span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
+    <p style="margin:10px 0 0;font-weight:600">${isSleep ? `<span style="color:${OVN[overnightOf(p)][1]}">${OVN[overnightOf(p)][0]}</span> · ` : ''}<span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="facts">${facts(g) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     ${scoreBox(p)}<div id="commBox">${communityBox(k)}</div>${reportSummary(k)}
     <div class="fresh" id="wx" style="display:none"></div><div class="fresh" id="sky" style="display:none"></div>
@@ -765,9 +799,10 @@ async function planRoute(st) {
   const route5 = []; for (let i = 0, last = -9; i < pts.length; i++) if (cum[i] * scale - last >= 4 || i === pts.length - 1) { last = cum[i] * scale; route5.push({...pts[i], km: last}); }
   const fast = (a, b) => { const x = (b.lon - a.lon) * Math.cos(a.lat * rad), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111; };
   const onRoute = (p, maxOff) => { let best = null; for (const q of route5) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = fast(q, p); if (d <= maxOff && (!best || d < best.off)) best = {km: q.km, off: d}; } return best; };
+  const mon = new Date(st.start || Date.now()).getMonth();
   const near = (grp, maxOff) => [...POI.values(), ...userPois()].filter(p => grp(p)).map(p => ({p, ...onRoute(p, maxOff)})).filter(x => x.km != null);
-  const sleepers = near(p => C.TYPES[p.t]?.group === 'sleep', 12), sights = near(p => p.t === 'view' && p.n, 4), dumps = near(p => p.t === 'dump' || YES.has(p.g?.sanitary_dump_station), 4);
-  const score = x => { const p = x.p, g = p.g || {}, ov = overnightOf(p); let s = (p.q || 0) * .6 + communityOk(p.k) * 10 + freshOf(p)[2] - x.off * 1.5; if (ov === 'yes') s += 25; if (ov === 'day') s -= 80; if (noFit(p)) s -= 200; if (g.fee === 'no') s += 5; if (YES.has(g.sanitary_dump_station)) s += 4; if (YES.has(g.drinking_water)) s += 3; if (g._scenic) s += 8; if (S.favs.includes(p.k) || p.mine) s += 15; return s; };
+  const sleepers = near(p => C.TYPES[p.t]?.group === 'sleep', 12), sights = near(p => p.t === 'view' && p.n, 4), dumps = near(p => (p.t === 'dump' || YES.has(p.g?.sanitary_dump_station)) && !closedNow(p, mon), 4);
+  const score = x => { const p = x.p, g = p.g || {}, ov = overnightOf(p); let s = (p.q || 0) * .6 + communityOk(p.k) * 10 + freshOf(p)[2] - x.off * 1.5; if (ov === 'yes') s += 25; if (ov === 'day') s -= 80; if (noFit(p)) s -= 200; const o = openIn(p, mon); if (o === 0 && !communityOk(p.k)) s -= 150; else if (o === -1) s -= 20; else if (allYear(p) && (mon >= 10 || mon <= 2)) s += 6; if (g.fee === 'no') s += 5; if (YES.has(g.sanitary_dump_station)) s += 4; if (YES.has(g.drinking_water)) s += 3; if (g._scenic) s += 8; if (S.favs.includes(p.k) || p.mine) s += 15; return s; };
   const stops = []; let pos = 0, sinceDump = 0;
   while (pos < rt.km - st.day * .35 && stops.length < 30) {
     const last = rt.km - pos <= st.day * 1.15, lo = last ? rt.km - 15 : pos + st.day * .75, hi = last ? rt.km + 1 : pos + st.day * 1.1, target = last ? rt.km : pos + st.day;
@@ -818,13 +853,14 @@ async function openTonight(at) {
   openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">Loading places…</p>`);
   await loadAround(c.lat, c.lon, 1);
   const all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && overnightOf(p) !== 'day' && !noFit(p)).map(p => [p, hav(c, p)]).filter(x => x[1] <= 80);
-  const fl = TFILTERS.filter(f => tf.has(f[0]));
-  const list = all.filter(([p]) => fl.every(f => f[2](p.g || {})) && (!tbest || isTop(p))).sort((a, b) => tbest ? ((b[0].q || 0) + freshOf(b[0])[2] - b[1] * 1.5) - ((a[0].q || 0) + freshOf(a[0])[2] - a[1] * 1.5) : (a[1] - freshOf(a[0])[2] / 6) - (b[1] - freshOf(b[0])[2] / 6)).slice(0, 50);
+  const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
+  const winter = mon >= 10 || mon <= 2, sea = p => closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0;
+  const list = all.filter(([p]) => fl.every(f => f[2](p.g || {})) && (!tbest || isTop(p))).sort((a, b) => tbest ? ((b[0].q || 0) + freshOf(b[0])[2] - b[1] * 1.5 - sea(b[0])) - ((a[0].q || 0) + freshOf(a[0])[2] - a[1] * 1.5 - sea(a[0])) : (a[1] - freshOf(a[0])[2] / 6 + sea(a[0])) - (b[1] - freshOf(b[0])[2] / 6 + sea(b[0]))).slice(0, 50);
   const cc = countryAt(c.lat, c.lon);
   openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">${all.length} within 80 km${cc ? ' in ' + esc(cc) + ' and around' : ''}. ${me ? '' : 'Tap the location button to search around you.'}</p>
     <div class="seg" id="tfil"><button data-f="best" class="${tbest ? 'on' : ''}" aria-pressed="${tbest}">Top spots</button>${TFILTERS.map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}</div>
     ${cc && C.RULES[cc] ? `<p class="small" style="margin:10px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}
-    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', S.reports[p.k] ? 'verified by you' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">Nothing matches. Remove a filter, or add a spot you know.</li>'}</ul>`);
+    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">Nothing matches. Remove a filter, or add a spot you know.</li>'}</ul>`);
   $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
   sheet.querySelector('.list').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); flyTo(p.lon, p.lat, 13); openPoi(p.k); };
 }

@@ -97,6 +97,8 @@
     'Allow location for this site, or open Roamquest from its own web address. You can still pick a spot on the map.': 'Tillåt position för sidan, eller öppna Roamquest från sin egen adress. Du kan fortfarande välja en plats på kartan.',
     // route and sun
     'From': 'Från', 'Driving per day': 'Körning per dag', 'Find sleep spots on the way': 'Hitta sovplatser längs vägen', 'Get a place to sleep at the end of every driving day.': 'Få en sovplats i slutet av varje kördag.',
+    'Open all year': 'Öppet året runt', 'Seasonal: may be closed in winter': 'Säsongsöppet: kan vara stängt på vintern', 'Open @ to @': 'Öppet @ till @', 'Likely closed in @. Usually open @ to @': 'Troligen stängt i @. Brukar ha öppet @ till @',
+    'Usually closed for winter right now: typically @ to @.': 'Brukar vara vinterstängt nu: oftast @ till @.', 'Usually closes for winter next month: typically @ to @.': 'Brukar vinterstänga nästa månad: oftast @ till @.', 'Closes for winter: typically @ to @.': 'Vinterstängt: oftast @ till @.', 'Check road status': 'Kolla väglaget', 'before you drive.': 'innan du kör.',
     'Clear route': 'Rensa rutt', 'New trip': 'Ny resa', 'Saved trips': 'Sparade resor', 'Stops on the way': 'Stopp på vägen', 'Search sets destination': 'Sökning väljer mål', 'Add a stop on the way': 'Lägg till stopp på vägen', 'Start date': 'Startdatum', 'Remove': 'Ta bort', 'Not set': 'Inte valt', 'Here to #': 'Här till #', 'Plan a trip': 'Planera en resa', 'Plan my trip': 'Planera min resa', 'Where to? e.g. Provence, Lofoten, Montpellier': 'Vart? t.ex. Provence, Lofoten, Montpellier',
     'The best place to sleep each night, sights and water stops on the way, and the weather for every night.': 'Bästa sovplatsen varje natt, sevärdheter och vattenstopp på vägen, och vädret för varje natt.',
     'Replan from where I am now': 'Planera om härifrån', 'Best pick': 'Bästa valet', 'Alternative': 'Alternativ', 'On the way:': 'På vägen:', 'Water and dump:': 'Vatten och tömning:',
@@ -155,11 +157,12 @@
   for (const k of ['Parking Lot Dreamer', 'Weekend Warrior', 'Road Rookie', 'Van Dweller', 'Spot Scout', 'Trusted Local', 'Full-Time Nomad', 'Trailblazer', 'Road Legend', 'Mythic Wanderer']) {
     SV[k + ' · # / # XP'] = SV[k] + ' · # / # XP'; SV['Level # · ' + k + ' · # XP to level #'] = 'Nivå # · ' + SV[k] + ' · # XP till nivå #';
   }
-  const NUM = /\d+(?:[.,]\d+)?/g;
+  const NUM = /\d+(?:[.,]\d+)?/g, EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], MRE = new RegExp(`\\b(${EN.join('|')})\\b`, 'g');
+  const SVM = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
   const tr = s => {
     const t = s.trim(); if (!t || t.length > 400) return s;
     let v = SV[t];
-    if (v == null) { const n = t.match(NUM); if (n) { const w = SV[t.replace(NUM, '#')]; if (w != null) { let i = 0; v = w.replace(/#/g, () => n[i++] ?? '#'); } } }
+    if (v == null) { const n = t.match(NUM) || [], m = t.match(MRE) || []; if (n.length || m.length) { const w = SV[t.replace(NUM, '#').replace(MRE, '@')]; if (w != null) { let i = 0, j = 0; v = w.replace(/#/g, () => n[i++] ?? '#').replace(/@/g, () => SVM[EN.indexOf(m[j++])] ?? '@'); } } }
     return v == null ? s : s.replace(t, v);
   };
   const ATTR = ['placeholder', 'title', 'aria-label'];
