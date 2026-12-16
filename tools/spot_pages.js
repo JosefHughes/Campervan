@@ -93,6 +93,7 @@ ${s.q >= 85 ? `<p>${L.top(s.q)}</p>` : ''}
 <p><a class="btn" href="${app}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>
 <p>${L.pitch}</p>
 ${near(s).length ? `<h2>${L.near}</h2><ul>${near(s).map(([o, d]) => `<li><a href="${o.file}">${esc(o.n)}</a> · ${d.toFixed(1)} km</li>`).join('')}</ul>` : ''}
+<details><summary>${sv ? 'Äger du platsen? Lägg till en Roamquest-skylt på din webbplats' : 'Own this place? Add a Roamquest badge to your website'}</summary><p>${sv ? 'Klistra in koden på din webbplats. Gäster ser att platsen kontrolleras av resenärer.' : 'Paste this code on your website so guests can see the place is checked by travellers.'}</p><textarea readonly rows="3" style="width:100%">&lt;a href="${canon}"&gt;&lt;img src="${BASE}icons/badge.svg" width="200" height="56" alt="${esc(s.n)} on Roamquest"&gt;&lt;/a&gt;</textarea></details>
 <p><a href="${slug(s.cc)}.html">${L.all(esc(cc))}</a>${sv ? ` · <a href="var-far-man-sova-med-husbil-i-sverige.html">Var får man sova med husbil i Sverige?</a>` : RULES[s.cc] ? ` · <a href="overnight-rules-${slug(s.cc)}.html">Overnight rules in ${esc(s.cc)}</a>` : ''}</p>`;
   const ld = {'@context': 'https://schema.org', '@type': s.t === 'camp' ? 'Campground' : 'ParkingFacility', name: s.n, url: canon, geo: {'@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon}, address: {'@type': 'PostalAddress', addressCountry: s.cc}};
   if (g.website) ld.sameAs = g.website;

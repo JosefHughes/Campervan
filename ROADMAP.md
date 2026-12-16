@@ -28,6 +28,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] First run straight to value: one tap finds sleep spots near you; simple mode offered on the first screen
 - [x] Invite link with Convoy badge and 100 coins each; Founding Roamer badge for the first 1,000 devices
 - [x] Morning-after nudge after a check-in; double XP in areas with few fresh checks
+- [x] Owner badge snippet on every spot page (backlinks from campsite websites)
 - [x] Partner page (partners.html): campsites and rental firms get their own link, a welcome for their guests and a printable A5 QR card
 - [x] Storm warning on spot pages when gusts reach 20 m/s
 - [ ] Mobile signal per operator in check-ins
