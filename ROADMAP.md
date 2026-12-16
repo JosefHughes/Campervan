@@ -51,7 +51,8 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [ ] Live road status feed for passes (needs a free open source; vegvesen DATEX needs an account)
 
 ## Later
-- [ ] Expand to the rest of Europe, country by country
+- [x] Overnight rules for Germany, France, Spain, Portugal, Italy and the Netherlands (app + guide pages)
+- [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Roamquest+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
 - [ ] Native app store releases (wrap the PWA)

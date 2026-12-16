@@ -90,6 +90,30 @@ window.RQ = (() => {
       'Overnight camping outside campsites and designated places is not allowed in Denmark, including in a campervan.',
       'Sleeping in a parked vehicle to rest is treated differently from camping, but chairs, awnings or levelling blocks count as camping and can be fined.',
       'Look for motorhome parkings (autocamperpladser) and farm stays, which are plentiful and cheap.']},
+    Germany: {short:'One night to rest on public parking is usually tolerated. No camping behaviour.', body:[
+      'Sleeping one night in a parked vehicle to restore your fitness to drive is generally tolerated on public parking unless a sign forbids it.',
+      'Chairs, tables, awnings or levelling blocks turn parking into camping, which is not allowed outside campsites and Stellplätze.',
+      'Nature reserves and national parks ban overnight parking. Look for Wohnmobilstellplätze, which are everywhere and often cheap.']},
+    France: {short:'Parking overnight is allowed where parking is, unless a local ban says otherwise.', body:[
+      'A motorhome may park overnight wherever normal parking is allowed, unless the town has a local ban (arrêté municipal), which is common on the coast.',
+      'Camping behaviour (awning, chairs, levelling blocks) is not allowed outside campsites and aires.',
+      'Aires de camping-car are found in most towns, many free or cheap, often with water and a dump station.',
+      'Wild camping is banned on beaches, in protected natural areas and near historic monuments.']},
+    Spain: {short:'Parking is allowed like any vehicle; camping (awning, chairs) is not.', body:[
+      'Parking a motorhome is treated like parking a car: allowed where parking is allowed, including overnight, unless signed.',
+      'Acampar (awning out, chairs, levelling blocks, grey water) is banned outside campsites and is fined, especially on the coast.',
+      'Rules vary by region and town; many coastal towns ban motorhomes from seafront parking. Áreas de autocaravanas are common.']},
+    Portugal: {short:'Overnight in a motorhome only in designated places in protected and coastal areas; elsewhere max 48 hours.', body:[
+      'Since 2021 the Highway Code bans overnight stays in motorhomes outside designated places in protected areas, Natura 2000 sites and coastal zones.',
+      'Elsewhere, parking overnight is allowed for up to 48 hours in the same municipality, unless signs say otherwise.',
+      'Use áreas de serviço para autocaravanas and campsites; fines for wild camping on the coast are high.']},
+    Italy: {short:'Park where cars may park, but do not camp outside campsites and aree di sosta.', body:[
+      'The Highway Code lets motorhomes park wherever other vehicles may, as long as you are not camping: nothing outside the vehicle and no levelling blocks.',
+      'Many towns and coastal areas have local bans on motorhome parking, so read the signs.',
+      'Aree di sosta for camper vans are common and cheap, often with water and a dump station.']},
+    Netherlands: {short:'Wild camping and sleeping on the public road are generally not allowed. Use campsites and camperplaatsen.', body:[
+      'Most municipalities ban sleeping in a vehicle on public roads and parking areas, and wild camping is not allowed.',
+      'Camperplaatsen (motorhome spots) and small farm campsites are the way to go, and are plentiful.']},
   };
   const SEASON_TIERS = [50,100,150,200,'p-frost',250,300,350,400,'d-aurora'];
   // Mountain roads that usually close for winter: [first closed month, last closed month] (1-12), plus the official road-status page.
