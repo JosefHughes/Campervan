@@ -1,0 +1,11 @@
+import pyarrow.fs as pf, pyarrow.dataset as ds, pyarrow.compute as pc, pyarrow.parquet as pq, collections, time
+fs=pf.S3FileSystem(anonymous=True,region='us-west-2')
+print(fs.get_file_info(pf.FileSelector('overturemaps-us-west-2/release/2026-11-18.0/theme=base/')))
+d=ds.dataset('overturemaps-us-west-2/release/2026-11-18.0/theme=base/type=infrastructure/',filesystem=fs,format='parquet')
+print([n for n in d.schema.names])
+f=(pc.field('bbox','xmin')>4)&(pc.field('bbox','xmin')<32)&(pc.field('bbox','ymin')>54.5)&(pc.field('bbox','ymin')<71.5)
+t0=time.time()
+t=d.to_table(columns={'id':pc.field('id'),'sub':pc.field('subtype'),'cls':pc.field('class'),'name':pc.field('names','primary'),'x':pc.field('bbox','xmin'),'y':pc.field('bbox','ymin'),'x2':pc.field('bbox','xmax'),'y2':pc.field('bbox','ymax'),'src':pc.field('source_tags')},filter=f)
+print(t.num_rows,time.time()-t0)
+pq.write_table(t,'/tmp/ov/infra.parquet')
+print(collections.Counter(zip(t.column('sub').to_pylist(),t.column('cls').to_pylist())).most_common(80))

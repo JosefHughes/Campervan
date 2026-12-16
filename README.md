@@ -1,0 +1,45 @@
+# Roamquest
+
+**Find a fresh place to sleep tonight.** Roamquest is a campervan and van-life companion for the Nordics, with a game layer that rewards travellers for keeping spots up to date.
+
+Live app: https://josefhughes.github.io/campervan/ (installable on Android and iPhone from the browser menu)
+
+## Why it exists
+
+The leading spot apps have millions of users and huge databases, but their most common complaint is stale information: places marked as overnight spots that turn out to be "day parking only", closed, or changed. Roamquest's bet is that a good game loop (XP, weekly missions, quests, a van to upgrade) can make checking and updating spots something people want to do, the way Waze made traffic reports fun.
+
+## What it does today
+
+- **Map of real places** across Sweden, Norway, Finland and Denmark: about 11,000 campsites and motorhome parkings, 6,000 drinking-water points, 24,000 public toilets, fuel, EV charging, viewpoints, saunas and laundries.
+- **Sleep spots near here**: nearest places to sleep, with filters for free, dump station, showers, power, dogs and motorhomes.
+- **Spot pages** with facilities, website, navigation, and plain-language overnight parking rules for each country.
+- **Verify** a spot (overnight OK? price? quiet? facilities?) for +60 XP, or **add** a missing spot for +120 XP.
+- **Nightly check-ins** build a travel journal, distance and spending stats, and a fog-of-war "explorer view".
+- **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions**, seasons, badges and a customisable van.
+- Works offline for places you've browsed, and installs as an app (PWA).
+
+Everything is stored on the device for now. Shared community verifications are the next milestone.
+
+## Tech
+
+Static site, no build step: vanilla JS, [MapLibre GL](https://maplibre.org/) with [OpenFreeMap](https://openfreemap.org/) tiles, and a service worker. Deployed by GitHub Actions to GitHub Pages on every push to `main`.
+
+```
+index.html, css/, js/app.js (app), js/content.js (quests, rules, cosmetics)
+data/index.json        tile index and counts
+data/sleep.json        all sleep spots, for the zoomed-out clusters
+data/t/{lat}_{lon}.json  1x1 degree tiles with every place type
+tools/                 scripts that rebuild data/ from Overture Maps
+```
+
+Run locally: `python3 -m http.server` in this folder, then open http://localhost:8000.
+
+Rebuild the data: `pip install pyarrow`, run `tools/fetch_places.py` and `tools/fetch_infra.py` (they read the public Overture Maps release on S3), then `tools/build_data.py`.
+
+## Data and licences
+
+Place data © OpenStreetMap contributors, available under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/), delivered through [Overture Maps](https://overturemaps.org/) (places theme under CDLA-Permissive-2.0). Country outlines from Natural Earth via world-atlas. Map tiles © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md).

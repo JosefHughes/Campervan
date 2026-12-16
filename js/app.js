@@ -1,0 +1,689 @@
+{
+// ================= basics =================
+const C = window.RQ, $ = id => document.getElementById(id);
+const KEY = 'roamquest.v2';
+const COS = Object.fromEntries(C.COSMETICS.map(c => [c.id, c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
+const fmtDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}); };
+const fmt = n => Math.round(n).toLocaleString();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const R = 6371, rad = Math.PI / 180;
+const hav = (a, b) => { const dLa = (b.lat - a.lat) * rad, dLo = (b.lon - a.lon) * rad; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const road = (a, b) => Math.round(hav(a, b) * 1.3);
+const kmTxt = km => km < 1 ? Math.round(km * 1000) + ' m' : km < 10 ? km.toFixed(1) + ' km' : fmt(km) + ' km';
+const tileOf = (la, lo) => Math.floor(la * 2) + ':' + Math.floor(lo * 2);
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ICON = {
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  nav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+};
+
+// ================= state =================
+const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true}, filters:{sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, sample:false});
+let S = fresh(), draft = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+function loadState(hot) {
+  let st = null;
+  try { const raw = localStorage.getItem(KEY); if (raw) st = JSON.parse(raw); } catch (e) {}
+  if (!st && hot && hot.S) st = hot.S;
+  const f = fresh();
+  if (!st) return f;
+  st = Object.assign(f, st);
+  for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]);
+  return st;
+}
+
+// ================= photos =================
+const idb = (() => { let p; const open = () => p ||= new Promise((res, rej) => { try { const r = indexedDB.open('roamquest', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('photos', mode); const r = fn(t.objectStore('photos')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  return {get: k => tx('readonly', s => s.get(k)).catch(() => null), put: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null), del: k => tx('readwrite', s => s.delete(k)).catch(() => null)}; })();
+const shrink = file => new Promise(res => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .74)); }; img.onerror = () => res(null); img.src = url; });
+const fillPhotos = root => root.querySelectorAll('img[data-photo]').forEach(async im => { const d = await idb.get(im.dataset.photo); if (d) im.src = d; else im.remove(); });
+
+// ================= places data =================
+const POI = new Map();            // key -> poi
+const tiles = new Map();          // 'la_lo' -> 'loading' | array of keys
+let tileIndex = {}, dataSource = '', countryFeats = [];
+const keyOf = (t, lon, lat) => t + ':' + lon.toFixed(4) + ':' + lat.toFixed(4);
+function addPoi(t, lon, lat, n, g, src) { const k = keyOf(t, lon, lat); if (!POI.has(k)) POI.set(k, {k, t, lon, lat, n, g: g || {}, src}); return k; }
+async function loadTile(la, lo) {
+  const id = la + '_' + lo; if (tiles.has(id) || !tileIndex[id]) return false;
+  tiles.set(id, 'loading');
+  try { const r = await fetch('data/t/' + id + '.json'); const arr = await r.json(); tiles.set(id, arr.map(([t, lon, lat, n, g, src]) => addPoi(t, lon, lat, n, g, src))); return true; }
+  catch (e) { tiles.delete(id); return false; }
+}
+async function loadAround(lat, lon, rTiles = 1) {
+  const jobs = []; for (let a = -rTiles; a <= rTiles; a++) for (let b = -rTiles; b <= rTiles; b++) jobs.push(loadTile(Math.floor(lat) + a, Math.floor(lon) + b));
+  const r = await Promise.all(jobs); if (r.some(Boolean)) refreshDetail();
+}
+const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat, n: a.n, g: a.g || {}, src: 'you', mine: true}));
+const getPoi = k => POI.get(k) || userPois().find(p => p.k === k);
+function countryAt(lat, lon) {
+  for (const [dy, dx] of [[0,0],[.05,0],[-.05,0],[0,.05],[0,-.05],[.15,.15],[-.15,-.15],[.15,-.15],[-.15,.15],[.3,0],[-.3,0],[0,.3],[0,-.3]]) {
+    const pt = [lon + dx, lat + dy];
+    for (const f of countryFeats) if (inFeature(f, pt)) return f.properties.name;
+  }
+  return '';
+}
+function inRing(r, [x, y]) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function inFeature(f, pt) { const g = f.geometry; if (!g) return false; const b = f.bbox; if (b && (pt[0] < b[0] || pt[0] > b[2] || pt[1] < b[1] || pt[1] > b[3])) return false; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []; return polys.some(p => inRing(p[0], pt) && !p.slice(1).some(h => inRing(h, pt))); }
+const fbbox = f => { let a = 180, b = 90, c = -180, d = -90; const walk = x => { if (typeof x[0] === 'number') { a = Math.min(a, x[0]); c = Math.max(c, x[0]); b = Math.min(b, x[1]); d = Math.max(d, x[1]); } else x.forEach(walk); }; walk(f.geometry.coordinates); return [a, b, c, d]; };
+
+// ================= game rules =================
+const xpFor = l => Math.round(150 * (l - 1) ** 1.75);
+const levelOf = xp => { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; };
+const titleOf = l => { let t = C.levels[0][1]; for (const [n, s] of C.levels) if (l >= n) t = s; return t; };
+function seasonOf(dateStr) {
+  const [y, m] = dateStr.split('-').map(Number);
+  const q = m === 12 || m <= 2 ? 0 : m <= 5 ? 1 : m <= 8 ? 2 : 3;
+  const names = ['Frostline', 'Bloom Run', 'Midnight Sun', 'Harvest Roads'];
+  const sy = m === 12 ? y : y - (q === 0 ? 1 : 0);
+  return {name: names[q], start: [sy + '-12-01', y + '-03-01', y + '-06-01', y + '-09-01'][q], end: [(sy + 1) + '-02-29', y + '-05-31', y + '-08-31', y + '-11-30'][q]};
+}
+const TIER_XP = 300;
+const weekStart = d => { const [y, m, dd] = d.split('-').map(Number); const x = new Date(y, m - 1, dd); const wd = (x.getDay() + 6) % 7; return ymd(new Date(y, m - 1, dd - wd)); };
+const MISSIONS = [
+  {id:'verify3', t:'Verify 3 spots', n:3, f: w => w.verifies},
+  {id:'add1', t:'Add a spot that is missing from the map', n:1, f: w => w.adds},
+  {id:'nights3', t:'Spend 3 nights on the road', n:3, f: w => w.nights},
+];
+const BADGES = [
+  ['first','First Night Out','Make your first check-in', s => s.count >= 1],
+  ['verify1','First Report','Verify a spot for other travellers', s => s.verifies >= 1],
+  ['verify10','Spot Scout','Verify 10 spots', s => s.verifies >= 10],
+  ['verify50','Trusted Local','Verify 50 spots', s => s.verifies >= 50],
+  ['add1','Pathfinder','Add a missing spot', s => s.adds >= 1],
+  ['add10','Mapmaker','Add 10 missing spots', s => s.adds >= 10],
+  ['border3','Three Kingdoms','Sleep in Sweden, Norway and Finland', s => ['Sweden','Norway','Finland'].every(c => s.countries.has(c))],
+  ['km1k','Thousand Km Club','Drive 1,000 km', s => s.km >= 1000],
+  ['km5k','Long Hauler','Drive 5,000 km', s => s.km >= 5000],
+  ['n30','Month on Wheels','Spend 30 nights on the road', s => s.nights >= 30],
+  ['n100','Full-Timer','Spend 100 nights on the road', s => s.nights >= 100],
+  ['wild10','Wild Sleeper','Sleep at free or wild spots 10 nights', s => s.wild >= 10],
+  ['tiles25','Cartographer','Discover 25 map tiles', s => s.tiles.size >= 25],
+  ['tiles100','Fog Slayer','Discover 100 map tiles', s => s.tiles.size >= 100],
+  ['streak7','Week on the Road','Travel 7 days in a row', s => s.bestStreak >= 7],
+  ['arctic','Arctic Circle','Sleep north of 66.5°', s => s.maxLat >= 66.56],
+  ['nordkapp','Top of Europe','Sleep north of 71°', s => s.maxLat >= 71],
+  ['ntr5','Tourist Route Rider','Reach 5 Norwegian tourist routes', s => s.ntr >= 5],
+  ['quest1','Quest Starter','Complete a quest', s => s.questsDone >= 1],
+  ['quest4','Questmaster','Complete 4 quests', s => s.questsDone >= 4],
+  ['story10','Storyteller','Write 10 journal notes', s => s.notes >= 10],
+  ['photo5','Shutterbug','Add 5 photos', s => s.photos >= 5],
+  ['thrifty','Thrifty Nomad','Average under budget over 7+ days', s => s.budgetDays >= 7 && s.spend / s.budgetDays <= S.settings.budget],
+  ['mission5','Mission Runner','Finish 5 weekly missions', s => s.missionsDone >= 5],
+].map(([id, name, desc, test], i) => ({id, name, desc, test, hue: (i * 47) % 360}));
+
+function derive() {
+  const cs = [...S.checkins].sort((a, b) => a.date.localeCompare(b.date) || (a.t || 0) - (b.t || 0));
+  const st = {count: cs.length, countries: new Set(), tiles: new Set(), km: 0, nights: 0, wild: 0, spend: 0, budgetDays: 0, notes: 0, photos: 0, maxLat: -90, per: [], byId: {}, ordered: cs, verifies: 0, adds: S.added.length, contrib: []};
+  let xp = 0, coins = 0, prev = null;
+  const week = {}; const W = d => week[weekStart(d)] ||= {verifies: 0, adds: 0, nights: 0};
+  for (const c of cs) {
+    if (!c.cc && countryFeats.length) c.cc = countryAt(c.lat, c.lon);
+    const parts = [], add = (n, l) => { if (n > 0) parts.push([l, n]); };
+    add(40, 'Check-in');
+    const newCountry = c.cc && !st.countries.has(c.cc);
+    if (newCountry) { add(250, 'New country'); st.countries.add(c.cc); }
+    let nt = 0; const addT = (la, lo) => { const k = tileOf(la, lo); if (!st.tiles.has(k)) { st.tiles.add(k); nt++; } };
+    if (prev) { const d = hav(prev, c); if (d < 1500) { const n = Math.ceil(d / 20); for (let i = 1; i < n; i++) addT(prev.lat + (c.lat - prev.lat) * i / n, prev.lon + (c.lon - prev.lon) * i / n); } }
+    addT(c.lat, c.lon); add(nt * 15, nt + ' new tile' + (nt > 1 ? 's' : ''));
+    const km = +c.km || 0; st.km += km; add(Math.min(60, Math.round(km / 10)), 'Distance');
+    const n = +c.nights || 0; st.nights += n; add(n * 15, 'Nights'); W(c.date).nights += n;
+    if (c.stay === 'wild') { st.wild += n; add(n * 25, 'Free night'); }
+    if (c.spend !== '' && c.spend != null) { st.spend += +c.spend || 0; st.budgetDays += Math.max(1, n); }
+    if ((c.note || '').trim().length >= 20) { st.notes++; add(10, 'Story'); }
+    if (c.photo) { st.photos++; add(15, 'Photo'); }
+    st.maxLat = Math.max(st.maxLat, c.lat);
+    const gained = parts.reduce((s, p) => s + p[1], 0);
+    xp += gained; coins += Math.round(gained / 3);
+    const e = {c, parts, gained, newTiles: nt}; st.per.push(e); st.byId[c.id] = e; prev = c;
+  }
+  // contributions
+  for (const k in S.reports) { let lastT = -1e15; for (const r of S.reports[k]) { const fresh30 = r.t - lastT > 30 * 864e5; const g = fresh30 ? 60 : 5; xp += g; coins += Math.round(g / 2); if (fresh30) { st.verifies++; W(r.date).verifies++; } st.contrib.push({t: r.t, k, g, kind: 'verify'}); lastT = r.t; } }
+  for (const a of S.added) { xp += 120; coins += 60; W(a.date || today()).adds++; st.contrib.push({t: a.tm, k: a.k, g: 120, kind: 'add'}); }
+  // weekly missions
+  st.week = week; st.missionsDone = 0; st.thisWeek = week[weekStart(today())] || {verifies: 0, adds: 0, nights: 0};
+  for (const w in week) for (const m of MISSIONS) if (m.f(week[w]) >= m.n) { st.missionsDone++; xp += 150; coins += 80; }
+  // streaks
+  const days = new Set(); for (const c of cs) { const n = Math.max(1, +c.nights || 0); for (let i = 0; i < n; i++) days.add(addDays(c.date, i)); }
+  let best = 0, run = 0, last = null; for (const d of [...days].sort()) { run = last && addDays(last, 1) === d ? run + 1 : 1; best = Math.max(best, run); last = d; }
+  let cur = 0, d0 = days.has(today()) ? today() : addDays(today(), -1); while (days.has(d0)) { cur++; d0 = addDays(d0, -1); }
+  st.streak = cur; st.bestStreak = best;
+  // quests: a landmark counts when you checked in within 15 km of it
+  st.lmSeen = new Set(); for (const id in C.LM) { const L = C.LM[id]; if (cs.some(c => hav(c, L) <= 15)) st.lmSeen.add(id); }
+  st.ntr = C.QUESTS.filter(q => q.id.startsWith('ntr')).flatMap(q => q.ids).filter(id => st.lmSeen.has(id)).length;
+  st.quests = C.QUESTS.map(q => { const got = q.ids.filter(id => st.lmSeen.has(id)); return {q, got, done: got.length >= q.need}; });
+  st.questsDone = st.quests.filter(x => x.done).length;
+  for (const x of st.quests) if (x.done) { xp += x.q.xp; coins += x.q.coins; }
+  // season
+  const se = seasonOf(today()); st.season = se;
+  st.seasonXp = st.per.filter(e => e.c.date >= se.start && e.c.date <= se.end).reduce((s, e) => s + e.gained, 0) + st.contrib.filter(x => { const d = ymd(new Date(x.t)); return d >= se.start && d <= se.end; }).reduce((s, x) => s + x.g, 0);
+  st.tier = Math.min(C.SEASON_TIERS.length, Math.floor(st.seasonXp / TIER_XP));
+  for (let i = 0; i < st.tier; i++) if (typeof C.SEASON_TIERS[i] === 'number') coins += C.SEASON_TIERS[i];
+  // badges
+  st.badges = BADGES.filter(b => b.test(st)).map(b => b.id);
+  xp += st.badges.length * 100; coins += st.badges.length * 50;
+  const spent = S.unlocked.reduce((s, id) => s + (COS[id]?.price || 0), 0);
+  st.xp = xp; st.coins = coins - spent; st.level = levelOf(xp); st.title = titleOf(st.level);
+  st.last = cs.at(-1) || null;
+  return st;
+}
+let ST = null;
+const refresh = () => (ST = derive());
+
+// ================= feedback =================
+let actx = null;
+function beep(notes) { if (!S.settings.sound) return; try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.16, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + .32); }); } catch (e) {} }
+function toast(html, cls = '') { const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = html; $('toasts').appendChild(t); setTimeout(() => t.remove(), 4200); }
+function confetti() {
+  if (reduced()) return;
+  const c = $('confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#ffd166', '#ff5d3a', '#7cc7c0', '#d58cff', '#fff']; const ps = Array.from({length: 140}, () => ({x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 14, vy: Math.random() * -12 - 2, r: Math.random() * 6 + 3, c: cols[Math.random() * 5 | 0], a: Math.random() * 6}));
+  let f = 0; const step = () => { x.clearRect(0, 0, c.width, c.height); for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); } if (++f < 110) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height); }; step();
+}
+function celebrate(before, after, line) {
+  toast(`+${fmt(after.xp - before.xp)} XP · +${fmt(after.coins - before.coins)} coins<small>${esc(line)}</small>`);
+  let big = false;
+  if (after.level > before.level) { toast(`Level ${after.level}: ${esc(after.title)}`, 'lv'); big = true; }
+  for (const b of after.badges) if (!before.badges.includes(b)) { const B = BADGES.find(x => x.id === b); toast(`Badge unlocked: ${esc(B.name)}<small>${esc(B.desc)}</small>`); big = true; }
+  after.quests.forEach((x, i) => { if (x.done && !before.quests[i].done) { toast(`Quest complete: ${esc(x.q.name)}<small>+${x.q.xp} XP, +${x.q.coins} coins</small>`, 'lv'); big = true; } });
+  if (after.missionsDone > before.missionsDone) toast('Weekly mission complete<small>+150 XP, +80 coins</small>');
+  if (after.countries.size > before.countries.size) toast(`New country: ${esc([...after.countries].find(c => !before.countries.has(c)))}`);
+  if (after.tier > before.tier) toast(`Season tier ${after.tier} reached`);
+  beep(big ? [523, 659, 784, 1047] : [660, 880]); if (big) confetti();
+}
+
+// ================= map =================
+const ONLINE_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+let map = null, mapReady = false, hasGlyphs = false, fogOn = false, pickMode = null, me = null, selKey = null;
+const fogCv = $('fog'), fctx = fogCv.getContext('2d');
+async function pickStyle() {
+  try { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000); const r = await fetch(ONLINE_STYLE, {signal: ac.signal}); clearTimeout(tm); if (r.ok) { const s = await r.json(); if (s && s.layers) return s; } } catch (e) {}
+  const span = r => { let a = 999, b = -999; for (const [x] of r) { a = Math.min(a, x); b = Math.max(b, x); } return b - a; };
+  const clean = countryFeats.map(f => { const g = f.geometry; if (g.type !== 'MultiPolygon') return f; return {...f, geometry: {type: 'MultiPolygon', coordinates: g.coordinates.filter(p => span(p[0]) < 180 && !p[0].some(([x]) => x < -168 && f.properties.name === 'Russia'))}}; });
+  return {version: 8, sources: {land: {type: 'geojson', data: {type: 'FeatureCollection', features: clean}}},
+    layers: [{id: 'bg', type: 'background', paint: {'background-color': '#0f3b45'}}, {id: 'land', type: 'fill', source: 'land', paint: {'fill-color': '#e6d6b3'}}, {id: 'borders', type: 'line', source: 'land', paint: {'line-color': '#a08e68', 'line-width': .8}}]};
+}
+const typeColor = ['match', ['get', 't'], ...Object.entries(C.TYPES).flatMap(([k, v]) => [k, v.color]), '#888'];
+async function initMap() {
+  const style = await pickStyle();
+  hasGlyphs = !!style.glyphs;
+  map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: {compact: true}, dragRotate: false, pitchWithRotate: false});
+  map.touchZoomRotate.disableRotation();
+  map.on('load', () => {
+    mapReady = true;
+    map.addSource('overview', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 42, clusterMaxZoom: 8});
+    map.addSource('detail', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('lm', {type: 'geojson', data: {type: 'FeatureCollection', features: Object.values(C.LM).map(L => ({type: 'Feature', properties: {id: L.id, name: L.name}, geometry: {type: 'Point', coordinates: [L.lon, L.lat]}}))}});
+    map.addSource('me', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('sel', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': '#ff5d3a', 'line-width': 3, 'line-opacity': .85}, layout: {'line-cap': 'round', 'line-join': 'round'}});
+    map.addLayer({id: 'clusters', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-opacity': .88, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22, 500, 28]}});
+    if (hasGlyphs) map.addLayer({id: 'cluster-count', type: 'symbol', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Bold']}, paint: {'text-color': '#fff'}});
+    map.addLayer({id: 'ov-pts', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['!', ['has', 'point_count']], paint: {'circle-color': typeColor, 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}});
+    map.addLayer({id: 'pois', type: 'circle', source: 'detail', paint: {'circle-color': typeColor, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 5, 3.5], 13, ['match', ['get', 'grp'], 'sleep', 9, 7]], 'circle-stroke-color': ['case', ['get', 'ver'], '#ffd166', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'ver'], 3, 1.6]}});
+    if (hasGlyphs) map.addLayer({id: 'poi-labels', type: 'symbol', source: 'detail', minzoom: 11.5, filter: ['all', ['==', ['get', 'grp'], 'sleep'], ['!=', ['get', 'n'], '']], layout: {'text-field': ['get', 'n'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-font': ['Noto Sans Regular'], 'text-optional': true}, paint: {'text-color': '#1d2a2e', 'text-halo-color': '#fff', 'text-halo-width': 1.4}});
+    map.addLayer({id: 'lm', type: 'circle', source: 'lm', paint: {'circle-color': ['case', ['in', ['get', 'id'], ['literal', []]], '#ffd166', '#0a2126'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 5, 10, 9], 'circle-stroke-color': '#ffd166', 'circle-stroke-width': 2.5}});
+    map.addLayer({id: 'checkins', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'], paint: {'circle-color': '#fff', 'circle-radius': 5, 'circle-stroke-color': '#ff5d3a', 'circle-stroke-width': 3}});
+    map.addLayer({id: 'sel', type: 'circle', source: 'sel', paint: {'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 16, 'circle-stroke-color': '#ffd166', 'circle-stroke-width': 4}});
+    map.addLayer({id: 'me', type: 'circle', source: 'me', paint: {'circle-color': '#3aa0ff', 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
+    for (const l of ['pois', 'ov-pts', 'clusters', 'lm', 'checkins']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
+    map.on('click', onMapClick);
+    map.on('moveend', onMoveEnd);
+    map.on('render', drawFog);
+    refreshOverview(); refreshDetail(); refreshRoute();
+    if (ST.last) map.jumpTo({center: [ST.last.lon, ST.last.lat], zoom: 8});
+    onMoveEnd();
+  });
+}
+function onMapClick(e) {
+  if (pickMode) { const {lng, lat} = e.lngLat; const fn = pickMode; endPick(); fn(lat, lng); return; }
+  const f = map.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]], {layers: ['pois', 'lm', 'clusters', 'ov-pts', 'checkins'].filter(l => map.getLayer(l))});
+  if (!f.length) { if ($('sheet').classList.contains('on') && !draft) closeSheet(); return; }
+  const top = f.find(x => x.layer.id === 'pois') || f.find(x => x.layer.id === 'lm') || f[0];
+  const p = top.properties;
+  if (top.layer.id === 'clusters') { map.easeTo({center: top.geometry.coordinates, zoom: Math.min(map.getZoom() + 2.2, 9.5)}); return; }
+  if (top.layer.id === 'ov-pts') { map.easeTo({center: top.geometry.coordinates, zoom: 12}); return; }
+  if (top.layer.id === 'lm') return openLandmark(p.id);
+  if (top.layer.id === 'checkins') { setView('journal'); return; }
+  openPoi(p.k);
+}
+function onMoveEnd() {
+  if (!mapReady) return;
+  const z = map.getZoom();
+  if (z >= 7.5) { const b = map.getBounds(); const la0 = Math.floor(b.getSouth()), la1 = Math.floor(b.getNorth()), lo0 = Math.floor(b.getWest()), lo1 = Math.floor(b.getEast()); if ((la1 - la0 + 1) * (lo1 - lo0 + 1) <= 16) { const jobs = []; for (let a = la0; a <= la1; a++) for (let o = lo0; o <= lo1; o++) jobs.push(loadTile(a, o)); Promise.all(jobs).then(r => { if (r.some(Boolean)) refreshDetail(); }); } }
+}
+let overviewData = [];
+function refreshOverview() {
+  if (!mapReady) return;
+  const on = S.filters.sleep;
+  map.getSource('overview').setData({type: 'FeatureCollection', features: on ? overviewData.map(([t, lon, lat]) => ({type: 'Feature', properties: {t}, geometry: {type: 'Point', coordinates: [lon, lat]}})) : []});
+}
+function refreshDetail() {
+  if (!mapReady) return;
+  const on = g => S.filters[g];
+  const feats = [];
+  const push = p => { const grp = C.TYPES[p.t]?.group || 'extra'; if (!on(grp) && !p.mine) return; feats.push({type: 'Feature', properties: {k: p.k, t: p.t, grp, n: p.n || '', ver: !!S.reports[p.k]}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}); };
+  for (const p of POI.values()) push(p);
+  userPois().forEach(push);
+  map.getSource('detail').setData({type: 'FeatureCollection', features: feats});
+  // hide overview where details exist at higher zoom
+}
+function refreshRoute() {
+  if (!mapReady) return;
+  const cs = ST.ordered, feats = cs.map(c => ({type: 'Feature', properties: {id: c.id}, geometry: {type: 'Point', coordinates: [c.lon, c.lat]}}));
+  if (cs.length > 1) feats.push({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: cs.map(c => [c.lon, c.lat])}});
+  map.getSource('route').setData({type: 'FeatureCollection', features: feats});
+  map.setPaintProperty('lm', 'circle-color', ['case', ['in', ['get', 'id'], ['literal', [...ST.lmSeen]]], '#ffd166', '#0a2126']);
+}
+function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
+function flyTo(lon, lat, z) { if (!mapReady) return; map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
+function drawFog() {
+  const r = fogCv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (fogCv.width !== Math.round(r.width * dpr) || fogCv.height !== Math.round(r.height * dpr)) { fogCv.width = Math.round(r.width * dpr); fogCv.height = Math.round(r.height * dpr); }
+  fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, fogCv.width, fogCv.height);
+  if (!fogOn || !mapReady) return;
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fctx.globalCompositeOperation = 'source-over'; fctx.fillStyle = 'rgba(8,22,27,.72)'; fctx.fillRect(0, 0, r.width, r.height);
+  fctx.globalCompositeOperation = 'destination-out'; fctx.lineCap = fctx.lineJoin = 'round'; fctx.strokeStyle = '#000';
+  const cs = ST.ordered, P = c => { const p = map.project([c.lon, c.lat]); return [p.x, p.y]; };
+  const kmPx = (km, lat) => { const a = map.project([0, lat]), b = map.project([0, lat + km / 111.2]); return Math.abs(a.y - b.y); };
+  for (let i = 1; i < cs.length; i++) { const a = cs[i - 1], b = cs[i]; if (hav(a, b) > 1500) continue; fctx.lineWidth = Math.max(10, kmPx(60, a.lat)); fctx.beginPath(); fctx.moveTo(...P(a)); fctx.lineTo(...P(b)); fctx.stroke(); }
+  for (const c of cs) { const [x, y] = P(c), rr = Math.max(16, kmPx(80, c.lat)); const g = fctx.createRadialGradient(x, y, rr * .35, x, y, rr); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = g; fctx.beginPath(); fctx.arc(x, y, rr, 0, 7); fctx.fill(); }
+  fctx.globalCompositeOperation = 'source-over';
+}
+function startPick(label, fn) { pickMode = fn; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
+function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
+$('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
+function locate(cb) {
+  if (!navigator.geolocation) { toast('Location is not available in this browser'); return; }
+  navigator.geolocation.getCurrentPosition(p => { me = {lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now()}; if (mapReady) map.getSource('me').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [me.lon, me.lat]}}]}); cb && cb(me); },
+    () => toast('Could not get your location<small>Allow location for this site, or open Roamquest from its own web address. You can still pick a spot on the map.</small>'), {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+}
+const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : {lat: 62, lon: 15};
+
+// ================= sheet =================
+const sheet = $('sheet');
+const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
+function closeSheet() { sheet.classList.remove('on'); draft = null; selKey = null; setSel(); }
+sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
+
+const YES = new Set(['yes', 'designated', 'customers', 'public']);
+function facts(g) {
+  const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : g[k] === 'no' ? ': no' : ': ' + esc(g[k])}</span>`); };
+  if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
+  yn('sanitary_dump_station', 'Dump station'); yn('drinking_water', 'Water'); yn('toilets', 'Toilets'); yn('shower', 'Showers'); yn('power_supply', 'Power'); yn('internet_access', 'Wi-Fi'); yn('dog', 'Dogs');
+  yn('motorhome', 'Motorhomes'); yn('caravans', 'Caravans'); yn('tents', 'Tents'); yn('fireplace', 'Fire pit'); yn('bin', 'Bins');
+  if (g.camp_site) out.push(`<span>${esc({basic: 'Basic site', standard: 'Standard site', serviced: 'Serviced site', deluxe: 'Deluxe site'}[g.camp_site] || g.camp_site)}</span>`);
+  if (g.capacity || g['capacity:caravans']) out.push(`<span>${esc(g['capacity:caravans'] || g.capacity)} places</span>`);
+  if (g.maxstay) out.push(`<span>Max stay ${esc(g.maxstay)}</span>`);
+  if (g.seasonal && g.seasonal !== 'no') out.push(`<span>Seasonal${g.seasonal !== 'yes' ? ': ' + esc(g.seasonal) : ''}</span>`);
+  if (g.at) out.push(`<span>At ${esc(g.at)}</span>`);
+  return out.join('');
+}
+function reportSummary(k) {
+  const rs = S.reports[k]; if (!rs?.length) return '';
+  const r = rs.at(-1), ok = {yes: 'Overnight OK', no: 'No overnight', unsure: 'Overnight unclear'}[r.overnight] || '';
+  return `<div class="fresh"><i style="background:${r.overnight === 'no' ? 'var(--bad)' : 'var(--good)'}"></i><div><b>You checked this ${fmtDate(r.date)}</b><br>${[ok, r.price === 'free' ? 'free' : r.price === 'paid' ? 'paid' + (r.amount ? ' ' + esc(r.amount) + ' ' + esc(S.settings.cur) : '') : '', r.quiet ? 'quiet ' + r.quiet + '/5' : '', (r.has || []).join(', ')].filter(Boolean).join(' · ')}${r.note ? `<br><span class="muted">"${esc(r.note)}"</span>` : ''}</div></div>`;
+}
+function ruleBox(cc) { const r = C.RULES[cc]; return r ? `<details class="card rules" style="margin-top:12px;padding:12px"><summary><b>Overnight rules in ${esc(cc)}</b><br><span class="small muted">${esc(r.short)}</span></summary>${r.body.map(p => `<p class="small">${esc(p)}</p>`).join('')}<p class="small muted">A plain summary, not legal advice. Local signs always win.</p></details>` : ''; }
+function openPoi(k) {
+  const p = getPoi(k); if (!p) return;
+  draft = null; selKey = k; setSel(p.lon, p.lat);
+  const T = C.TYPES[p.t] || {label: p.t, color: '#888'}, g = p.g || {}, from = here(), d = hav(from, p), cc = countryAt(p.lat, p.lon);
+  const isSleep = T.group === 'sleep', fav = S.favs.includes(k);
+  const site = g.website ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
+  openSheet(`<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? ' <span class="tag">Added by you</span>' : ''}
+    <h2 style="margin:10px 0 4px">${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}</h2>
+    <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
+    <div class="facts">${facts(g) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
+    ${reportSummary(k)}
+    <div class="row" style="margin-top:6px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
+    ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
+    <button class="btn alt" id="pVerify">${ICON.check} Verify <span style="color:var(--gold)">+60 XP</span></button>
+    <button class="btn ghost" id="pFav" aria-pressed="${fav}">${fav ? 'Saved' : 'Save'}</button></div>
+    ${site || g.phone || g.opening_hours ? `<p class="small" style="margin:14px 0 0">${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}
+    ${isSleep ? ruleBox(cc) : ''}
+    <p class="small muted" style="margin-top:14px">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>`);
+  if ($('pCheck')) $('pCheck').onclick = () => { newDraft(); draft.loc = {key: k, lat: p.lat, lon: p.lon, name: p.n || T.label, cc}; openCheckin(); };
+  $('pVerify').onclick = () => openVerify(k);
+  $('pFav').onclick = () => { S.favs = fav ? S.favs.filter(x => x !== k) : [...S.favs, k]; save(); openPoi(k); };
+}
+function openLandmark(id) {
+  const L = C.LM[id], qs = C.QUESTS.filter(q => q.ids.includes(id)), seen = ST.lmSeen.has(id);
+  draft = null; setSel(L.lon, L.lat);
+  openSheet(`<span class="tag" style="background:var(--gold);color:#1a1a1a">Quest landmark</span>${seen ? ' <span class="tag">Reached</span>' : ''}
+    <h2 style="margin:10px 0 4px">${esc(L.name)}</h2><p class="muted small" style="margin:0 0 10px">${kmTxt(hav(here(), L))} away. Check in within 15 km to count it.</p>
+    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: ${esc(q.blurb)}</p>`).join('')}
+    <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a><button class="btn alt" id="lmNear">Sleep spots nearby</button></div>`);
+  $('lmNear').onclick = () => { flyTo(L.lon, L.lat, 10); openTonight({lat: L.lat, lon: L.lon}); };
+}
+
+// ----- tonight list -----
+const TFILTERS = [['free', 'Free', g => g.fee === 'no'], ['dump', 'Dump', g => YES.has(g.sanitary_dump_station)], ['shower', 'Showers', g => YES.has(g.shower)], ['power', 'Power', g => YES.has(g.power_supply) || /^\d/.test(g.power_supply || '')], ['dog', 'Dogs OK', g => YES.has(g.dog) || g.dog === 'leashed'], ['mh', 'Motorhomes OK', g => YES.has(g.motorhome) || YES.has(g.caravans)]];
+let tf = new Set();
+async function openTonight(at) {
+  const c = at || here(); draft = null; selKey = null; setSel();
+  openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">Loading places…</p>`);
+  await loadAround(c.lat, c.lon, 1);
+  const all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep').map(p => [p, hav(c, p)]).filter(x => x[1] <= 80);
+  const fl = TFILTERS.filter(f => tf.has(f[0]));
+  const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}))).sort((a, b) => a[1] - b[1]).slice(0, 50);
+  const cc = countryAt(c.lat, c.lon);
+  openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">${all.length} within 80 km${cc ? ' in ' + esc(cc) + ' and around' : ''}. ${me ? '' : 'Tap the location button to search around you.'}</p>
+    <div class="seg" id="tfil">${TFILTERS.map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}</div>
+    ${cc && C.RULES[cc] ? `<p class="small" style="margin:10px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}
+    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', S.reports[p.k] ? 'verified by you' : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">Nothing matches. Remove a filter, or add a spot you know.</li>'}</ul>`);
+  $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
+  sheet.querySelector('.list').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); flyTo(p.lon, p.lat, 13); openPoi(p.k); };
+}
+
+// ----- verify -----
+const HAS = ['Water', 'Toilets', 'Dump', 'Power', 'Showers', 'Bins', 'Wi-Fi'];
+function openVerify(k) {
+  const p = getPoi(k); if (!p) return; const T = C.TYPES[p.t];
+  const v = {overnight: T.group === 'sleep' ? '' : 'na', price: '', amount: '', quiet: 0, has: [], note: ''};
+  const last = (S.reports[k] || []).at(-1), recent = last && Date.now() - last.t < 30 * 864e5;
+  openSheet(`<h2>Verify this ${esc(T.label.toLowerCase())}</h2><p class="small muted" style="margin:4px 0 0">${esc(p.n || '')} · What did you see today? ${recent ? 'You verified it recently, so this one earns +5 XP.' : 'Earns +60 XP.'}</p>
+    ${T.group === 'sleep' ? `<label>Can you stay overnight here?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>
+    <label>Price per night</label><div class="seg" data-q="price"><button data-v="free">Free</button><button data-v="paid">Paid</button></div><input id="vAmt" type="number" min="0" placeholder="Amount in ${esc(S.settings.cur)} (optional)" style="margin-top:8px">
+    <label>How quiet was it?</label><div class="seg" data-q="quiet">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div>` : `<label>Is it working and open?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>`}
+    <label>What is here?</label><div class="seg" data-q="has" data-multi="1">${HAS.map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
+    <label for="vNote">Anything others should know?</label><textarea id="vNote" rows="2" maxlength="300" placeholder="Gate closes at 22, flat spots by the lake"></textarea>
+    <div class="row" style="margin-top:14px"><button class="btn" id="vSave">Send verification</button><button class="btn alt" data-close>Cancel</button></div>
+    <p class="small muted">Saved on this device for now. When community sync opens, your verifications go live for everyone with your name on them.</p>`);
+  sheet.querySelectorAll('.seg[data-q]').forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = sg.dataset.q; if (sg.dataset.multi) { b.classList.toggle('on'); v.has = [...sg.querySelectorAll('.on')].map(x => x.dataset.v); } else { sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); v[q] = q === 'quiet' ? +b.dataset.v : b.dataset.v; } });
+  $('vSave').onclick = () => {
+    if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
+    const before = ST; v.amount = $('vAmt')?.value || ''; v.note = $('vNote').value.trim().slice(0, 300);
+    (S.reports[k] ||= []).push({...v, t: Date.now(), date: today()}); save(); refresh(); renderHeader(); refreshDetail();
+    celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
+  };
+}
+
+// ----- add spot -----
+function startAdd() {
+  startPick('Tap where the spot is', (lat, lon) => {
+    setSel(lon, lat); const cc = countryAt(lat, lon); let t = 'mine';
+    const OPTS = [['mine', 'Free or wild spot'], ['mh', 'Motorhome parking'], ['camp', 'Campsite'], ['water', 'Drinking water'], ['dump', 'Dump station'], ['wc', 'Toilet'], ['view', 'Viewpoint']];
+    openSheet(`<h2>Add a missing spot</h2><p class="small muted" style="margin:4px 0 0">${esc(cc || 'Unknown country')} · ${lat.toFixed(4)}, ${lon.toFixed(4)}. Earns +120 XP.</p>
+      <label>What is it?</label><div class="seg" id="aT">${OPTS.map(([k, l]) => `<button data-v="${k}" class="${k === t ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <label for="aN">Name</label><input id="aN" maxlength="60" placeholder="Lakeside gravel parking">
+      <label>Details</label><div class="seg" id="aH">${['Free', 'Water', 'Toilets', 'Dump', 'Bins', 'Quiet', 'Flat'].map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
+      <label for="aNote">Notes</label><textarea id="aNote" rows="2" maxlength="300"></textarea>
+      <div class="row" style="margin-top:14px"><button class="btn" id="aSave">Add spot</button><button class="btn alt" data-close>Cancel</button></div>`);
+    $('aT').onclick = e => { const b = e.target.closest('button'); if (!b) return; t = b.dataset.v; $('aT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+    $('aH').onclick = e => { const b = e.target.closest('button'); if (b) b.classList.toggle('on'); };
+    $('aSave').onclick = () => {
+      const hs = [...$('aH').querySelectorAll('.on')].map(x => x.dataset.v), g = {};
+      if (hs.includes('Free')) g.fee = 'no'; if (hs.includes('Water')) g.drinking_water = 'yes'; if (hs.includes('Toilets')) g.toilets = 'yes'; if (hs.includes('Dump')) g.sanitary_dump_station = 'yes'; if (hs.includes('Bins')) g.bin = 'yes';
+      if ($('aNote').value.trim()) g.description = $('aNote').value.trim().slice(0, 300);
+      const before = ST, k = keyOf(t, lon, lat) + ':u';
+      S.added.push({k, t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), n: $('aN').value.trim().slice(0, 60), g, date: today(), tm: Date.now()});
+      save(); refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, 'New spot on the map'); openPoi(k);
+    };
+  });
+}
+
+// ----- check-in -----
+const STAYS = [['wild', 'Free or wild spot'], ['aire', 'Motorhome parking'], ['campsite', 'Campsite'], ['host', 'Friend or host'], ['other', 'Other']];
+function newDraft(c) {
+  draft = c ? {editId: c.id, loc: {key: c.key, lat: c.lat, lon: c.lon, name: c.name, cc: c.cc}, date: c.date, nights: c.nights, km: c.km, spend: c.spend, stay: c.stay, note: c.note || '', photo: c.photo || null}
+    : {loc: null, date: today(), nights: 1, km: '', spend: '', stay: 'wild', note: '', photo: null};
+}
+function locFromPoint(lat, lon) {
+  let best = null, bd = .25; for (const p of [...POI.values(), ...userPois()]) { if (C.TYPES[p.t]?.group !== 'sleep') continue; const d = hav({lat, lon}, p); if (d < bd) { bd = d; best = p; } }
+  const cc = countryAt(lat, lon);
+  if (best) return {key: best.k, lat: best.lat, lon: best.lon, name: best.n || C.TYPES[best.t].label, cc};
+  let lm = null, ld = 40; for (const L of Object.values(C.LM)) { const d = hav({lat, lon}, L); if (d < ld) { ld = d; lm = L; } }
+  return {key: null, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: lm ? 'Near ' + lm.name : cc ? 'Somewhere in ' + cc : 'Unnamed spot', cc};
+}
+function openCheckin(c) {
+  if (c) newDraft(c); else if (!draft) newDraft();
+  setView('map');
+  const d = draft, L = d.loc;
+  if (L && d.km === '' && ST.last && !d.editId) d.km = road(ST.last, L);
+  if (L) setSel(L.lon, L.lat);
+  openSheet(`<h2 style="margin-bottom:6px">${d.editId ? 'Edit check-in' : 'Where are you sleeping tonight?'}</h2><p class="muted small" style="margin:0 0 8px">Check in each night. Your journal, map and XP build themselves.</p>
+    ${L ? `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b>${esc(L.name)}</b><div class="small muted">${esc(L.cc || 'Unknown country')} · ${L.lat.toFixed(3)}, ${L.lon.toFixed(3)}</div></div><button class="btn small ghost" id="chg">Change</button></div>
+      ${!L.key ? `<label for="cname">Name this place</label><input id="cname" value="${esc(L.name)}" maxlength="60">` : ''}`
+    : `<div class="row"><button class="btn" id="useGps">${ICON.pin} Use my location</button><button class="btn alt" id="pick">Pick on the map</button></div>`}
+    <div class="grid2"><div><label for="fdate">Date</label><input type="date" id="fdate" value="${esc(d.date)}" max="${today()}"></div>
+    <div><label for="fnights">Nights here</label><input type="number" id="fnights" min="0" max="60" value="${esc(d.nights)}"></div>
+    <div><label for="fkm">Km driven to get here</label><input type="number" id="fkm" min="0" value="${esc(d.km)}"></div>
+    <div><label for="fspend">Spent today (${esc(S.settings.cur)})</label><input type="number" id="fspend" min="0" value="${esc(d.spend)}" placeholder="0"></div></div>
+    <label>Where did you sleep?</label><div class="seg" id="fstay">${STAYS.map(([k, l]) => `<button type="button" data-k="${k}" class="${d.stay === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <label for="fnote">Journal note</label><textarea id="fnote" rows="3" placeholder="What happened today?">${esc(d.note)}</textarea>
+    <label for="fphoto">Photo</label><input type="file" id="fphoto" accept="image/*">${d.photo ? '<p class="small muted" style="margin:4px 0">Photo attached</p>' : ''}
+    <div class="row" style="margin-top:16px"><button class="btn" id="fsave" ${L ? '' : 'disabled'}>${d.editId ? 'Save changes' : 'Check in'}</button><button class="btn alt" data-close>Cancel</button></div>`);
+  const sync = () => { for (const k of ['date', 'nights', 'km', 'spend', 'note']) { const el = $('f' + k); if (el) d[k] = el.value; } if ($('cname') && d.loc) d.loc.name = $('cname').value; };
+  sheet.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', sync));
+  $('fstay').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.stay = b.dataset.k; $('fstay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('fphoto').onchange = async e => { const f = e.target.files[0]; if (!f) return; const data = await shrink(f); if (!data) return; const id = 'ph_' + uid(); await idb.put(id, data); d.photo = id; toast('Photo ready'); };
+  if ($('chg')) $('chg').onclick = () => { sync(); d.loc = null; d.km = ''; openCheckin(); };
+  if ($('pick')) $('pick').onclick = () => { sync(); startPick('Tap where you are sleeping', async (lat, lon) => { await loadAround(lat, lon, 0); d.loc = locFromPoint(lat, lon); openCheckin(); }); };
+  if ($('useGps')) $('useGps').onclick = () => { sync(); locate(async m => { await loadAround(m.lat, m.lon, 0); d.loc = locFromPoint(m.lat, m.lon); flyTo(m.lon, m.lat, 12); openCheckin(); }); };
+  $('fsave').onclick = () => { sync(); submitCheckin(); };
+}
+function submitCheckin() {
+  const d = draft; if (!d?.loc) return;
+  const before = ST;
+  const rec = {id: d.editId || uid(), t: Date.now(), key: d.loc.key || null, lat: d.loc.lat, lon: d.loc.lon, name: (d.loc.name || '').slice(0, 60) || 'Unnamed spot', cc: d.loc.cc || countryAt(d.loc.lat, d.loc.lon), date: d.date || today(), nights: Math.max(0, Math.min(60, +d.nights || 0)), km: d.km === '' ? '' : Math.max(0, +d.km || 0), spend: d.spend === '' ? '' : Math.max(0, +d.spend || 0), stay: d.stay, note: (d.note || '').slice(0, 2000), photo: d.photo};
+  if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) { rec.t = S.checkins[i].t; S.checkins[i] = rec; } } else S.checkins.push(rec);
+  save(); refresh(); closeSheet();
+  if (!d.editId) celebrate(before, ST, rec.name); else toast('Check-in updated');
+  renderAll(); flyTo(rec.lon, rec.lat);
+  if (!d.editId && rec.key && !S.reports[rec.key]) setTimeout(() => { openVerify(rec.key); }, 900);
+}
+
+// ================= header =================
+function renderHeader() {
+  const l = ST.level, a = xpFor(l), b = xpFor(l + 1), f = (ST.xp - a) / (b - a);
+  $('lvlNum').textContent = l; $('lvlTitle').textContent = `${ST.title} · ${fmt(ST.xp - a)} / ${fmt(b - a)} XP`;
+  $('xpBar').style.width = (f * 100).toFixed(1) + '%'; $('ringArc').setAttribute('stroke-dashoffset', (113 * (1 - f)).toFixed(1));
+  $('coins').textContent = fmt(ST.coins); $('streak').textContent = ST.streak;
+}
+function renderFilters() {
+  $('filters').innerHTML = C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
+}
+$('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); refreshDetail(); if (b.dataset.g === 'sleep') refreshOverview(); };
+
+// ================= quests =================
+function renderQuests() {
+  const w = ST.thisWeek;
+  $('questsOut').innerHTML = `<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.</p></div></div>
+  <h3 style="margin:0 0 10px">This week's missions</h3>
+  <div class="cards" style="margin-bottom:22px">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)); const done = v >= m.n; return `<div class="card" style="${done ? 'border-color:var(--good)' : ''}"><div class="qhead"><b>${esc(m.t)}</b><span class="tag" style="${done ? 'background:var(--good);color:#0b2228' : ''}">${done ? 'Done' : v + '/' + m.n}</span></div><div class="qbar"><i style="width:${v / m.n * 100}%;background:var(--good)"></i></div><span class="small" style="color:var(--gold)">+150 XP, +80 coins</span></div>`; }).join('')}</div>
+  <h3 style="margin:0 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
+  <div class="cards">${ST.quests.map(({q, got, done}) => `<div class="card" style="${done ? 'border-color:' + q.color : ''}">
+    <div class="qhead"><h3 style="color:${q.color}">${esc(q.name)}</h3><span class="tag" style="${done ? `background:${q.color};color:#0b2228` : ''}">${done ? 'Complete' : `${Math.min(got.length, q.need)}/${q.need}`}</span></div>
+    <p class="small muted" style="margin:6px 0 0">${esc(q.blurb)} Sleep within 15 km of any ${q.need} of ${q.ids.length}.</p>
+    <div class="qbar"><i style="width:${Math.min(100, got.length / q.need * 100)}%;background:${q.color}"></i></div>
+    <div class="small"><b style="color:var(--gold)">+${q.xp} XP</b> and <b style="color:var(--gold)">${q.coins} coins</b></div>
+    <div class="stops">${q.ids.map(id => `<button class="stop ${ST.lmSeen.has(id) ? 'done' : ''}" data-lm="${id}">${esc(C.LM[id].name)}</button>`).join('')}</div></div>`).join('')}</div>`;
+}
+$('questsOut').addEventListener('click', e => { const s = e.target.closest('[data-lm]'); if (!s) return; const L = C.LM[s.dataset.lm]; setView('map'); flyTo(L.lon, L.lat, 9); openLandmark(L.id); });
+
+// ================= journal =================
+function renderJournal() {
+  const es = [...ST.per].reverse(), cur = S.settings.cur;
+  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2><p class="muted" style="margin:4px 0 0">${ST.count} check-ins · ${fmt(ST.km)} km · ${ST.nights} nights · ${fmt(ST.spend)} ${esc(cur)} spent · ${ST.verifies} spots verified</p></div><button class="btn" id="jNew">${ICON.pin} Check in</button></div>
+  ${es.length ? es.map(({c, parts, gained}) => `<div class="entry"><span class="dot"></span><div>
+    <div class="row" style="justify-content:space-between"><div><b style="font-size:17px">${esc(c.name)}</b> <span class="muted small">${esc(c.cc || '')}</span></div><span class="small muted">${fmtDate(c.date)}</span></div>
+    <div class="small muted">${c.nights} night${c.nights == 1 ? '' : 's'} · ${(STAYS.find(s => s[0] === c.stay) || ['', 'Other'])[1]}${c.km !== '' ? ' · ' + fmt(c.km) + ' km' : ''}${c.spend !== '' ? ' · ' + fmt(c.spend) + ' ' + esc(cur) : ''}</div>
+    ${c.note ? `<p style="margin:6px 0;white-space:pre-wrap">${esc(c.note)}</p>` : ''}${c.photo ? `<img data-photo="${esc(c.photo)}" alt="Photo from ${esc(c.name)}">` : ''}
+    <div class="xpchips"><span style="background:var(--gold);color:#1a1a1a;font-weight:700">+${gained} XP</span>${parts.map(p => `<span>${esc(p[0])} +${p[1]}</span>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn small ghost" data-edit="${c.id}">Edit</button><button class="btn small ghost" data-del="${c.id}">Delete</button><button class="btn small ghost" data-show="${c.id}">Show on map</button></div></div></div>`).join('')
+  : '<div class="card"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Roamquest turns it into a journal, a travel map and XP.</p></div>'}`;
+  fillPhotos($('journalOut'));
+}
+$('journalOut').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'jNew') { draft = null; openCheckin(); return; }
+  const c = S.checkins.find(x => x.id === (b.dataset.edit || b.dataset.del || b.dataset.show)); if (!c) return;
+  if (b.dataset.edit) openCheckin(c);
+  if (b.dataset.show) { setView('map'); flyTo(c.lon, c.lat, 11); }
+  if (b.dataset.del) confirmBox(`Delete the check-in at ${esc(c.name)}?`, 'The XP it earned goes with it.', 'Delete', () => { S.checkins = S.checkins.filter(x => x !== c); if (c.photo) idb.del(c.photo); save(); refresh(); renderAll(); });
+});
+
+// ================= garage =================
+let slot = 'paint';
+function vanSVG(eq) {
+  const P = COS[eq.paint] || COS['p-sand'], body = P.hex2 ? 'url(#vp)' : P.hex, roof = eq.roof, gear = eq.gear, wh = eq.wheels, dc = eq.decal;
+  const wheel = cx => `<g><circle cx="${cx}" cy="172" r="${wh === 'w-at' ? 29 : 26}" fill="#1d1f22"/>${wh === 'w-at' ? Array.from({length: 12}, (_, i) => `<rect x="${cx - 2}" y="141" width="4" height="7" fill="#1d1f22" transform="rotate(${i * 30} ${cx} 172)"/>`).join('') : ''}<circle cx="${cx}" cy="172" r="13" fill="${wh === 'w-gold' ? '#e8c060' : '#b9c0c6'}"/><circle cx="${cx}" cy="172" r="4" fill="#1d1f22"/></g>`;
+  const decal = {'d-stripes': '<g><rect x="42" y="128" width="300" height="6" fill="#ff5d3a"/><rect x="42" y="136" width="304" height="6" fill="#ffd166"/><rect x="42" y="144" width="308" height="6" fill="#2ec4b6"/></g>', 'd-mtn': '<path d="M60 150 L95 112 L118 134 L148 98 L190 150 Z" fill="#0b2228" opacity=".55"/><path d="M148 98 L158 110 L140 110 Z" fill="#fff" opacity=".8"/>', 'd-waves': '<path d="M44 140 q15 -14 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V152 H44 Z" fill="#2b7bb9" opacity=".8"/>', 'd-aurora': '<path d="M50 130 C100 95 150 150 200 110 S300 120 330 100 L330 118 C300 138 250 130 200 128 S100 150 50 146 Z" fill="url(#au)" opacity=".85"/>'}[dc] || '';
+  const roofs = {'r-box': '<rect x="120" y="50" width="140" height="24" rx="12" fill="#2a2d31"/>', 'r-solar': '<g fill="#1f3d7a" stroke="#9cb4e8" stroke-width="1.5"><path d="M78 70 L84 60 H170 L164 70 Z"/><path d="M180 70 L186 60 H272 L266 70 Z"/></g>', 'r-poptop': '<path d="M62 74 L92 34 H282 L292 74 Z" fill="#f6efe2" stroke="#0b2228" stroke-width="2"/><rect x="130" y="44" width="50" height="18" rx="4" fill="#23414a"/>', 'r-tent': '<rect x="88" y="42" width="180" height="32" rx="8" fill="#6e7d45"/><path d="M96 58 H260" stroke="#e9d3a8" stroke-width="2" stroke-dasharray="5 4"/>'}[roof] || '';
+  const hi = ['r-box', 'r-poptop', 'r-tent'].includes(roof), gy = hi ? (roof === 'r-poptop' ? 26 : 36) : 60;
+  const gears = {'g-surf': `<ellipse cx="190" cy="${gy}" rx="120" ry="7" fill="#ffd166" stroke="#0b2228" stroke-width="2"/><path d="M80 ${gy} H300" stroke="#ff5d3a" stroke-width="2"/>`, 'g-kayak': `<path d="M70 ${gy} Q190 ${gy - 18} 315 ${gy} Q190 ${gy + 12} 70 ${gy} Z" fill="#ff5d3a" stroke="#0b2228" stroke-width="2"/><ellipse cx="190" cy="${gy - 3}" rx="20" ry="4" fill="#0b2228"/>`, 'g-bikes': '<g fill="none" stroke="#0b2228" stroke-width="3"><circle cx="18" cy="128" r="15"/><circle cx="12" cy="134" r="15" opacity=".6"/><path d="M18 128 L30 104 H44 M30 104 L40 128"/></g>', 'g-ladder': '<g stroke="#2a2d31" stroke-width="3"><path d="M34 76 V160 M44 76 V160"/><path d="M34 90 H44 M34 106 H44 M34 122 H44 M34 138 H44"/></g><rect x="10" y="132" width="20" height="28" rx="3" fill="#c0392b"/>'}[gear] || '';
+  return `<svg viewBox="0 0 400 210" role="img" aria-label="Your van"><defs><linearGradient id="vp" x1="0" x2="1"><stop offset="0" stop-color="${P.hex}"/><stop offset="1" stop-color="${P.hex2 || P.hex}"/></linearGradient><linearGradient id="au" x1="0" x2="1"><stop offset="0" stop-color="#7cffcb"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#d58cff"/></linearGradient></defs>
+  <ellipse cx="200" cy="198" rx="190" ry="9" fill="#00000040"/>${roofs}${gears}
+  <path d="M40 170 V94 Q40 72 62 72 H292 Q306 72 316 84 L354 128 Q362 136 362 150 V170 Z" fill="${body}" stroke="#0b2228" stroke-width="3"/>${decal}
+  <path d="M40 152 H362 V170 H40 Z" fill="#0b2228" opacity=".18"/><path d="M302 88 L342 132 H302 Z" fill="#23414a" stroke="#0b2228" stroke-width="2"/>
+  <rect x="64" y="88" width="72" height="34" rx="7" fill="#23414a"/><rect x="152" y="88" width="94" height="34" rx="7" fill="#23414a"/>
+  <path d="M70 94 L86 94 L74 112 Z" fill="#ffffff30"/><path d="M160 94 L182 94 L166 116 Z" fill="#ffffff30"/><path d="M258 80 V166 M290 80 V166" stroke="#0b2228" stroke-width="2" opacity=".45"/>
+  <rect x="350" y="140" width="14" height="8" rx="3" fill="#ffd166"/><rect x="36" y="128" width="8" height="12" rx="2" fill="#ff5d3a"/>${wheel(105)}${wheel(300)}</svg>`;
+}
+const SLOTS = [['paint', 'Paint'], ['roof', 'Roof'], ['gear', 'Gear'], ['wheels', 'Wheels'], ['decal', 'Decals']];
+function renderGarage() {
+  const items = C.COSMETICS.filter(c => c.slot === slot);
+  $('garageOut').innerHTML = `<div class="sectionhead"><div><h2>${esc(S.profile?.van || 'Your van')}</h2><p class="muted" style="margin:4px 0 0">Coins come from nights on the road, verifying spots and quests.</p></div><span class="chip" style="font-size:16px">${fmt(ST.coins)} coins</span></div>
+  <div class="garage"><div class="stage"><svg viewBox="0 0 400 120" style="position:absolute;left:0;right:0;bottom:0;width:100%" aria-hidden="true"><circle cx="300" cy="40" r="28" fill="#ffe3a3"/><path d="M0 120 L60 60 L110 95 L170 40 L240 100 L300 70 L400 115 V120 Z" fill="#5a2f5e"/><path d="M0 120 L80 90 L140 110 L220 80 L300 104 L400 92 V120 Z" fill="#3e2147"/></svg><div style="position:relative;width:100%">${vanSVG(S.equipped)}</div></div>
+  <div><div class="slots" role="tablist">${SLOTS.map(([k, l]) => `<button role="tab" aria-selected="${k === slot}" class="${k === slot ? 'on' : ''}" data-slot="${k}">${l}</button>`).join('')}</div>
+  <div class="items">${items.map(c => { const own = S.unlocked.includes(c.id) || (c.season && ST.tier >= c.season), eq = S.equipped[c.slot] === c.id, lockedLv = !own && ST.level < c.lvl, sl = c.season && ST.tier < c.season;
+    const sub = eq ? 'Equipped' : own ? 'Tap to equip' : sl ? `Season tier ${c.season}` : lockedLv ? `Level ${c.lvl}` : `${fmt(c.price)} coins`;
+    return `<button class="item ${eq ? 'eq' : ''}" data-item="${c.id}">${c.hex ? `<div class="sw" style="background:${c.hex2 ? `linear-gradient(90deg,${c.hex},${c.hex2})` : c.hex}"></div>` : ''}<b>${esc(c.name)}</b><small>${(!own && (lockedLv || sl)) ? ICON.lock + ' ' : ''}${sub}</small></button>`; }).join('')}</div></div></div>`;
+}
+$('garageOut').addEventListener('click', e => {
+  const s = e.target.closest('[data-slot]'); if (s) { slot = s.dataset.slot; renderGarage(); return; }
+  const b = e.target.closest('[data-item]'); if (!b) return; const c = COS[b.dataset.item];
+  const own = S.unlocked.includes(c.id) || (c.season && ST.tier >= c.season);
+  if (own) { S.equipped[c.slot] = c.id; save(); renderGarage(); return; }
+  if (c.season) return toast(`Reach season tier ${c.season} to unlock`);
+  if (ST.level < c.lvl) return toast(`Reach level ${c.lvl} to unlock`);
+  if (ST.coins < c.price) return toast(`You need ${fmt(c.price - ST.coins)} more coins`);
+  S.unlocked.push(c.id); S.equipped[c.slot] = c.id; save(); refresh(); renderHeader(); renderGarage(); beep([523, 784]); toast(`Unlocked ${esc(c.name)}`);
+});
+
+// ================= me =================
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (view === 'me') renderMe(); });
+const badgeSVG = (b, got) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L42 13 V35 L24 45 L6 35 V13 Z" fill="hsl(${b.hue} 70% ${got ? 60 : 40}%)" stroke="#0b2228" stroke-width="2.5"/><path d="M24 13 L27 21 L35 21 L29 26 L31 34 L24 29 L17 34 L19 26 L13 21 L21 21 Z" fill="#fff" opacity=".9"/></svg>`;
+function renderMe() {
+  const s = S.settings, se = ST.season, avg = ST.budgetDays ? ST.spend / ST.budgetDays : 0;
+  const favs = S.favs.map(getPoi).filter(Boolean);
+  $('meOut').innerHTML = `<div class="hero" style="margin:0 0 16px"><div class="row" style="justify-content:space-between"><div><h1 style="font-size:34px">${esc(S.profile?.name || 'Traveller')}</h1><p style="margin:4px 0 0;font-weight:600">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p></div><button class="btn small" style="background:#0b2228" id="editProf">Edit profile</button></div></div>
+  ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Roamquest</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
+  <div class="stats">${[[ST.countries.size, 'countries'], [fmt(ST.km), 'km driven'], [ST.nights, 'nights on the road'], [ST.verifies, 'spots verified'], [ST.adds, 'spots added'], [ST.tiles.size, 'map tiles found'], [ST.bestStreak, 'best streak (days)'], [fmt(avg) + ' ' + s.cur, 'average per day']].map(([b, l]) => `<div class="stat"><b>${b}</b><span>${l}</span></div>`).join('')}</div>
+  ${favs.length ? `<h3 style="margin:22px 0 4px">Saved places</h3><ul class="list">${favs.map(p => `<li><button data-fav="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || C.TYPES[p.t].label)}</b><small>${esc(C.TYPES[p.t].label)}</small></span><span class="km">${kmTxt(hav(here(), p))}</span></button></li>`).join('')}</ul>` : ''}
+  <h3 style="margin:22px 0 4px">Season: ${esc(se.name)}</h3><p class="small muted" style="margin:0 0 10px">${fmtDate(se.start)} to ${fmtDate(se.end)}. ${fmt(ST.seasonXp)} season XP, tier ${ST.tier} of ${C.SEASON_TIERS.length}. Every ${TIER_XP} XP this season unlocks a tier.</p>
+  <div class="season">${C.SEASON_TIERS.map((r, i) => `<div class="tier ${ST.tier > i ? 'got' : ''}"><b>${i + 1}</b>${typeof r === 'number' ? r + ' coins' : esc(COS[r].name.replace(' (season)', ''))}</div>`).join('')}</div>
+  <h3 style="margin:22px 0 10px">Badges · ${ST.badges.length} of ${BADGES.length}</h3>
+  <div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>
+  <h3 style="margin:22px 0 8px">Overnight rules</h3>${Object.keys(C.RULES).map(ruleBox).join('')}
+  <h3 style="margin:22px 0 8px">Settings</h3>
+  <div class="card"><div class="grid2"><div><label for="sCur">Currency</label><select id="sCur">${['kr', '€', '£', '$', 'CHF'].map(c => `<option ${c === s.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+  <div><label for="sBud">Daily budget</label><input id="sBud" type="number" min="0" value="${s.budget}"></div>
+  <div><label for="sL">Fuel use (L/100 km)</label><input id="sL" type="number" min="1" step="0.1" value="${s.l100}"></div>
+  <div><label for="sF">Fuel price per litre</label><input id="sF" type="number" min="0" step="0.01" value="${s.fuel}"></div></div>
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label></div>
+  <h3 style="margin:22px 0 8px">Backup</h3>
+  <div class="card"><p class="small muted" style="margin-top:0">Your journey lives on this device. Copy a backup now and then, and paste it here to restore on another device. Photos stay on this device.</p>
+  <div class="row"><button class="btn alt" id="bCopy">Copy backup</button><button class="btn ghost" id="bReset">Reset everything</button></div>
+  <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></div>
+  <p class="small muted" style="margin-top:24px">Place data © OpenStreetMap contributors (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Roamquest is in early access.</p>`;
+  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; save(); refresh(); renderHeader(); };
+  ['sCur', 'sBud', 'sL', 'sF', 'sSnd'].forEach(id => $(id).addEventListener('change', upd));
+  $('editProf').onclick = () => onboarding(true);
+  if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
+  $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
+  $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Backup copied'); } catch (e) { $('bIn').value = JSON.stringify(S); $('bIn').select(); toast('Copy is blocked here. The backup is in the box below.'); } };
+  $('bLoad').onclick = () => { try { const o = JSON.parse($('bIn').value); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Roamquest backup'); } };
+  $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { S = fresh(); save(); refresh(); renderAll(); onboarding(); });
+}
+const loadStateFrom = o => { const f = fresh(); const st = Object.assign(f, o); for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]); return st; };
+
+// ================= modal & onboarding =================
+const modal = $('modal'), mcard = $('modalCard');
+const openModal = html => { mcard.innerHTML = html; modal.classList.add('on'); setTimeout(() => mcard.querySelector('input,button')?.focus(), 30); };
+const closeModal = () => modal.classList.remove('on');
+function confirmBox(title, body, ok, fn) { openModal(`<h2>${title}</h2><p class="muted">${esc(body)}</p><div class="row"><button class="btn" id="mOk">${esc(ok)}</button><button class="btn alt" id="mNo">Cancel</button></div>`); $('mOk').onclick = () => { closeModal(); fn(); }; $('mNo').onclick = closeModal; }
+function onboarding(edit) {
+  const p = S.profile || {name: '', van: ''};
+  openModal(`<div class="hero"><h1>Roamquest</h1><p style="margin:6px 0 0;font-weight:600">Find a good place to sleep tonight, and turn every road into a level.</p></div>
+    ${edit ? '' : `<ol class="steps"><li><span><b>${fmt(C_COUNT.sleep)} places to sleep</b>, ${fmt(C_COUNT.water)} water points and ${fmt(C_COUNT.wc)} toilets across Sweden, Norway, Finland and Denmark.</span></li><li><span><b>Verify spots</b> you visit to keep the map fresh and earn XP.</span></li><li><span><b>Check in each night</b> to build your journal, clear the fog and finish quests.</span></li></ol>`}
+    <label for="oName">Your traveller name</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="Roaming Jo">
+    <label for="oVan">Your van's name</label><input id="oVan" maxlength="30" value="${esc(p.van)}" placeholder="The Biscuit Tin">
+    <div class="row" style="margin-top:16px">${edit ? '<button class="btn" id="oGo">Save</button>' : '<button class="btn" id="oGo">Start exploring</button><button class="btn alt" id="oDemo">See a sample trip</button>'}</div>
+    ${edit ? '' : '<p class="small muted">The sample adds a three-week trip from the Swedish west coast to Lapland so you can see the game side. You can clear it any time.</p>'}`);
+  const take = () => { S.profile = {name: $('oName').value.trim() || 'Traveller', van: $('oVan').value.trim() || 'The Van', created: S.profile?.created || today()}; };
+  $('oGo').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); };
+  if ($('oDemo')) $('oDemo').onclick = () => { take(); closeModal(); loadSample(); };
+}
+let C_COUNT = {sleep: 11000, water: 6000, wc: 24000};
+function loadSample() {
+  const route = ['smogen', 'jaeren', 'ryfylke', 'hardanger', 'vidda', 'aurland', 'sognefjell', 'strynefjell', 'trollstigen', 'atlantic', 'helgeland', 'lofoten', 'andoya', 'senja', 'abisko', 'jukkas', 'rovaniemi'];
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const nights = route.map((_, i) => i === route.length - 1 ? 1 : 1 + Math.floor(rnd() * 2));
+  let date = addDays(today(), -nights.reduce((a, b) => a + b, 0) + 1), prev = null;
+  const notes = {jaeren: 'Long sandy beach and wind that never stops. Parked behind the dunes.', trollstigen: 'Eleven hairpins in fog. Waterfall right next to the road.', atlantic: 'Waves crashing over the rocks at the Storseisundet bridge.', lofoten: 'Midnight light gone for the season but the peaks are unreal.', abisko: 'Northern lights at 23:00 from the parking. Minus 14.'};
+  const stays = ['wild', 'aire', 'campsite', 'wild', 'wild'];
+  S.checkins = route.map((id, i) => { const L = C.LM[id], lat = L.lat + .02, lon = L.lon + .02; const r = {id: 'demo' + i, t: i, key: null, lat, lon, name: 'Near ' + L.name, cc: countryAt(lat, lon), date, nights: nights[i], km: prev ? road(prev, {lat, lon}) : 0, spend: Math.round(150 + rnd() * 350) * nights[i], stay: stays[Math.floor(rnd() * stays.length)], note: notes[id] || '', photo: null}; prev = {lat, lon}; date = addDays(date, nights[i]); return r; });
+  S.sample = true; save(); refresh(); renderAll();
+  if (mapReady) { fogOn = true; $('fogBtn').classList.add('on'); map.flyTo({center: [16, 64], zoom: 4.2, duration: reduced() ? 0 : 1200}); }
+  toast('Sample trip loaded<small>Fog of war is on. Clear it any time in Me > Reset, or open the Journal.</small>');
+}
+
+// ================= navigation =================
+let view = 'map';
+const VIEWS = ['map', 'quests', 'journal', 'garage', 'me'];
+function setView(v) {
+  if (!VIEWS.includes(v)) v = 'map'; view = v;
+  VIEWS.forEach(k => $('v-' + k).classList.toggle('on', k === v));
+  $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+  renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
+}
+function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
+function renderAll() { renderHeader(); renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
+$('lvlBtn').onclick = () => setView('me');
+addEventListener('hashchange', () => setView(location.hash.slice(1)));
+$('checkBtn').onclick = () => { draft = null; openCheckin(); };
+$('tonightBtn').onclick = () => openTonight();
+$('addBtn').onclick = startAdd;
+$('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
+$('fogBtn').onclick = () => { fogOn = !fogOn; $('fogBtn').classList.toggle('on', fogOn); $('fogBtn').setAttribute('aria-pressed', fogOn); if (fogOn && !ST.count) toast('Explorer view<small>Fog clears where you check in. Your first night lifts the first patch.</small>'); if (mapReady) map.triggerRepaint(); };
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (modal.classList.contains('on') && S.profile) closeModal(); else if (pickMode) { endPick(); } else closeSheet(); });
+modal.addEventListener('click', e => { if (e.target === modal && S.profile) closeModal(); });
+
+// ================= boot =================
+window.claude?.hot?.snapshot?.(() => ({S}));
+async function boot(hot) {
+  S = loadState(hot || {}); refresh(); renderFilters();
+  setView(location.hash.slice(1) || 'map'); renderHeader();
+  if (!S.profile) onboarding();
+  try {
+    const [idx, ov, topo] = await Promise.all([fetch('data/index.json').then(r => r.json()), fetch('data/sleep.json').then(r => r.json()), fetch('data/countries.json').then(r => r.json())]);
+    tileIndex = idx.tiles; dataSource = idx.source; overviewData = ov;
+    const tot = {}; for (const id in tileIndex) for (const t in tileIndex[id]) tot[t] = (tot[t] || 0) + tileIndex[id][t];
+    C_COUNT = {sleep: (tot.camp || 0) + (tot.mh || 0), water: tot.water || 0, wc: tot.wc || 0};
+    if (!S.profile && modal.classList.contains('on')) onboarding();
+    countryFeats = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');
+    countryFeats.forEach(f => f.bbox = fbbox(f));
+    refresh(); renderAll();
+  } catch (e) { console.error(e); toast('Could not load place data'); }
+  await initMap();
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}

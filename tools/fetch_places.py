@@ -1,0 +1,10 @@
+import pyarrow.fs as pf, pyarrow.dataset as ds, pyarrow.compute as pc, pyarrow.parquet as pq, collections, time
+fs=pf.S3FileSystem(anonymous=True,region='us-west-2')
+d=ds.dataset('overturemaps-us-west-2/release/2026-11-18.0/theme=places/type=place/',filesystem=fs,format='parquet')
+f=(pc.field('bbox','xmin')>4)&(pc.field('bbox','xmin')<32)&(pc.field('bbox','ymin')>54.5)&(pc.field('bbox','ymin')<71.5)
+t0=time.time()
+t=d.to_table(columns={'id':pc.field('id'),'name':pc.field('names','primary'),'cat':pc.field('taxonomy','primary'),'basic':pc.field('basic_category'),'x':pc.field('bbox','xmin'),'y':pc.field('bbox','ymin'),'conf':pc.field('confidence'),'status':pc.field('operating_status'),'web':pc.field('websites'),'addr':pc.field('addresses')},filter=f)
+print(t.num_rows,time.time()-t0)
+pq.write_table(t,'/tmp/ov/nordic.parquet')
+cnt=collections.Counter(t.column('cat').to_pylist())
+print([ (k,v) for k,v in cnt.most_common() if k and any(w in k for w in ['camp','rv','park','water','toilet','fuel','gas','rest','laundr','shower','sauna','swim','beach','hik','trail','nature','viewpoint','lake'])][:60])
