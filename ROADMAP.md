@@ -21,6 +21,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Trip planner lists stickers, vignettes, tolls and low-emission zones (Crit'Air, Umweltplakette, CH/AT vignettes) for every country on the route
 - [x] Backup to a file (share sheet on phones, download on computers) and restore from file
 - [x] Along-route finder: next water, dump, LPG, fuel and toilet ahead, by distance along the road
+- [x] German, French and Dutch interface (phone language or Settings), phrase tables in js/lang/
 
 ## Next
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts

@@ -1,6 +1,6 @@
 // Roamquest service worker: app shell cache, place data and map tiles cached as you browse.
-const V = 'rq-v27';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/content.js', 'js/config.js', 'js/sync.js', 'js/i18n.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/topojson-client.min.js', 'data/index.json', 'data/sleep.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
+const V = 'rq-v28';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/content.js', 'js/config.js', 'js/sync.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/topojson-client.min.js', 'data/index.json', 'data/sleep.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'rq-tiles').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
