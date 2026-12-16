@@ -21,12 +21,15 @@ nav a{margin-right:14px}li{margin:4px 0}
 <p class="muted">Last updated 16 December 2026.</p>
 <nav><a href="#privacy">Privacy</a><a href="#share">Sharing</a><a href="#terms">Terms</a><a href="#credits">Credits</a><a href="#sv">På svenska</a></nav>
 
-<div class="box" style="margin-top:18px"><b>In short.</b> No account, no ads, no cookies, no tracking or analytics. Your journey, photos and settings stay on your phone. What you choose to share (checks, added spots, help pins) is public under the nickname you pick, and you can delete it at any time from <i>Me › Privacy › Delete what I shared</i>. The overnight rules and labels are guidance only: local signs and the law always win.</div>
+<div class="box" style="margin-top:18px"><b>In short.</b> No account, no ads, no cookies, no tracking. We only count anonymously which buttons are used, with no identifier, and you can turn that off. Your journey, photos and settings stay on your phone. What you choose to share (checks, added spots, help pins) is public under the nickname you pick, and you can delete it at any time from <i>Me › Privacy › Delete what I shared</i>. The overnight rules and labels are guidance only: local signs and the law always win.</div>
 
 <h2 id="privacy">Privacy</h2>
 <p>Roamquest is run from Sweden by its owner (GitHub account <a href="https://github.com/JosefHughes">JosefHughes</a>), who is the data controller. Questions or requests: <a href="https://github.com/JosefHughes/Campervan/issues/new?title=Privacy%20request">open an issue</a> (don't write personal details there; ask for a private reply and we will arrange one).</p>
 <h3>On your phone only</h3>
 <p>Your traveller name, van, check-ins, journal notes, photos, trips, favourites, XP and settings are kept in your browser's storage on your device. They never leave it unless you share them or make a backup file yourself. This storage is needed for the app to work, so there is no cookie banner: Roamquest sets no cookies. Clearing your browser data, or <i>Me › Reset everything</i>, deletes it.</p>
+<h3 id="counts">Anonymous usage counts and feedback</h3>
+<p>To learn which features help travellers, each visit sends one tally when you leave the app: which buttons were used and how often, minutes in the app, the app language, whether it was opened from the home screen, simple mode, the link or website you arrived from, and the country of your first sleep-spot search. It has no identifier, nothing is stored on your phone for it, and it can't be linked to you or to other visits. Tallies go through ntfy.sh and only daily totals are kept, on a <a href="metrics.html">public page</a>. It is off when your browser sends Do Not Track or Global Privacy Control, and you can turn it off in <i>Me › Privacy</i>. We do this for our legitimate interest in improving the app (GDPR article 6.1.f).</p>
+<p><i>Me › Feedback</i> sends your rating and text only when you tap Send, without name or position. E-mail addresses and phone numbers are removed before it leaves your phone. Feedback may be shown on the public page, so leave out personal details. Feedback is kept for 2 years.</p>
 <h3>Your location</h3>
 <p>If you allow location, your position is used on your phone to show you on the map and sort spots by distance. We never receive it. Some features send coordinates to a service to get an answer: weather and sky forecasts send the spot's position to Open-Meteo, route planning sends your start, stops and destination (your position, if you choose "My location") to the OSRM routing server, and place search sends what you type to Photon.</p>
 <h3 id="share">What you share</h3>
@@ -40,7 +43,7 @@ nav a{margin-right:14px}li{margin:4px 0}
 <p>Each of these sees your IP address when the app fetches from it, as with any website. None of them receives your name or journal.</p>
 <ul>
 <li>GitHub Pages and raw.githubusercontent.com (GitHub, USA): hosting the app and the shared map data.</li>
-<li>ntfy.sh: sending and reading shared posts.</li>
+<li>ntfy.sh: sending and reading shared posts, anonymous usage tallies and feedback.</li>
 <li>OpenFreeMap: map background tiles.</li>
 <li>Open-Meteo (Switzerland): weather forecasts.</li>
 <li>NOAA Space Weather Prediction Center (USA): aurora forecast.</li>
@@ -73,7 +76,7 @@ nav a{margin-right:14px}li{margin:4px 0}
 
 <h2 id="sv" lang="sv">På svenska, i korthet</h2>
 <div lang="sv">
-<p>Inget konto, inga annonser, inga kakor och ingen spårning. Din resa, dina bilder och inställningar stannar i telefonen. Det du väljer att dela (kontroller, nya platser, hjälpnålar) blir offentligt under det smeknamn du väljer, och du kan ta bort allt under <i>Jag › Integritet › Ta bort det jag delat</i>. Väder, rutter och sökningar skickar koordinater till Open-Meteo, OSRM och Photon. Delade inlägg sparas i 2 år, hjälpnålar i högst 3 dagar. Du kan klaga hos <a href="https://www.imy.se/">IMY</a>.</p>
+<p>Inget konto, inga annonser, inga kakor och ingen spårning. Vi räknar anonymt vilka knappar som används, utan id, och du kan stänga av det under <i>Jag › Integritet</i>. Din resa, dina bilder och inställningar stannar i telefonen. Det du väljer att dela (kontroller, nya platser, hjälpnålar) blir offentligt under det smeknamn du väljer, och du kan ta bort allt under <i>Jag › Integritet › Ta bort det jag delat</i>. Väder, rutter och sökningar skickar koordinater till Open-Meteo, OSRM och Photon. Delade inlägg sparas i 2 år, hjälpnålar i högst 3 dagar. Du kan klaga hos <a href="https://www.imy.se/">IMY</a>.</p>
 <p>Uppgifterna om övernattning är vägledning, inte juridisk rådgivning: lokala skyltar och lagen gäller alltid. Du ansvarar själv för var du parkerar och för din säkerhet. Ring 112 i nödläge. Svensk lag gäller.</p>
 </div>
 </main>

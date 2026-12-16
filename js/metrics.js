@@ -1,0 +1,41 @@
+// Anonymous usage counts, built so there is nothing to consent to: no cookies, no identifier, no position,
+// and nothing stored on the device for it. Each visit sends one small summary (which buttons were used, how
+// often, for how long) to a public ntfy topic when the page is hidden; .github/workflows/metrics.yml adds them
+// up into daily totals for the public dashboard (metrics.html). Do Not Track, Global Privacy Control or
+// Me > Privacy turn it off. Feedback from Me > Feedback goes the same way, without counts.
+window.RQMetrics = (() => {
+  const cfg = window.RQ_CONFIG || {}, url = cfg.metrics && (cfg.ntfy || '').replace(/\/$/, '') + '/' + cfg.metrics;
+  const optedOut = () => { try { return !!localStorage.getItem('roamquest.nostats'); } catch (e) { return false; } };
+  const off = () => !url || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || optedOut();
+  const q = new URLSearchParams(location.search);
+  const src = (q.get('src') || (q.get('partner') ? 'p-' + q.get('partner') : '')).slice(0, 30);
+  let ref = ''; try { ref = document.referrer && new URL(document.referrer).hostname.replace(/^www\./, ''); if (ref === location.hostname) ref = ''; } catch (e) {}
+  let ev = {}, cc = '', ccSent = false, first = true, since = Date.now(), active = 0;
+  const hit = (name, n = 1) => { name = String(name).slice(0, 24); if (Object.keys(ev).length < 60 || ev[name]) ev[name] = (ev[name] || 0) + n; };
+  // Every tap on a button or link with an id is counted by that id, so features need no tracking code of their own.
+  const name = b => b.id || (b.closest('#nav') && 'v-' + b.dataset.v) || (b.dataset.quick && 'q-' + b.dataset.quick) || (b.dataset.f && 'filter-' + b.dataset.f) ||
+    (b.dataset.g && 'layer-' + b.dataset.g) || (/maps\/dir/.test(b.href || '') && 'navigate') || (b.dataset.k && 'list-spot') || '';
+  addEventListener('click', e => { const b = e.target.closest?.('button,a'); const id = b && name(b); if (id) hit(id); }, true);
+  addEventListener('error', () => hit('js-error'));
+  addEventListener('unhandledrejection', () => hit('js-error'));
+  const post = body => { try { return fetch(url, {method: 'POST', body: JSON.stringify(body), keepalive: true}).then(r => r.ok).catch(() => false); } catch (e) { return Promise.resolve(false); } };
+  function send() {
+    active += Date.now() - since; since = Date.now();
+    if (off() || (!first && !Object.keys(ev).length)) return;
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    post({v: 1, k: 'u', d: new Date().toISOString().slice(0, 10), n: first ? 1 : 0, s: Math.min(3600, Math.round(active / 1000)), e: ev,
+      l: window.RQLang?.lang || 'en', a: standalone ? 1 : 0, ...(first && src && {r: src}), ...(first && ref && {h: ref.slice(0, 40)}), ...(cc && !ccSent && {c: cc}),
+      ...(document.documentElement.classList.contains('easy') && {m: 'simple'})});
+    first = false; ev = {}; active = 0; ccSent = !!cc;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') since = Date.now(); else send(); });
+  addEventListener('pagehide', send);
+  // Free text only ever leaves with an explicit Send; e-mail addresses and phone numbers are cut out first.
+  const scrub = t => String(t || '').replace(/\S+@\S+\.\S+/g, '[email]').replace(/\+?\d[\d\s().-]{6,}\d/g, '[number]').slice(0, 600);
+  return {
+    hit, get off() { return off(); }, get optedOut() { return optedOut(); },
+    country: c => { if (!cc && c) cc = String(c).slice(0, 30); },
+    optOut: v => { try { v ? localStorage.setItem('roamquest.nostats', '1') : localStorage.removeItem('roamquest.nostats'); } catch (e) {} },
+    feedback: (rate, text, where) => url ? post({v: 1, k: 'f', d: new Date().toISOString().slice(0, 10), r: rate, t: scrub(text), w: String(where || '').slice(0, 20), l: window.RQLang?.lang || 'en'}) : Promise.resolve(false),
+  };
+})();

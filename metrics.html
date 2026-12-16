@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roamquest in numbers</title>
+<meta name="description" content="Open numbers for Roamquest: visits, the features travellers use, shared spot checks and feedback. Counted anonymously, with no cookies and no identifiers.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#0e2a30;--panel:#143840;--line:#2a5a64;--ink:#f6efe2;--mute:#a9c2c0;--bar:#ffd166;--good:#7fd17a}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:18px}a{color:var(--bar)}
+h1{font-size:28px;margin:6px 0 2px}h2{font-size:19px;margin:28px 0 8px}
+.muted{color:var(--mute)}.small{font-size:14px}
+.seg{display:flex;gap:6px;margin:12px 0}.seg button{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bar);color:#0e2a30;border-color:var(--bar);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.tile b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.tile span{color:var(--mute);font-size:14px}
+.goal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}.goal .track{height:10px;background:#0b2228;border-radius:6px;margin-top:8px;overflow:hidden}.goal i{display:block;height:100%;background:var(--good);border-radius:6px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 8px 4px;position:relative}.chart svg{display:block;width:100%;height:170px}
+.chart text{fill:var(--mute);font-size:11px}.chart rect.b{fill:var(--bar)}.chart rect.b:hover{fill:#ffe39e}
+#tip{position:absolute;pointer-events:none;background:#0b2228;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px;display:none;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bar{height:8px;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.fb{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<p class="small"><a href="./">Roamquest</a></p>
+<h1>Roamquest in numbers</h1>
+<p class="muted small" id="upd">Loading…</p>
+<p class="small muted">Counted anonymously: each visit sends a tally of the buttons used, with no cookies, no identifier and no position, so visits are counted, not people. Shared checks come from the public community map. <a href="legal.html#privacy">How this works</a></p>
+<div class="seg" id="range" role="group" aria-label="Period"><button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90">90 days</button></div>
+<div class="tiles" id="tiles"></div>
+<h2>Goals</h2><div id="goals"></div>
+<h2>Visits per day</h2><div class="chart" id="cv"></div>
+<h2>Checks shared per day</h2><div class="chart" id="cc"></div>
+<h2>What travellers use</h2><p class="small muted" style="margin-top:0">Share of visits that used each feature at least once.</p><table id="feat"></table>
+<div class="cols"><div><h2>Where visits came from</h2><table id="src"></table></div><div><h2>Language</h2><table id="lang"></table></div><div><h2>Countries searched</h2><table id="ctry"></table></div></div>
+<h2>Feedback</h2><div id="fb"></div>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const RAW = 'https://raw.githubusercontent.com/JosefHughes/campervan/';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('en-GB');
+const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
+const LABEL = {
+  tonightBtn: 'Sleep spots near here', 'spot-open': 'Opened a spot', 'list-spot': 'Picked a spot from a list', navigate: 'Navigate to a spot', checkBtn: 'Check in', fsave: 'Check-in saved',
+  pVerify: 'Verify a spot', vSave: 'Verification saved', 'q-yes': 'Quick check: still good', 'q-no': 'Quick check: closed', 'q-changed': 'Quick check: something changed',
+  addBtn: 'Add a spot', aSave: 'Spot added', routeBtn: 'Trip planner', rgo: 'Planned a trip', rahead: 'Along-route finder', sunBtn: 'Chase the sun', strail: 'Sun trail', helpBtn: 'Help on the road',
+  pGo: 'Help pin posted', gpsBtn: 'My location', fogBtn: 'Explorer view', pShare: 'Share a spot', pFav: 'Save a spot', inv: 'Invite a friend', install: 'Install app', jShare: 'Share trip', jCard: 'Trip card',
+  bFile: 'Backup file', 'v-quests': 'Quests tab', 'v-journal': 'Journal tab', 'v-garage': 'Van tab', 'v-me': 'Me tab', 'v-map': 'Map tab', oNear: 'First run: find near me', oGo: 'First run: just browse',
+  oDemo: 'First run: sample trip', fbOpen: 'Feedback (Me)', tfb: 'Feedback (sleep list)', mLvl: 'Measured slope', mDb: 'Measured noise', lmNear: 'Sleep spots near a quest', 'filter-best': 'Top spots filter',
+  'tonight-empty': 'Sleep list came back empty', 'js-error': 'App errors',
+};
+const RATE = ['', 'Bad', 'OK', 'Good', 'Great'];
+let M = {days: {}, feedback: []}, CM = {reports: []}, days = 30;
+const dayList = n => { const out = [], t = new Date(); for (let i = n - 1; i >= 0; i--) out.push(new Date(t - i * 864e5).toISOString().slice(0, 10)); return out; };
+const sumMap = (ds, k) => { const o = {}; for (const d of ds) for (const [a, n] of Object.entries(M.days[d]?.[k] || {})) if (a) o[a] = (o[a] || 0) + n; return o; };
+const sum = (ds, k) => ds.reduce((a, d) => a + (M.days[d]?.[k] || 0), 0);
+function bars(el, ds, vals, unit) {
+  const W = 900, H = 170, pb = 22, pt = 10, max = Math.max(1, ...vals), bw = W / ds.length, nice = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / nice) * nice;
+  const y = v => H - pb - (H - pb - pt) * v / top;
+  const grid = [0, top / 2, top].map(v => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#2a5a64" stroke-width="1"/><text x="2" y="${y(v) - 3}">${fmt(v)}</text>`).join('');
+  const step = Math.ceil(ds.length / 6), lab = ds.map((d, i) => i % step ? '' : `<text x="${i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${d.slice(5)}</text>`).join('');
+  const rs = vals.map((v, i) => { const h = Math.max(0, H - pb - y(v)); return `<rect x="${i * bw}" y="${pt}" width="${bw}" height="${H - pb - pt}" fill="transparent" data-t="${ds[i]}: ${fmt(v)} ${unit}"/>${v ? `<rect class="b" x="${i * bw + Math.min(2, bw * .15)}" y="${y(v)}" width="${Math.max(1, bw - Math.min(4, bw * .3))}" height="${h}" rx="${Math.min(4, bw / 4)}" pointer-events="none"/>` : ''}`; }).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(unit)} per day, ${fmt(vals.reduce((a, b) => a + b, 0))} in total">${grid}${rs}${lab}</svg>`;
+  el.onmousemove = e => { const t = e.target.dataset?.t, tip = $('tip'); if (!t) { tip.style.display = 'none'; return; } tip.textContent = t; tip.style.display = 'block'; tip.style.left = e.pageX + 12 + 'px'; tip.style.top = e.pageY - 30 + 'px'; };
+  el.onmouseleave = () => { $('tip').style.display = 'none'; };
+}
+function table(el, obj, total, head, labels = {}, limit = 12) {
+  const rows = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, limit), max = Math.max(1, ...rows.map(r => r[1]));
+  el.innerHTML = rows.length ? `<tr><th>${head}</th><th></th><th class="n">Visits</th></tr>` + rows.map(([k, n]) => `<tr><td>${esc(labels[k] || k)}</td><td style="width:35%"><div class="bar" style="width:${100 * n / max}%"></div></td><td class="n">${fmt(n)}${total ? ` · ${pct(n, total)}` : ''}</td></tr>`).join('') : '<tr><td class="muted">No data yet</td></tr>';
+}
+function render() {
+  const ds = dayList(days), prev = new Set(dayList(days * 2).slice(0, days)), visits = sum(ds, 'visits');
+  const inRange = r => ds.includes(String(r.created_at).slice(0, 10)), reps = CM.reports.filter(inRange);
+  const sharers = new Set(reps.map(r => r.device)), before = new Set(CM.reports.filter(r => String(r.created_at).slice(0, 10) < ds[0]).map(r => r.device));
+  const rates = sumMap(ds, 'rate'), nRate = Object.values(rates).reduce((a, b) => a + b, 0), avgRate = nRate ? Object.entries(rates).reduce((a, [k, n]) => a + k * n, 0) / nRate : 0;
+  const pv = [...prev].reduce((a, d) => a + (M.days[d]?.visits || 0), 0);
+  $('tiles').innerHTML = [
+    [fmt(visits), `visits${pv ? ` (${visits >= pv ? '+' : ''}${pct(visits - pv, pv)} vs previous ${days} days)` : ''}`],
+    [pct(sum(ds, 'app'), visits), 'opened from the home screen'],
+    [visits ? (sum(ds, 'secs') / visits / 60).toFixed(1) : '–', 'minutes per visit'],
+    [pct(sumMap(ds, 'evv').tonightBtn || 0, visits), 'searched sleep spots'],
+    [fmt(reps.length), 'checks and spots shared'],
+    [fmt(sharers.size), `travellers sharing, ${[...sharers].filter(d => before.has(d)).length} returning`],
+    [pct(sum(ds, 'simple'), visits), 'use simple mode'],
+    [nRate ? avgRate.toFixed(1) + ' / 4' : '–', `feedback rating (${nRate})`],
+  ].map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('');
+  const v30 = dayList(30).reduce((a, d) => a + (M.days[d]?.visits || 0), 0);
+  $('goals').innerHTML = [[CM.reports.length, 1000, 'shared checks by February 2027 (100 scouts)'], [v30, 5000, 'visits in the last 30 days, spring 2027 target is 5,000 monthly users']]
+    .map(([n, g, l]) => `<div class="goal"><b>${fmt(n)} of ${fmt(g)}</b> <span class="muted">${l}</span><div class="track"><i style="width:${Math.min(100, 100 * n / g)}%"></i></div></div>`).join('');
+  bars($('cv'), ds, ds.map(d => M.days[d]?.visits || 0), 'visits');
+  bars($('cc'), ds, ds.map(d => CM.reports.filter(r => String(r.created_at).startsWith(d)).length), 'checks');
+  table($('feat'), sumMap(ds, 'evv'), visits, 'Feature', LABEL, 30);
+  table($('src'), {...sumMap(ds, 'src'), ...Object.fromEntries(Object.entries(sumMap(ds, 'ref')).map(([k, n]) => ['via ' + k, n]))}, visits, 'Source');
+  table($('lang'), sumMap(ds, 'lang'), visits, 'Language', {sv: 'Svenska', en: 'English', de: 'Deutsch', fr: 'Français', nl: 'Nederlands'});
+  table($('ctry'), sumMap(ds, 'country'), 0, 'Country');
+  const fb = M.feedback.filter(f => f.d >= ds[0]).slice(-40).reverse();
+  $('fb').innerHTML = fb.length ? fb.map(f => `<div class="fb"><span class="small muted">${esc(f.d)}${f.r ? ' · ' + RATE[f.r] : ''}${f.w ? ' · from ' + esc(f.w) : ''}</span>${f.t ? `<div>${esc(f.t)}</div>` : ''}</div>`).join('') : '<p class="muted">No feedback in this period yet.</p>';
+}
+$('range').onclick = e => { const b = e.target.closest('button'); if (!b) return; days = +b.dataset.d; $('range').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+Promise.all([
+  fetch(RAW + 'metrics/data/metrics.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : M).catch(() => M),
+  fetch(RAW + 'community/data/community.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : CM).catch(() => CM),
+]).then(([m, c]) => { M = {days: m.days || {}, feedback: m.feedback || []}; CM = {reports: [...(c.reports || []), ...(c.spots || [])]}; $('upd').textContent = m.updated ? 'Updated ' + new Date(m.updated).toLocaleString('en-GB', {dateStyle: 'medium', timeStyle: 'short'}) + ', every hour.' : 'Counting starts with the first visits. Totals update every hour.'; render(); });
+</script>
+</body>
+</html>

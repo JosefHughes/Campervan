@@ -52,6 +52,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [ ] Photos on spots
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
 - [x] Three-day weather on every spot
+- [x] Anonymous usage counts (no cookies, no ID), in-app feedback and a public numbers page (metrics.html)
 - [x] Route planner with a sleep spot for each driving day
 - [x] Winter closures for mountain passes (typical months, link to official road status) on landmarks and in the route planner
 - [ ] Live road status feed for passes (needs a free open source; vegvesen DATEX needs an account)

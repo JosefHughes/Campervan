@@ -26,6 +26,8 @@ Static site, no build step: vanilla JS, [MapLibre GL](https://maplibre.org/) wit
 
 Community sharing costs nothing and needs no accounts: the app posts each report to a public [ntfy](https://ntfy.sh) topic (through an offline outbox), `.github/workflows/community.yml` merges and validates posts every 30 minutes into `data/community.json` on the `community` branch (one commit, replaced each run, so erased posts leave no history), and the app reads that file plus the last 12 hours live from ntfy. Posts carry a pseudonym, the hash of a random secret that stays on the device; "Delete what I shared" in the app sends that secret back and every post under the pseudonym is removed. To block a spammer, add their pseudonym to `tools/community_block.txt`. ntfy is open source, so the topic can move to a self-hosted server later by changing `js/config.js`.
 
+Usage is measured without cookies or identifiers: `js/metrics.js` counts taps on buttons by id and sends one anonymous tally per visit to the ntfy topic `roamquest-eu-metrics-v1`; `.github/workflows/metrics.yml` adds them up hourly into daily totals on the `metrics` branch, shown with shared-check numbers and in-app feedback on the public dashboard [metrics.html](https://josefhughes.github.io/Campervan/metrics.html). Give new buttons an `id` and they are counted; add a friendly name in `LABEL` in metrics.html.
+
 ```
 index.html, css/, js/app.js (app), js/content.js (quests, rules, cosmetics)
 data/index.json        tile index and counts
