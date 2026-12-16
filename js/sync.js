@@ -52,6 +52,6 @@ window.RQSync = (() => {
     spotsIn: async b => (await all()).spots.filter(inBox(b)),
     pinsIn: async b => (await all()).pins.filter(inBox(b)),
     stats: async () => { const a = await all(), rows = [...a.reports, ...a.spots, ...a.pins]; return {devices: a.ok ? new Set(rows.map(x => x.device)).size : Infinity, convoy: new Set(rows.filter(x => x.ref === device).map(x => x.device)).size}; },
-    addReport: r => send('r', r), addSpot: s => send('s', s), addPin: p => send('p', p),
+    addReport: r => send('r', r), addSpot: s => send('s', s), addPin: p => send('p', p), addFlag: f => send('f', f),
   };
 })();

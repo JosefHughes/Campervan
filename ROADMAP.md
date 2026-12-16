@@ -37,7 +37,8 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Honest overnight status and traveller freshness on spot pages; Swedish pages for Swedish spots; rule guides (EN for SE/NO/FI/DK, SV: var får man sova, gratis ställplatser, tömningsstationer); IndexNow submission
 - [x] LPG refill points (accessible toilets still to do)
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region
-- [ ] Photos on spots, moderation and trust scores (verifications from high-level players count more)
+- [x] Trust: reports from higher-level travellers weigh more; Report button on notes and pins; 3 reports from different devices remove a post
+- [ ] Photos on spots
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
 - [x] Three-day weather on every spot
 - [x] Route planner with a sleep spot for each driving day

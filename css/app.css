@@ -154,3 +154,4 @@ nav button.on{color:var(--gold)}
 .easy .muted{color:#d5e4e2}
 .easy label{font-size:16px}
 .easy .logo{display:block!important}
+.linkbtn{background:none;border:0;padding:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer}

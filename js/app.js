@@ -69,10 +69,14 @@ async function loadAround(lat, lon, rTiles = 1) {
   const r = await Promise.all(jobs); if (r.some(Boolean)) refreshDetail();
 }
 const COMM = {reports: new Map(), spots: new Map(), pins: [], boxes: new Set()};
+const flagged = id => (S.flags || []).includes(id);
+function flag(id) { if (!id || flagged(id)) return; S.flags = [...(S.flags || []).slice(-200), id]; save(); window.RQSync?.addFlag({target: id}); toast('Reported<small>Hidden for you. Posts reported by several travellers are removed for everyone.</small>'); }
 const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat, n: a.n, g: a.g || {}, src: 'you', mine: true, q: 0})).concat([...COMM.spots.values()].filter(c => !S.added.some(a => a.k === c.k)));
 function overnightOf(p) {
   const mine = (S.reports[p.k] || []).at(-1), rs = (COMM.reports.get(p.k) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
-  const yes = rs.filter(r => r.overnight === 'yes').length + (mine?.overnight === 'yes' ? 1 : 0), no = rs.filter(r => r.overnight === 'no').length + (mine?.overnight === 'no' ? 1 : 0);
+  // Experienced travellers' reports weigh more (level 1 counts 1.1, level 20+ counts 3).
+  const w = r => 1 + Math.min(+r.lvl || 1, 20) / 10, sum = v => rs.filter(r => r.overnight === v).reduce((a, r) => a + w(r), 0);
+  const yes = sum('yes') + (mine?.overnight === 'yes' ? 3 : 0), no = sum('no') + (mine?.overnight === 'no' ? 3 : 0);
   if (no > yes) return 'day'; if (yes) return 'yes';
   const g = p.g || {}; if (g.overnight === 'no' || g.maxstay === '0') return 'day';
   if (p.t === 'camp' || p.t === 'mh' || g.overnight === 'yes') return 'yes';
@@ -117,6 +121,7 @@ async function loadCommunity() {
   for (const x of sp) COMM.spots.set(x.key, {k: x.key, t: x.type, lat: x.lat, lon: x.lon, n: x.name || '', g: x.tags || {}, src: 'community', author: x.author, q: 0});
   const seen = new Set(COMM.pins.map(p => p.id)); for (const p of pins) if (!seen.has(p.id)) COMM.pins.push(p);
   refreshDetail(); refreshPins();
+  if (selKey && $('commBox')) $('commBox').innerHTML = communityBox(selKey);
 }
 const getPoi = k => POI.get(k) || userPois().find(p => p.k === k);
 function countryAt(lat, lon) {
@@ -467,7 +472,7 @@ function openPoi(k) {
     <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
     <p style="margin:10px 0 0;font-weight:600">${isSleep ? `<span style="color:${OVN[overnightOf(p)][1]}">${OVN[overnightOf(p)][0]}</span> · ` : ''}<span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="facts">${facts(g) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
-    ${scoreBox(p)}${communityBox(k)}${reportSummary(k)}
+    ${scoreBox(p)}<div id="commBox">${communityBox(k)}</div>${reportSummary(k)}
     <div class="fresh" id="wx" style="display:none"></div>
     <div class="row" style="margin-top:6px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
     ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
@@ -509,17 +514,18 @@ function scoreBox(p) {
   return `<div class="fresh"><b style="font:600 24px Fredoka;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Roamquest score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? esc(why.join(', ')) : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
 }
 function communityBox(k) {
-  const rs = (COMM.reports.get(k) || []).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
+  const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
   const days = Math.max(0, Math.round((Date.now() - Date.parse(rs[0].created_at)) / 864e5)), ok = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length;
-  const notes = rs.filter(r => r.note).slice(0, 2).map(r => `<br><span class="muted">"${esc(r.note)}" · ${esc(r.author || 'traveller')}</span>`).join('');
+  const notes = rs.filter(r => r.note).slice(0, 2).map(r => `<br><span class="muted">"${esc(r.note)}" · ${esc(r.author || 'traveller')}${r.id ? ` · <button class="linkbtn" data-flag="${esc(r.id)}">Report</button>` : ''}</span>`).join('');
   const sigs = rs.filter(r => r.sig != null).slice(0, 5), SIG = ['no signal', 'weak signal', 'good signal'];
   const sig = sigs.length ? `<br>${[...new Map(sigs.map(r => [r.op || '', r])).values()].map(r => (r.op ? esc(r.op) + ': ' : '') + SIG[r.sig]).join(', ')}` : '';
   return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${notes}</div></div>`;
 }
 
+sheet.addEventListener('click', e => { const b = e.target.closest('[data-flag]'); if (!b) return; flag(b.dataset.flag); b.closest('span, p')?.remove(); refreshPins(); });
 // ----- help pins: travellers helping each other -----
 const PINK = [['help', 'I need help', '#ff4d4d'], ['offer', 'I can help or share', '#7fd17a'], ['warning', 'Warning for others', '#ffb020'], ['meetup', 'Meet up', '#3aa0ff']];
-const livePins = () => COMM.pins.concat(S.pins || []).filter(p => Date.parse(p.expires_at) > Date.now());
+const livePins = () => COMM.pins.concat(S.pins || []).filter(p => Date.parse(p.expires_at) > Date.now() && !flagged(p.id));
 function refreshPins() { if (!mapReady || !map.getSource('pins')) return; map.getSource('pins').setData({type: 'FeatureCollection', features: livePins().map(p => ({type: 'Feature', properties: {id: p.id, kind: p.kind}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}))}); }
 const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60e3); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 function openPin(id) {
@@ -528,7 +534,7 @@ function openPin(id) {
   openSheet(`<span class="tag" style="background:${K[2]};color:#0b2228">${K[1]}</span><h2 style="margin:10px 0 4px">${esc(p.title)}</h2>
     <p class="small muted" style="margin:0 0 10px">${esc(p.author || 'Traveller')} · ${ago(p.created_at)} · ${kmTxt(hav(here(), p))} away</p>${p.body ? `<p>${esc(p.body)}</p>` : ''}
     <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a></div>
-    <p class="small muted">Meet in public places and trust your instincts. Emergencies: call 112.</p>`);
+    <p class="small muted">Meet in public places and trust your instincts. Emergencies: call 112.${(S.pins || []).some(x => x.id === p.id) ? '' : ' <button class="linkbtn" data-flag="' + esc(p.id) + '">Report this pin</button>'}</p>`);
 }
 function openHelp() {
   draft = null; setSel();
@@ -692,7 +698,7 @@ async function planRoute(st) {
 function quickReport(p, v) {
   const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today(), sparse: sparseAt(p)};
   (S.reports[p.k] ||= []).push(rec); save();
-  posted(); window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller'});
+  posted(); window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
   refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers'); openPoi(p.k);
 }
 
@@ -736,7 +742,7 @@ function openVerify(k) {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value || ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p)}); save();
-    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), author: S.profile?.name || 'Traveller'}); refresh(); renderHeader(); refreshDetail();
+    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }
@@ -760,7 +766,7 @@ function startAdd() {
       if ($('aNote').value.trim()) g.description = $('aNote').value.trim().slice(0, 300);
       const before = ST, k = keyOf(t, lon, lat) + ':u';
       S.added.push({k, t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), n: $('aN').value.trim().slice(0, 60), g, date: today(), tm: Date.now()});
-      posted(); window.RQSync?.addSpot({key: k, type: t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: $('aN').value.trim().slice(0, 60), tags: g, author: S.profile?.name || 'Traveller'});
+      posted(); window.RQSync?.addSpot({key: k, type: t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: $('aN').value.trim().slice(0, 60), tags: g, author: S.profile?.name || 'Traveller', lvl: ST.level});
       save(); refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, 'New spot on the map'); openPoi(k);
     };
   });

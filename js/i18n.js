@@ -40,6 +40,7 @@
     'Trip link copied': 'Reselänk kopierad', 'This trip link is broken': 'Reselänken fungerar inte', 'Latest stop first.': 'Senaste stoppet först.', 'Start your own trip': 'Starta din egen resa',
     'Shared from Roamquest, the free campervan app.': 'Delad från Roamquest, den gratis husbilsappen.',
     'Mobile signal here?': 'Mobiltäckning här?', 'None': 'Ingen', 'Weak': 'Svag', 'Good, can stream': 'Bra, går att streama', 'Network, e.g. Telia, Telenor, Elisa (optional)': 'Operatör, t.ex. Telia, Tele2, Telenor (valfritt)',
+    'Report': 'Anmäl', 'Report this pin': 'Anmäl nålen', 'Reported': 'Anmäld', 'Hidden for you. Posts reported by several travellers are removed for everyone.': 'Dold för dig. Inlägg som anmäls av flera resenärer tas bort för alla.',
     'Install Roamquest': 'Installera Roamquest', 'Install app': 'Installera appen',
     'Add it to your home screen for full-screen use and offline maps of places you have browsed.': 'Lägg den på hemskärmen för helskärm och offlinekarta över platser du har tittat på.',
     '# sleep spots': '# sovplatser', ', # water points and # toilets across Europe.': ', # vattenposter och # toaletter i hela Europa.', 'Verify spots': 'Kontrollera platser',

@@ -37,8 +37,11 @@ def geo(d):
 
 
 def clean(k, d, mid):
-    lat, lon = geo(d)
-    base = {'id': mid, 'lat': lat, 'lon': lon, 'author': s(d.get('author'), 30) or 'Traveller', 'device': s(d.get('device'), 24)}
+    base = {'id': mid, 'author': s(d.get('author'), 30) or 'Traveller', 'device': s(d.get('device'), 24)}
+    if k != 'f':
+        base['lat'], base['lon'] = geo(d)
+    if str(d.get('lvl', '')).isdigit():
+        base['lvl'] = max(1, min(99, int(d['lvl'])))
     if d.get('src'):
         base['src'] = s(d['src'], 30)  # launch channel, sent once per device
     if d.get('ref'):
@@ -47,6 +50,10 @@ def clean(k, d, mid):
     if not created:
         return None
     base['created_at'] = created
+    if k == 'f':
+        if not s(d.get('target'), 30):
+            return None
+        return 'flags', {'id': mid, 'target': s(d['target'], 30), 'device': base['device'], 'created_at': created}
     if k == 'r':
         ov = d.get('overnight')
         if ov not in ('yes', 'no', 'day', 'unsure') or not s(d.get('spot_key'), 40):
@@ -77,7 +84,7 @@ def main():
         db = json.load(open(OUT))
     except Exception:
         db = {}
-    db = {k: db.get(k, []) for k in ('reports', 'spots', 'pins')}
+    db = {k: db.get(k, []) for k in ('reports', 'spots', 'pins', 'flags')}
     blocked = set(open(BLOCK).read().split()) if os.path.exists(BLOCK) else set()
     seen = {x['id'] for k in db for x in db[k]}
     raw = urllib.request.urlopen(f'{NTFY}/{TOPIC}/json?poll=1&since=12h', timeout=60).read().decode()
@@ -103,6 +110,14 @@ def main():
     db['pins'] = [p for p in db['pins'] if p['expires_at'] > now and p.get('device') not in blocked]
     db['reports'] = [r for r in db['reports'] if r['created_at'] > cut and r.get('device') not in blocked]
     db['spots'] = [x for x in db['spots'] if x.get('device') not in blocked]
+    # Posts reported by 3 or more different devices are removed for everyone.
+    by = {}
+    for f in db['flags']:
+        by.setdefault(f['target'], set()).add(f['device'])
+    gone = {t for t, devs in by.items() if len(devs) >= 3}
+    for k in ('reports', 'spots', 'pins'):
+        db[k] = [x for x in db[k] if x['id'] not in gone]
+    db['flags'] = [f for f in db['flags'] if f['created_at'] > cut]
     for k in db:
         db[k].sort(key=lambda x: x['created_at'])
     txt = json.dumps(db, separators=(',', ':'), ensure_ascii=False)
