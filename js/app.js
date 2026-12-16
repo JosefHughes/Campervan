@@ -741,7 +741,7 @@ async function fetchRoute(...ps) {
 const newTrip = () => ({id: uid(), from: null, via: [], to: null, day: 250, start: today()});
 function tripName(st) { return st.to ? (st.from ? st.from.name.replace(/^My location$/, 'Here') + ' to ' : 'To ') + st.to.name : 'New trip'; }
 function saveTrip(st) {
-  const {plan, stops, ...keep} = st; S.trips = (S.trips || []).filter(x => x.id !== st.id);
+  const {plan, stops, ahead, ...keep} = st; S.trips = (S.trips || []).filter(x => x.id !== st.id);
   if (st.from || st.to) S.trips.unshift(keep); S.trips = S.trips.slice(0, 12); S.tripId = st.id; save();
 }
 function placeSearch(q) {
@@ -784,7 +784,24 @@ function openRoute() {
   $('rgo').onclick = () => planRoute(st);
   bindPlanList();
 }
-function bindPlanList() { sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 12); openPoi(p.k); } }); if ($('rre')) $('rre').onclick = () => locate(m => { route.from = {name: 'My location', lat: m.lat, lon: m.lon}; openRoute(); planRoute(route); }); }
+function bindPlanList() { sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 12); openPoi(p.k); } }); if ($('rahead')) $('rahead').onclick = () => locate(openAhead, () => openAhead(null)); if ($('rre')) $('rre').onclick = () => locate(m => { route.from = {name: 'My location', lat: m.lat, lon: m.lon}; openRoute(); planRoute(route); }); }
+// Along-route finder: the next services ahead of you on the planned route, by road distance.
+const AHEAD = [['Drinking water', p => p.t === 'water' || YES.has(p.g?.drinking_water) && p.t !== 'camp', 3], ['Dump station', p => p.t === 'dump' || YES.has(p.g?.sanitary_dump_station), 5], ['LPG', p => p.t === 'lpg', 4], ['Fuel', p => p.t === 'fuel', 2], ['Toilet', p => p.t === 'wc', 2]];
+function openAhead(pos) {
+  const r5 = route?.ahead; if (!r5?.length) return;
+  const d2 = (a, b) => { const x = (b.lon - a.lon) * Math.cos(a.lat * rad), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111; };
+  let i0 = 0; if (pos) { let best = 1e9; r5.forEach((q, i) => { const d = d2(q, pos); if (d < best) { best = d; i0 = i; } }); if (best > 30) i0 = 0; }
+  const myKm = r5[i0].km, rest = r5.slice(i0), all = [...POI.values(), ...userPois()];
+  const rows = AHEAD.map(([label, test, maxOff]) => {
+    const hits = [];
+    for (const p of all) { if (!test(p) || closedNow(p)) continue; let b = null; for (const q of rest) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = d2(q, p); if (d <= maxOff && (!b || d < b.off)) b = {off: d, km: q.km - myKm}; } if (b) hits.push({p, ...b}); }
+    hits.sort((a, b) => a.km - b.km);
+    return `<h3 style="margin:14px 0 4px">${label}</h3>` + (hits.length ? `<ul class="list">${hits.slice(0, 2).map(h => `<li><button data-k="${esc(h.p.k)}"><i style="background:${C.TYPES[h.p.t].color}"></i><span><b>${esc(h.p.n || C.TYPES[h.p.t].label)}</b><small>${kmTxt(h.off)} off the road</small></span><span class="km">${kmTxt(h.km)} ahead</span></button></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">None found near the route.</p>');
+  });
+  openSheet(`<h2>Ahead on your route</h2><p class="small muted" style="margin:4px 0 0">${pos && i0 ? 'From where you are now' : 'From the start of the trip'}, ${kmTxt(r5.at(-1).km - myKm)} to go. Distances are along the road.</p>${rows.join('')}<div class="row" style="margin-top:14px"><button class="btn alt" id="aBack">Back to the trip</button></div>`);
+  sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 13); openPoi(p.k); } });
+  $('aBack').onclick = openRoute;
+}
 async function planRoute(st) {
   $('rout').innerHTML = '<p class="muted">Routing and searching for spots…</p>';
   const rt = await fetchRoute(st.from, ...(st.via || []), st.to); saveTrip(st);
@@ -797,6 +814,7 @@ async function planRoute(st) {
   const at = km => { const t = km / scale; let i = cum.findIndex(c => c >= t); if (i < 0) i = pts.length - 1; return pts[i]; };
   // Trip autopilot: each night is the best-rated spot in a window around the day's target, not the nearest one.
   const route5 = []; for (let i = 0, last = -9; i < pts.length; i++) if (cum[i] * scale - last >= 4 || i === pts.length - 1) { last = cum[i] * scale; route5.push({...pts[i], km: last}); }
+  st.ahead = route5;
   const fast = (a, b) => { const x = (b.lon - a.lon) * Math.cos(a.lat * rad), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111; };
   const onRoute = (p, maxOff) => { let best = null; for (const q of route5) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = fast(q, p); if (d <= maxOff && (!best || d < best.off)) best = {km: q.km, off: d}; } return best; };
   const mon = new Date(st.start || Date.now()).getMonth();
@@ -837,7 +855,7 @@ async function planRoute(st) {
   // Mountain passes on the way that are usually closed in the month you start.
   const m = mon + 1, shut = Object.keys(C.WINTER).filter(id => closedIn(C.WINTER[id], m) && pts.some((q, i) => i % 5 === 0 && hav(q, C.LM[id]) < 8));
   if (shut.length) st.plan = `<p style="color:var(--bad);font-weight:600;margin:12px 0 0">This route may cross ${shut.map(id => esc(C.LM[id].name)).join(', ')}, usually closed in ${MON[m - 1]}. Check road status before you go; the road planner does not know about winter closures.</p>` + st.plan;
-  st.plan += `<div class="row" style="margin-top:14px"><button class="btn alt" id="rre">Replan from where I am now</button></div><p class="small muted">Plans use spot scores, traveller checks, your van size and the forecast. Replan each morning: it adapts to weather and new checks.</p>`;
+  st.plan += `<div class="row" style="margin-top:14px"><button class="btn" id="rahead">Next water, dump, LPG and fuel ahead</button><button class="btn alt" id="rre">Replan from where I am now</button></div><p class="small muted">Plans use spot scores, traveller checks, your van size and the forecast. Replan each morning: it adapts to weather and new checks.</p>`;
   $('rout').innerHTML = st.plan; bindPlanList();
 }
 
