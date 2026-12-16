@@ -30,6 +30,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Morning-after nudge after a check-in; double XP in areas with few fresh checks
 - [x] Thank-you loop: "N travellers followed your checks" in Me, with a toast when it grows
 - [x] Trip card: a 1080x1350 image of the route and stats for Instagram and family chats
+- [x] Accessibility: WCAG 2 AA clean (axe) on onboarding, map, spot and Me screens; stronger button contrast for older eyes
 - [x] Open data: data/open/community.geojson (ODbL), rebuilt every 30 minutes
 - [x] Owner badge snippet on every spot page (backlinks from campsite websites)
 - [x] Partner page (partners.html): campsites and rental firms get their own link, a welcome for their guests and a printable A5 QR card
