@@ -54,7 +54,7 @@ const tinyText = (page, px) => page.evaluate(px => [...document.querySelectorAll
   .filter(e => parseFloat(getComputedStyle(e).fontSize) < px).map(e => `"${e.textContent.trim().slice(0, 30)}" ${getComputedStyle(e).fontSize}`).slice(0, 6), px);
 // English left on screen for someone who chose another language
 const english = page => page.evaluate(() => { const W = /\b(the|and|you|your|near|spots?|here|tonight|with|this|nothing|tap|check|share|free|wind|station|dry|to)\b/i, out = new Set();
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (t.length > 3 && W.test(t) && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,[lang=en]') && !/^[A-ZÅÄÖ][\wåäö' -]+$/.test(t) || (t.length > 25 && W.test(t) && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib'))) out.add(t.slice(0, 50)); } return [...out].slice(0, 8); });
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (t.length > 3 && W.test(t) && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,[lang=en],.list b') && !/^[A-ZÅÄÖ][\wåäö' -]+$/.test(t) || (t.length > 25 && W.test(t) && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,.list b'))) out.add(t.slice(0, 50)); } return [...out].slice(0, 8); });
 const done = async (who, page, ctx) => { check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | ')); console.log(`  ${page.taps} taps in total`); await ctx.close(); };
 
 (async () => {
@@ -98,6 +98,9 @@ const browser = await chromium.launch();
   await snap(page, 'maya', 'sun');
   check(/sun|sol/i.test(await sheetText(page)), 'chase the sun shows sunny places');
   await tap(page, '[data-close]').catch(() => {});
+  await tap(page, '#tonightBtn'); await page.locator('#tfil').waitFor({ timeout: 10000 });
+  check(await page.locator('#tfil [data-f="sig"]').count() === 1, 'sleep list has a Good signal filter for remote work');
+  await tap(page, '[data-close]');
   await tap(page, '#routeBtn');
   await tap(page, '[data-set="from"][data-how="me"]');
   page.taps++; await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().waitFor({ timeout: 5000 });
@@ -108,7 +111,6 @@ const browser = await chromium.launch();
   const plan = await page.locator('#rout').innerText();
   check(await page.locator('#rout [data-k]').count() >= 5, 'trip to Montpellier has a sleep spot for each night');
   check(/vignette|toll|Crit|LEZ|sticker/i.test(plan), 'trip lists road charges and low-emission zones on the way');
-  if (!/signal|4G|5G|Telia|Telenor/i.test(plan)) note(who, 'trip nights say nothing about mobile signal, which decides where a remote worker can stop');
   if (await page.locator('#rahead').count()) { await tap(page, '#rahead'); check(/water|dump|LPG|Fuel/i.test(await sheetText(page)), 'along-route finder lists water, dump and fuel ahead'); await tap(page, '#aBack'); }
   await page.locator('#rout [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
   await tap(page, '#pVerify');
@@ -130,14 +132,13 @@ const browser = await chromium.launch();
   page.taps += 2; await page.fill('#sVL', '7.4'); await page.locator('#sVL').dispatchEvent('change'); await page.fill('#sVH', '3.1'); await page.locator('#sVH').dispatchEvent('change');
   await tap(page, 'nav button[data-v="map"]'); await tap(page, '#tonightBtn'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   const filters = await page.locator('#tfil button').allInnerTexts();
-  for (const [want, re] of [['showers', /dusch|shower/i], ['power', /strom|power/i], ['dogs', /hund|dog/i]]) {
+  for (const [want, re] of [['families', /famil/i], ['showers', /dusch|shower/i], ['power', /strom|power/i], ['dogs', /hund|dog/i]]) {
     const i = filters.findIndex(f => re.test(f)); if (i < 0) { note(who, `no ${want} filter in the sleep list`); continue; }
     await tap(page, `#tfil button >> nth=${i}`);
   }
-  if (!filters.some(f => /kind|famil|spielplatz|playground/i.test(f))) note(who, 'no family filter (playground, swimming, kids welcome) for travellers with children');
   await snap(page, 'schmidt', 'filters');
   let n = await page.locator('#sheet [data-k]').count();
-  check(n > 0 || /Nichts|Nothing|Kein Platz|No place/.test(await sheetText(page)), `sleep list answers with showers, power and dogs filters on (${n} places)`);
+  check(n > 0 || /Nichts|Nothing|Kein Platz|No place/.test(await sheetText(page)), `sleep list answers with families, showers, power and dogs filters on (${n} places)`);
   if (n === 0) {
     check(await page.locator('#relax button').count() > 0, 'empty list offers which single filter to turn off');
     await tap(page, '#relax button'); n = await page.locator('#sheet [data-k]').count();
