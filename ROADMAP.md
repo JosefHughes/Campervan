@@ -22,7 +22,6 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Backup to a file (share sheet on phones, download on computers) and restore from file
 - [x] Along-route finder: next water, dump, LPG, fuel and toilet ahead, by distance along the road
 - [x] German, French and Dutch interface (phone language or Settings), phrase tables in js/lang/
-- [x] Anonymous daily usage counts (no ids) into data/metrics.json on the community branch
 - [x] Honest freshness: spots never checked show when OSM last edited them (tools/osm_dates.py via dates.yml)
 
 ## Next
@@ -57,6 +56,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [ ] Accessible toilets as their own map filter and an "Accessible toilet ahead" row on the route
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
 - [x] Three-day weather on every spot
+- [x] Anonymous usage counts (no cookies, no ID), in-app feedback and a public numbers page (metrics.html)
 - [x] Route planner with a sleep spot for each driving day
 - [x] Winter closures for mountain passes (typical months, link to official road status) on landmarks and in the route planner
 - [ ] Live road status feed for passes (needs a free open source; vegvesen DATEX needs an account)

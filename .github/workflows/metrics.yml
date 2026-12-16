@@ -1,0 +1,29 @@
+name: Usage metrics
+# Adds up anonymous usage summaries and feedback from the public ntfy topic into data/metrics.json,
+# kept on the "metrics" branch as one commit replaced each run (only daily totals, no history needed).
+# The public dashboard, metrics.html, reads that file.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: metrics
+jobs:
+  add-up:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the current totals
+        run: git fetch -q --depth=1 origin metrics && git checkout FETCH_HEAD -- data/metrics.json || echo "No totals yet, starting fresh"
+      - run: python3 tools/metrics.py
+      - name: Publish
+        run: |
+          git config user.name "roamquest-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan publish
+          git rm -rq --cached .
+          git add -f data/metrics.json
+          git commit -qm "Usage metrics"
+          git push -fq origin publish:metrics

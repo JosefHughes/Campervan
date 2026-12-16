@@ -4,5 +4,6 @@
 window.RQ_CONFIG = {
   ntfy: 'https://ntfy.sh',
   topic: 'roamquest-eu-community-v1',
+  metrics: 'roamquest-eu-metrics-v1', // anonymous usage counts and feedback, see js/metrics.js
   feed: 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json',
 };

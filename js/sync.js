@@ -77,25 +77,9 @@ window.RQSync = (() => {
     device = ''; cacheAt = 0; return true;
   }
   addEventListener('online', flush);
-  // Usage counts with no identity: once a day the app posts "one device was active today" plus yesterday's tallies
-  // (opens, spot views, checks, trips). No pseudonym, no position, no time beyond the date. tools/community.py adds
-  // them up into data/metrics.json and drops the posts.
-  const day = () => new Date().toISOString().slice(0, 10), mKey = 'roamquest.metrics';
-  function tally(name) {
-    let m; try { m = JSON.parse(ls(mKey) || 'null'); } catch (e) {}
-    if (!m || m.day !== day()) {
-      const prev = m && m.day && Object.keys(m.n || {}).length ? {day: m.day, ...m.n} : null, first = !m;
-      const src = first ? (ls('roamquest.src') || '').slice(0, 30) : '', lang = (window.RQLang?.lang || 'en').slice(0, 5);
-      const pwa = matchMedia?.('(display-mode: standalone)').matches ? 1 : 0;
-      m = {day: day(), n: {}};
-      if (on) { const q = readQ(); q.push({v: 1, k: 'm', d: {day: m.day, first: first ? 1 : 0, lang, pwa, ...(src && {src}), ...(prev && {prev})}}); writeQ(q); }
-    }
-    if (name) m.n[name] = Math.min(500, (m.n[name] || 0) + 1);
-    ls(mKey, JSON.stringify(m));
-  }
   const inBox = b => x => x.lat >= b.s && x.lat <= b.n && x.lon >= b.w && x.lon <= b.e;
   return {
-    on, get device() { return device; }, me, flush, forget, tally, pending: () => readQ().length,
+    on, get device() { return device; }, me, flush, forget, pending: () => readQ().length,
     reportsIn: async b => (await all()).reports.filter(inBox(b)),
     spotsIn: async b => (await all()).spots.filter(inBox(b)),
     pinsIn: async b => (await all()).pins.filter(inBox(b)),
