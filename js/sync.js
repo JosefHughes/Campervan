@@ -36,7 +36,7 @@ window.RQSync = (() => {
     const out = {reports: [], spots: [], pins: []};
     const [arch, live] = await Promise.all([
       cfg.feed ? fetch(cfg.feed, {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})) : {},
-      fetch(topicUrl + '/json?poll=1&since=12h').then(r => r.ok ? r.text() : '').catch(() => ''),
+      Promise.all([cfg.api && fetch(cfg.api + '/posts?since=12h').then(r => r.ok ? r.text() : '').catch(() => ''), fetch(topicUrl + '/json?poll=1&since=12h').then(r => r.ok ? r.text() : '').catch(() => '')]).then(t => t.filter(Boolean).join('\n')),
     ]);
     out.ok = Array.isArray(arch.reports); out.owners = (arch.owners || []).filter(o => o.ok); // only owners verified by their website
     for (const k of ['reports', 'spots', 'pins']) out[k].push(...(arch[k] || []));
@@ -53,7 +53,10 @@ window.RQSync = (() => {
     if (erased.size) for (const k of ['reports', 'spots', 'pins']) out[k] = out[k].filter(x => !erased.has(x.device));
     cache = out; cacheAt = Date.now(); return out;
   }
+  // Posts go to our server (rate-limited, worker/index.js); the public ntfy topic is only the fallback when it can't be reached.
+  // A refused post (bad shape) is dropped; "slow down" keeps it in the outbox for later.
   async function post(item) {
+    if (cfg.api) try { const r = await fetch(cfg.api + '/post', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(item)}); if (r.ok || r.status === 400) return true; if (r.status === 429) return false; } catch (e) {}
     try { const r = await fetch(topicUrl, {method: 'POST', body: JSON.stringify(item)}); return r.ok; } catch (e) { return false; }
   }
   // Writes go through an outbox so nothing is lost when offline (common in the mountains).
