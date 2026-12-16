@@ -7,7 +7,11 @@ const key = keyFile.slice(0, 32), host = new URL(base).host;
 const urls = fs.readdirSync(site).filter(f => /^sitemap-\d+\.xml$/.test(f)).flatMap(f => [...fs.readFileSync(path.join(site, f), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace(/&amp;/g, '&')));
 (async () => {
   for (let i = 0; i < urls.length; i += 10000) {
-    const r = await fetch('https://api.indexnow.org/indexnow', {method: 'POST', headers: {'Content-Type': 'application/json; charset=utf-8'}, body: JSON.stringify({host, key, keyLocation: base + keyFile, urlList: urls.slice(i, i + 10000)})});
-    console.log(`urls ${i}-${Math.min(i + 10000, urls.length)}: HTTP ${r.status}`);
+    // 403 right after a deploy means the key file isn't served yet: wait and retry.
+    for (let a = 0; a < 4; a++) {
+      const r = await fetch('https://api.indexnow.org/indexnow', {method: 'POST', headers: {'Content-Type': 'application/json; charset=utf-8'}, body: JSON.stringify({host, key, keyLocation: base + keyFile, urlList: urls.slice(i, i + 10000)})});
+      console.log(`urls ${i}-${Math.min(i + 10000, urls.length)}: HTTP ${r.status}`);
+      if (r.status !== 403) break; await new Promise(res => setTimeout(res, 60e3));
+    }
   }
 })();
