@@ -61,6 +61,17 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.waitForTimeout(300);
   const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
+  const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });
+  check(!clash, 'map buttons sit below the filter chips, in thumb reach');
+  // phone feel: Android back closes the sheet, a swipe down closes it too
+  await page.locator('#tonightBtn').click(); await page.waitForSelector('#sheet.on');
+  await page.goBack(); await page.waitForTimeout(300);
+  check(!(await page.locator('#sheet.on').count()) && page.url().startsWith(BASE), 'back button closes the sheet and stays in the app');
+  await page.locator('#tonightBtn').click(); await page.waitForSelector('#sheet.on');
+  await page.evaluate(() => { const el = document.getElementById('sheet'), r = el.getBoundingClientRect(), t = y => [new Touch({identifier: 1, target: el, clientX: r.x + 100, clientY: y})];
+    el.dispatchEvent(new TouchEvent('touchstart', {touches: t(r.y + 20), bubbles: true})); el.dispatchEvent(new TouchEvent('touchmove', {touches: t(r.y + 220), bubbles: true})); el.dispatchEvent(new TouchEvent('touchend', {touches: [], bubbles: true})); });
+  await page.waitForTimeout(300);
+  check(!(await page.locator('#sheet.on').count()), 'swiping the sheet down closes it');
   const sent = page.waitForRequest(r => /metrics|\/api\/m$/.test(r.url()) && r.method() === 'POST', { timeout: 3000 }).catch(() => null);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   const tally = JSON.parse((await sent)?.postData() || '{}');

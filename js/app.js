@@ -317,8 +317,9 @@ const typeColor = ['match', ['get', 't'], ...Object.entries(C.TYPES).flatMap(([k
 async function initMap() {
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
-  map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: {compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="legal.html">Privacy, terms, credits</a>'}, dragRotate: false, pitchWithRotate: false});
+  map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
+  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="legal.html">Privacy, terms, credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
   const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   foldCredits(); map.once('idle', foldCredits); map.once('error', foldCredits);
@@ -1380,6 +1381,22 @@ $('helpBtn').onclick = openHelp;
 $('sunBtn').onclick = openSun;
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
 $('fogBtn').onclick = () => { fogOn = !fogOn; $('fogBtn').classList.toggle('on', fogOn); $('fogBtn').setAttribute('aria-pressed', fogOn); if (fogOn && !ST.count) toast('Explorer view<small>Fog clears where you check in. Your first night lifts the first patch.</small>'); if (mapReady) map.triggerRepaint(); };
+// ----- phone feel: Android back and swipe down close the top layer, like a native app -----
+// Each open layer (sheet, closable modal) gets a history entry, so the back button closes it instead of leaving the app.
+let layers = 0, skipPop = false;
+const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 : 0);
+const syncLayers = () => { const n = openLayers(); while (layers < n) history.pushState({rqLayer: ++layers}, ''); if (n < layers) { skipPop = true; history.go(n - layers); layers = n; } };
+new MutationObserver(syncLayers).observe(sheet, {attributes: true, attributeFilter: ['class']});
+new MutationObserver(syncLayers).observe(modal, {attributes: true, attributeFilter: ['class']});
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!layers) return; layers--; if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheet.classList.contains('on')) closeSheet(); });
+function swipeToClose(el, close, ok = () => true) {
+  let y0 = null, dy = 0;
+  el.addEventListener('touchstart', e => { y0 = innerWidth < 900 && el.scrollTop <= 0 && ok() && !e.target.closest('input,select,textarea,.filters,.seg') ? e.touches[0].clientY : null; dy = 0; }, {passive: true});
+  el.addEventListener('touchmove', e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy <= 0) { y0 = null; el.style.transform = ''; return; } el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`; }, {passive: true});
+  el.addEventListener('touchend', () => { if (y0 == null) return; el.style.transition = el.style.transform = ''; y0 = null; if (dy > 90) close(); });
+}
+swipeToClose(sheet, closeSheet);
+swipeToClose(mcard, closeModal, () => !!S.profile);
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (modal.classList.contains('on') && S.profile) closeModal(); else if (pickMode) { endPick(); } else closeSheet(); });
 modal.addEventListener('click', e => { if (e.target === modal && S.profile) closeModal(); });
 
