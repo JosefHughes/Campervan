@@ -27,7 +27,7 @@ const ICON = {
 };
 
 // ================= state =================
-const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], sample:false});
+const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false, vLen:0, vHt:0}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], sample:false});
 let S = fresh(), draft = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 function loadState(hot) {
@@ -80,6 +80,27 @@ function overnightOf(p) {
 }
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], unknown: ['Overnight unknown', 'var(--mute)']};
 const isTop = p => (p.q || 0) >= 85 || communityOk(p.k) >= 2;
+// Freshness: when anyone last confirmed this place (you, the community, or an OSM survey date).
+function lastCheck(p) {
+  const ts = [(S.reports[p.k] || []).at(-1)?.t || 0, ...(COMM.reports.get(p.k) || []).map(r => Date.parse(r.created_at) || 0)];
+  const d = Date.parse((p.g || {}).check_date || (p.g || {})['survey:date'] || ''); if (d) ts.push(d);
+  return Math.max(0, ...ts);
+}
+function freshOf(p) {
+  const t = lastCheck(p), d = (Date.now() - t) / 864e5;
+  if (!t) return ['Not checked yet', 'var(--mute)', 0];
+  const when = d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? Math.round(d) + ' days ago' : d < 730 ? Math.round(d / 30) + ' months ago' : Math.round(d / 365) + ' years ago';
+  return d < 30 ? ['Checked ' + when, 'var(--good)', 30] : d < 365 ? ['Checked ' + when, 'var(--gold)', 12] : ['Last checked ' + when, 'var(--mute)', 0];
+}
+// Vehicle fit: a reason the van won't fit, or '' (unknown limits count as fitting).
+const metres = v => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/.exec(v || ''); return m ? +m[1].replace(',', '.') : 0; };
+function noFit(p) {
+  const g = p.g || {}, s = S.settings, h = metres(g.maxheight), l = metres(g.maxlength);
+  if (s.vHt && h && s.vHt > h) return `Too low for your van (max ${h} m)`;
+  if (s.vLen && l && s.vLen > l) return `Too long for your van (max ${l} m)`;
+  if (s.vLen >= 6 && g.motorhome === 'no') return 'No motorhomes allowed';
+  return '';
+}
 function communityOk(k) { const rs = COMM.reports.get(k) || []; return rs.filter(r => r.overnight === 'yes' && Date.now() - Date.parse(r.created_at) < 90 * 864e5).length; }
 async function loadCommunity() {
   if (!window.RQSync?.on || !mapReady || map.getZoom() < 6.5) return;
@@ -383,7 +404,7 @@ function openPoi(k) {
   openSheet(`<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? ' <span class="tag">Added by you</span>' : ''}
     <h2 style="margin:10px 0 4px">${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}</h2>
     <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
-    ${isSleep ? `<p style="margin:10px 0 0;font-weight:600;color:${OVN[overnightOf(p)][1]}">${OVN[overnightOf(p)][0]}</p>` : ''}
+    <p style="margin:10px 0 0;font-weight:600">${isSleep ? `<span style="color:${OVN[overnightOf(p)][1]}">${OVN[overnightOf(p)][0]}</span> · ` : ''}<span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="facts">${facts(g) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     ${scoreBox(p)}${communityBox(k)}${reportSummary(k)}
     <div class="fresh" id="wx" style="display:none"></div>
@@ -618,14 +639,14 @@ async function openTonight(at) {
   const c = at || here(); draft = null; selKey = null; setSel();
   openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">Loading places…</p>`);
   await loadAround(c.lat, c.lon, 1);
-  const all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && overnightOf(p) !== 'day').map(p => [p, hav(c, p)]).filter(x => x[1] <= 80);
+  const all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && overnightOf(p) !== 'day' && !noFit(p)).map(p => [p, hav(c, p)]).filter(x => x[1] <= 80);
   const fl = TFILTERS.filter(f => tf.has(f[0]));
-  const list = all.filter(([p]) => fl.every(f => f[2](p.g || {})) && (!tbest || isTop(p))).sort((a, b) => tbest ? ((b[0].q || 0) - b[1] * 1.5) - ((a[0].q || 0) - a[1] * 1.5) : a[1] - b[1]).slice(0, 50);
+  const list = all.filter(([p]) => fl.every(f => f[2](p.g || {})) && (!tbest || isTop(p))).sort((a, b) => tbest ? ((b[0].q || 0) + freshOf(b[0])[2] - b[1] * 1.5) - ((a[0].q || 0) + freshOf(a[0])[2] - a[1] * 1.5) : (a[1] - freshOf(a[0])[2] / 6) - (b[1] - freshOf(b[0])[2] / 6)).slice(0, 50);
   const cc = countryAt(c.lat, c.lon);
   openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">${all.length} within 80 km${cc ? ' in ' + esc(cc) + ' and around' : ''}. ${me ? '' : 'Tap the location button to search around you.'}</p>
     <div class="seg" id="tfil"><button data-f="best" class="${tbest ? 'on' : ''}" aria-pressed="${tbest}">Top spots</button>${TFILTERS.map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}</div>
     ${cc && C.RULES[cc] ? `<p class="small" style="margin:10px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}
-    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', S.reports[p.k] ? 'verified by you' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">Nothing matches. Remove a filter, or add a spot you know.</li>'}</ul>`);
+    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', S.reports[p.k] ? 'verified by you' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">Nothing matches. Remove a filter, or add a spot you know.</li>'}</ul>`);
   $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
   sheet.querySelector('.list').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); flyTo(p.lon, p.lat, 13); openPoi(p.k); };
 }
@@ -839,6 +860,9 @@ function renderMe() {
   <div><label for="sBud">Daily budget</label><input id="sBud" type="number" min="0" value="${s.budget}"></div>
   <div><label for="sL">Fuel use (L/100 km)</label><input id="sL" type="number" min="1" step="0.1" value="${s.l100}"></div>
   <div><label for="sF">Fuel price per litre</label><input id="sF" type="number" min="0" step="0.01" value="${s.fuel}"></div></div>
+  <div class="grid2"><div><label for="sVL">Vehicle length (m)</label><input id="sVL" type="number" min="0" step="0.1" placeholder="Not set" value="${s.vLen || ''}"></div>
+  <div><label for="sVH">Vehicle height (m)</label><input id="sVH" type="number" min="0" step="0.1" placeholder="Not set" value="${s.vHt || ''}"></div></div>
+  <p class="small muted" style="margin:4px 0 8px">Places with a lower height or length limit are left out of your sleep list.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label></div>
   <h3 style="margin:22px 0 8px">Offline</h3>
@@ -849,8 +873,8 @@ function renderMe() {
   <div class="row"><button class="btn alt" id="bCopy">Copy backup</button><button class="btn ghost" id="bReset">Reset everything</button></div>
   <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></div>
   <p class="small muted" style="margin-top:24px">Place data © OpenStreetMap contributors (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Roamquest is in early access.</p>`;
-  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; applyEasy(); save(); refresh(); renderHeader(); };
-  ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy'].forEach(id => $(id).addEventListener('change', upd));
+  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); renderHeader(); };
+  ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('editProf').onclick = () => onboarding(true);
   $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
   if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
@@ -940,7 +964,8 @@ async function boot(hot) {
     C_COUNT = {sleep: (tot.camp || 0) + (tot.mh || 0), water: tot.water || 0, wc: tot.wc || 0};
     if (!S.profile && modal.classList.contains('on')) onboarding();
     countryFeats = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');
-    countryFeats.forEach(f => f.bbox = fbbox(f));
+    // Drop polygons that wrap the antimeridian (eastern Russia), or they swallow all of northern Finland.
+    countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
     refresh(); renderAll();
   } catch (e) { console.error(e); toast('Could not load place data'); }
   await initMap();

@@ -19,11 +19,11 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 
 ## Next
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
-- [ ] Freshness badge on every spot, stale spots fade and rank lower
-- [ ] Vehicle profile (length, height, weight) filtering
+- [x] Freshness badge on every spot ("Checked 3 days ago"), fresh spots rank higher
+- [x] Vehicle length and height in settings; spots with lower limits or no motorhomes are left out (weight next)
 - [ ] Mobile signal per operator and wind warnings in check-ins
 - [ ] Family follow-along link for the journal
-- [ ] Public web page per spot for search traffic
+- [ ] Public web page per spot for search traffic (in progress)
 - [ ] LPG refill points and accessible toilets layers
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region
 - [ ] Photos on spots, moderation and trust scores (verifications from high-level players count more)
