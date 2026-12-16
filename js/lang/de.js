@@ -64,7 +64,7 @@ RQI18N({
     // place types and facts
     'Campsite': 'Campingplatz', 'Motorhome parking': 'Stellplatz', 'Campsite · free': 'Campingplatz · kostenlos', 'Campsite · paid': 'Campingplatz · kostenpflichtig', 'Motorhome parking · free': 'Stellplatz · kostenlos',
     'Unnamed motorhome parking': 'Stellplatz ohne Namen', 'Free or wild spot': 'Kostenloser oder freier Platz', 'Water': 'Wasser', 'Dump': 'Entsorgung', 'Showers': 'Duschen', 'Power': 'Strom',
-    'Bins': 'Müll', 'Wi-Fi': 'WLAN', 'Dogs OK': 'Hunde erlaubt', 'Motorhomes OK': 'Wohnmobile erlaubt', 'Free': 'Kostenlos', 'Paid': 'Kostenpflichtig', 'Top spots': 'Top-Plätze', 'Website': 'Website',
+    'Bins': 'Müll', 'Wi-Fi': 'WLAN', 'Dogs OK': 'Hunde erlaubt', 'Wheelchair accessible': "Rollstuhlgerecht", 'Partly wheelchair accessible': "Teilweise rollstuhlgerecht", 'Not wheelchair accessible': "Nicht rollstuhlgerecht", 'Step-free': "Stufenlos", '# km off the road · step-free': "# km abseits der Straße · stufenlos", '# m off the road · step-free': "# m abseits der Straße · stufenlos", 'Motorhomes OK': 'Wohnmobile erlaubt', 'Free': 'Kostenlos', 'Paid': 'Kostenpflichtig', 'Top spots': 'Top-Plätze', 'Website': 'Website',
     'Overnight allowed': 'Übernachtung erlaubt', 'Day parking only': 'Nur Tagesparken', 'Overnight unknown': 'Übernachtung unklar', 'Not checked yet': 'Noch nicht geprüft',
     'Checked today': 'Heute geprüft', 'Checked yesterday': 'Gestern geprüft', 'Checked # days ago': 'Vor # Tagen geprüft', 'Checked # months ago': 'Vor # Monaten geprüft',
     'Last checked # months ago': 'Zuletzt vor # Monaten geprüft', 'Last checked # years ago': 'Zuletzt vor # Jahren geprüft',

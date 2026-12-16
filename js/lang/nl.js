@@ -64,7 +64,7 @@ RQI18N({
     // place types and facts
     'Campsite': 'Camping', 'Motorhome parking': 'Camperplaats', 'Campsite · free': 'Camping · gratis', 'Campsite · paid': 'Camping · betaald', 'Motorhome parking · free': 'Camperplaats · gratis',
     'Unnamed motorhome parking': 'Camperplaats zonder naam', 'Free or wild spot': 'Gratis of vrije plek', 'Water': 'Water', 'Dump': 'Lozen', 'Showers': 'Douches', 'Power': 'Stroom',
-    'Bins': 'Afvalbakken', 'Wi-Fi': 'Wifi', 'Dogs OK': 'Honden welkom', 'Motorhomes OK': 'Campers welkom', 'Free': 'Gratis', 'Paid': 'Betaald', 'Top spots': 'Topplekken', 'Website': 'Website',
+    'Bins': 'Afvalbakken', 'Wi-Fi': 'Wifi', 'Dogs OK': 'Honden welkom', 'Wheelchair accessible': "Rolstoeltoegankelijk", 'Partly wheelchair accessible': "Deels rolstoeltoegankelijk", 'Not wheelchair accessible': "Niet rolstoeltoegankelijk", 'Step-free': "Drempelvrij", '# km off the road · step-free': "# km van de weg · drempelvrij", '# m off the road · step-free': "# m van de weg · drempelvrij", 'Motorhomes OK': 'Campers welkom', 'Free': 'Gratis', 'Paid': 'Betaald', 'Top spots': 'Topplekken', 'Website': 'Website',
     'Overnight allowed': 'Overnachten toegestaan', 'Day parking only': 'Alleen overdag parkeren', 'Overnight unknown': 'Overnachten onbekend', 'Not checked yet': 'Nog niet gecontroleerd',
     'Checked today': 'Vandaag gecontroleerd', 'Checked yesterday': 'Gisteren gecontroleerd', 'Checked # days ago': '# dagen geleden gecontroleerd', 'Checked # months ago': '# maanden geleden gecontroleerd',
     'Last checked # months ago': 'Laatst gecontroleerd # maanden geleden', 'Last checked # years ago': 'Laatst gecontroleerd # jaar geleden',

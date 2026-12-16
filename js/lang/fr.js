@@ -64,7 +64,7 @@ RQI18N({
     // place types and facts
     'Campsite': "Camping", 'Motorhome parking': "Aire de camping-car", 'Campsite · free': "Camping · gratuit", 'Campsite · paid': "Camping · payant", 'Motorhome parking · free': "Aire de camping-car · gratuite",
     'Unnamed motorhome parking': "Aire de camping-car sans nom", 'Free or wild spot': "Bivouac ou lieu gratuit", 'Water': "Eau", 'Dump': "Vidange", 'Showers': "Douches", 'Power': "Électricité",
-    'Bins': "Poubelles", 'Wi-Fi': "Wi-Fi", 'Dogs OK': "Chiens acceptés", 'Motorhomes OK': "Camping-cars acceptés", 'Free': "Gratuit", 'Paid': "Payant", 'Top spots': "Meilleurs lieux", 'Website': "Site web",
+    'Bins': "Poubelles", 'Wi-Fi': "Wi-Fi", 'Dogs OK': "Chiens acceptés", 'Wheelchair accessible': "Accessible en fauteuil roulant", 'Partly wheelchair accessible': "Partiellement accessible en fauteuil", 'Not wheelchair accessible': "Non accessible en fauteuil roulant", 'Step-free': "Sans marche", '# km off the road · step-free': "à # km de la route · sans marche", '# m off the road · step-free': "à # m de la route · sans marche", 'Motorhomes OK': "Camping-cars acceptés", 'Free': "Gratuit", 'Paid': "Payant", 'Top spots': "Meilleurs lieux", 'Website': "Site web",
     'Overnight allowed': "Nuit autorisée", 'Day parking only': "Stationnement de jour uniquement", 'Overnight unknown': "Nuit : on ne sait pas", 'Not checked yet': "Pas encore vérifié",
     'Checked today': "Vérifié aujourd’hui", 'Checked yesterday': "Vérifié hier", 'Checked # days ago': "Vérifié il y a # jours", 'Checked # months ago': "Vérifié il y a # mois",
     'Last checked # months ago': "Dernière vérification il y a # mois", 'Last checked # years ago': "Dernière vérification il y a # ans",
