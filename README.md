@@ -2,7 +2,7 @@
 
 **Find a fresh place to sleep tonight.** Roamquest is a campervan and van-life companion for the Nordics, with a game layer that rewards travellers for keeping spots up to date.
 
-Live app: https://josefhughes.github.io/campervan/ (installable on Android and iPhone from the browser menu)
+Live app: https://josefhughes.github.io/Campervan/ (installable on Android and iPhone from the browser menu)
 
 ## Why it exists
 
