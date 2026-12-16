@@ -1,4 +1,4 @@
-// Roamquest service worker. App shell: network first with a short timeout, so weak signal falls back to the cache fast.
+// Stillspot service worker. App shell: network first with a short timeout, so weak signal falls back to the cache fast.
 // Place tiles: served from cache at once and refreshed in the background, so they work offline but never go stale.
 // Map tiles: cache first (they rarely change).
 const V = 'rq-v37';

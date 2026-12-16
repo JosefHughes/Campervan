@@ -1,12 +1,14 @@
-# Roamquest
+# Stillspot
 
-**Find a fresh place to sleep tonight.** Roamquest is a campervan and van-life companion for the Nordics, with a game layer that rewards travellers for keeping spots up to date.
+**Find a fresh place to sleep tonight.** Stillspot is a campervan and van-life companion for the Nordics, with a game layer that rewards travellers for keeping spots up to date.
 
-Live app: https://josefhughes.github.io/Campervan/ (installable on Android and iPhone from the browser menu)
+Live app: https://stillspot.app/ (installable on Android and iPhone from the browser menu)
+
+Domain: `stillspot.app` is served by the Cloudflare Worker; canonical URLs and sitemaps use it (`SITE` in `.github/workflows/pages.yml`). GitHub Pages stays on `josefhughes.github.io/Campervan/` with no custom domain, as the bridge that carries old on-device data over.
 
 ## Why it exists
 
-The leading spot apps have millions of users and huge databases, but their most common complaint is stale information: places marked as overnight spots that turn out to be "day parking only", closed, or changed. Roamquest's bet is that a good game loop (XP, weekly missions, quests, a van to upgrade) can make checking and updating spots something people want to do, the way Waze made traffic reports fun.
+The leading spot apps have millions of users and huge databases, but their most common complaint is stale information: places marked as overnight spots that turn out to be "day parking only", closed, or changed. Stillspot's bet is that a good game loop (XP, weekly missions, quests, a van to upgrade) can make checking and updating spots something people want to do, the way Waze made traffic reports fun.
 
 ## What it does today
 

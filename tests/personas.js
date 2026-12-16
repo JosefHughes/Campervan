@@ -1,4 +1,4 @@
-// Four real travellers take Roamquest through a whole trip on their own phones.
+// Four real travellers take Stillspot through a whole trip on their own phones.
 // Run: python3 -m http.server 8765 & node tests/personas.js   (SHOTS=dir saves a screenshot per step)
 // Outside services are answered with realistic fakes, so a run is repeatable and needs no network.
 // A FAIL is a traveller who cannot finish their task; a NOTE is friction worth fixing.
@@ -206,7 +206,7 @@ const browser = await chromium.launch();
   else {
     await tap(page, '#pOwn');
     page.taps += 3; await page.fill('#oN', 'Motorhomes welcome all year, pay at the honesty box.'); await page.fill('#oP', '250 kr'); await page.fill('#oW', 'https://osterskog.se/');
-    check(/josefhughes\.github\.io\/Campervan\/\?s=(camp|mh),\d+\.\d{4},\d+\.\d{4}/.test(await page.inputValue('#oB')), 'she gets badge code that links to her spot');
+    check(/stillspot\.app\/\?s=(camp|mh),\d+\.\d{4},\d+\.\d{4}/.test(await page.inputValue('#oB')), 'she gets badge code that links to her spot');
     await tap(page, '#oSend');
     const o = page.posts.find(p => p.k === 'o');
     check(o?.d?.web === 'https://osterskog.se/' && o?.d?.price === '250 kr', 'her details are sent for verification');

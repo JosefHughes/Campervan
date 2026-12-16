@@ -1,6 +1,6 @@
 {
-  "name": "Roamquest",
-  "short_name": "Roamquest",
+  "name": "Stillspot",
+  "short_name": "Stillspot",
   "description": "Find a fresh place to sleep tonight. Campsites, motorhome parkings, water and toilets across the Nordics, with a game that rewards keeping spots up to date.",
   "start_url": "./#map",
   "scope": "./",
