@@ -590,12 +590,13 @@ function bindSun() {
 const wxCache = new Map();
 async function weather(lat, lon) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
-  if (!wxCache.has(key)) wxCache.set(key, fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,sunset,sunrise&wind_speed_unit=ms&timezone=auto&forecast_days=3`).then(r => r.ok ? r.json() : null).catch(() => null));
+  if (!wxCache.has(key)) wxCache.set(key, fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunset,sunrise&wind_speed_unit=ms&timezone=auto&forecast_days=3`).then(r => r.ok ? r.json() : null).catch(() => null));
   const w = await wxCache.get(key); if (!w?.daily) return '';
   const d = w.daily, t = s => (s || '').slice(11, 16);
   const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(undefined, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}° to ${Math.round(d.temperature_2m_max[i])}°, ${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}, wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span>`);
-  const windy = d.wind_speed_10m_max[0] >= 14, cold = d.temperature_2m_min[0] <= -15;
-  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${days.join('<br>')}<br><span class="muted">Sun ${t(d.sunrise[0])} to ${t(d.sunset[0])}${windy ? ' · strong wind, park sheltered' : ''}${cold ? ' · very cold night' : ''}</span></div>`;
+  const gust = Math.round(Math.max(...(d.wind_gusts_10m_max || [0]).slice(0, 2))), windy = d.wind_speed_10m_max[0] >= 14 || gust >= 17, cold = d.temperature_2m_min[0] <= -15;
+  const storm = gust >= 20 ? `<p style="margin:0 0 6px;color:var(--bad);font-weight:600">Storm warning: gusts up to ${gust} m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.</p>` : '';
+  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted">Sun ${t(d.sunrise[0])} to ${t(d.sunset[0])}${windy ? ' · strong wind, park sheltered' : ''}${cold ? ' · very cold night' : ''}</span></div>`;
 }
 
 // ----- route planner -----

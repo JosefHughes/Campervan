@@ -34,6 +34,7 @@
     'Few fresh checks around here, so this one earns double: +# XP.': 'Få färska kontroller här omkring, så den här ger dubbelt: +# XP.', 'Earns +# XP.': 'Ger +# XP.',
     'You verified it recently, so this one earns +# XP.': 'Du kontrollerade den nyligen, så den här ger +# XP.', 'Two taps below help the next van.': 'Två tryck här nedanför hjälper nästa husbil.',
     'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': 'Tryck på "Sovplatser i närheten" för att hitta kvällens plats. Gratis, utan konto.',
+    'Storm warning: gusts up to # m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.': 'Stormvarning: byar upp till # m/s de närmaste två dygnen. Välj en skyddad plats, parkera med fronten mot vinden och håll markis och tak stängda.',
     'Install Roamquest': 'Installera Roamquest', 'Install app': 'Installera appen',
     'Add it to your home screen for full-screen use and offline maps of places you have browsed.': 'Lägg den på hemskärmen för helskärm och offlinekarta över platser du har tittat på.',
     '# sleep spots': '# sovplatser', ', # water points and # toilets across Europe.': ', # vattenposter och # toaletter i hela Europa.', 'Verify spots': 'Kontrollera platser',
