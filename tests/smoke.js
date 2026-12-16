@@ -93,6 +93,18 @@ console.log('Simple mode and Swedish');
   await ctx.close();
 }
 
+console.log('Home-screen shortcuts');
+{
+  const { ctx, page } = await open(browser, PHONES['Pixel 5']);
+  await page.locator('#oGo').click();
+  await page.goto(BASE + '?go=tonight');
+  await page.waitForSelector('#sheet.on', { timeout: 10000 }).catch(() => {});
+  check(await page.locator('#sheet.on').count() === 1 && !page.url().includes('go='), 'Sleep spots shortcut opens the nearby list');
+  const m = await (await page.request.get(BASE + 'manifest.webmanifest')).json();
+  check(m.shortcuts?.length >= 2 && m.display === 'standalone', 'manifest has app shortcuts and standalone display');
+  await ctx.close();
+}
+
 console.log('Offline');
 {
   const { ctx, page } = await open(browser, PHONES['Pixel 5']);
