@@ -51,7 +51,12 @@ window.RQSync = (() => {
     reportsIn: async b => (await all()).reports.filter(inBox(b)),
     spotsIn: async b => (await all()).spots.filter(inBox(b)),
     pinsIn: async b => (await all()).pins.filter(inBox(b)),
-    stats: async () => { const a = await all(), rows = [...a.reports, ...a.spots, ...a.pins]; return {devices: a.ok ? new Set(rows.map(x => x.device)).size : Infinity, convoy: new Set(rows.filter(x => x.ref === device).map(x => x.device)).size}; },
+    stats: async mine => {
+      const a = await all(), rows = [...a.reports, ...a.spots, ...a.pins];
+      // Travellers who checked a spot after you did: the "you helped" count.
+      const after = new Set(a.reports.filter(r => r.device !== device && mine?.[r.spot_key] && Date.parse(r.created_at) > mine[r.spot_key]).map(r => r.device));
+      return {devices: a.ok ? new Set(rows.map(x => x.device)).size : Infinity, convoy: new Set(rows.filter(x => x.ref === device).map(x => x.device)).size, helped: after.size};
+    },
     addReport: r => send('r', r), addSpot: s => send('s', s), addPin: p => send('p', p), addFlag: f => send('f', f),
   };
 })();

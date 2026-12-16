@@ -41,6 +41,8 @@
     'Shared from Roamquest, the free campervan app.': 'Delad från Roamquest, den gratis husbilsappen.',
     'Mobile signal here?': 'Mobiltäckning här?', 'None': 'Ingen', 'Weak': 'Svag', 'Good, can stream': 'Bra, går att streama', 'Network, e.g. Telia, Telenor, Elisa (optional)': 'Operatör, t.ex. Telia, Tele2, Telenor (valfritt)',
     'Report': 'Anmäl', 'Report this pin': 'Anmäl nålen', 'Reported': 'Anmäld', 'Hidden for you. Posts reported by several travellers are removed for everyone.': 'Dold för dig. Inlägg som anmäls av flera resenärer tas bort för alla.',
+    '# travellers followed your checks': '# resenärer följde dina kontroller', '# traveller followed your checks': '# resenär följde dina kontroller', 'They used and checked spots after you did.': 'De använde och kontrollerade platser efter dig.',
+    'They checked spots after you did. That is how the map stays honest.': 'De kontrollerade platser efter dig. Så håller vi kartan ärlig.',
     'Install Roamquest': 'Installera Roamquest', 'Install app': 'Installera appen',
     'Add it to your home screen for full-screen use and offline maps of places you have browsed.': 'Lägg den på hemskärmen för helskärm och offlinekarta över platser du har tittat på.',
     '# sleep spots': '# sovplatser', ', # water points and # toilets across Europe.': ', # vattenposter och # toaletter i hela Europa.', 'Verify spots': 'Kontrollera platser',

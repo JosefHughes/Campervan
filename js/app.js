@@ -404,7 +404,10 @@ async function openLink() {
 }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
-  if (!window.RQSync?.on) return; const st = await RQSync.stats(); COMM.convoy = st.convoy;
+  if (!window.RQSync?.on) return;
+  const mine = Object.fromEntries(Object.entries(S.reports).map(([k, rs]) => [k, rs[0]?.t || 0]));
+  const st = await RQSync.stats(mine); COMM.convoy = st.convoy; COMM.helped = st.helped;
+  if (st.helped > (S.helped || 0)) { if (S.helped != null) toast(`${st.helped} traveller${st.helped > 1 ? 's' : ''} followed your checks<small>They checked spots after you did. That is how the map stays honest.</small>`); S.helped = st.helped; save(); }
   if (afterPost && !S.founder && st.devices <= 1000) { S.founder = today(); save(); toast('Founding Roamer<small>You are one of the first 1,000 travellers keeping this map honest.</small>'); }
   refresh(); renderHeader();
 }
@@ -929,6 +932,7 @@ function renderMe() {
   <h3 style="margin:22px 0 10px">Badges · ${ST.badges.length} of ${BADGES.length}</h3>
   <div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>
   <h3 style="margin:22px 0 8px">Overnight rules</h3>${Object.keys(C.RULES).map(ruleBox).join('')}
+  ${COMM.helped ? `<div class="card" style="margin-top:16px"><b>${COMM.helped} traveller${COMM.helped > 1 ? 's' : ''} followed your checks</b><p class="small muted" style="margin:4px 0 0">They used and checked spots after you did.</p></div>` : ''}
   <h3 style="margin:22px 0 8px">Invite a friend</h3>
   <div class="card"><p class="small muted" style="margin-top:0">When a friend joins through your link and checks their first spot, you both get 100 coins and the Convoy badge.${COMM.convoy ? ` ${COMM.convoy} friend${COMM.convoy > 1 ? 's' : ''} joined so far.` : ''}</p><button class="btn alt" id="inv">Share invite link</button></div>
   <h3 style="margin:22px 0 8px">Settings</h3>
