@@ -1,0 +1,87 @@
+// End-to-end checks on phone screens. Run: python3 -m http.server 8765 & node tests/smoke.js
+// Outside hosts (map tiles, weather, ntfy) are blocked so the run is fast, repeatable and proves the app copes without them.
+const { chromium, devices } = require('playwright');
+
+const BASE = process.env.BASE || 'http://localhost:8765/';
+const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
+const HOME = { latitude: 59.33, longitude: 18.06 };
+let failed = 0;
+const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) failed++; };
+
+async function open(browser, device, opts = {}) {
+  const ctx = await browser.newContext({ ...device, geolocation: HOME, permissions: ['geolocation'], ...opts });
+  await ctx.route(u => !u.href.startsWith(BASE), r => r.abort());
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', e => page.errors.push(e.message));
+  await page.goto(BASE);
+  await page.waitForSelector('#modal.on', { timeout: 10000 });
+  return { ctx, page };
+}
+const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+// visible controls smaller than 40 px are hard to hit for older hands and gloves
+const smallTargets = page => page.evaluate(() => [...document.querySelectorAll('button,a,input,select,[role=button]')]
+  .filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.maplibregl-ctrl-attrib'))
+  .map(e => { const r = e.getBoundingClientRect(); return { n: e.id || e.textContent.trim().slice(0, 24) || e.className, w: r.width, h: r.height }; })
+  .filter(t => t.w && t.h && (t.w < 40 || t.h < 40)).map(t => `${t.n} ${Math.round(t.w)}x${Math.round(t.h)}`));
+
+(async () => {
+const browser = await chromium.launch();
+
+for (const [name, device] of Object.entries(PHONES)) {
+  console.log(name);
+  const { ctx, page } = await open(browser, device);
+  check(await page.evaluate(() => document.fonts.check('600 20px Fredoka') && document.fonts.check('16px Inter')), 'own fonts load without Google');
+  check(await overflow(page) <= 0, 'no sideways scrolling on first screen');
+  await page.locator('#oNear').click();
+  await page.waitForSelector('#sheet.on', { timeout: 10000 });
+  const rows = page.locator('#sheet [data-k]');
+  await rows.first().waitFor({ timeout: 10000 });
+  check(await rows.count() > 5, 'sleep spots near Stockholm are listed');
+  await rows.first().click();
+  await page.waitForTimeout(500);
+  check(await page.locator('#sheet').getByText('Navigate').count() > 0, 'spot page has a Navigate button');
+  check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));
+  for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
+    await page.locator(`nav button[data-v=${v}]`).click();
+    check(await page.locator(`#v-${v}.on`).count() === 1 && await overflow(page) <= 0, `${v} tab opens and fits the screen`);
+  }
+  check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
+console.log('Simple mode and Swedish');
+{
+  const { ctx, page } = await open(browser, PHONES['Small Android 320px'], { locale: 'sv-SE' });
+  check(await page.evaluate(() => document.documentElement.lang) === 'sv', 'Swedish phone gets the Swedish interface');
+  await page.locator('#oEasy').check();
+  await page.locator('#oGo').click();
+  await page.waitForTimeout(500);
+  check(await page.evaluate(() => document.documentElement.classList.contains('easy')), 'simple mode turns on from the welcome screen');
+  for (const v of ['me', 'map']) { await page.locator(`nav button[data-v=${v}]`).click(); check(await overflow(page) <= 0, `big text fits at 320 px on ${v}`); }
+  check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
+console.log('Offline');
+{
+  const { ctx, page } = await open(browser, PHONES['Pixel 5']);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.locator('#oNear').click(); // the welcome screen does not come back after this
+  await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  await page.reload(); // now the worker controls the page and caches what it fetches
+  await page.locator('#tonightBtn').click();
+  await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  await page.waitForTimeout(1000);
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.locator('#tonightBtn').click({ timeout: 10000 });
+  await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
+  check(await page.locator('#sheet [data-k]').count() > 5, 'app opens offline and still lists nearby sleep spots');
+  await ctx.close();
+}
+
+await browser.close();
+console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
+process.exit(failed ? 1 : 0);
+})();
