@@ -147,6 +147,9 @@
     "Everyman's rights for tents; vehicles stay on roads and parkings.": 'Allemansrätt för tält; fordon stannar på vägar och parkeringar.',
     'Wild camping in a vehicle is not allowed. Use campsites and designated spots.': 'Fri camping med fordon är inte tillåten. Använd campingar och anvisade platser.',
   };
+  for (const k of ['Parking Lot Dreamer', 'Weekend Warrior', 'Road Rookie', 'Van Dweller', 'Spot Scout', 'Trusted Local', 'Full-Time Nomad', 'Trailblazer', 'Road Legend', 'Mythic Wanderer']) {
+    SV[k + ' · # / # XP'] = SV[k] + ' · # / # XP'; SV['Level # · ' + k + ' · # XP to level #'] = 'Nivå # · ' + SV[k] + ' · # XP till nivå #';
+  }
   const NUM = /\d+(?:[.,]\d+)?/g;
   const tr = s => {
     const t = s.trim(); if (!t || t.length > 400) return s;
