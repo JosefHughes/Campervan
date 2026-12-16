@@ -26,6 +26,8 @@ const stats = () => fetch(BASE + 'api/metrics?t=' + Date.now()).then(r => r.json
   check(after.feedback.some(f => f.r === 4 && /\[email\]/.test(f.t) && !/example\.com/.test(f.t)), 'feedback is stored with the e-mail address removed');
   const bad = await page.evaluate(b => fetch('/api/m', { method: 'POST', body: JSON.stringify({ v: 1, k: 'u', d: '1999-01-01' }) }).then(r => r.status), BASE);
   check(bad === 400, 'a tally for a far-off day is refused');
+  const burst = await page.evaluate(() => Promise.all(Array.from({ length: 25 }, () => fetch('/api/m', { method: 'POST', body: '{}' }).then(r => r.status))));
+  check(burst.includes(429), 'a flood of posts from one address is slowed down');
   check(errors.length === 0, 'no script errors ' + errors.join(' | '));
   await browser.close();
   console.log(failed ? `${failed} check(s) failed` : 'All checks passed');

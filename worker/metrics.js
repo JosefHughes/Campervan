@@ -26,7 +26,16 @@ export function add(day, b) {
 }
 
 // POST /api/m: one tally (k "u") or one feedback message (k "f").
+// Spam brake at no cost: each Worker instance lets one address post at most 20 times a minute (a real visit posts once).
+const recent = new Map();
+function flood(req) {
+  const ip = req.headers.get('cf-connecting-ip') || '', now = Date.now(), t = (recent.get(ip) || []).filter(x => now - x < 6e4);
+  if (recent.size > 5000) recent.clear();
+  t.push(now); recent.set(ip, t); return t.length > 20;
+}
+
 export async function post(req, env) {
+  if (flood(req)) return json({error: 'slow down'}, 429);
   const raw = await req.text(); if (raw.length > 4096) return json({error: 'too large'}, 413);
   let b; try { b = JSON.parse(raw); } catch (e) { return json({error: 'bad json'}, 400); }
   if (!b || b.v !== 1 || !dayOk(b.d)) return json({error: 'bad tally'}, 400);
