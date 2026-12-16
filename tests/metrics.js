@@ -1,0 +1,33 @@
+// Usage tallies and feedback end to end against the real Worker and a local D1 (worker/metrics.js).
+// Run after `wrangler dev --port 8787` (see .github/workflows/test.yml): node tests/metrics.js
+const { chromium, devices } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:8787/';
+let failed = 0;
+const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) failed++; };
+const stats = () => fetch(BASE + 'api/metrics?t=' + Date.now()).then(r => r.json());
+
+(async () => {
+  const browser = await chromium.launch(), day = new Date().toISOString().slice(0, 10);
+  const before = (await stats()).days?.[day] || {};
+  const ctx = await browser.newContext({ ...devices['Pixel 5'] });
+  await ctx.route(u => !u.href.startsWith(BASE), r => r.abort());
+  const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const posts = []; page.on('request', r => { if (r.method() === 'POST') posts.push(r.url()); });
+  await page.goto(BASE); await page.waitForSelector('#modal.on');
+  await page.locator('#oGo').click();
+  await page.locator('#nav [data-v=me]').click(); await page.locator('#fbOpen').click();
+  await page.locator('#fbR [data-v="4"]').click(); await page.fill('#fbT', 'Lovely, write to me at test@example.com'); await page.locator('#fbSend').click();
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(800);
+  check(posts.length >= 2 && posts.every(u => u.startsWith(BASE + 'api/m')), 'feedback and the visit tally go to our own /api/m, not ntfy');
+  const after = await stats(), d = after.days?.[day] || {};
+  check((d.visits || 0) === (before.visits || 0) + 1 && (d.evv?.fbOpen || 0) > (before.evv?.fbOpen || 0), 'the visit and its taps show up in /api/metrics');
+  check(after.feedback.some(f => f.r === 4 && /\[email\]/.test(f.t) && !/example\.com/.test(f.t)), 'feedback is stored with the e-mail address removed');
+  const bad = await page.evaluate(b => fetch('/api/m', { method: 'POST', body: JSON.stringify({ v: 1, k: 'u', d: '1999-01-01' }) }).then(r => r.status), BASE);
+  check(bad === 400, 'a tally for a far-off day is refused');
+  check(errors.length === 0, 'no script errors ' + errors.join(' | '));
+  await browser.close();
+  console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
+  process.exit(failed ? 1 : 0);
+})();

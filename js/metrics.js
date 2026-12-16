@@ -1,9 +1,10 @@
 // Anonymous usage counts: no cookies, no identifier, no position. Each visit sends one small summary (which buttons were used, how
-// often, for how long) to a public ntfy topic when the page is hidden; .github/workflows/metrics.yml adds them
-// up into daily totals for the public dashboard (metrics.html). Do Not Track, Global Privacy Control or
+// often, for how long) when the page is hidden: to /api/m on stillspot.app (worker/metrics.js), else to a public
+// ntfy topic that .github/workflows/metrics.yml adds up. The public dashboard is metrics.html. Do Not Track, Global Privacy Control or
 // Me > Privacy turn it off. Feedback from Me > Feedback goes the same way, without counts.
 window.RQMetrics = (() => {
-  const cfg = window.RQ_CONFIG || {}, url = cfg.metrics && (cfg.ntfy || '').replace(/\/$/, '') + '/' + cfg.metrics;
+  // On stillspot.app tallies go to our own Worker (worker/metrics.js, D1); the old github.io copy falls back to ntfy.
+  const cfg = window.RQ_CONFIG || {}, url = cfg.api ? cfg.api + '/m' : cfg.metrics && (cfg.ntfy || '').replace(/\/$/, '') + '/' + cfg.metrics;
   const optedOut = () => { try { return !!localStorage.getItem('roamquest.nostats'); } catch (e) { return false; } };
   const off = () => !url || navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true || optedOut();
   const q = new URLSearchParams(location.search);
