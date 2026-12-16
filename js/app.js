@@ -713,19 +713,21 @@ function openRoute() {
   const st = route || {from: null, to: null, day: 250};
   route = st;
   const loc = x => x ? `<b>${esc(x.name)}</b>` : '<span class="muted">Not set</span>';
-  openSheet(`<h2>Plan a route</h2><p class="small muted" style="margin:4px 0 8px">Get a place to sleep at the end of every driving day.</p>
+  openSheet(`<h2>Plan a trip</h2><p class="small muted" style="margin:4px 0 8px">The best place to sleep each night, sights and water stops on the way, and the weather for every night.</p>
     <label>From</label><div class="row" style="justify-content:space-between"><span>${loc(st.from)}</span><span class="row"><button class="btn small alt" data-set="from" data-how="me">My location</button><button class="btn small ghost" data-set="from" data-how="pick">Pick on map</button></span></div>
     <label for="rq">To</label><div class="row" style="justify-content:space-between"><span>${loc(st.to)}</span><button class="btn small ghost" data-set="to" data-how="pick">Pick on map</button></div>
-    <input id="rq" placeholder="Search a place, e.g. Lofoten or Abisko" autocomplete="off" style="margin-top:8px"><div class="results" id="rres"></div>
+    <input id="rq" placeholder="Where to? e.g. Provence, Lofoten, Montpellier" autocomplete="off" style="margin-top:8px"><div class="results" id="rres"></div>
     <label>Driving per day</label><div class="seg" id="rday">${DAYKM.map(k => `<button data-v="${k}" class="${st.day === k ? 'on' : ''}">${k} km</button>`).join('')}</div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="rgo" ${st.from && st.to ? '' : 'disabled'}>Find sleep spots on the way</button>${st.plan ? '<button class="btn ghost" id="rclr">Clear route</button>' : ''}</div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="rgo" ${st.from && st.to ? '' : 'disabled'}>Plan my trip</button>${st.plan ? '<button class="btn ghost" id="rclr">Clear route</button>' : ''}</div>
     <div id="rout">${st.plan ? st.plan : ''}</div>`);
   sheet.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
     const which = b.dataset.set;
     if (b.dataset.how === 'me') return locate(m => { st[which] = {name: 'My location', lat: m.lat, lon: m.lon}; st.plan = null; openRoute(); });
     startPick(which === 'from' ? 'Tap where you start' : 'Tap where you are going', (lat, lon) => { st[which] = {name: `${lat.toFixed(3)}, ${lon.toFixed(3)}`, lat, lon}; const cc = countryAt(lat, lon); if (cc) st[which].name = 'Point in ' + cc; st.plan = null; openRoute(); });
   });
-  $('rq').oninput = e => { const r = placeSearch(e.target.value); $('rres').innerHTML = r.map((x, i) => `<button data-i="${i}"><span>${esc(x.name)}</span><span class="small muted">${esc(x.kind)}</span></button>`).join(''); $('rres').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const x = r[+b.dataset.i]; st.to = {name: x.name, lat: x.lat, lon: x.lon}; if (!st.from) st.from = me ? {name: 'My location', lat: me.lat, lon: me.lon} : (ST.last ? {name: ST.last.name, lat: ST.last.lat, lon: ST.last.lon} : null); st.plan = null; openRoute(); }; };
+  let rqT; const pick = r => { $('rres').innerHTML = r.map((x, i) => `<button data-i="${i}"><span>${esc(x.name)}</span><span class="small muted">${esc(x.kind)}</span></button>`).join(''); $('rres').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const x = r[+b.dataset.i]; st.to = {name: x.name, lat: x.lat, lon: x.lon}; if (!st.from) st.from = me ? {name: 'My location', lat: me.lat, lon: me.lon} : (ST.last ? {name: ST.last.name, lat: ST.last.lat, lon: ST.last.lon} : null); st.plan = null; openRoute(); }; };
+  // Any town, region or address in the world via Photon (free OpenStreetMap geocoder), after our own landmarks and spots.
+  $('rq').oninput = e => { const q = e.target.value.trim(), local = placeSearch(q); pick(local); clearTimeout(rqT); if (q.length < 3) return; rqT = setTimeout(() => fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`).then(r => r.json()).then(j => { if ($('rq')?.value.trim() !== q) return; pick([...j.features.map(f => ({name: [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], kind: f.properties.type || 'Place'})), ...local].slice(0, 25)); }).catch(() => {}), 350); };
   $('rday').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.day = +b.dataset.v; st.plan = null; openRoute(); };
   if ($('rclr')) $('rclr').onclick = () => { route = null; if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: []}); openRoute(); };
   $('rgo').onclick = () => planRoute(st);
