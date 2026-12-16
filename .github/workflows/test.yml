@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Check scripts parse
         run: for f in js/*.js sw.js tools/*.js worker/*.js; do node --check "$f"; done
+      - name: No old app name outside the migration code
+        run: "! git grep -n -i 'roam[q]uest' -- . ':!js/legacy.js' ':!tests/legacy.js'"
       - name: Install browser
         run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Run phone tests
@@ -24,6 +26,7 @@ jobs:
           sleep 1
           node tests/smoke.js
           node tests/personas.js
+          node tests/legacy.js
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,5 +1,5 @@
 // Français. Keys are the English UI text; # stands for a number, @ for a month name, {t} for a level title.
-RQI18N({
+StillI18n({
   months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra":"Andorre","Albania":"Albanie","Austria":"Autriche","Bosnia and Herz.":"Bosnie-Herzégovine","Belgium":"Belgique","Bulgaria":"Bulgarie","Belarus":"Biélorussie","Switzerland":"Suisse","Cyprus":"Chypre","Czechia":"Tchéquie","Germany":"Allemagne","Denmark":"Danemark","Estonia":"Estonie","Spain":"Espagne","Finland":"Finlande","United Kingdom":"Royaume-Uni","Greece":"Grèce","Croatia":"Croatie","Hungary":"Hongrie","Ireland":"Irlande","Iceland":"Islande","Italy":"Italie","Lithuania":"Lituanie","Latvia":"Lettonie","Moldova":"Moldavie","Montenegro":"Monténégro","Macedonia":"Macédoine du Nord","Malta":"Malte","Netherlands":"Pays-Bas","Norway":"Norvège","Poland":"Pologne","Romania":"Roumanie","Serbia":"Serbie","Russia":"Russie","Sweden":"Suède","Slovenia":"Slovénie","Slovakia":"Slovaquie","San Marino":"Saint-Marin","Turkey":"Turquie","Morocco":"Maroc"},

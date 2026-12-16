@@ -13,20 +13,20 @@ const seed = (name, checkins, extra = {}) => ({v: 2, profile: {name, van: 'Van',
 async function phone(browser, state, path = '') {
   const ctx = await browser.newContext({ ...devices['Pixel 5'] });
   await ctx.route(u => !u.href.startsWith(BASE), r => r.abort());
-  if (state) await ctx.addInitScript(s => { if (!localStorage.getItem('roamquest.v2')) localStorage.setItem('roamquest.v2', s); }, JSON.stringify(state));
+  if (state) await ctx.addInitScript(s => { if (!localStorage.getItem('stillspot.v2')) localStorage.setItem('stillspot.v2', s); }, JSON.stringify(state));
   const page = await ctx.newPage();
   page.errors = []; page.on('pageerror', e => page.errors.push(e.message));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   await page.goto(BASE + path);
-  await page.waitForFunction(() => window.RQAccount && document.querySelector('#nav'));
+  await page.waitForFunction(() => window.StillAccount && document.querySelector('#nav'));
   return { ctx, page };
 }
 const me = async page => { await page.locator('#nav [data-v=me]').click(); await page.waitForSelector('#meOut h3'); };
-const local = page => page.evaluate(() => JSON.parse(localStorage.getItem('roamquest.v2')));
+const local = page => page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')));
 const names = s => (s.checkins || []).map(c => c.name).sort().join(',');
-const synced = page => page.waitForFunction(() => window.RQAccount.signedIn && !window.RQAccount.pending && window.RQAccount.lastSync, null, { timeout: 15000 });
+const synced = page => page.waitForFunction(() => window.StillAccount.signedIn && !window.StillAccount.pending && window.StillAccount.lastSync, null, { timeout: 15000 });
 
 (async () => {
   const browser = await chromium.launch();
@@ -54,42 +54,42 @@ const synced = page => page.waitForFunction(() => window.RQAccount.signedIn && !
   check(b.profile.name === 'Ana', 'B takes the account\'s profile on first sign-in');
 
   console.log('Both phones change things offline, then merge');
-  await A.page.evaluate(() => window.RQAccount.sync()); // A picks up B's night
+  await A.page.evaluate(() => window.StillAccount.sync()); // A picks up B's night
   check(names(await local(A.page)) === 'Coast B,Forest A,Lake A', 'A gets B\'s night');
   // A turns sound off, B changes the budget, both offline, through the app's own settings form.
   await A.ctx.setOffline(true); await B.ctx.setOffline(true);
   await me(A.page); await A.page.locator('#sSnd').uncheck();
   await me(B.page); await B.page.locator('#sBud').fill('555'); await B.page.locator('#sBud').dispatchEvent('change');
   await A.ctx.setOffline(false); await B.ctx.setOffline(false);
-  await B.page.evaluate(() => window.RQAccount.sync());
-  await A.page.evaluate(() => window.RQAccount.sync());
-  await B.page.evaluate(() => window.RQAccount.sync());
+  await B.page.evaluate(() => window.StillAccount.sync());
+  await A.page.evaluate(() => window.StillAccount.sync());
+  await B.page.evaluate(() => window.StillAccount.sync());
   const a = await local(A.page); b = await local(B.page);
   check(a.settings.sound === false && a.settings.budget === 555, 'A keeps its own change and gets B\'s');
   check(b.settings.sound === false && b.settings.budget === 555, 'B ends with the same journey');
 
   console.log('Passkey sign-in, export and delete');
-  await A.page.evaluate(() => window.RQAccount.signOut());
+  await A.page.evaluate(() => window.StillAccount.signOut());
   await me(A.page);
   await A.page.locator('#acIn').click();
   await A.page.locator('#acPk').click();
   await synced(A.page);
   check(true, 'A signs back in with its passkey (signature checked by the Worker)');
-  const ex = await A.page.evaluate(() => window.RQAccount.exportAll());
+  const ex = await A.page.evaluate(() => window.StillAccount.exportAll());
   check(ex.account.passkeys.length === 1 && names(ex.journey) === 'Coast B,Forest A,Lake A', 'export has the account and the whole journey');
-  await A.page.evaluate(() => window.RQAccount.remove());
-  check(!(await A.page.evaluate(() => window.RQAccount.signedIn)) && names(await local(A.page)).includes('Lake A'), 'delete signs out and keeps the phone\'s journey');
-  const gone = await B.page.evaluate(c => window.RQAccount.recover(c).then(() => 'in', e => e.message), code);
+  await A.page.evaluate(() => window.StillAccount.remove());
+  check(!(await A.page.evaluate(() => window.StillAccount.signedIn)) && names(await local(A.page)).includes('Lake A'), 'delete signs out and keeps the phone\'s journey');
+  const gone = await B.page.evaluate(c => window.StillAccount.recover(c).then(() => 'in', e => e.message), code);
   check(gone === 'unknown code', 'the deleted account is gone for every phone');
 
   console.log('Moving from the old github.io address');
-  const parcel = { ls: { 'roamquest.v2': JSON.stringify(seed('Old', [ck('o1', 'Old spot', '2026-11-01')])), 'roamquest.device': 'abc123' }, photos: { ph_1: 'data:image/jpeg;base64,AAAA' } };
+  const parcel = { ls: { 'stillspot.v2': JSON.stringify(seed('Old', [ck('o1', 'Old spot', '2026-11-01')])), 'stillspot.device': 'abc123' }, photos: { ph_1: 'data:image/jpeg;base64,AAAA' } };
   const packed = zlib.gzipSync(JSON.stringify(parcel)).toString('base64url');
   const C = await phone(browser, null, '#carry=' + packed);
   await C.page.waitForFunction(() => document.querySelector('#toasts')?.textContent.includes('moved here'), null, { timeout: 10000 });
   const c = await local(C.page);
   check(names(c) === 'Old spot' && c.profile.name === 'Old', 'old journey arrives');
-  check(await C.page.evaluate(() => localStorage.getItem('roamquest.device')) === 'abc123', 'device secret arrives, so shared posts can still be deleted');
+  check(await C.page.evaluate(() => localStorage.getItem('stillspot.device')) === 'abc123', 'device secret arrives, so shared posts can still be deleted');
   check(!(await C.page.evaluate(() => location.hash)).includes('carry'), 'the address bar is cleaned');
 
   console.log('The old github.io app hands its data over by itself once stillspot.app answers');
@@ -99,7 +99,7 @@ const synced = page => page.waitForFunction(() => window.RQAccount.signedIn && !
     if (!gh && u.hostname !== 'stillspot.app') return r.abort();
     try { await r.fulfill({ response: await r.fetch({ url: BASE + u.pathname.slice(gh ? 11 : 1) + u.search }) }); } catch (e) {} // pages left mid-load
   });
-  await D.addInitScript(s => { if (location.hostname.endsWith('github.io') && !localStorage.getItem('roamquest.v2')) localStorage.setItem('roamquest.v2', s); }, JSON.stringify(seed('Gio', [ck('g1', 'Pages spot', '2026-10-01')])));
+  await D.addInitScript(s => { if (location.hostname.endsWith('github.io') && !localStorage.getItem('stillspot.v2')) localStorage.setItem('stillspot.v2', s); }, JSON.stringify(seed('Gio', [ck('g1', 'Pages spot', '2026-10-01')])));
   const d = await D.newPage();
   await d.goto('https://josefhughes.github.io/Campervan/?s=camp,59.3,18.1');
   await d.waitForURL(u => u.hostname === 'stillspot.app' && !u.hash.includes('carry'), { timeout: 15000 });

@@ -135,7 +135,7 @@ const browser = await chromium.launch();
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');
   check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor'), 'her signal report (Telenor, good) is shared');
   await tap(page, '[data-close]'); await tap(page, '#checkBtn'); await tap(page, '#useGps'); await tap(page, '#fsave');
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem('roamquest.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal');
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal');
   await done(who, page, ctx);
 }
 
@@ -164,7 +164,7 @@ const browser = await chromium.launch();
   const en = await english(page); if (en.length) note(who, 'English left in the German sleep list: ' + en.join(' | '));
   if (n) { await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
     check(/°/.test(await sheetText(page)), 'spot page shows the weather');
-    await tap(page, '#pFav'); check(await page.evaluate(() => JSON.parse(localStorage.getItem('roamquest.v2')).favs.length) === 1, 'they can save the spot for later'); }
+    await tap(page, '#pFav'); check(await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).favs.length) === 1, 'they can save the spot for later'); }
   await tap(page, 'nav button[data-v="me"]');
   const off = page.locator('[data-off="Sweden"]'); check(await off.count() === 1, 'they can save Sweden for offline use');
   await done(who, page, ctx);

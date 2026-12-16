@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 from datetime import datetime, timezone, timedelta
 
 NTFY = os.environ.get('NTFY', 'https://ntfy.sh')
-TOPIC = os.environ.get('TOPIC', 'roamquest-eu-community-v1')
+TOPIC = os.environ.get('TOPIC', 'stillspot-eu-community-v1')
 POSTS = os.environ.get('POSTS', 'https://stillspot.app/api/posts')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'community.json')
 BLOCK = os.path.join(os.path.dirname(__file__), 'community_block.txt')  # one device id per line

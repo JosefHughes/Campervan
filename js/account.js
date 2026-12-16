@@ -3,8 +3,8 @@
 // Offline first: the journey lives on the phone and syncs to /api/state (worker/index.js) when there is signal.
 // If two phones changed it offline, both copies are merged: nothing is dropped.
 // It also carries local data over once from the old josefhughes.github.io address to stillspot.app.
-window.RQAccount = (() => {
-  const cfg = window.RQ_CONFIG || {}, API = cfg.api || '', TOK = 'stillspot.session', SYNC = 'stillspot.sync';
+window.StillAccount = (() => {
+  const cfg = window.STILL_CONFIG || {}, API = cfg.api || '', TOK = 'stillspot.session', SYNC = 'stillspot.sync';
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   const b64 = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -29,14 +29,14 @@ window.RQAccount = (() => {
   }
 
   // ---------- one-time move from github.io to stillspot.app ----------
-  const IDB = fn => new Promise(res => { try { const r = indexedDB.open('roamquest', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => fn(r.result, res); r.onerror = () => res(null); } catch (e) { res(null); } });
+  const IDB = fn => (window.StillLegacy?.photos || Promise.resolve()).then(() => new Promise(res => { try { const r = indexedDB.open('stillspot', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => fn(r.result, res); r.onerror = () => res(null); } catch (e) { res(null); } }));
   const pipe = async (txt, stream) => new Response(new Blob([txt]).stream().pipeThrough(stream)).arrayBuffer();
   async function carryOut() {
     if (!cfg.home || !/\.github\.io$/.test(location.hostname)) return;
     try { if (!(await fetch(cfg.home + 'api/health', {cache: 'no-store'})).ok) return; } catch (e) { return; } // only once the new address is live
     let tail = '';
     if (!ls('stillspot.moved')) {
-      const keep = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(roamquest|stillspot)\./.test(k)) keep[k] = localStorage.getItem(k); }
+      const keep = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^stillspot\./.test(k)) keep[k] = localStorage.getItem(k); }
       const photos = await IDB((db, res) => { const t = db.transaction('photos').objectStore('photos'), ks = t.getAllKeys(), vs = t.getAll(); vs.onsuccess = () => { let room = 1.5e6; res(Object.fromEntries(ks.result.map((k, i) => [k, vs.result[i]]).filter(([, v]) => typeof v === 'string' && (room -= v.length) > 0))); }; vs.onerror = () => res({}); }) || {};
       if (Object.keys(keep).length) try { tail = '#carry=' + b64(await pipe(JSON.stringify({ls: keep, photos}), new CompressionStream('gzip'))); } catch (e) {}
       ls('stillspot.moved', '1');
@@ -50,9 +50,10 @@ window.RQAccount = (() => {
     history.replaceState(null, '', location.pathname + location.search + '#map');
     try {
       const {ls: keep, photos} = JSON.parse(new TextDecoder().decode(await pipe(unb64(m[1]), new DecompressionStream('gzip'))));
-      for (const [k, v] of Object.entries(keep)) {
+      for (const [k0, v] of Object.entries(keep)) {
+        const k = window.StillLegacy ? StillLegacy.key(k0) : k0; // a carry from an app still on the old name
         const mine = ls(k);
-        if (k === 'roamquest.v2' && mine) ls(k, JSON.stringify(merge(undefined, JSON.parse(mine), JSON.parse(v))));
+        if (k === 'stillspot.v2' && mine) ls(k, JSON.stringify(merge(undefined, JSON.parse(mine), JSON.parse(v))));
         else if (mine == null) ls(k, v);
       }
       await IDB((db, res) => { const t = db.transaction('photos', 'readwrite'), s = t.objectStore('photos'); for (const [k, v] of Object.entries(photos || {})) s.add(v, k); t.oncomplete = t.onerror = t.onabort = () => res(); });

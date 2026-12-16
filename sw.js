@@ -1,18 +1,20 @@
 // Stillspot service worker. App shell: network first with a short timeout, so weak signal falls back to the cache fast.
 // Place tiles: served from cache at once and refreshed in the background, so they work offline but never go stale.
 // Map tiles: cache first (they rarely change).
-const V = 'rq-v37';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/content.js', 'js/config.js', 'js/wx.js', 'js/sync.js', 'js/account.js', 'js/metrics.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/topojson-client.min.js', 'data/index.json', 'data/sleep.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
+const V = 'still-v38', TILES = 'still-tiles', OLD_TILES = 'rq-tiles'; // OLD_TILES: cache name before the rename, copied over once
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/legacy.js', 'js/app.js', 'js/content.js', 'js/config.js', 'js/wx.js', 'js/sync.js', 'js/account.js', 'js/metrics.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/topojson-client.min.js', 'data/index.json', 'data/sleep.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'rq-tiles').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// Keep offline tiles saved under the old cache name, then drop every other old cache.
+const moveTiles = () => caches.has(OLD_TILES).then(had => had && Promise.all([caches.open(OLD_TILES), caches.open(TILES)]).then(([o, n]) => o.keys().then(ks => Promise.all(ks.map(k => o.match(k).then(r => r && n.put(k, r)))))));
+self.addEventListener('activate', e => { e.waitUntil(moveTiles().catch(() => {}).then(() => caches.keys()).then(ks => Promise.all(ks.filter(k => k !== V && k !== TILES).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const put = (name, req, r) => { if (r.ok) { const copy = r.clone(); caches.open(name).then(c => c.put(req, copy)); } return r; };
 self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET') return;
   if (u.hostname.endsWith('openfreemap.org')) {
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => put('rq-tiles', req, r))));
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => put(TILES, req, r))));
   } else if (u.origin === location.origin && u.pathname.includes('/data/t/')) {
-    const net = fetch(req).then(r => put('rq-tiles', req, r));
+    const net = fetch(req).then(r => put(TILES, req, r));
     e.respondWith(caches.match(req).then(hit => { if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net; }));
   } else if (u.origin === location.origin) {
     const net = fetch(req).then(r => put(V, req, r));

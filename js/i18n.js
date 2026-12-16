@@ -4,13 +4,13 @@
 (() => {
   const LANGS = ['sv', 'de', 'fr', 'nl'];
   let pick = 'auto';
-  try { pick = JSON.parse(localStorage.getItem('roamquest.v2') || '{}').settings?.lang || 'auto'; } catch (e) {}
+  try { pick = JSON.parse(localStorage.getItem('stillspot.v2') || '{}').settings?.lang || 'auto'; } catch (e) {}
   const phone = (navigator.language || '').slice(0, 2).toLowerCase();
   const lang = pick === 'auto' ? (LANGS.includes(phone) ? phone : 'en') : pick;
-  window.RQLang = {lang, pick};
+  window.StillLang = {lang, pick};
   if (!LANGS.includes(lang)) return;
   document.documentElement.lang = lang;
-  window.RQI18N = ({months, countries: CN = {}, dict: D}) => {
+  window.StillI18n = ({months, countries: CN = {}, dict: D}) => {
     for (const k of ['Parking Lot Dreamer', 'Weekend Warrior', 'Road Rookie', 'Van Dweller', 'Spot Scout', 'Trusted Local', 'Full-Time Nomad', 'Trailblazer', 'Road Legend', 'Mythic Wanderer']) {
       if (!D[k]) continue; D[k + ' · # / # XP'] = D[k] + ' · # / # XP'; const L = D['Level # · {t} · # XP to level #']; if (L) D['Level # · ' + k + ' · # XP to level #'] = L.replace('{t}', D[k]);
     }
