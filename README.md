@@ -4,7 +4,7 @@
 
 Live app: https://stillspot.app/ (installable on Android and iPhone from the browser menu)
 
-Custom domain: `stillspot.app` (in `CNAME` and `SITE` in `.github/workflows/pages.yml`). GitHub redirects the old `josefhughes.github.io/Campervan/` address to it, so old links and QR codes keep working.
+Domain: `stillspot.app` is served by the Cloudflare Worker; canonical URLs and sitemaps use it (`SITE` in `.github/workflows/pages.yml`). GitHub Pages stays on `josefhughes.github.io/Campervan/` with no custom domain, as the bridge that carries old on-device data over.
 
 ## Why it exists
 
