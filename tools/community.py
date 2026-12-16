@@ -138,7 +138,7 @@ def main():
               'properties': {k: r[k] for k in ('spot_key', 'overnight', 'price', 'quiet', 'has', 'note', 'sig', 'op', 'tilt', 'db', 'created_at') if k in r}} for r in db['reports']]
     feats += [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [x['lon'], x['lat']]},
                'properties': {'added_spot': x['key'], 'type': x['type'], 'name': x.get('name', ''), 'created_at': x['created_at']}} for x in db['spots']]
-    gj = json.dumps({'type': 'FeatureCollection', 'license': 'ODbL-1.0', 'attribution': 'Roamquest travellers, OpenStreetMap contributors', 'features': feats}, separators=(',', ':'), ensure_ascii=False)
+    gj = json.dumps({'type': 'FeatureCollection', 'license': 'ODbL-1.0', 'attribution': 'Stillspot travellers, OpenStreetMap contributors', 'features': feats}, separators=(',', ':'), ensure_ascii=False)
     gp = os.path.join(os.path.dirname(OUT), 'open', 'community.geojson'); os.makedirs(os.path.dirname(gp), exist_ok=True)
     if not os.path.exists(gp) or open(gp).read() != gj:
         open(gp, 'w').write(gj)

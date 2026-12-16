@@ -413,7 +413,7 @@ const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,
 async function shareTrip() {
   const cs = [...S.checkins].sort((a, b) => a.date < b.date ? -1 : 1).slice(-150);
   const url = location.origin + location.pathname + '?trip=' + b64(JSON.stringify({n: S.profile?.name || 'Traveller', v: S.profile?.van || '', c: cs.map(c => [+c.lat.toFixed(3), +c.lon.toFixed(3), c.date, c.nights, (c.name || '').slice(0, 40)])}));
-  const txt = `Follow our trip on Roamquest:\n${url}`;
+  const txt = `Follow our trip on Stillspot:\n${url}`;
   try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Trip link copied<small>Anyone with the link sees your nights on a map. It updates when you share a new link.</small>'); } } catch (e) {}
 }
 // A 1080x1350 image of the trip (map, route, stats) for Instagram and family chats.
@@ -435,10 +435,10 @@ async function tripCard() {
   g.fillStyle = '#f3efe6'; g.font = '500 38px Inter, system-ui, sans-serif'; g.fillText(`${fmtDate(cs[0].date)} to ${fmtDate(cs.at(-1).date)}`, 60, 185);
   const stats = [[fmt(ST.km), 'km'], [ST.nights, 'nights'], [ST.countries.size, ST.countries.size === 1 ? 'country' : 'countries'], [ST.verifies, 'spots checked']];
   stats.forEach(([v, l], i) => { const x = 60 + i * 250; g.fillStyle = '#fff'; g.font = '700 64px Fredoka, system-ui, sans-serif'; g.fillText(v, x, 1180); g.fillStyle = '#9fc3c3'; g.font = '500 30px Inter, system-ui, sans-serif'; g.fillText(l, x, 1225); });
-  g.fillStyle = '#ffb020'; g.font = '700 36px Fredoka, system-ui, sans-serif'; g.fillText('Roamquest', 60, 1300); g.fillStyle = '#9fc3c3'; g.font = '500 26px Inter, system-ui, sans-serif'; g.fillText('Free campervan map · josefhughes.github.io/Campervan', 260, 1298);
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'roamquest-trip.png', {type: 'image/png'});
-  try { if (navigator.canShare?.({files: [file]})) return await navigator.share({files: [file], text: 'Our trip on Roamquest'}); } catch (e) { return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'roamquest-trip.png'; a.click(); toast('Trip card saved');
+  g.fillStyle = '#ffb020'; g.font = '700 36px Fredoka, system-ui, sans-serif'; g.fillText('Stillspot', 60, 1300); g.fillStyle = '#9fc3c3'; g.font = '500 26px Inter, system-ui, sans-serif'; g.fillText('Free campervan map · stillspot.app', 260, 1298);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'stillspot-trip.png', {type: 'image/png'});
+  try { if (navigator.canShare?.({files: [file]})) return await navigator.share({files: [file], text: 'Our trip on Stillspot'}); } catch (e) { return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'stillspot-trip.png'; a.click(); toast('Trip card saved');
 }
 function openTrip(raw) {
   let tr; try { tr = JSON.parse(unb64(raw)); } catch (e) { toast('This trip link is broken'); return; }
@@ -449,7 +449,7 @@ function openTrip(raw) {
   let km = 0; for (let i = 1; i < cs.length; i++) km += road({lat: cs[i - 1][0], lon: cs[i - 1][1]}, {lat: cs[i][0], lon: cs[i][1]});
   openSheet(`<h2>${esc(tr.n || 'Traveller')}'s trip</h2><p class="small muted" style="margin:4px 0 8px">${cs.length} stops · about ${fmt(km)} km${tr.v ? ' · in ' + esc(tr.v) : ''}. Latest stop first.</p>
     <ul class="list">${cs.map((c, i) => [c, i]).reverse().map(([c, i]) => `<li><button data-i="${i}"><i style="background:var(--acc)"></i><span><b>${esc(c[4] || 'Night ' + (i + 1))}</b><small>${esc(fmtDate(c[2]))} · ${c[3]} night${c[3] == 1 ? '' : 's'}</small></span></button></li>`).join('')}</ul>
-    <p class="small muted">Shared from Roamquest, the free campervan app. <a href="${location.pathname}">Start your own trip</a></p>`);
+    <p class="small muted">Shared from Stillspot, the free campervan app. <a href="${location.pathname}">Start your own trip</a></p>`);
   sheet.querySelector('.list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { const c = cs[+b.dataset.i]; flyTo(c[1], c[0], 11); } };
 }
 async function openLink() {
@@ -500,7 +500,7 @@ $('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
 function locate(cb, fail) {
   if (!navigator.geolocation) { toast('Location is not available in this browser'); fail && fail(); return; }
   navigator.geolocation.getCurrentPosition(p => { me = {lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now()}; if (mapReady) map.getSource('me').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [me.lon, me.lat]}}]}); cb && cb(me); },
-    () => { toast('Could not get your location<small>Allow location for this site, or open Roamquest from its own web address. You can still pick a spot on the map.</small>'); fail && fail(); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+    () => { toast('Could not get your location<small>Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.</small>'); fail && fail(); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
 }
 const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : {lat: 62, lon: 15};
 
@@ -565,7 +565,7 @@ function openPoi(k) {
     ${isSleep ? ruleBox(cc) : ''}
     <p class="small" style="margin:14px 0 0">Emergency: <b>112</b> anywhere in Europe. <button class="btn small ghost" id="pShare">Share this spot</button></p>
     <p class="small muted" style="margin-top:14px">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>`);
-  $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Roamquest)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
+  $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
   if ($('pCheck')) $('pCheck').onclick = () => { newDraft(); draft.loc = {key: k, lat: p.lat, lon: p.lon, name: p.n || T.label, cc}; openCheckin(); };
   $('pVerify').onclick = () => openVerify(k);
   if (T.group === 'sleep' || T.group === 'view') commonsPhotos(p).then(ph => { const el = $('wph'); if (el && selKey === k && ph.length) el.innerHTML = ph.map(x => `<a href="${esc(x.page)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="Photo near this spot" loading="lazy"><small>${esc(x.by)} · ${esc(x.lic)}</small></a>`).join('') + '<p class="small muted">Photos taken near here, from Wikimedia Commons. They may not show the spot itself.</p>'; });
@@ -603,7 +603,7 @@ function scoreBox(p) {
   if (g._scenic) why.push(g._scenic);
   if (g.website || g.phone) why.push('contact details');
   if (c) why.push(`${c} recent traveller OK${c > 1 ? 's' : ''}`);
-  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Roamquest score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? esc(why.join(', ')) : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
+  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? esc(why.join(', ')) : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
 }
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
@@ -1075,7 +1075,7 @@ function renderJournal() {
     ${c.note ? `<p style="margin:6px 0;white-space:pre-wrap">${esc(c.note)}</p>` : ''}${c.photo ? `<img data-photo="${esc(c.photo)}" alt="Photo from ${esc(c.name)}">` : ''}
     <div class="xpchips"><span style="background:var(--gold);color:#1a1a1a;font-weight:700">+${gained} XP</span>${parts.map(p => `<span>${esc(p[0])} +${p[1]}</span>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-edit="${c.id}">Edit</button><button class="btn small ghost" data-del="${c.id}">Delete</button><button class="btn small ghost" data-show="${c.id}">Show on map</button></div></div></div>`).join('')
-  : '<div class="card"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Roamquest turns it into a journal, a travel map and XP.</p></div>'}`;
+  : '<div class="card"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Stillspot turns it into a journal, a travel map and XP.</p></div>'}`;
   fillPhotos($('journalOut'));
 }
 $('journalOut').addEventListener('click', e => {
@@ -1135,7 +1135,7 @@ function renderMe() {
   const s = S.settings, se = ST.season, avg = ST.budgetDays ? ST.spend / ST.budgetDays : 0;
   const favs = S.favs.map(getPoi).filter(Boolean);
   $('meOut').innerHTML = `<div class="hero" style="margin:0 0 16px"><div class="row" style="justify-content:space-between"><div><h1 style="font-size:34px">${esc(S.profile?.name || 'Traveller')}</h1><p style="margin:4px 0 0;font-weight:600">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p></div><button class="btn small" style="background:#0b2228" id="editProf">Edit profile</button></div></div>
-  ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Roamquest</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
+  ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Stillspot</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
   <div class="stats">${[[ST.countries.size, 'countries'], [fmt(ST.km), 'km driven'], [ST.nights, 'nights on the road'], [ST.verifies, 'spots verified'], [ST.adds, 'spots added'], [ST.tiles.size, 'map tiles found'], [ST.bestStreak, 'best streak (days)'], [fmt(avg) + ' ' + s.cur, 'average per day']].map(([b, l]) => `<div class="stat"><b>${b}</b><span>${l}</span></div>`).join('')}</div>
   ${favs.length ? `<h3 style="margin:22px 0 4px">Saved places</h3><ul class="list">${favs.map(p => `<li><button data-fav="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || C.TYPES[p.t].label)}</b><small>${esc(C.TYPES[p.t].label)}</small></span><span class="km">${kmTxt(hav(here(), p))}</span></button></li>`).join('')}</ul>` : ''}
   <h3 style="margin:22px 0 4px">Season: ${esc(se.name)}</h3><p class="small muted" style="margin:0 0 10px">${fmtDate(se.start)} to ${fmtDate(se.end)}. ${fmt(ST.seasonXp)} season XP, tier ${ST.tier} of ${C.SEASON_TIERS.length}. Every ${TIER_XP} XP this season unlocks a tier.</p>
@@ -1173,24 +1173,24 @@ function renderMe() {
   <div class="card"><p class="small muted" style="margin-top:0">No account, no ads, no tracking. Your journey stays on this phone. Checks, spots and pins you share are public under a nickname you choose.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.RQMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a href="metrics.html">See the numbers</a></label>
   <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div></div>
-  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by Open-Meteo. Roamquest is in early access.</p>`;
+  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by Open-Meteo. Stillspot is in early access.</p>`;
   const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); renderHeader(); };
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
   $('editProf').onclick = () => onboarding(true);
   $('fbOpen').onclick = () => feedback('me');
   $('sStats').onchange = () => window.RQMetrics?.optOut(!$('sStats').checked);
-  $('inv').onclick = async () => { const txt = `Join me on Roamquest, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
+  $('inv').onclick = async () => { const txt = `Join me on Stillspot, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
   $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
   if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
   $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
   $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Backup copied'); } catch (e) { $('bIn').value = JSON.stringify(S); $('bIn').select(); toast('Copy is blocked here. The backup is in the box below.'); } };
-  const restore = txt => { try { const o = JSON.parse(txt); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); route = null; save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Roamquest backup'); } };
+  const restore = txt => { try { const o = JSON.parse(txt); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); route = null; save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Stillspot backup'); } };
   $('bLoad').onclick = () => restore($('bIn').value);
   $('bForget').onclick = () => confirmBox('Delete what you shared?', "Your checks, added spots and help pins leave the shared map, usually within an hour, and your invite link stops working. Your journal on this phone stays. Open-data copies others already downloaded carry no name but can't be recalled.", 'Delete', async () => { toast(await window.RQSync?.forget() ? 'Deleted<small>Your shared posts leave the map, usually within an hour.</small>' : 'You are offline<small>Try again when you have signal.</small>'); });
   $('bOpen').onchange = e => e.target.files[0]?.text().then(restore);
   $('bFile').onclick = async () => {
-    S.lastBackup = Date.now(); save(); const name = `roamquest-backup-${today()}.json`, file = new File([JSON.stringify(S)], name, {type: 'application/json'});
+    S.lastBackup = Date.now(); save(); const name = `stillspot-backup-${today()}.json`, file = new File([JSON.stringify(S)], name, {type: 'application/json'});
     try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: name}); toast('Backup saved'); return renderMe(); } } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Backup saved'); renderMe();
   };
@@ -1215,7 +1215,7 @@ function confirmBox(title, body, ok, fn) { openModal(`<h2>${title}</h2><p class=
 // Feedback goes to the team as an anonymous message; e-mail addresses and phone numbers are removed before it leaves.
 function feedback(where) {
   let rate = 0;
-  openModal(`<h2>How is Roamquest for you?</h2><div class="seg" id="fbR" role="group" aria-label="Rating">${['Bad', 'OK', 'Good', 'Great'].map((l, i) => `<button data-v="${i + 1}" aria-pressed="false">${l}</button>`).join('')}</div>
+  openModal(`<h2>How is Stillspot for you?</h2><div class="seg" id="fbR" role="group" aria-label="Rating">${['Bad', 'OK', 'Good', 'Great'].map((l, i) => `<button data-v="${i + 1}" aria-pressed="false">${l}</button>`).join('')}</div>
     <label for="fbT">What should we fix or add?</label><textarea id="fbT" rows="4" maxlength="600" placeholder="For example: a spot was closed, a button was hard to find, I wish it could…"></textarea>
     <p class="small muted">Anonymous: no name, no position. It may be shown on our public numbers page, so leave out personal details. <a href="legal.html#privacy">Privacy</a></p>
     <div class="row"><button class="btn" id="fbSend">Send</button><button class="btn alt" id="fbNo">Cancel</button></div>`);
@@ -1231,7 +1231,7 @@ function feedback(where) {
 // First run goes straight to value: one tap finds sleep spots nearby. Name and van can wait.
 function onboarding(edit) {
   const p = S.profile || {name: '', van: ''};
-  openModal(`<div class="hero"><h1>Roamquest</h1><p style="margin:6px 0 0;font-weight:600">Find a good place to sleep tonight, and turn every road into a level.</p></div>
+  openModal(`<div class="hero"><h1>Stillspot</h1><p style="margin:6px 0 0;font-weight:600">Find a good place to sleep tonight, and turn every road into a level.</p></div>
     ${edit ? `<label for="oName">Your traveller name</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="Roaming Jo"><p class="small muted" style="margin:4px 0 0">Shown next to what you share. A nickname is best.</p>
     <label for="oVan">Your van's name</label><input id="oVan" maxlength="30" value="${esc(p.van)}" placeholder="The Biscuit Tin">
     <div class="row" style="margin-top:16px"><button class="btn" id="oGo">Save</button></div>`

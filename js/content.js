@@ -1,4 +1,4 @@
-// Roamquest content: place types, Nordic quests, badges, cosmetics, country rules.
+// Stillspot content: place types, Nordic quests, badges, cosmetics, country rules.
 window.RQ = (() => {
   const TYPES = {
     camp:   {label:'Campsite', plural:'Campsites', color:'#ff5d3a', group:'sleep'},
