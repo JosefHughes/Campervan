@@ -512,7 +512,9 @@ function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
   const days = Math.max(0, Math.round((Date.now() - Date.parse(rs[0].created_at)) / 864e5)), ok = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length;
   const notes = rs.filter(r => r.note).slice(0, 2).map(r => `<br><span class="muted">"${esc(r.note)}" · ${esc(r.author || 'traveller')}</span>`).join('');
-  return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${notes}</div></div>`;
+  const sigs = rs.filter(r => r.sig != null).slice(0, 5), SIG = ['no signal', 'weak signal', 'good signal'];
+  const sig = sigs.length ? `<br>${[...new Map(sigs.map(r => [r.op || '', r])).values()].map(r => (r.op ? esc(r.op) + ': ' : '') + SIG[r.sig]).join(', ')}` : '';
+  return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${notes}</div></div>`;
 }
 
 // ----- help pins: travellers helping each other -----
@@ -724,15 +726,17 @@ function openVerify(k) {
     <label>Price per night</label><div class="seg" data-q="price"><button data-v="free">Free</button><button data-v="paid">Paid</button></div><input id="vAmt" type="number" min="0" placeholder="Amount in ${esc(S.settings.cur)} (optional)" style="margin-top:8px">
     <label>How quiet was it?</label><div class="seg" data-q="quiet">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div>` : `<label>Is it working and open?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>`}
     <label>What is here?</label><div class="seg" data-q="has" data-multi="1">${HAS.map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
+    ${T.group === 'sleep' ? `<label>Mobile signal here?</label><div class="seg" data-q="sig"><button data-v="0">None</button><button data-v="1">Weak</button><button data-v="2">Good, can stream</button></div>
+    <input id="vOp" maxlength="20" placeholder="Network, e.g. Telia, Telenor, Elisa (optional)" style="margin-top:8px" list="ops"><datalist id="ops">${['Telia', 'Tele2', 'Telenor', 'Tre', 'Ice', 'Elisa', 'DNA', 'TDC', 'Vodafone', 'Orange', 'O2', 'Starlink'].map(o => `<option>${o}</option>`).join('')}</datalist>` : ''}
     <label for="vNote">Anything others should know?</label><textarea id="vNote" rows="2" maxlength="300" placeholder="Gate closes at 22, flat spots by the lake"></textarea>
     <div class="row" style="margin-top:14px"><button class="btn" id="vSave">Send verification</button><button class="btn alt" data-close>Cancel</button></div>
     <p class="small muted">Shared with every traveller under your name, and kept on this device.</p>`);
   sheet.querySelectorAll('.seg[data-q]').forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = sg.dataset.q; if (sg.dataset.multi) { b.classList.toggle('on'); v.has = [...sg.querySelectorAll('.on')].map(x => x.dataset.v); } else { sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); v[q] = q === 'quiet' ? +b.dataset.v : b.dataset.v; } });
   $('vSave').onclick = () => {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
-    const before = ST; v.amount = $('vAmt')?.value || ''; v.note = $('vNote').value.trim().slice(0, 300);
+    const before = ST; v.amount = $('vAmt')?.value || ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p)}); save();
-    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, author: S.profile?.name || 'Traveller'}); refresh(); renderHeader(); refreshDetail();
+    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), author: S.profile?.name || 'Traveller'}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }

@@ -52,7 +52,8 @@ def clean(k, d, mid):
         if ov not in ('yes', 'no', 'day', 'unsure') or not s(d.get('spot_key'), 40):
             return None
         return 'reports', {**base, 'spot_key': s(d['spot_key'], 40), 'overnight': ov, 'price': s(d.get('price'), 10), 'amount': s(d.get('amount'), 19),
-                           'quiet': max(0, min(5, int(d.get('quiet') or 0))), 'has': [h for h in (d.get('has') or [])[:10] if h in HAS], 'note': s(d.get('note'), 280)}
+                           'quiet': max(0, min(5, int(d.get('quiet') or 0))), 'has': [h for h in (d.get('has') or [])[:10] if h in HAS], 'note': s(d.get('note'), 280),
+                           **({'sig': int(d['sig'])} if str(d.get('sig')) in ('0', '1', '2') else {}), **({'op': s(d['op'], 20)} if d.get('op') else {})}
     if k == 's':
         if d.get('type') not in TYPES or not s(d.get('key'), 40):
             return None
