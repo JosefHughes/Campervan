@@ -518,12 +518,20 @@ function openPoi(k) {
   weather(p.lat, p.lon).then(w => { const el = $('wx'); if (!w || !el || selKey !== k) return; el.style.display = 'flex'; el.innerHTML = w; });
   $('pFav').onclick = () => { S.favs = fav ? S.favs.filter(x => x !== k) : [...S.favs, k]; save(); openPoi(k); };
 }
+const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Is this road usually closed in the given month (1-12)?
+const closedIn = (w, m) => w[0] <= w[1] ? m >= w[0] && m <= w[1] : m >= w[0] || m <= w[1];
+function winterNote(id, date = new Date()) {
+  const w = C.WINTER[id]; if (!w) return '';
+  const now = closedIn(w, date.getMonth() + 1), soon = !now && closedIn(w, (date.getMonth() + 1) % 12 + 1);
+  return `<p class="small" style="margin:8px 0;${now || soon ? 'color:var(--bad);font-weight:600' : ''}">${now ? 'Usually closed for winter right now' : soon ? 'Usually closes for winter next month' : 'Closes for winter'}: typically ${MON[w[0] - 1]} to ${MON[w[1] - 1]}. <a href="${w[2]}" target="_blank" rel="noopener">Check road status</a> before you drive.</p>`;
+}
 function openLandmark(id) {
   const L = C.LM[id], qs = C.QUESTS.filter(q => q.ids.includes(id)), seen = ST.lmSeen.has(id);
   draft = null; setSel(L.lon, L.lat);
   openSheet(`<span class="tag" style="background:var(--gold);color:#1a1a1a">Quest landmark</span>${seen ? ' <span class="tag">Reached</span>' : ''}
     <h2 style="margin:10px 0 4px">${esc(L.name)}</h2><p class="muted small" style="margin:0 0 10px">${kmTxt(hav(here(), L))} away. Check in within 15 km to count it.</p>
-    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: ${esc(q.blurb)}</p>`).join('')}
+    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: ${esc(q.blurb)}</p>`).join('')}${winterNote(id)}
     <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a><button class="btn alt" id="lmNear">Sleep spots nearby</button></div>`);
   $('lmNear').onclick = () => { flyTo(L.lon, L.lat, 10); openTonight({lat: L.lat, lon: L.lon}); };
 }
@@ -720,6 +728,9 @@ async function planRoute(st) {
     rows.push(`<h3 style="margin:16px 0 4px">Night ${d} · ${fmt(km)} km${d === days ? ' · arrive' : ''}</h3>` + (near.length ? `<ul class="list">${near.map(([p, dd]) => `<li><button data-k="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || 'Unnamed ' + C.TYPES[p.t].label.toLowerCase())}</b><small>${esc(C.TYPES[p.t].label)}${p.g?.fee === 'no' ? ' · free' : ''}${YES.has(p.g?.sanitary_dump_station) ? ' · dump' : ''}${S.reports[p.k] ? ' · verified by you' : ''}</small></span><span class="km">${kmTxt(dd)} off</span></button></li>`).join('')}</ul>` : '<p class="small muted">No known spot within 25 km. Look for a lay-by where signs allow, and add it for +120 XP.</p>'));
   }
   st.plan = `<div class="card" style="margin-top:14px;padding:12px"><b>${fmt(rt.km)} km · about ${rt.hours.toFixed(1)} h driving · ${days} day${days > 1 ? 's' : ''}</b><br><span class="small muted">Fuel about ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} at ${S.settings.l100} L/100 km.${rt.exact ? ' Road route by OSRM.' : ' Road routing was unavailable, so this is a straight-line estimate.'}</span></div>` + rows.join('');
+  // Mountain passes on the way that are usually closed this month.
+  const m = new Date().getMonth() + 1, shut = Object.keys(C.WINTER).filter(id => closedIn(C.WINTER[id], m) && pts.some((q, i) => i % 5 === 0 && hav(q, C.LM[id]) < 8));
+  if (shut.length) st.plan = `<p style="color:var(--bad);font-weight:600;margin:12px 0 0">This route may cross ${shut.map(id => esc(C.LM[id].name)).join(', ')}, usually closed in ${MON[m - 1]}. Check road status before you go; the road planner does not know about winter closures.</p>` + st.plan;
   $('rout').innerHTML = st.plan; bindPlanList();
 }
 

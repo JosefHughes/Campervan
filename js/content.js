@@ -92,5 +92,11 @@ window.RQ = (() => {
       'Look for motorhome parkings (autocamperpladser) and farm stays, which are plentiful and cheap.']},
   };
   const SEASON_TIERS = [50,100,150,200,'p-frost',250,300,350,400,'d-aurora'];
-  return {TYPES, GROUPS, LM, QUESTS, levels, COSMETICS, RULES, SEASON_TIERS};
+  // Mountain roads that usually close for winter: [first closed month, last closed month] (1-12), plus the official road-status page.
+  // Typical seasons only; dates move with snow every year.
+  const WINTER = {
+    trollstigen: [10, 5, 'https://www.vegvesen.no/trafikk/'], strynefjell: [10, 6, 'https://www.vegvesen.no/trafikk/'], sognefjell: [11, 5, 'https://www.vegvesen.no/trafikk/'],
+    aurland: [11, 6, 'https://www.vegvesen.no/trafikk/'], valdresflye: [12, 4, 'https://www.vegvesen.no/trafikk/'], vildmark: [10, 6, 'https://www.trafikverket.se/trafikinformation/'],
+  };
+  return {TYPES, GROUPS, LM, QUESTS, levels, COSMETICS, RULES, SEASON_TIERS, WINTER};
 })();
