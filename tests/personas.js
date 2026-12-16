@@ -31,6 +31,8 @@ const photon = u => { const q = new URL(u).searchParams.get('q').toLowerCase(), 
 async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
   const ctx = await browser.newContext({ ...device, locale, geolocation: { latitude: at[0], longitude: at[1] }, permissions: ['geolocation'] });
   const posts = [];
+  // On localhost the app posts tallies and feedback to the Worker (/api/m); catch them like ntfy posts.
+  await ctx.route(BASE + 'api/m', r => { posts.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 200, body: '{}' }); });
   await ctx.route(u => !u.href.startsWith(BASE), r => {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
     if (u.includes('ntfy.sh')) { if (r.request().method() === 'POST') posts.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' }); }
