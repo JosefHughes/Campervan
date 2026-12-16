@@ -51,14 +51,18 @@ const fillPhotos = root => root.querySelectorAll('img[data-photo]').forEach(asyn
 // ================= places data =================
 const POI = new Map();            // key -> poi
 const tiles = new Map();          // 'la_lo' -> 'loading' | array of keys
-let tileIndex = {}, dataSource = '', countryFeats = [];
+let tileIndex = {}, dataSource = '', countryFeats = [], bundle = null;
 const keyOf = (t, lon, lat) => t + ':' + lon.toFixed(4) + ':' + lat.toFixed(4);
 function addPoi(t, lon, lat, n, g, src) { const k = keyOf(t, lon, lat); if (!POI.has(k)) POI.set(k, {k, t, lon, lat, n, g: g || {}, src}); return k; }
 async function loadTile(la, lo) {
   const id = la + '_' + lo; if (tiles.has(id) || !tileIndex[id]) return false;
   tiles.set(id, 'loading');
-  try { const r = await fetch('data/t/' + id + '.json'); const arr = await r.json(); tiles.set(id, arr.map(([t, lon, lat, n, g, src]) => addPoi(t, lon, lat, n, g, src))); return true; }
-  catch (e) { tiles.delete(id); return false; }
+  try { const r = await fetch('data/t/' + id + '.json'); if (!r.ok) throw 0; const arr = await r.json(); tiles.set(id, arr.map(([t, lon, lat, n, g, src]) => addPoi(t, lon, lat, n, g, src))); return true; }
+  catch (e) {
+    // preview builds ship every tile in one bundle instead of separate files
+    try { bundle ||= fetch('data/all.json').then(r => r.ok ? r.json() : null).catch(() => null); const all = await bundle; if (all && all[id]) { tiles.set(id, all[id].map(([t, lon, lat, n, g, src]) => addPoi(t, lon, lat, n, g, src))); return true; } } catch (e2) {}
+    tiles.delete(id); return false;
+  }
 }
 async function loadAround(lat, lon, rTiles = 1) {
   const jobs = []; for (let a = -rTiles; a <= rTiles; a++) for (let b = -rTiles; b <= rTiles; b++) jobs.push(loadTile(Math.floor(lat) + a, Math.floor(lon) + b));
