@@ -32,7 +32,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Partner page (partners.html): campsites and rental firms get their own link, a welcome for their guests and a printable A5 QR card
 - [x] Storm warning on spot pages when gusts reach 20 m/s
 - [ ] Mobile signal per operator in check-ins
-- [ ] Family follow-along link for the journal
+- [x] Family follow-along: "Share with family" puts the whole trip in a link (no server); opens read-only on the map
 - [x] Public web page per spot (56,000 pages, country indexes, sitemaps), built at deploy time
 - [x] Honest overnight status and traveller freshness on spot pages; Swedish pages for Swedish spots; rule guides (EN for SE/NO/FI/DK, SV: var får man sova, gratis ställplatser, tömningsstationer); IndexNow submission
 - [x] LPG refill points (accessible toilets still to do)
