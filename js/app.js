@@ -668,9 +668,8 @@ const sunState = {day: 0, radius: 400, grid: null, center: null};
 async function sunGrid(c, radius) {
   const n = 9, pts = [], dLat = radius / 111, dLon = radius / (111 * Math.cos(c.lat * rad));
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const lat = c.lat - dLat + 2 * dLat * i / (n - 1), lon = c.lon - dLon + 2 * dLon * j / (n - 1); if (hav(c, {lat, lon}) <= radius * 1.05 && lat < 72 && lat > 34) pts.push({lat: +lat.toFixed(3), lon: +lon.toFixed(3)}); }
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => p.lat).join(',')}&longitude=${pts.map(p => p.lon).join(',')}&daily=sunshine_duration,precipitation_sum,temperature_2m_max,wind_speed_10m_max&wind_speed_unit=ms&timezone=auto&forecast_days=7`;
-  const r = await fetch(url); if (!r.ok) throw new Error('weather'); let j = await r.json(); if (!Array.isArray(j)) j = [j];
-  return pts.map((p, i) => ({...p, d: j[i]?.daily})).filter(p => p.d);
+  const ds = await RQWx.daily(pts, 7), out = pts.map((p, i) => ({...p, d: ds[i]})).filter(p => p.d);
+  if (!out.length) throw new Error('weather'); return out;
 }
 const sunOf = (p, d) => ({sun: (p.d.sunshine_duration[d] || 0) / 3600, rain: p.d.precipitation_sum[d] || 0, temp: p.d.temperature_2m_max[d], wind: p.d.wind_speed_10m_max[d]});
 const sunScore = s => s.sun * 2 - s.rain * 1.5 - Math.max(0, s.wind - 10) + Math.min(s.temp, 24) * .15;
@@ -715,11 +714,11 @@ function bindSun() {
   $('srad').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.radius = +b.dataset.v; sunState.grid = null; openSun(); };
 }
 
-// ----- weather (Open-Meteo, free, no key) -----
+// ----- weather (MET Norway via js/wx.js) -----
 const wxCache = new Map();
 async function weather(lat, lon) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
-  if (!wxCache.has(key)) wxCache.set(key, fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunset,sunrise&wind_speed_unit=ms&timezone=auto&forecast_days=3`).then(r => r.ok ? r.json() : null).catch(() => null));
+  if (!wxCache.has(key)) wxCache.set(key, RQWx.daily([{lat, lon}], 3).then(a => a[0] && {daily: a[0]}));
   const w = await wxCache.get(key); if (!w?.daily) return '';
   const d = w.daily, t = s => (s || '').slice(11, 16);
   const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
@@ -728,15 +727,15 @@ async function weather(lat, lon) {
   return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
 }
 
-// ----- sky tonight: darkness, cloud, moon and aurora chance (Open-Meteo + NOAA Kp, both free, no key) -----
+// ----- sky tonight: darkness, cloud, moon and aurora chance (MET Norway + NOAA Kp, both free) -----
 let kpP = null;
 const kpForecast = () => kpP ||= fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : []).then(rows => rows.map(r => Array.isArray(r) ? {t: r[0], kp: +r[1]} : {t: r.time_tag, kp: +r.kp}).filter(r => r.t && !isNaN(r.kp)).map(r => ({t: Date.parse(r.t.replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(r.t) ? '' : 'Z')), kp: r.kp}))).catch(() => []);
 const moonLit = t => { const age = ((t / 864e5 - 10962.7604) % 29.530589 + 29.530589) % 29.530589; return (1 - Math.cos(2 * Math.PI * age / 29.530589)) / 2; };
 // Rough equatorward edge of a visible aurora in northern Europe, in geographic latitude.
 const auroraLat = kp => 67 - 2.1 * kp;
 async function sky(lat, lon) {
-  const [w, kp] = await Promise.all([fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=cloud_cover,is_day&forecast_days=2&timezone=GMT`).then(r => r.ok ? r.json() : null).catch(() => null), kpForecast()]);
-  const h = w?.hourly; if (!h) return '';
+  const [w, kp] = await Promise.all([RQWx.hourly(lat, lon), kpForecast()]);
+  const h = w; if (!h) return '';
   const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i], d: h.is_day[i]})).filter(x => !x.d && x.t > now - 36e5 && x.t < now + 22 * 36e5);
   const gap = night.findIndex((x, i) => i && x.t - night[i - 1].t > 36e5), dark = gap < 0 ? night : night.slice(0, gap); // first continuous night
   if (dark.length < 2) return `<i style="background:#9ec7ff"></i><div><b>Light night</b><br><span class="muted">The sun barely sets here now: no stars or aurora, but easy late arrivals.</span></div>`;
@@ -862,7 +861,7 @@ async function planRoute(st) {
   const days = stops.length;
   // Weather and sunset for every night, in one free call.
   const off = Math.max(0, Math.round((Date.parse(st.start || today()) - Date.parse(today())) / 864e5));
-  let wx = null; if (off + 1 <= 16) try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${stops.map(x => x.pt.lat.toFixed(2)).join(',')}&longitude=${stops.map(x => x.pt.lon.toFixed(2)).join(',')}&daily=sunshine_duration,precipitation_sum,temperature_2m_min,wind_gusts_10m_max,sunset&wind_speed_unit=ms&timezone=auto&forecast_days=${Math.min(16, off + days)}`); wx = r.ok ? await r.json() : null; if (wx && !Array.isArray(wx)) wx = [wx]; } catch (e) {}
+  let wx = null; if (off + 1 <= 16) wx = (await RQWx.daily(stops.map(x => x.pt), Math.min(16, off + days))).map(d => d && {daily: d});
   const item = (p, sub, off) => `<li><button data-k="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || 'Unnamed ' + C.TYPES[p.t].label.toLowerCase())}</b><small>${sub}</small></span><span class="km">${kmTxt(off)} off</span></button></li>`;
   const rows = stops.map((x, i) => {
     const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j], set: d.sunset[j]?.slice(11, 16), date: d.time[j]} : null;
@@ -1201,7 +1200,7 @@ function renderMe() {
   <div class="card"><p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.RQMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a href="metrics.html">See the numbers</a></label>
   <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div></div>
-  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by Open-Meteo. Roamquest is in early access.</p>`;
+  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by MET Norway (CC BY 4.0). Roamquest is in early access.</p>`;
   const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); renderHeader(); };
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
