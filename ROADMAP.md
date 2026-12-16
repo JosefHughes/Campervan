@@ -31,6 +31,7 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [ ] Mobile signal per operator and wind warnings in check-ins
 - [ ] Family follow-along link for the journal
 - [x] Public web page per spot (56,000 pages, country indexes, sitemaps), built at deploy time
+- [x] Honest overnight status and traveller freshness on spot pages; Swedish pages for Swedish spots; rule guides (EN for SE/NO/FI/DK, SV: var får man sova, gratis ställplatser, tömningsstationer); IndexNow submission
 - [ ] LPG refill points and accessible toilets layers
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region
 - [ ] Photos on spots, moderation and trust scores (verifications from high-level players count more)
