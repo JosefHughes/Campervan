@@ -731,29 +731,55 @@ function openRoute() {
   $('rgo').onclick = () => planRoute(st);
   bindPlanList();
 }
-function bindPlanList() { sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 12); openPoi(p.k); } }); }
+function bindPlanList() { sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 12); openPoi(p.k); } }); if ($('rre')) $('rre').onclick = () => locate(m => { route.from = {name: 'My location', lat: m.lat, lon: m.lon}; openRoute(); planRoute(route); }); }
 async function planRoute(st) {
   $('rout').innerHTML = '<p class="muted">Routing and searching for spots…</p>';
   const rt = await fetchRoute(st.from, st.to);
   if (mapReady) { map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: rt.coords}}]}); const b = rt.coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(rt.coords[0], rt.coords[0])); map.fitBounds(b, {padding: 60, duration: reduced() ? 0 : 900}); }
   // cumulative distance along the line
   const pts = rt.coords.map(([lon, lat]) => ({lon, lat})); const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
-  const total = cum.at(-1) || 1, scale = rt.km / total, days = Math.max(1, Math.ceil(rt.km / st.day));
+  const total = cum.at(-1) || 1, scale = rt.km / total;
   const tilesNeeded = new Set(); pts.forEach((p, i) => { if (i % 3 === 0 || i === pts.length - 1) tilesNeeded.add(Math.floor(p.lat) + '_' + Math.floor(p.lon)); });
   await Promise.all([...tilesNeeded].slice(0, 60).map(id => { const [a, o] = id.split('_').map(Number); return loadTile(a, o); })); refreshDetail();
   const at = km => { const t = km / scale; let i = cum.findIndex(c => c >= t); if (i < 0) i = pts.length - 1; return pts[i]; };
-  const sleepers = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep');
-  const score = (p, d) => { const g = p.g || {}, r = (S.reports[p.k] || []).at(-1); let s = -d * 2; if (r?.overnight === 'yes') s += 20; if (r?.overnight === 'no') s -= 100; if (g.fee === 'no') s += 6; if (YES.has(g.sanitary_dump_station)) s += 4; if (YES.has(g.shower)) s += 3; if (YES.has(g.drinking_water)) s += 3; if (p.n) s += 2; return s; };
-  const rows = [];
-  for (let d = 1; d <= days; d++) {
-    const km = d === days ? rt.km : d * st.day, pt = d === days ? st.to : at(km);
-    const near = sleepers.map(p => [p, hav(pt, p)]).filter(x => x[1] <= 25).sort((a, b) => score(b[0], b[1]) - score(a[0], a[1])).slice(0, 3);
-    rows.push(`<h3 style="margin:16px 0 4px">Night ${d} · ${fmt(km)} km${d === days ? ' · arrive' : ''}</h3>` + (near.length ? `<ul class="list">${near.map(([p, dd]) => `<li><button data-k="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || 'Unnamed ' + C.TYPES[p.t].label.toLowerCase())}</b><small>${esc(C.TYPES[p.t].label)}${p.g?.fee === 'no' ? ' · free' : ''}${YES.has(p.g?.sanitary_dump_station) ? ' · dump' : ''}${S.reports[p.k] ? ' · verified by you' : ''}</small></span><span class="km">${kmTxt(dd)} off</span></button></li>`).join('')}</ul>` : '<p class="small muted">No known spot within 25 km. Look for a lay-by where signs allow, and add it for +120 XP.</p>'));
+  // Trip autopilot: each night is the best-rated spot in a window around the day's target, not the nearest one.
+  const route5 = []; for (let i = 0, last = -9; i < pts.length; i++) if (cum[i] * scale - last >= 4 || i === pts.length - 1) { last = cum[i] * scale; route5.push({...pts[i], km: last}); }
+  const fast = (a, b) => { const x = (b.lon - a.lon) * Math.cos(a.lat * rad), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111; };
+  const onRoute = (p, maxOff) => { let best = null; for (const q of route5) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = fast(q, p); if (d <= maxOff && (!best || d < best.off)) best = {km: q.km, off: d}; } return best; };
+  const near = (grp, maxOff) => [...POI.values(), ...userPois()].filter(p => grp(p)).map(p => ({p, ...onRoute(p, maxOff)})).filter(x => x.km != null);
+  const sleepers = near(p => C.TYPES[p.t]?.group === 'sleep', 12), sights = near(p => p.t === 'view' && p.n, 4), dumps = near(p => p.t === 'dump' || YES.has(p.g?.sanitary_dump_station), 4);
+  const score = x => { const p = x.p, g = p.g || {}, ov = overnightOf(p); let s = (p.q || 0) * .6 + communityOk(p.k) * 10 + freshOf(p)[2] - x.off * 1.5; if (ov === 'yes') s += 25; if (ov === 'day') s -= 80; if (noFit(p)) s -= 200; if (g.fee === 'no') s += 5; if (YES.has(g.sanitary_dump_station)) s += 4; if (YES.has(g.drinking_water)) s += 3; if (g._scenic) s += 8; if (S.favs.includes(p.k) || p.mine) s += 15; return s; };
+  const stops = []; let pos = 0, sinceDump = 0;
+  while (pos < rt.km - st.day * .35 && stops.length < 30) {
+    const last = rt.km - pos <= st.day * 1.15, lo = last ? rt.km - 15 : pos + st.day * .75, hi = last ? rt.km + 1 : pos + st.day * 1.1, target = last ? rt.km : pos + st.day;
+    const opts = sleepers.filter(x => x.km >= lo && x.km <= hi).map(x => [x, score(x) - Math.abs(x.km - target) * .08]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const end = opts[0]?.km ?? Math.min(rt.km, target), seg = x => x.km > pos && x.km <= end;
+    const sight = sights.filter(seg).sort((a, b) => (b.p.q || 0) + (b.p.n ? 20 : 0) - a.off * 5 - ((a.p.q || 0) + (a.p.n ? 20 : 0) - b.off * 5))[0];
+    const stopDump = opts[0] && YES.has(opts[0].p.g?.sanitary_dump_station); sinceDump = stopDump ? 0 : sinceDump + 1;
+    const dump = sinceDump >= 2 ? dumps.filter(seg).sort((a, b) => a.off - b.off)[0] : null; if (dump) sinceDump = 0;
+    stops.push({from: pos, km: end, opts: opts.slice(0, 3), sight, dump, pt: opts[0]?.p || at(end), hrs: rt.hours * (end - pos) / rt.km}); pos = end;
   }
+  if (!stops.length || stops.at(-1).km < rt.km - 20) stops.push({from: pos, km: rt.km, opts: [], pt: st.to, hrs: rt.hours * (rt.km - pos) / rt.km});
+  const days = stops.length;
+  // Weather and sunset for every night, in one free call.
+  let wx = null; if (days <= 16) try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${stops.map(x => x.pt.lat.toFixed(2)).join(',')}&longitude=${stops.map(x => x.pt.lon.toFixed(2)).join(',')}&daily=sunshine_duration,precipitation_sum,temperature_2m_min,wind_gusts_10m_max,sunset&wind_speed_unit=ms&timezone=auto&forecast_days=${Math.min(16, days)}`); wx = r.ok ? await r.json() : null; if (wx && !Array.isArray(wx)) wx = [wx]; } catch (e) {}
+  const item = (p, sub, off) => `<li><button data-k="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || 'Unnamed ' + C.TYPES[p.t].label.toLowerCase())}</b><small>${sub}</small></span><span class="km">${kmTxt(off)} off</span></button></li>`;
+  const rows = stops.map((x, i) => {
+    const d = wx?.[i]?.daily, w = d && i < d.time.length ? {sun: d.sunshine_duration[i] / 3600, rain: d.precipitation_sum[i], tmin: d.temperature_2m_min[i], gust: d.wind_gusts_10m_max[i], set: d.sunset[i]?.slice(11, 16)} : null;
+    const arrive = 9 + x.hrs * 1.15 + Math.floor(x.hrs / 2) * .5, [sh, sm] = (w?.set || '23:59').split(':').map(Number), dark = arrive > sh + sm / 60;
+    const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
+    return `<h3 style="margin:16px 0 4px">${i === days - 1 ? 'Arrive' : 'Night ' + (i + 1)} · ${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</h3>
+      ${x.opts.length ? `<ul class="list">${x.opts.map((o, j) => item(o.p, `${j ? 'Alternative' : 'Best pick'} · ${esc(C.TYPES[o.p.t].label)}${overnightOf(o.p) === 'yes' ? ' · overnight OK' : ''}${o.p.g?.fee === 'no' ? ' · free' : ''}${o.p.q ? ' · score ' + o.p.q : ''}`, o.off)).join('')}</ul>` : i === days - 1 ? '' : '<p class="small muted">No sleep spot found near this stretch. Add one when you find it.</p>'}
+      ${x.sight ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${esc(x.sight.p.n || 'Viewpoint')}</button>, ${kmTxt(x.sight.off)} off the road</p>` : ''}
+      ${x.dump ? `<p class="small" style="margin:6px 0 0">Water and dump: <button class="linkbtn" data-k="${esc(x.dump.p.k)}">${esc(x.dump.p.n || 'Dump station')}</button></p>` : ''}
+      ${w ? `<p class="small muted" style="margin:6px 0 0">${w.sun.toFixed(0)} h sun, ${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}, night ${Math.round(w.tmin)}°${w.gust >= 17 ? `, <b style="color:var(--bad)">gusts ${Math.round(w.gust)} m/s</b>` : ''} · sunset ${w.set}${dark ? ` · <b style="color:var(--bad)">you'd arrive after dark if you leave at 9</b>` : ''}</p>` : ''}`;
+  });
+  st.stops = stops.map(x => x.opts[0]?.p.k).filter(Boolean);
   st.plan = `<div class="card" style="margin-top:14px;padding:12px"><b>${fmt(rt.km)} km · about ${rt.hours.toFixed(1)} h driving · ${days} day${days > 1 ? 's' : ''}</b><br><span class="small muted">Fuel about ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} at ${S.settings.l100} L/100 km.${rt.exact ? ' Road route by OSRM.' : ' Road routing was unavailable, so this is a straight-line estimate.'}</span></div>` + rows.join('');
   // Mountain passes on the way that are usually closed this month.
   const m = new Date().getMonth() + 1, shut = Object.keys(C.WINTER).filter(id => closedIn(C.WINTER[id], m) && pts.some((q, i) => i % 5 === 0 && hav(q, C.LM[id]) < 8));
   if (shut.length) st.plan = `<p style="color:var(--bad);font-weight:600;margin:12px 0 0">This route may cross ${shut.map(id => esc(C.LM[id].name)).join(', ')}, usually closed in ${MON[m - 1]}. Check road status before you go; the road planner does not know about winter closures.</p>` + st.plan;
+  st.plan += `<div class="row" style="margin-top:14px"><button class="btn alt" id="rre">Replan from where I am now</button></div><p class="small muted">Plans use spot scores, traveller checks, your van size and the forecast. Replan each morning: it adapts to weather and new checks.</p>`;
   $('rout').innerHTML = st.plan; bindPlanList();
 }
 
