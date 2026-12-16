@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - name: Check scripts parse
-        run: for f in js/*.js sw.js tools/*.js; do node --check "$f"; done
+        run: for f in js/*.js sw.js tools/*.js worker/*.js; do node --check "$f"; done
       - name: Install browser
         run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Run phone tests
@@ -24,3 +24,22 @@ jobs:
           sleep 1
           node tests/smoke.js
           node tests/personas.js
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser and Wrangler
+        run: npm i --no-save --no-package-lock playwright@1.63.0 wrangler@4.175.0 && npx playwright install --with-deps chromium
+      - name: Run accounts tests against the real Worker and a local database
+        run: |
+          mkdir _cf && cp -r index.html partners.html legal.html metrics.html manifest.webmanifest sw.js css js vendor data icons *.txt _cf/
+          npx wrangler d1 execute stillspot --local --file worker/schema.sql
+          npx wrangler dev --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
+          for i in $(seq 30); do curl -fs localhost:8787/api/health && break; sleep 1; done
+          node tests/account.js || { cat wrangler.log; exit 1; }
