@@ -24,6 +24,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] German, French and Dutch interface (phone language or Settings), phrase tables in js/lang/
 - [x] Honest freshness: spots never checked show when OSM last edited them (tools/osm_dates.py via dates.yml)
 
+- [x] Families filter (playground or swimming nearby, tools/family.py) and Good signal filter; trip nights show mobile signal from traveller checks
 ## Next
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
 - [x] Freshness badge on every spot ("Checked 3 days ago"), fresh spots rank higher
@@ -56,6 +57,9 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [ ] Accessible toilets as their own map filter and an "Accessible toilet ahead" row on the route
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
 - [x] Three-day weather on every spot
+- [x] Persona trip tests in CI (70s Swedish couple, digital nomad, German family, first-time renter); fixes: 112 in Help, empty-list rescue, GPS for the first sleep search, country names translated in any sentence
+- [x] Owners add their note, price, season, website and phone free; shown once their website links to the spot (checked daily); never affects ranking
+- [x] Plus demand test in Me (business-plan prices, nothing sold), shown on metrics.html
 - [x] Anonymous usage counts (no cookies, no ID), in-app feedback and a public numbers page (metrics.html)
 - [x] Route planner with a sleep spot for each driving day
 - [x] Winter closures for mountain passes (typical months, link to official road status) on landmarks and in the route planner

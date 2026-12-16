@@ -318,7 +318,7 @@ async function initMap() {
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
   map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: {compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="legal.html">Privacy, terms, credits</a>'}, dragRotate: false, pitchWithRotate: false});
-  map.touchZoomRotate.disableRotation();
+  map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
   const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   foldCredits(); map.once('idle', foldCredits); map.once('error', foldCredits);
@@ -513,7 +513,7 @@ sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) clo
 
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 function facts(g) {
-  const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : g[k] === 'no' ? ': no' : ': ' + esc(g[k])}</span>`); };
+  const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
   if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
   yn('sanitary_dump_station', 'Dump station'); yn('drinking_water', 'Water'); yn('toilets', 'Toilets'); yn('shower', 'Showers'); yn('power_supply', 'Power'); yn('internet_access', 'Wi-Fi'); yn('dog', 'Dogs');
   yn('motorhome', 'Motorhomes'); yn('caravans', 'Caravans'); yn('tents', 'Tents'); yn('fireplace', 'Fire pit'); yn('bin', 'Bins');
@@ -523,6 +523,7 @@ function facts(g) {
   if (g.maxstay) out.push(`<span>Max stay ${esc(g.maxstay)}</span>`);
   if (g.seasonal && g.seasonal !== 'no') out.push(`<span>Seasonal${g.seasonal !== 'yes' ? ': ' + esc(g.seasonal) : ''}</span>`);
   if (g.at) out.push(`<span>At ${esc(g.at)}</span>`);
+  if (KIDTXT[g._kid]) out.push(`<span class="yes">${KIDTXT[g._kid]}</span>`);
   return out.join('');
 }
 function reportSummary(k) {
@@ -563,9 +564,13 @@ function openPoi(k) {
     <div class="card" style="margin-top:14px;padding:12px"><b>Been here today?</b><div class="row" style="margin-top:8px"><button class="btn small" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" data-quick="changed">Something changed</button><button class="btn small ghost" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button></div></div>
     ${site || g.phone || g.opening_hours ? `<p class="small" style="margin:14px 0 0">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}
     ${isSleep ? ruleBox(cc) : ''}
+    <div id="ownBox"></div>
     <p class="small" style="margin:14px 0 0">Emergency: <b>112</b> anywhere in Europe. <button class="btn small ghost" id="pShare">Share this spot</button></p>
+    ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin-top:14px">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>`);
   $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
+  if ($('pOwn')) $('pOwn').onclick = () => ownerForm(p);
+  window.RQSync?.owner(k).then(o => { if (o && selKey === k && $('ownBox')) $('ownBox').innerHTML = ownerBox(o); });
   if ($('pCheck')) $('pCheck').onclick = () => { newDraft(); draft.loc = {key: k, lat: p.lat, lon: p.lon, name: p.n || T.label, cc}; openCheckin(); };
   $('pVerify').onclick = () => openVerify(k);
   if (T.group === 'sleep' || T.group === 'view') commonsPhotos(p).then(ph => { const el = $('wph'); if (el && selKey === k && ph.length) el.innerHTML = ph.map(x => `<a href="${esc(x.page)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="Photo near this spot" loading="lazy"><small>${esc(x.by)} · ${esc(x.lic)}</small></a>`).join('') + '<p class="small muted">Photos taken near here, from Wikimedia Commons. They may not show the spot itself.</p>'; });
@@ -600,10 +605,10 @@ function scoreBox(p) {
   const q = p.q || 0, c = communityOk(p.k), col = q >= 85 ? 'var(--gold)' : q >= 50 ? 'var(--good)' : 'var(--mute)';
   const why = []; const g = p.g || {};
   if (['toilets', 'shower', 'drinking_water', 'power_supply', 'sanitary_dump_station'].filter(k => YES.has(g[k]) || /^\d/.test(g[k] || '')).length >= 3) why.push('good facilities');
-  if (g._scenic) why.push(g._scenic);
+  if (g._scenic) why.push(...g._scenic.replace(/^near a /, '').split(/, | and /).map(x => 'near a ' + x));
   if (g.website || g.phone) why.push('contact details');
   if (c) why.push(`${c} recent traveller OK${c > 1 ? 's' : ''}`);
-  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? esc(why.join(', ')) : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
+  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
 }
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
@@ -633,7 +638,7 @@ function openPin(id) {
 function openHelp() {
   draft = null; setSel();
   const c = here(), near = livePins().map(p => [p, hav(c, p)]).filter(x => x[1] < 150).sort((a, b) => a[1] - b[1]);
-  openSheet(`<h2>Help on the road</h2><p class="small muted" style="margin:4px 0 8px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.RQSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
+  openSheet(`<h2>Help on the road</h2><p style="margin:6px 0 0"><b>In danger or hurt?</b> <a class="btn small" href="tel:112">Call 112</a></p><p class="small muted" style="margin:4px 0 8px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.RQSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
     <ul class="list">${near.map(([p, d]) => { const K = PINK.find(x => x[0] === p.kind); return `<li><button data-pin="${esc(p.id)}"><i style="background:${K[2]}"></i><span><b>${esc(p.title)}</b><small>${K[1]} · ${esc(p.author || 'Traveller')} · ${ago(p.created_at)}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:10px 0">No pins within 150 km right now.</li>'}</ul>
     <h3 style="margin:16px 0 4px">Drop a pin</h3>
     <div class="seg" id="pk">${PINK.map(([k, l], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
@@ -717,10 +722,10 @@ async function weather(lat, lon) {
   if (!wxCache.has(key)) wxCache.set(key, fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunset,sunrise&wind_speed_unit=ms&timezone=auto&forecast_days=3`).then(r => r.ok ? r.json() : null).catch(() => null));
   const w = await wxCache.get(key); if (!w?.daily) return '';
   const d = w.daily, t = s => (s || '').slice(11, 16);
-  const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(undefined, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}° to ${Math.round(d.temperature_2m_max[i])}°, ${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}, wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span>`);
+  const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
   const gust = Math.round(Math.max(...(d.wind_gusts_10m_max || [0]).slice(0, 2))), windy = d.wind_speed_10m_max[0] >= 14 || gust >= 17, cold = d.temperature_2m_min[0] <= -15;
   const storm = gust >= 20 ? `<p style="margin:0 0 6px;color:var(--bad);font-weight:600">Storm warning: gusts up to ${gust} m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.</p>` : '';
-  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted">Sun ${t(d.sunrise[0])} to ${t(d.sunset[0])}${windy ? ' · strong wind, park sheltered' : ''}${cold ? ' · very cold night' : ''}</span></div>`;
+  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
 }
 
 // ----- sky tonight: darkness, cloud, moon and aurora chance (Open-Meteo + NOAA Kp, both free, no key) -----
@@ -740,7 +745,7 @@ async function sky(lat, lon) {
   const hrs = t => new Date(t).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
   const aur = !kp.length ? '' : lat >= edge + 2 ? 'likely overhead or high in the north' : lat >= edge - 1 ? 'possible low on the northern horizon' : '';
   const good = clear >= .6, tone = aur && good ? '#7cf2a0' : good ? 'var(--gold)' : 'var(--mute)';
-  return `<i style="background:${tone}"></i><div><b>${aur && good ? 'Aurora chance tonight' : good ? 'Clear night for stars' : 'Cloudy night'}</b><br><span class="muted">Dark ${hrs(dark[0].t)} to ${hrs(dark.at(-1).t + 36e5)} · ${Math.round(clear * 100)}% of it clear · moon ${Math.round(moon * 100)}% lit${kp.length ? ` · Kp ${kmax.toFixed(1)}${aur ? `: aurora ${aur}` : ''}` : ''}</span></div>`;
+  return `<i style="background:${tone}"></i><div><b>${aur && good ? 'Aurora chance tonight' : good ? 'Clear night for stars' : 'Cloudy night'}</b><br><span class="muted"><span>Dark ${hrs(dark[0].t)}–${hrs(dark.at(-1).t + 36e5)}</span> · <span>${Math.round(clear * 100)}% of it clear</span> · <span>moon ${Math.round(moon * 100)}% lit</span>${kp.length ? ` · Kp ${kmax.toFixed(1)}${aur ? `: <span>aurora ${aur}</span>` : ''}` : ''}</span></div>`;
 }
 
 // ----- route planner -----
@@ -865,6 +870,7 @@ async function planRoute(st) {
     return `<h3 style="margin:16px 0 4px">${i === days - 1 ? 'Arrive' : 'Night ' + (i + 1)} · ${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</h3>
       ${x.opts.length ? `<ul class="list">${x.opts.map((o, j) => item(o.p, `${j ? 'Alternative' : 'Best pick'} · ${esc(C.TYPES[o.p.t].label)}${overnightOf(o.p) === 'yes' ? ' · overnight OK' : ''}${o.p.g?.fee === 'no' ? ' · free' : ''}${o.p.q ? ' · score ' + o.p.q : ''}`, o.off)).join('')}</ul>` : i === days - 1 ? '' : '<p class="small muted">No sleep spot found near this stretch. Add one when you find it.</p>'}
       ${x.sight ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${esc(x.sight.p.n || 'Viewpoint')}</button>, ${kmTxt(x.sight.off)} off the road</p>` : ''}
+      ${(sg => sg ? `<p class="small" style="margin:6px 0 0"><span>${SIGTXT[sg.sig]}</span>${sg.op ? ` (${esc(sg.op)})` : ''}</p>` : '')(x.opts[0] && sigOf(x.opts[0].p))}
       ${x.dump ? `<p class="small" style="margin:6px 0 0">Water and dump: <button class="linkbtn" data-k="${esc(x.dump.p.k)}">${esc(x.dump.p.n || 'Dump station')}</button></p>` : ''}
       ${w ? `<p class="small muted" style="margin:6px 0 0">${w.sun.toFixed(0)} h sun, ${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}, night ${Math.round(w.tmin)}°${w.gust >= 17 ? `, <b style="color:var(--bad)">gusts ${Math.round(w.gust)} m/s</b>` : ''} · sunset ${w.set}${dark ? ` · <b style="color:var(--bad)">you'd arrive after dark if you leave at 9</b>` : ''}</p>` : ''}`;
   });
@@ -888,7 +894,16 @@ function quickReport(p, v) {
 }
 
 // ----- tonight list -----
-const TFILTERS = [['free', 'Free', g => g.fee === 'no'], ['dump', 'Dump', g => YES.has(g.sanitary_dump_station)], ['shower', 'Showers', g => YES.has(g.shower)], ['power', 'Power', g => YES.has(g.power_supply) || /^\d/.test(g.power_supply || '')], ['dog', 'Dogs OK', g => YES.has(g.dog) || g.dog === 'leashed'], ['mh', 'Motorhomes OK', g => YES.has(g.motorhome) || YES.has(g.caravans)], ['acc', 'Step-free', stepFree]];
+// Mobile signal at a spot: the newest traveller report that rated it, within a year. {sig: 0-2, op} or null.
+function sigOf(p) {
+  const mine = (S.reports[p.k] || []).filter(r => r.sig != null && r.sig !== '').map(r => ({sig: +r.sig, op: r.op, t: r.t}));
+  const theirs = (COMM.reports.get(p.k) || []).filter(r => r.sig != null && !flagged(r.id)).map(r => ({sig: r.sig, op: r.op, t: Date.parse(r.created_at)}));
+  const r = [...mine, ...theirs].filter(r => Date.now() - r.t < 365 * 864e5).sort((a, b) => b.t - a.t)[0];
+  return r || null;
+}
+const SIGTXT = ['Signal: none', 'Signal: weak', 'Signal: good'];
+const KIDTXT = {p: 'playground nearby', s: 'swimming nearby', ps: 'playground and swimming nearby'};
+const TFILTERS = [['free', 'Free', g => g.fee === 'no'], ['dump', 'Dump', g => YES.has(g.sanitary_dump_station)], ['shower', 'Showers', g => YES.has(g.shower)], ['power', 'Power', g => YES.has(g.power_supply) || /^\d/.test(g.power_supply || '')], ['dog', 'Dogs OK', g => YES.has(g.dog) || g.dog === 'leashed'], ['mh', 'Motorhomes OK', g => YES.has(g.motorhome) || YES.has(g.caravans)], ['acc', 'Step-free', stepFree], ['sig', 'Good signal', (g, p) => sigOf(p)?.sig === 2], ['kids', 'Families', g => !!g._kid]];
 // Step-free: OpenStreetMap says wheelchair yes/limited, or a traveller ticked Step-free in a check.
 function stepFree(g, p) { return YES.has(g.wheelchair) || g.wheelchair === 'limited' || !!p && [...(COMM.reports.get(p.k) || []), ...(S.reports[p.k] || [])].some(r => r.has?.includes('Step-free')); }
 let tf = new Set(), tbest = false;
@@ -896,16 +911,22 @@ async function openTonight(at) {
   const c = at || here(); draft = null; selKey = null; setSel();
   openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">Loading places…</p>`);
   await loadAround(c.lat, c.lon, 1);
-  const all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && overnightOf(p) !== 'day' && !noFit(p)).map(p => [p, hav(c, p)]).filter(x => x[1] <= 80);
+  const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && overnightOf(p) !== 'day' && hav(c, p) <= 80);
+  const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
   const winter = mon >= 10 || mon <= 2, sea = p => closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0;
   const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).sort((a, b) => tbest ? ((b[0].q || 0) + freshOf(b[0])[2] - b[1] * 1.5 - sea(b[0])) - ((a[0].q || 0) + freshOf(a[0])[2] - a[1] * 1.5 - sea(a[0])) : (a[1] - freshOf(a[0])[2] / 6 + sea(a[0])) - (b[1] - freshOf(b[0])[2] / 6 + sea(b[0]))).slice(0, 50);
+  // An empty list says which single filter to turn off, and how many places that brings back.
+  const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
+  const relax = list.length ? [] : [...fl, ...(tbest ? ['best'] : [])].map(f => [f === 'best' ? 'best' : f[0], f === 'best' ? 'Top spots' : f[1], all.filter(([p]) => ok(p, f)).length]).filter(x => x[2]);
+  if (!list.length && fl.length + tbest > 1 && all.length) relax.push(['all', 'All filters', all.length]);
   const cc = countryAt(c.lat, c.lon); window.RQMetrics?.country(cc); if (!list.length) window.RQMetrics?.hit('tonight-empty');
-  openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px">${all.length} within 80 km${cc ? ' in ' + esc(cc) + ' and around' : ''}. ${me ? '' : 'Tap the location button to search around you.'}</p>
+  openSheet(`<h2>Sleep spots near ${at ? 'there' : me && c === me ? 'you' : 'here'}</h2><p class="small muted" style="margin:4px 0 8px"><span>${all.length} within 80 km${cc ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>
     <div class="seg" id="tfil"><button data-f="best" class="${tbest ? 'on' : ''}" aria-pressed="${tbest}">Top spots</button>${TFILTERS.map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}</div>
     ${cc && C.RULES[cc] ? `<p class="small" style="margin:10px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}
-    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">Nothing matches. Remove a filter, or add a spot you know.</li>'}</ul><p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
+    <ul class="list">${list.map(([p, d]) => { const T = C.TYPES[p.t]; const fs = [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); return `<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}${p.q ? ` <span class="small" style="color:var(--gold)">${p.q}</span>` : ''}</b><small>${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:12px 0">' + (relax.length ? `No place matches every filter. Turn one off:<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : 'Nothing matches. Remove a filter, or add a spot you know.') + '</li>'}</ul>${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
   $('tfb').onclick = () => feedback('tonight');
+  if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
   $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
   sheet.querySelector('.list').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); flyTo(p.lon, p.lat, 13); openPoi(p.k); };
 }
@@ -1131,6 +1152,8 @@ $('garageOut').addEventListener('click', e => {
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (view === 'me') renderMe(); });
 const badgeSVG = (b, got) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L42 13 V35 L24 45 L6 35 V13 Z" fill="hsl(${b.hue} 70% ${got ? 60 : 40}%)" stroke="#0b2228" stroke-width="2.5"/><path d="M24 13 L27 21 L35 21 L29 26 L31 34 L24 29 L17 34 L19 26 L13 21 L21 21 Z" fill="#fff" opacity=".9"/></svg>`;
+// Demand test for Plus (business plan prices): taps are counted anonymously by id, nothing is sold.
+const PLUS = {plusM: '€1.99 a month', plusY: '€12.99 a year', plusL: '€39 once', plusN: 'Not for me'};
 function renderMe() {
   const s = S.settings, se = ST.season, avg = ST.budgetDays ? ST.spend / ST.budgetDays : 0;
   const favs = S.favs.map(getPoi).filter(Boolean);
@@ -1167,6 +1190,9 @@ function renderMe() {
   <details style="margin-top:12px"><summary class="small">Copy and paste instead</summary><div class="row" style="margin-top:8px"><button class="btn small alt" id="bCopy">Copy backup</button></div>
   <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></details>
   <div class="row" style="margin-top:12px"><button class="btn small ghost" id="bReset">Reset everything</button></div></div>
+  <h3 style="margin:22px 0 8px">Stillspot Plus</h3>
+  <div class="card"><p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: offline map backgrounds, more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
+  ${S.plusVote ? `<p class="small" style="margin:0">Thanks, you answered: <b>${esc(PLUS[S.plusVote])}</b>. Nothing is charged, Plus isn't on sale yet.</p>` : `<div class="row" id="plusR">${Object.entries(PLUS).map(([id, l]) => `<button class="btn small ${id === 'plusN' ? 'ghost' : 'alt'}" id="${id}">${l}</button>`).join('')}</div>`}</div>
   <h3 style="margin:22px 0 8px">Feedback</h3>
   <div class="card"><p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button></div>
   <h3 style="margin:22px 0 8px">Privacy</h3>
@@ -1179,6 +1205,7 @@ function renderMe() {
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
   $('editProf').onclick = () => onboarding(true);
   $('fbOpen').onclick = () => feedback('me');
+  if ($('plusR')) $('plusR').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.plusVote = b.id; save(); renderMe(); toast('Thank you<small>Plus is not on sale yet and nothing is charged. This helps us decide what to build.</small>'); };
   $('sStats').onchange = () => window.RQMetrics?.optOut(!$('sStats').checked);
   $('inv').onclick = async () => { const txt = `Join me on Stillspot, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
   $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
@@ -1212,6 +1239,33 @@ const modal = $('modal'), mcard = $('modalCard');
 const openModal = html => { mcard.innerHTML = html; modal.classList.add('on'); setTimeout(() => mcard.querySelector('input,button')?.focus(), 30); };
 const closeModal = () => modal.classList.remove('on');
 function confirmBox(title, body, ok, fn) { openModal(`<h2>${title}</h2><p class="muted">${esc(body)}</p><div class="row"><button class="btn" id="mOk">${esc(ok)}</button><button class="btn alt" id="mNo">Cancel</button></div>`); $('mOk').onclick = () => { closeModal(); fn(); }; $('mNo').onclick = closeModal; }
+// Owners add their own details for free. They show only after the owner's website links to the spot
+// (checked weekly by tools/community.py), and never change the ranking.
+const ownerBox = o => `<div class="card" style="margin-top:14px;padding:12px"><b>${ICON.check} From the owner</b>${o.note ? `<p style="margin:6px 0">${esc(o.note)}</p>` : ''}
+  <p class="small muted" style="margin:0">${[o.price && `<span>Price</span>: ${esc(o.price)}`, o.season && `<span>Open</span>: ${esc(o.season)}`, o.late && '<span>Late arrivals welcome</span>'].filter(Boolean).join(' · ')}</p>
+  <p class="small" style="margin:6px 0 0"><a class="tap" href="${esc(o.web)}" target="_blank" rel="noopener">Owner's website</a>${o.phone ? ` · <a class="tap" href="tel:${esc(o.phone.replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : ''}</p>
+  <p class="small muted" style="margin:6px 0 0">Verified: the owner's website links to this page. Owners can't buy a better place in the list.</p></div>`;
+function ownerForm(p) {
+  const g = p.g || {}, link = `https://stillspot.app/?s=${p.t},${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+  const snippet = `<a href="${link}"><img src="https://stillspot.app/icons/badge.svg" width="200" height="56" alt="${(p.n || 'Our place').replace(/[<>"&]/g, '')} on Stillspot"></a>`;
+  openModal(`<h2>Your details on Stillspot</h2><p class="small muted">Free for every campsite and parking. Travellers see your note, price and season on this spot. Owners can't pay for a better place in the list.</p>
+    <label for="oN">Note to travellers</label><textarea id="oN" rows="3" maxlength="300" placeholder="Motorhomes welcome all year. Late arrivals: pay at the honesty box."></textarea>
+    <div class="grid2"><div><label for="oP">Price per night</label><input id="oP" maxlength="30" placeholder="250 kr, power incl."></div><div><label for="oS">Open</label><input id="oS" maxlength="40" placeholder="May to September"></div></div>
+    <label for="oW">Your website</label><input id="oW" type="url" maxlength="120" value="${esc(g.website || g['contact:website'] || '')}" placeholder="https://">
+    <label for="oT">Phone for guests</label><input id="oT" type="tel" maxlength="24" value="${esc(g.phone || '')}">
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:10px"><input type="checkbox" id="oL" style="width:22px;height:22px"> Late arrivals welcome</label>
+    <p class="small"><b>To show it, put this badge on your website</b> (it links here, which proves the site is yours). We check once a day.</p>
+    <textarea id="oB" rows="3" readonly>${esc(snippet)}</textarea>
+    <p class="small muted">Published openly like other posts. Use business contact details only. <a href="legal.html#share" target="_blank">How sharing works</a></p>
+    <div class="row"><button class="btn" id="oSend">Send</button><button class="btn alt" id="oCopy">Copy badge code</button><button class="btn ghost" id="oNo">Cancel</button></div>`);
+  $('oNo').onclick = closeModal;
+  $('oCopy').onclick = () => navigator.clipboard?.writeText(snippet).then(() => toast('Badge code copied'), () => $('oB').select());
+  $('oSend').onclick = async () => {
+    const web = $('oW').value.trim(); if (!/^https?:\/\/[\w.-]+\.[a-z]{2,}(\/|$)/i.test(web)) return toast('Add your website, starting with https://');
+    window.RQSync?.addOwner({spot_key: p.k, lat: p.lat, lon: p.lon, name: p.n || '', note: $('oN').value.trim(), price: $('oP').value.trim(), season: $('oS').value.trim(), web, phone: $('oT').value.trim(), late: $('oL').checked, author: p.n || 'Owner'});
+    closeModal(); toast('Sent<small>Your details show on the spot once the badge is on your website. We check once a day.</small>');
+  };
+}
 // Feedback goes to the team as an anonymous message; e-mail addresses and phone numbers are removed before it leaves.
 function feedback(where) {
   let rate = 0;
@@ -1260,7 +1314,7 @@ function loadSample() {
 }
 
 // ================= navigation =================
-let view = 'map';
+let view = 'map', panned = false;
 const VIEWS = ['map', 'quests', 'journal', 'garage', 'me'];
 function setView(v) {
   if (!VIEWS.includes(v)) v = 'map'; view = v;
@@ -1275,7 +1329,8 @@ $('nav').onclick = e => { const b = e.target.closest('button'); if (b) setView(b
 $('lvlBtn').onclick = () => setView('me');
 addEventListener('hashchange', () => setView(location.hash.slice(1)));
 $('checkBtn').onclick = () => { draft = null; openCheckin(); };
-$('tonightBtn').onclick = () => openTonight();
+// Until the traveller moves the map, "near here" means near them: a first tap should not list spots around the map's default view.
+$('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
 $('routeBtn').onclick = openRoute;
 $('helpBtn').onclick = openHelp;

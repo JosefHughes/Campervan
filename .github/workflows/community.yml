@@ -26,7 +26,7 @@ jobs:
           git config user.name "roamquest-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan publish
-          git rm -rq --cached .
+          git rm -rqf --cached .
           git add -f data/community.json data/open/community.geojson
           git commit -qm "Community data"
           [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse -q --verify FETCH_HEAD^{tree})" ] && exit 0

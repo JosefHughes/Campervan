@@ -56,7 +56,8 @@ const LABEL = {
   pGo: 'Help pin posted', gpsBtn: 'My location', fogBtn: 'Explorer view', pShare: 'Share a spot', pFav: 'Save a spot', inv: 'Invite a friend', install: 'Install app', jShare: 'Share trip', jCard: 'Trip card',
   bFile: 'Backup file', 'v-quests': 'Quests tab', 'v-journal': 'Journal tab', 'v-garage': 'Van tab', 'v-me': 'Me tab', 'v-map': 'Map tab', oNear: 'First run: find near me', oGo: 'First run: just browse',
   oDemo: 'First run: sample trip', fbOpen: 'Feedback (Me)', tfb: 'Feedback (sleep list)', mLvl: 'Measured slope', mDb: 'Measured noise', lmNear: 'Sleep spots near a quest', 'filter-best': 'Top spots filter',
-  'tonight-empty': 'Sleep list came back empty', 'js-error': 'App errors',
+  'tonight-empty': 'Sleep list came back empty', plusM: 'Plus: would pay €1.99 a month', plusY: 'Plus: would pay €12.99 a year', plusL: 'Plus: would pay €39 once', plusN: 'Plus: not for me',
+  pOwn: 'Owner: opened the listing form', oSend: 'Owner: sent their details', 'js-error': 'App errors',
 };
 const RATE = ['', 'Bad', 'OK', 'Good', 'Great'];
 let M = {days: {}, feedback: []}, CM = {reports: []}, days = 30;
@@ -95,6 +96,7 @@ function render() {
     [fmt(sharers.size), `travellers sharing, ${[...sharers].filter(d => before.has(d)).length} returning`],
     [pct(sum(ds, 'simple'), visits), 'use simple mode'],
     [nRate ? avgRate.toFixed(1) + ' / 4' : '–', `feedback rating (${nRate})`],
+    (() => { const e = sumMap(ds, 'evv'), yes = (e.plusM || 0) + (e.plusY || 0) + (e.plusL || 0); return [pct(yes, yes + (e.plusN || 0)), `would pay for Plus (${fmt(yes)} of ${fmt(yes + (e.plusN || 0))} answers)`]; })(),
   ].map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('');
   const v30 = dayList(30).reduce((a, d) => a + (M.days[d]?.visits || 0), 0);
   $('goals').innerHTML = [[CM.reports.length, 1000, 'shared checks by February 2027 (100 scouts)'], [v30, 5000, 'visits in the last 30 days, spring 2027 target is 5,000 monthly users']]

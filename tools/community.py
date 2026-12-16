@@ -6,7 +6,8 @@ Every post is validated and clamped; anything malformed is dropped.
 An erasure post (k "x") carries a device's secret; every post under its pseudonym, sha256(secret)[:16], is removed.
 The erasure stays in ntfy for 12 hours, as long as the posts it covers, so every run in that window re-applies it.
 """
-import hashlib, json, os, re, urllib.request
+import hashlib, json, math, os, re, urllib.request
+from urllib.parse import urlparse
 from datetime import datetime, timezone, timedelta
 
 NTFY = os.environ.get('NTFY', 'https://ntfy.sh')
@@ -80,7 +81,46 @@ def clean(k, d, mid):
             return None
         return 'pins', {**base, 'id': s(d.get('id'), 30) or mid, 'kind': d['kind'], 'title': s(d['title'], 80), 'body': s(d.get('body'), 300),
                         'expires_at': e.strftime('%Y-%m-%dT%H:%M:%SZ')}
+    if k == 'o':  # a campsite or parking owner's own details for their listing (free, never changes ranking)
+        web = s(d.get('web'), 120)
+        if not s(d.get('spot_key'), 40) or not re.match(r'^https?://[\w.-]+\.[a-z]{2,}(/|$)', web, re.I):
+            return None
+        return 'owners', {**base, 'spot_key': s(d['spot_key'], 40), 'name': s(d.get('name'), 60), 'note': s(d.get('note'), 300), 'price': s(d.get('price'), 30),
+                          'season': s(d.get('season'), 40), 'web': web, 'phone': s(d.get('phone'), 24), 'late': d.get('late') is True, 'ok': False}
     return None
+
+
+def host(u):
+    return re.sub(r'^www\.', '', urlparse(u).hostname or '').lower()
+
+
+def osm_website(key):
+    """The website OpenStreetMap lists for a spot, from its data tile."""
+    try:
+        t, lon, lat = key.split(':')[:3]
+        tile = os.path.join(os.path.dirname(OUT), 't', f'{math.floor(float(lat))}_{math.floor(float(lon))}.json')
+        for x in json.load(open(tile)):
+            if x[0] == t and f'{x[1]:.4f}' == lon and f'{x[2]:.4f}' == lat:
+                g = x[4] if len(x) > 4 else {}
+                return g.get('website') or g.get('contact:website') or ''
+    except Exception:
+        pass
+    return ''
+
+
+def verify(o):
+    """An owner is verified when their website links to this spot on Stillspot (the badge), and, if
+    OpenStreetMap lists a website for the spot, it is that same site."""
+    known = osm_website(o['spot_key'])
+    if known and host(known) != host(o['web']):
+        return False
+    try:
+        req = urllib.request.Request(o['web'], headers={'User-Agent': 'StillspotOwnerCheck/1.0 (+https://stillspot.app/partners.html)'})
+        page = urllib.request.urlopen(req, timeout=15).read(1_000_000).decode('utf-8', 'replace').lower()
+    except Exception:
+        return False
+    t, lon, lat = o['spot_key'].split(':')[:3]
+    return 'josefhughes.github.io/campervan' in page and (f'{t},{float(lat)},{float(lon)}' in page or f'{t},{lat},{lon}' in page or '/campervan/s/' in page)
 
 
 def main():
@@ -88,7 +128,7 @@ def main():
         db = json.load(open(OUT))
     except Exception:
         db = {}
-    db = {k: db.get(k, []) for k in ('reports', 'spots', 'pins', 'flags')}
+    db = {k: db.get(k, []) for k in ('reports', 'spots', 'pins', 'flags', 'owners')}
     blocked = set(open(BLOCK).read().split()) if os.path.exists(BLOCK) else set()
     seen = {x['id'] for k in db for x in db[k]}
     raw = urllib.request.urlopen(f'{NTFY}/{TOPIC}/json?poll=1&since=12h', timeout=60).read().decode()
@@ -123,12 +163,22 @@ def main():
     db['pins'] = [p for p in db['pins'] if p['expires_at'] > now and p.get('device') not in blocked]
     db['reports'] = [r for r in db['reports'] if r['created_at'] > cut and r.get('device') not in blocked]
     db['spots'] = [x for x in db['spots'] if x.get('device') not in blocked]
+    # One listing per spot and device (the latest), verified against the owner's website once a week.
+    last = {}
+    for o in db['owners']:
+        if o.get('device') not in blocked:
+            last[(o['spot_key'], o['device'])] = o
+    ago = lambda d: (datetime.now(timezone.utc) - timedelta(days=d)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    for o in last.values():  # waiting owners daily, verified ones weekly
+        if o.get('checked', '') < ago(7 if o['ok'] else 1):
+            o['ok'], o['checked'] = verify(o), now
+    db['owners'] = list(last.values())
     # Posts reported by 3 or more different devices are removed for everyone.
     by = {}
     for f in db['flags']:
         by.setdefault(f['target'], set()).add(f['device'])
     gone = {t for t, devs in by.items() if len(devs) >= 3}
-    for k in ('reports', 'spots', 'pins'):
+    for k in ('reports', 'spots', 'pins', 'owners'):
         db[k] = [x for x in db[k] if x['id'] not in gone]
     db['flags'] = [f for f in db['flags'] if f['created_at'] > cut]
     for k in db:
