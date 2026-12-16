@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roamquest: privacy, terms and credits</title>
+<meta name="description" content="How Roamquest handles your data, the terms for using it, and the open data and software it is built on.">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+body{margin:0;background:#0e2a30;color:#f6efe2;font:16px/1.6 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:30px;margin:8px 0}h2{margin:36px 0 8px;color:#ffd166}h3{margin:22px 0 4px}
+a{color:#7fd1e0}.muted{color:#a9c2c0}.box{background:#143840;border:1px solid #2a5a64;border-radius:14px;padding:12px 16px}
+nav a{margin-right:14px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← Back to the map</a></p>
+<h1>Privacy, terms and credits</h1>
+<p class="muted">Last updated 16 December 2026.</p>
+<nav><a href="#privacy">Privacy</a><a href="#share">Sharing</a><a href="#terms">Terms</a><a href="#credits">Credits</a><a href="#sv">På svenska</a></nav>
+
+<div class="box" style="margin-top:18px"><b>In short.</b> No account, no ads, no cookies, no tracking or analytics. Your journey, photos and settings stay on your phone. What you choose to share (checks, added spots, help pins) is public under the nickname you pick, and you can delete it at any time from <i>Me › Privacy › Delete what I shared</i>. The overnight rules and labels are guidance only: local signs and the law always win.</div>
+
+<h2 id="privacy">Privacy</h2>
+<p>Roamquest is run from Sweden by its owner (GitHub account <a href="https://github.com/JosefHughes">JosefHughes</a>), who is the data controller. Questions or requests: <a href="https://github.com/JosefHughes/Campervan/issues/new?title=Privacy%20request">open an issue</a> (don't write personal details there; ask for a private reply and we will arrange one).</p>
+<h3>On your phone only</h3>
+<p>Your traveller name, van, check-ins, journal notes, photos, trips, favourites, XP and settings are kept in your browser's storage on your device. They never leave it unless you share them or make a backup file yourself. This storage is needed for the app to work, so there is no cookie banner: Roamquest sets no cookies. Clearing your browser data, or <i>Me › Reset everything</i>, deletes it.</p>
+<h3>Your location</h3>
+<p>If you allow location, your position is used on your phone to show you on the map and sort spots by distance. We never receive it. Some features send coordinates to a service to get an answer: weather and sky forecasts send the spot's position to Open-Meteo, route planning sends your start, stops and destination (your position, if you choose "My location") to the OSRM routing server, and place search sends what you type to Photon.</p>
+<h3 id="share">What you share</h3>
+<p>When you verify a spot, add a spot, post a help pin or report a post, these are published openly: what you entered, the spot's position, the time, your traveller name and level, and a random pseudonym made on your phone (not your name, phone or IP address). On your first post, the link you arrived through (for example a launch poster) and the pseudonym of a friend who invited you are included once. Posts go through the public messaging service ntfy.sh, where they are visible for 12 hours, and are then kept in a public file on GitHub that the app reads. Without names or pseudonyms, they are also published as open data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database Licence</a>.</p>
+<p>We do this because you asked to share the post, and because an up-to-date map for all travellers is the point of the service (GDPR article 6.1.b and 6.1.f). Please don't put personal details about yourself or others in notes.</p>
+<h3>How long</h3>
+<ul><li>Help pins: until they expire, at most 3 days.</li><li>Checks and reports: 2 years.</li><li>Added spots: as long as the spot exists.</li><li>Live copies on ntfy.sh: 12 hours.</li></ul>
+<h3>Your rights</h3>
+<p><i>Me › Privacy › Delete what I shared</i> removes everything posted from your phone from the shared map, usually within an hour, and gives you a new pseudonym. You can also ask us for access, correction or deletion, or object, through the contact above. Open-data copies others already downloaded carry no name or pseudonym and can't be recalled. You can complain to the Swedish Authority for Privacy Protection (<a href="https://www.imy.se/">IMY</a>).</p>
+<h3>Services the app talks to</h3>
+<p>Each of these sees your IP address when the app fetches from it, as with any website. None of them receives your name or journal.</p>
+<ul>
+<li>GitHub Pages and raw.githubusercontent.com (GitHub, USA): hosting the app and the shared map data.</li>
+<li>ntfy.sh: sending and reading shared posts.</li>
+<li>OpenFreeMap: map background tiles.</li>
+<li>Open-Meteo (Switzerland): weather forecasts.</li>
+<li>NOAA Space Weather Prediction Center (USA): aurora forecast.</li>
+<li>Photon by komoot (Germany): place search.</li>
+<li>OSRM demo server (FOSSGIS, Germany): driving routes.</li>
+<li>Google Maps, official road and toll sites: only when you tap a link to them.</li>
+</ul>
+<p>Fonts and map software are served from Roamquest itself.</p>
+
+<h2 id="terms">Terms of use</h2>
+<ol>
+<li><b>Free, early access, as is.</b> Roamquest is free and still being built. Features may change or stop.</li>
+<li><b>Guidance, not permission.</b> Spot data comes from OpenStreetMap and other travellers and may be wrong or out of date. "Overnight OK" labels and the country rules are plain summaries, not legal advice. Before you park or sleep, read the local signs and follow the law, the landowner and the police. Check height, weight and length limits, road closures and the weather yourself.</li>
+<li><b>Your safety is yours.</b> Use your own judgement about where you stop. Don't use the app while driving. In an emergency call 112. Help pins come from strangers: meet in public and take care.</li>
+<li><b>What you post.</b> Post only what is true, lawful and your own. No personal details of others, insults, ads or spam. By posting you agree that it is published openly and may be reused by anyone under the Open Database Licence 1.0. We may remove any post and block anyone who misuses the service. Posts that several travellers report are removed automatically.</li>
+<li><b>Liability.</b> We do our best but can't guarantee anything shown in the app, and are not responsible for fines, damage or loss that come from using it, except where the law does not allow such limits. Your rights as a consumer are not affected.</li>
+<li><b>Law.</b> Swedish law applies. These terms may change; the date above shows the latest version.</li>
+</ol>
+
+<h2 id="credits">Credits and licences</h2>
+<ul>
+<li>Place data <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database Licence</a>, delivered through <a href="https://overturemaps.org/">Overture Maps</a>. Overture places theme under <a href="https://cdla.dev/permissive-2-0/">CDLA-Permissive-2.0</a>. Roamquest's place files are a derivative database and are available under the ODbL <a href="https://github.com/JosefHughes/Campervan/tree/main/data">on GitHub</a>.</li>
+<li>Traveller checks: Roamquest travellers, ODbL 1.0, <a href="https://github.com/JosefHughes/Campervan/blob/main/data/open/README.md">open data download</a>.</li>
+<li>Map tiles: <a href="https://openfreemap.org/">OpenFreeMap</a>, <a href="https://openmaptiles.org/">© OpenMapTiles</a>, data from OpenStreetMap.</li>
+<li>Weather: <a href="https://open-meteo.com/">Open-Meteo.com</a>, CC BY 4.0. Aurora: NOAA SWPC, public domain.</li>
+<li>Search: <a href="https://photon.komoot.io/">Photon</a> by komoot. Routing: <a href="https://project-osrm.org/">OSRM</a>.</li>
+<li>Country outlines: Natural Earth via world-atlas, public domain.</li>
+<li>Software: MapLibre GL JS (BSD-3-Clause), topojson-client (ISC), qrcode-generator (MIT). Fonts Inter and Fredoka (SIL Open Font Licence 1.1).</li>
+</ul>
+
+<h2 id="sv" lang="sv">På svenska, i korthet</h2>
+<div lang="sv">
+<p>Inget konto, inga annonser, inga kakor och ingen spårning. Din resa, dina bilder och inställningar stannar i telefonen. Det du väljer att dela (kontroller, nya platser, hjälpnålar) blir offentligt under det smeknamn du väljer, och du kan ta bort allt under <i>Jag › Integritet › Ta bort det jag delat</i>. Väder, rutter och sökningar skickar koordinater till Open-Meteo, OSRM och Photon. Delade inlägg sparas i 2 år, hjälpnålar i högst 3 dagar. Du kan klaga hos <a href="https://www.imy.se/">IMY</a>.</p>
+<p>Uppgifterna om övernattning är vägledning, inte juridisk rådgivning: lokala skyltar och lagen gäller alltid. Du ansvarar själv för var du parkerar och för din säkerhet. Ring 112 i nödläge. Svensk lag gäller.</p>
+</div>
+</main>
+</body>
+</html>
