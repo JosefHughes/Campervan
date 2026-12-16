@@ -146,6 +146,8 @@ const MISSIONS = [
 const BADGES = [
   ['first','First Night Out','Make your first check-in', s => s.count >= 1],
   ['verify1','First Report','Verify a spot for other travellers', s => s.verifies >= 1],
+  ['founder','Founding Roamer','One of the first 1,000 travellers to check a spot', () => !!S.founder],
+  ['convoy','Convoy','Bring a friend who checks a spot, or join through a friend', s => (COMM.convoy || 0) > 0 || (!!S.ref && s.verifies + s.adds > 0)],
   ['verify10','Spot Scout','Verify 10 spots', s => s.verifies >= 10],
   ['verify50','Trusted Local','Verify 50 spots', s => s.verifies >= 50],
   ['add1','Pathfinder','Add a missing spot', s => s.adds >= 1],
@@ -218,6 +220,7 @@ function derive() {
   st.tier = Math.min(C.SEASON_TIERS.length, Math.floor(st.seasonXp / TIER_XP));
   for (let i = 0; i < st.tier; i++) if (typeof C.SEASON_TIERS[i] === 'number') coins += C.SEASON_TIERS[i];
   // badges
+  coins += 100 * (COMM.convoy || 0) + (S.ref && st.verifies + st.adds > 0 ? 100 : 0);
   st.badges = BADGES.filter(b => b.test(st)).map(b => b.id);
   xp += st.badges.length * 100; coins += st.badges.length * 50;
   const spent = S.unlocked.reduce((s, id) => s + (COS[id]?.price || 0), 0);
@@ -348,6 +351,8 @@ function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'F
 async function openLink() {
   const q = new URLSearchParams(location.search);
   try { const src = (q.get('src') || q.get('partner') || '').slice(0, 30); if (src && !localStorage.getItem('roamquest.src')) localStorage.setItem('roamquest.src', src); } catch (e) {}
+  const ref = (q.get('ref') || '').slice(0, 24); if (ref && !S.ref && ref !== window.RQSync?.device && !ST.verifies) { S.ref = ref; save(); toast('Welcome to the convoy<small>Check your first spot and you and your friend both get 100 coins.</small>'); }
+  if (q.has('ref') || q.has('src') || q.has('partner')) history.replaceState(null, '', location.pathname + location.hash);
   const [t, lat, lon] = (q.get('s') || '').split(','); if (!C.TYPES[t] || !isFinite(+lat) || !isFinite(+lon)) return;
   history.replaceState(null, '', location.pathname + location.hash);
   const waitMap = () => new Promise(r => mapReady ? r() : map.once('load', r));
@@ -355,6 +360,14 @@ async function openLink() {
   if (!getPoi(k)) return flyTo(+lon, +lat, 13);
   setView('map'); closeModal(); map.once('moveend', () => openPoi(k)); flyTo(+lon, +lat, 13);
 }
+// Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
+async function communityStats(afterPost) {
+  if (!window.RQSync?.on) return; const st = await RQSync.stats(); COMM.convoy = st.convoy;
+  if (afterPost && !S.founder && st.devices <= 1000) { S.founder = today(); save(); toast('Founding Roamer<small>You are one of the first 1,000 travellers keeping this map honest.</small>'); }
+  refresh(); renderHeader();
+}
+const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 4000); };
+const inviteLink = () => location.origin + location.pathname + '?ref=' + (window.RQSync?.device || '');
 const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
 function flyTo(lon, lat, z) { if (!mapReady) return; map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
 function drawFog() {
@@ -374,10 +387,10 @@ function drawFog() {
 function startPick(label, fn) { pickMode = fn; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
 function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
 $('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
-function locate(cb) {
-  if (!navigator.geolocation) { toast('Location is not available in this browser'); return; }
+function locate(cb, fail) {
+  if (!navigator.geolocation) { toast('Location is not available in this browser'); fail && fail(); return; }
   navigator.geolocation.getCurrentPosition(p => { me = {lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now()}; if (mapReady) map.getSource('me').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [me.lon, me.lat]}}]}); cb && cb(me); },
-    () => toast('Could not get your location<small>Allow location for this site, or open Roamquest from its own web address. You can still pick a spot on the map.</small>'), {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+    () => { toast('Could not get your location<small>Allow location for this site, or open Roamquest from its own web address. You can still pick a spot on the map.</small>'); fail && fail(); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
 }
 const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : {lat: 62, lon: 15};
 
@@ -640,7 +653,7 @@ async function planRoute(st) {
 function quickReport(p, v) {
   const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today()};
   (S.reports[p.k] ||= []).push(rec); save();
-  window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller'});
+  posted(); window.RQSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller'});
   refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers'); openPoi(p.k);
 }
 
@@ -682,7 +695,7 @@ function openVerify(k) {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value || ''; v.note = $('vNote').value.trim().slice(0, 300);
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today()}); save();
-    window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, author: S.profile?.name || 'Traveller'}); refresh(); renderHeader(); refreshDetail();
+    posted(); window.RQSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, author: S.profile?.name || 'Traveller'}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }
@@ -706,7 +719,7 @@ function startAdd() {
       if ($('aNote').value.trim()) g.description = $('aNote').value.trim().slice(0, 300);
       const before = ST, k = keyOf(t, lon, lat) + ':u';
       S.added.push({k, t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), n: $('aN').value.trim().slice(0, 60), g, date: today(), tm: Date.now()});
-      window.RQSync?.addSpot({key: k, type: t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: $('aN').value.trim().slice(0, 60), tags: g, author: S.profile?.name || 'Traveller'});
+      posted(); window.RQSync?.addSpot({key: k, type: t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: $('aN').value.trim().slice(0, 60), tags: g, author: S.profile?.name || 'Traveller'});
       save(); refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, 'New spot on the map'); openPoi(k);
     };
   });
@@ -867,6 +880,8 @@ function renderMe() {
   <h3 style="margin:22px 0 10px">Badges · ${ST.badges.length} of ${BADGES.length}</h3>
   <div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>
   <h3 style="margin:22px 0 8px">Overnight rules</h3>${Object.keys(C.RULES).map(ruleBox).join('')}
+  <h3 style="margin:22px 0 8px">Invite a friend</h3>
+  <div class="card"><p class="small muted" style="margin-top:0">When a friend joins through your link and checks their first spot, you both get 100 coins and the Convoy badge.${COMM.convoy ? ` ${COMM.convoy} friend${COMM.convoy > 1 ? 's' : ''} joined so far.` : ''}</p><button class="btn alt" id="inv">Share invite link</button></div>
   <h3 style="margin:22px 0 8px">Settings</h3>
   <div class="card"><div class="grid2"><div><label for="sCur">Currency</label><select id="sCur">${['kr', '€', '£', '$', 'CHF'].map(c => `<option ${c === s.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
   <div><label for="sBud">Daily budget</label><input id="sBud" type="number" min="0" value="${s.budget}"></div>
@@ -890,6 +905,7 @@ function renderMe() {
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
   $('editProf').onclick = () => onboarding(true);
+  $('inv').onclick = async () => { const txt = `Join me on Roamquest, the free app for finding a fresh place to sleep in a campervan:\n${inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
   $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
   if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
   $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
@@ -913,16 +929,21 @@ const modal = $('modal'), mcard = $('modalCard');
 const openModal = html => { mcard.innerHTML = html; modal.classList.add('on'); setTimeout(() => mcard.querySelector('input,button')?.focus(), 30); };
 const closeModal = () => modal.classList.remove('on');
 function confirmBox(title, body, ok, fn) { openModal(`<h2>${title}</h2><p class="muted">${esc(body)}</p><div class="row"><button class="btn" id="mOk">${esc(ok)}</button><button class="btn alt" id="mNo">Cancel</button></div>`); $('mOk').onclick = () => { closeModal(); fn(); }; $('mNo').onclick = closeModal; }
+// First run goes straight to value: one tap finds sleep spots nearby. Name and van can wait.
 function onboarding(edit) {
   const p = S.profile || {name: '', van: ''};
   openModal(`<div class="hero"><h1>Roamquest</h1><p style="margin:6px 0 0;font-weight:600">Find a good place to sleep tonight, and turn every road into a level.</p></div>
-    ${edit ? '' : `<ol class="steps"><li><span><b>${fmt(C_COUNT.sleep)} places to sleep</b>, ${fmt(C_COUNT.water)} water points and ${fmt(C_COUNT.wc)} toilets across Europe.</span></li><li><span><b>Verify spots</b> you visit to keep the map fresh and earn XP.</span></li><li><span><b>Check in each night</b> to build your journal, clear the fog and finish quests.</span></li></ol>`}
-    <label for="oName">Your traveller name</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="Roaming Jo">
+    ${edit ? `<label for="oName">Your traveller name</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="Roaming Jo">
     <label for="oVan">Your van's name</label><input id="oVan" maxlength="30" value="${esc(p.van)}" placeholder="The Biscuit Tin">
-    <div class="row" style="margin-top:16px">${edit ? '<button class="btn" id="oGo">Save</button>' : '<button class="btn" id="oGo">Start exploring</button><button class="btn alt" id="oDemo">See a sample trip</button>'}</div>
-    ${edit ? '' : '<p class="small muted">The sample adds a three-week trip from the Swedish west coast to Lapland so you can see the game side. You can clear it any time.</p>'}`);
-  const take = () => { S.profile = {name: $('oName').value.trim() || 'Traveller', van: $('oVan').value.trim() || 'The Van', created: S.profile?.created || today()}; };
+    <div class="row" style="margin-top:16px"><button class="btn" id="oGo">Save</button></div>`
+    : `<ol class="steps"><li><span><b>${fmt(C_COUNT.sleep)} places to sleep</b>, ${fmt(C_COUNT.water)} water points and ${fmt(C_COUNT.wc)} toilets across Europe.</span></li><li><span><b>Verify spots</b> you visit to keep the map fresh and earn XP.</span></li><li><span><b>Check in each night</b> to build your journal, clear the fog and finish quests.</span></li></ol>
+    <button class="btn" id="oNear" style="width:100%;justify-content:center;font-size:18px;padding:14px">${ICON.pin}Find sleep spots near me</button>
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="oEasy" style="width:22px;height:22px" ${S.settings.easy ? 'checked' : ''}> Large text, no game</label>
+    <div class="row" style="margin-top:10px"><button class="btn alt" id="oGo">Just browse the map</button><button class="btn ghost" id="oDemo">See a sample trip</button></div>
+    <p class="small muted">Free, no sign-up. Your name, van and trips stay on this phone until you share a check.</p>`}`);
+  const take = () => { S.profile = {name: $('oName')?.value.trim() || p.name || 'Traveller', van: $('oVan')?.value.trim() || p.van || 'The Van', created: S.profile?.created || today()}; if ($('oEasy')) { S.settings.easy = $('oEasy').checked; applyEasy(); } };
   $('oGo').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); };
+  if ($('oNear')) $('oNear').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight()); };
   if ($('oDemo')) $('oDemo').onclick = () => { take(); closeModal(); loadSample(); };
 }
 let C_COUNT = {sleep: 11000, water: 6000, wc: 24000};
@@ -983,7 +1004,7 @@ async function boot(hot) {
     refresh(); renderAll();
   } catch (e) { console.error(e); toast('Could not load place data'); }
   await initMap();
-  openLink();
+  openLink(); communityStats();
   window.RQSync?.flush();
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai') && !location.hostname.endsWith('claudeusercontent.com')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

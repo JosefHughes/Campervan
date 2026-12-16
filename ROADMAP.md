@@ -25,8 +25,8 @@ Roamquest is built in small, shippable steps. Each step should make the app more
 - [x] Link previews (Open Graph image and tags) for Facebook groups and forums
 - [x] Launch channel tracking: ?src= is stored and sent once with the device's first community post
 - [x] Swedish interface (auto from phone language, switch in Me > Settings)
-- [ ] First run straight to value: sleep spots after one location tap, profile later; simple mode offered on the first screen
-- [ ] Invite link with Convoy badge; Founding Roamer badge for the first 1,000 devices
+- [x] First run straight to value: one tap finds sleep spots near you; simple mode offered on the first screen
+- [x] Invite link with Convoy badge and 100 coins each; Founding Roamer badge for the first 1,000 devices
 - [ ] Morning-after nudge after a check-in; double XP in areas with few fresh checks
 - [ ] Mobile signal per operator and wind warnings in check-ins
 - [ ] Family follow-along link for the journal

@@ -21,6 +21,7 @@ window.RQSync = (() => {
       cfg.feed ? fetch(cfg.feed, {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})) : {},
       fetch(topicUrl + '/json?poll=1&since=12h').then(r => r.ok ? r.text() : '').catch(() => ''),
     ]);
+    out.ok = Array.isArray(arch.reports);
     for (const k of ['reports', 'spots', 'pins']) out[k].push(...(arch[k] || []));
     const seen = new Set([...out.reports, ...out.spots, ...out.pins].map(x => x.id));
     for (const line of live.split('\n')) {
@@ -33,8 +34,9 @@ window.RQSync = (() => {
   }
   // Writes go through an outbox so nothing is lost when offline (common in the mountains).
   function send(k, row) {
-    let src = ''; try { if (!localStorage.getItem('roamquest.srcSent')) { src = localStorage.getItem('roamquest.src') || ''; localStorage.setItem('roamquest.srcSent', '1'); } } catch (e) {}
-    const q = readQ(); q.push({v: 1, k, d: {created_at: new Date().toISOString(), ...row, device, ...(src && {src})}}); writeQ(q); cacheAt = 0; return flush();
+    // Launch channel (?src=) and inviter (?ref=) ride along once, on the device's first post.
+    let src = '', ref = ''; try { if (!localStorage.getItem('roamquest.srcSent')) { src = localStorage.getItem('roamquest.src') || ''; ref = JSON.parse(localStorage.getItem('roamquest.v2') || '{}').ref || ''; localStorage.setItem('roamquest.srcSent', '1'); } } catch (e) {}
+    const q = readQ(); q.push({v: 1, k, d: {created_at: new Date().toISOString(), ...row, device, ...(src && {src}), ...(ref && {ref})}}); writeQ(q); cacheAt = 0; return flush();
   }
   let flushing = false;
   async function flush() {
@@ -49,6 +51,7 @@ window.RQSync = (() => {
     reportsIn: async b => (await all()).reports.filter(inBox(b)),
     spotsIn: async b => (await all()).spots.filter(inBox(b)),
     pinsIn: async b => (await all()).pins.filter(inBox(b)),
+    stats: async () => { const a = await all(), rows = [...a.reports, ...a.spots, ...a.pins]; return {devices: a.ok ? new Set(rows.map(x => x.device)).size : Infinity, convoy: new Set(rows.filter(x => x.ref === device).map(x => x.device)).size}; },
     addReport: r => send('r', r), addSpot: s => send('s', s), addPin: p => send('p', p),
   };
 })();
