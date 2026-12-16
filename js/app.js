@@ -375,6 +375,30 @@ async function shareTrip() {
   const txt = `Follow our trip on Roamquest:\n${url}`;
   try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Trip link copied<small>Anyone with the link sees your nights on a map. It updates when you share a new link.</small>'); } } catch (e) {}
 }
+// A 1080x1350 image of the trip (map, route, stats) for Instagram and family chats.
+async function tripCard() {
+  const cs = [...S.checkins].sort((a, b) => a.date < b.date ? -1 : 1); if (!cs.length) return;
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  g.fillStyle = '#0a2126'; g.fillRect(0, 0, W, H);
+  let [x0, y0, x1, y1] = [Math.min(...cs.map(c => c.lon)), Math.min(...cs.map(c => c.lat)), Math.max(...cs.map(c => c.lon)), Math.max(...cs.map(c => c.lat))];
+  const k = Math.cos((y0 + y1) / 2 * rad), pad = Math.max(.6, (x1 - x0) * .15, (y1 - y0) * .15); x0 -= pad / k; x1 += pad / k; y0 -= pad; y1 += pad;
+  const box = [60, 260, W - 120, 820], s = Math.min(box[2] / ((x1 - x0) * k), box[3] / (y1 - y0));
+  const ox = box[0] + (box[2] - (x1 - x0) * k * s) / 2, oy = box[1] + (box[3] - (y1 - y0) * s) / 2, P = (lon, lat) => [ox + (lon - x0) * k * s, oy + (y1 - lat) * s];
+  g.save(); g.beginPath(); g.rect(0, box[1], W, box[3]); g.clip(); g.fillStyle = '#1f4a52'; g.strokeStyle = '#2f6670'; g.lineWidth = 2;
+  for (const f of countryFeats) { const b = f.bbox; if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue; const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const p of polys) { g.beginPath(); for (const r of p) r.forEach(([lon, lat], i) => { const [x, y] = P(lon, lat); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill('evenodd'); g.stroke(); } }
+  g.strokeStyle = '#ffb020'; g.lineWidth = 7; g.lineJoin = g.lineCap = 'round'; g.setLineDash([18, 14]); g.beginPath(); cs.forEach((c, i) => { const [x, y] = P(c.lon, c.lat); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
+  cs.forEach((c, i) => { const [x, y] = P(c.lon, c.lat); g.fillStyle = i === cs.length - 1 ? '#ff5d3a' : '#fff'; g.beginPath(); g.arc(x, y, i === cs.length - 1 ? 16 : 9, 0, 7); g.fill(); });
+  g.restore();
+  g.fillStyle = '#ffb020'; g.font = '700 64px Fredoka, system-ui, sans-serif'; g.fillText(S.profile?.van || 'Our trip', 60, 120);
+  g.fillStyle = '#f3efe6'; g.font = '500 38px Inter, system-ui, sans-serif'; g.fillText(`${fmtDate(cs[0].date)} to ${fmtDate(cs.at(-1).date)}`, 60, 185);
+  const stats = [[fmt(ST.km), 'km'], [ST.nights, 'nights'], [ST.countries.size, ST.countries.size === 1 ? 'country' : 'countries'], [ST.verifies, 'spots checked']];
+  stats.forEach(([v, l], i) => { const x = 60 + i * 250; g.fillStyle = '#fff'; g.font = '700 64px Fredoka, system-ui, sans-serif'; g.fillText(v, x, 1180); g.fillStyle = '#9fc3c3'; g.font = '500 30px Inter, system-ui, sans-serif'; g.fillText(l, x, 1225); });
+  g.fillStyle = '#ffb020'; g.font = '700 36px Fredoka, system-ui, sans-serif'; g.fillText('Roamquest', 60, 1300); g.fillStyle = '#9fc3c3'; g.font = '500 26px Inter, system-ui, sans-serif'; g.fillText('Free campervan map · josefhughes.github.io/Campervan', 260, 1298);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'roamquest-trip.png', {type: 'image/png'});
+  try { if (navigator.canShare?.({files: [file]})) return await navigator.share({files: [file], text: 'Our trip on Roamquest'}); } catch (e) { return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'roamquest-trip.png'; a.click(); toast('Trip card saved');
+}
 function openTrip(raw) {
   let tr; try { tr = JSON.parse(unb64(raw)); } catch (e) { toast('This trip link is broken'); return; }
   const cs = (tr.c || []).filter(c => isFinite(c[0]) && isFinite(c[1])); if (!cs.length) return;
@@ -858,7 +882,7 @@ $('questsOut').addEventListener('click', e => { const s = e.target.closest('[dat
 // ================= journal =================
 function renderJournal() {
   const es = [...ST.per].reverse(), cur = S.settings.cur;
-  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2><p class="muted" style="margin:4px 0 0">${ST.count} check-ins · ${fmt(ST.km)} km · ${ST.nights} nights · ${fmt(ST.spend)} ${esc(cur)} spent · ${ST.verifies} spots verified</p></div><button class="btn" id="jNew">${ICON.pin} Check in</button>${ST.count ? '<button class="btn alt" id="jShare">Share with family</button>' : ''}</div>
+  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2><p class="muted" style="margin:4px 0 0">${ST.count} check-ins · ${fmt(ST.km)} km · ${ST.nights} nights · ${fmt(ST.spend)} ${esc(cur)} spent · ${ST.verifies} spots verified</p></div><button class="btn" id="jNew">${ICON.pin} Check in</button>${ST.count ? '<button class="btn alt" id="jShare">Share with family</button><button class="btn alt" id="jCard">Trip card</button>' : ''}</div>
   ${es.length ? es.map(({c, parts, gained}) => `<div class="entry"><span class="dot"></span><div>
     <div class="row" style="justify-content:space-between"><div><b style="font-size:17px">${esc(c.name)}</b> <span class="muted small">${esc(c.cc || '')}</span></div><span class="small muted">${fmtDate(c.date)}</span></div>
     <div class="small muted">${c.nights} night${c.nights == 1 ? '' : 's'} · ${(STAYS.find(s => s[0] === c.stay) || ['', 'Other'])[1]}${c.km !== '' ? ' · ' + fmt(c.km) + ' km' : ''}${c.spend !== '' ? ' · ' + fmt(c.spend) + ' ' + esc(cur) : ''}</div>
@@ -872,6 +896,7 @@ $('journalOut').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'jNew') { draft = null; openCheckin(); return; }
   if (b.id === 'jShare') { shareTrip(); return; }
+  if (b.id === 'jCard') { tripCard(); return; }
   const c = S.checkins.find(x => x.id === (b.dataset.edit || b.dataset.del || b.dataset.show)); if (!c) return;
   if (b.dataset.edit) openCheckin(c);
   if (b.dataset.show) { setView('map'); flyTo(c.lon, c.lat, 11); }
