@@ -610,5 +610,7 @@ StillI18n({
     "Midnight Sun": "Mitternachtssonne",
     "Harvest Roads": "Erntestraßen",
     "We email the group the day it opens.": "Wir schreiben der Gruppe am Tag, an dem der Test startet.",
+    "Finding where you are…": "Wir suchen, wo du bist…", "Nights, km, spend, note and photo": "Nächte, km, Ausgaben, Notiz und Foto",
+    "Somewhere in %": "Irgendwo in %", "Unknown country": "Unbekanntes Land", "Unnamed spot": "Ort ohne Namen",
   },
 });

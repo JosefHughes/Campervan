@@ -139,8 +139,12 @@ const browser = await chromium.launch();
   for (const s of ['[data-q="overnight"] [data-v="yes"]', '[data-q="price"] [data-v="free"]', '[data-q="quiet"] [data-v="4"]', '[data-q="sig"] [data-v="2"]']) await tap(page, s);
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');
   check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor'), 'her signal report (Telenor, good) is shared');
-  await tap(page, '[data-close]'); await tap(page, '#checkBtn'); await tap(page, '#useGps'); await tap(page, '#fsave');
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal');
+  // Nightly check-in in two taps: the sheet finds where she is by itself, the details stay folded away.
+  await tap(page, '[data-close]'); const t0 = page.taps; await tap(page, '#checkBtn');
+  await page.locator('#fsave:enabled').waitFor({ timeout: 15000 }).catch(() => {});
+  check(await page.locator('#fsave').isVisible() && await page.locator('#fsave').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), 'Check in is on screen without scrolling');
+  await tap(page, '#fsave');
+  check(page.taps - t0 === 2 && await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal in two taps');
   await done(who, page, ctx);
 }
 

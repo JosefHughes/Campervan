@@ -610,5 +610,7 @@ StillI18n({
     "Midnight Sun": "Middernachtszon",
     "Harvest Roads": "Oogstwegen",
     "We email the group the day it opens.": "We mailen de groep op de dag dat de test opent.",
+    "Finding where you are…": "We zoeken waar je bent…", "Nights, km, spend, note and photo": "Nachten, km, uitgaven, notitie en foto",
+    "Somewhere in %": "Ergens in %", "Unknown country": "Onbekend land", "Unnamed spot": "Naamloze plek",
   },
 });

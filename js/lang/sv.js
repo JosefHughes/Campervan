@@ -612,5 +612,7 @@ StillI18n({
     "Midnight Sun": "Midnattssol",
     "Harvest Roads": "Skördevägar",
     "We email the group the day it opens.": "Vi mejlar gruppen samma dag som testet öppnar.",
+    "Finding where you are…": "Letar efter var du är…", "Nights, km, spend, note and photo": "Nätter, km, utgifter, anteckning och foto",
+    "Somewhere in %": "Någonstans i %", "Unknown country": "Okänt land", "Unnamed spot": "Namnlös plats",
   },
 });
