@@ -64,10 +64,13 @@ const HAS = ['Water', 'Toilets', 'Dump', 'Power', 'Showers', 'Bins', 'Wi-Fi', 'S
 function openVerify(k) {
   const p = getPoi(k); if (!p) return; const T = C.TYPES[p.t];
   const v = {overnight: T.group === 'sleep' ? '' : 'na', price: '', amount: '', quiet: 0, has: [], note: ''};
+  // Answering what nobody knows yet earns a bonus: overnight, dogs or price still unknown for this spot.
+  const unk = T.group === 'sleep' ? {overnight: overnightOf(p) === 'unknown', dog: !dogInfo(p)[0], price: !feeInfo(p)[0]} : {};
   const last = (S.reports[k] || []).at(-1), recent = last && Date.now() - last.t < 30 * 864e5;
-  openSheet(`<h2>Verify this ${esc(T.label.toLowerCase())}</h2><p class="small muted" style="margin:4px 0 0">${esc(p.n || '')} · What did you see today? ${recent ? 'You verified it recently, so this one earns +5 XP.' : sparseAt(p) ? 'Few fresh checks around here, so this one earns double: +120 XP.' : 'Earns +60 XP.'}</p>
-    ${T.group === 'sleep' ? `<label>Can you stay overnight here?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>
-    <label>Price per night</label><div class="seg" data-q="price"><button data-v="free">Free</button><button data-v="paid">Paid</button></div><input id="vAmt" type="number" min="0" placeholder="Amount in ${esc(S.settings.cur)} (optional)" style="margin-top:8px">
+  openSheet(`<h2>Verify this ${esc(T.label.toLowerCase())}</h2><p class="small muted" style="margin:4px 0 0">${esc(p.n || '')} · What did you see today? ${recent ? 'You verified it recently, so this one earns +5 XP.' : sparseAt(p) ? 'Few fresh checks around here, so this one earns double: +120 XP.' : 'Earns +60 XP.'}</p>${!recent && Object.values(unk).some(Boolean) ? '<p class="small" style="margin:4px 0 0;color:var(--gold)">Nobody knows yet if dogs, vans or fees are OK here. Answer a question marked ★ for +30 XP more.</p>' : ''}
+    ${T.group === 'sleep' ? `<label>Can you stay overnight here in a van?${unk.overnight ? ' <span>★</span>' : ''}</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>
+    <label>Are dogs allowed?${unk.dog ? ' <span>★</span>' : ''}</label><div class="seg" data-q="dog"><button data-v="yes">Yes</button><button data-v="leashed">On a lead</button><button data-v="no">No</button></div>
+    <label>Price per night${unk.price ? ' <span>★</span>' : ''}</label><div class="seg" data-q="price"><button data-v="free">Free</button><button data-v="paid">Paid</button></div><input id="vAmt" type="number" min="0" placeholder="Amount in ${esc(S.settings.cur)} (optional)" style="margin-top:8px">
     <label>How quiet was it?</label><div class="seg" data-q="quiet">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div>` : `<label>Is it working and open?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>`}
     <label>What is here?</label><div class="seg" data-q="has" data-multi="1">${HAS.map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
     ${T.group === 'sleep' ? `<label>Mobile signal here?</label><div class="seg" data-q="sig"><button data-v="0">None</button><button data-v="1">Weak</button><button data-v="2">Good, can stream</button></div>
@@ -83,8 +86,9 @@ function openVerify(k) {
   $('vSave').onclick = () => {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value || ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
-    (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p)}); save();
-    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
+    const gap = (unk.overnight && /^(yes|no)$/.test(v.overnight)) || (unk.dog && v.dog) || (unk.price && v.price);
+    (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p), ...(gap && {gap: 1})}); save();
+    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.dog && {dog: v.dog}), ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }

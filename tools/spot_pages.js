@@ -6,12 +6,14 @@ const topojson = require('../vendor/topojson-client.min.js');
 const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(ROOT, '_site'), BASE = (process.argv[3] || 'https://stillspot.app/').replace(/\/?$/, '/');
 const LABEL = {camp: 'Campsite', mh: 'Motorhome parking'};
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
-const FAC = [['sanitary_dump_station', 'Dump station', 'Tömningsstation'], ['drinking_water', 'Drinking water', 'Dricksvatten'], ['toilets', 'Toilets', 'Toaletter'], ['shower', 'Showers', 'Duschar'], ['power_supply', 'Electricity', 'El'], ['internet_access', 'Wi-Fi', 'Wi-Fi'], ['dog', 'Dogs allowed', 'Hundar tillåtna'], ['wheelchair', 'Wheelchair accessible', 'Tillgänglig för rullstol']];
-const LEN = {type: LABEL, free: 'Free', paid: 'Paid', ok: 'Overnight stays allowed', day: 'Day parking only, no overnight stays', unk: 'Motorhome parking. Overnight stays not confirmed yet: check the signs.', maxstay: 'max stay', fac: 'Facilities', open: 'Open', web: 'Website',
+const FAC = [['sanitary_dump_station', 'Dump station', 'Tömningsstation'], ['drinking_water', 'Drinking water', 'Dricksvatten'], ['toilets', 'Toilets', 'Toaletter'], ['shower', 'Showers', 'Duschar'], ['power_supply', 'Electricity', 'El'], ['internet_access', 'Wi-Fi', 'Wi-Fi'], ['wheelchair', 'Wheelchair accessible', 'Tillgänglig för rullstol']];
+const LEN = {type: LABEL, free: 'Free', paid: 'Paid', ok: 'Overnight stays allowed', day: 'Day parking only, no overnight stays', unk: 'Motorhome parking. Overnight stays not confirmed yet: check the signs.', tent: 'Tents only: no vans, motorhomes or caravans', private: 'Private: not open to the public',
+  dogs: {yes: 'Dogs allowed', leashed: 'Dogs allowed on a lead', no: 'No dogs'}, site: 'its own website', maxstay: 'max stay', fac: 'Facilities', open: 'Open', web: 'Website',
   checked: (a, n) => `Last checked by a traveller ${a} (${n} report${n === 1 ? '' : 's'} this year).`, surveyed: a => `Last surveyed by OpenStreetMap mappers ${a}. Not checked by a Stillspot traveller yet.`, edited: a => `Map details last edited in OpenStreetMap ${a}. Not checked by a traveller yet. Been here? Check it in the app.`, unchecked: 'Not checked by a traveller yet. Been here? Check it in the app.',
   top: q => `Stillspot top spot: better than ${q}% of spots for facilities and scenery.`, openApp: 'Open in Stillspot', dir: 'Directions', near: 'Nearby places to sleep', all: c => `All overnight spots in ${c}`,
   pitch: 'Stillspot shows when travellers last confirmed this place, plus weather, water, dump stations and toilets nearby. Free, no sign-up.'};
-const LSV = {type: {camp: 'Camping', mh: 'Ställplats'}, free: 'Gratis', paid: 'Betald', ok: 'Övernattning tillåten', day: 'Bara dagparkering, ingen övernattning', unk: 'Parkering för husbil. Övernattning är inte bekräftad än: kolla skyltarna.', maxstay: 'max', fac: 'Faciliteter', open: 'Öppet', web: 'Webbplats',
+const LSV = {type: {camp: 'Camping', mh: 'Ställplats'}, free: 'Gratis', paid: 'Betald', ok: 'Övernattning tillåten', day: 'Bara dagparkering, ingen övernattning', unk: 'Parkering för husbil. Övernattning är inte bekräftad än: kolla skyltarna.', tent: 'Bara tält: inga husbilar, campervans eller husvagnar', private: 'Privat: inte öppen för allmänheten',
+  dogs: {yes: 'Hundar tillåtna', leashed: 'Hundar tillåtna i koppel', no: 'Inga hundar'}, site: 'platsens egen webbplats', maxstay: 'max', fac: 'Faciliteter', open: 'Öppet', web: 'Webbplats',
   checked: (a, n) => `Senast kontrollerad av en resenär ${a} (${n} ${n === 1 ? 'rapport' : 'rapporter'} i år).`, surveyed: a => `Senast inventerad av OpenStreetMap-kartläggare ${a}. Ingen Stillspot-resenär har kontrollerat den än.`, edited: a => `Kartuppgifterna ändrades senast i OpenStreetMap ${a}. Ingen resenär har kontrollerat den än. Varit här? Kontrollera den i appen.`, unchecked: 'Inte kontrollerad av en resenär än. Varit här? Kontrollera den i appen.',
   top: q => `Stillspot-toppställe: bättre än ${q}% av platserna för faciliteter och natur.`, openApp: 'Öppna i Stillspot', dir: 'Vägbeskrivning', near: 'Sovplatser i närheten', all: c => `Alla övernattningsplatser i ${c}`,
   pitch: 'Stillspot visar när resenärer senast bekräftade platsen, plus väder, vatten, tömning och toaletter i närheten. Gratis, utan konto.'};
@@ -51,13 +53,17 @@ const ago = (ms, sv) => { const d = Math.max(0, Math.round((Date.now() - ms) / 8
 function status(s) {
   const all = (reports.get(`${s.t}:${s.lon.toFixed(4)}:${s.lat.toFixed(4)}`) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
   // A note on its own (overnight "unsure", nothing else) is shown but is not a check.
-  const rs = all.filter(r => !(r.overnight === 'unsure' && !r.price && !r.quiet && !r.has?.length && r.sig == null && r.tilt == null && r.db == null));
+  const rs = all.filter(r => !(r.overnight === 'unsure' && !r.dog && !r.price && !r.quiet && !r.has?.length && r.sig == null && r.tilt == null && r.db == null));
   const notes = all.filter(r => r.note).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5);
   const yes = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length, g = s.g;
   const last = Math.max(0, ...rs.map(r => Date.parse(r.created_at)));
-  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : g.amenity === 'parking' && g.overnight !== 'yes' ? 'unk' : 'yes';
+  const tentOnly = (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans);
+  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : ['private', 'no', 'members'].includes(g.access) ? 'private' : s.t === 'camp' && tentOnly ? 'tent' : g.amenity === 'parking' && g.overnight !== 'yes' ? 'unk' : 'yes';
+  // Dogs: newest traveller answer, then the place's own website, then OpenStreetMap.
+  const dr = rs.filter(r => ['yes', 'leashed', 'no'].includes(r.dog)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  const dog = dr ? [dr.dog] : g._web?.dog ? [g._web.dog, g._web.q] : {yes: ['yes'], leashed: ['leashed'], no: ['no']}[g.dog] || null;
   const survey = Date.parse(g.check_date || g['survey:date'] || '') || 0;
-  return {ov, last, survey, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes};
+  return {ov, dog, last, survey, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes};
 }
 
 // Load every named sleep spot.
@@ -90,8 +96,8 @@ for (const s of spots) {
     : `${s.n} is a ${label.toLowerCase()} in ${s.cc}.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} See if overnight stays are allowed, recent traveller checks, weather and nearby spots.`;
   const fresh = st.last ? L.checked(ago(st.last, sv), st.n) : st.survey ? L.surveyed(ago(st.survey, sv)) : st.ed ? L.edited(ago(st.ed, sv)) : L.unchecked;
   const body = `<p>${label} · ${esc(cc)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
-<p class="${st.ov === 'yes' ? 'ok' : st.ov === 'day' ? 'bad' : ''}">${L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
-${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
+<p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
+${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${s.q >= 85 ? `<p>${L.top(s.q)}</p>` : ''}
 ${st.notes.length ? `<h2>${sv ? 'Anteckningar från resenärer' : 'Traveller notes'}</h2><ul>${st.notes.map(r => `<li>${esc(r.note)} <small>(${ago(Date.parse(r.created_at), sv)})</small></li>`).join('')}</ul>` : ''}
 <p><a class="btn" href="${app}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>

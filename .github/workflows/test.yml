@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Check scripts parse
         run: for f in js/*.js sw.js tools/*.js worker/*.js; do node --check "$f"; done
+      - name: Website reader self-test
+        run: python3 tools/web_check.py --selftest
       - name: No old app name outside the migration code
         run: "! git grep -n -i 'roam[q]uest' -- . ':!js/legacy.js' ':!tests/legacy.js'"
       - name: Install browser
