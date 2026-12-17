@@ -33,7 +33,12 @@ Community sharing costs nothing and needs no accounts: the app posts each report
 Usage is measured without cookies or identifiers: `js/metrics.js` counts taps on buttons by id and sends one anonymous tally per visit. On stillspot.app it goes to the Worker (`POST /api/m`, `worker/metrics.js`), stored in D1 and rolled into daily totals each night (`GET /api/metrics`); on github.io it falls back to the ntfy topic `stillspot-eu-metrics-v1`, which `.github/workflows/metrics.yml` adds up hourly on the `metrics` branch. Both are merged and shown with shared-check numbers and in-app feedback on the public dashboard [metrics.html](https://josefhughes.github.io/Campervan/metrics.html). `.github/workflows/health.yml` checks the Worker daily and opens an issue when requests near the free 100,000/day cap. Give new buttons an `id` and they are counted; add a friendly name in `LABEL` in metrics.html.
 
 ```
-index.html, css/, js/app.js (app), js/content.js (quests, rules, cosmetics)
+index.html, css/, js/app.js (map, spots, check-ins), js/content.js (quests, rules, cosmetics)
+js/trip.js, js/play.js, js/act.js, js/tonight.js, js/link.js  route planner, sun, trip card, road charges /
+                       quests, journal, garage, Me, account card / verify, notes, add spot, check-in, help pins,
+                       owner form, feedback / tonight list, sky / opening ?s= ?at= ?trip= ?go= links:
+                       fetched on first use; plain scripts sharing app.js's top-level names,
+                       their functions replace the stubs in app.js (no build step)
 data/index.json        tile index and counts
 data/sleep.json        all sleep spots, for the zoomed-out clusters
 data/t/{lat}_{lon}.json  1x1 degree tiles with every place type

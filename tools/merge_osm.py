@@ -2,12 +2,13 @@
 Adds dump stations, motorhome water points, LPG refills, and sleep spots Overture misses: caravan sites
 (aires, ställplatser) and car parks tagged for motorhomes or overnight stays. Skips anything within 60 m
 of an existing point of the same type (150 m for sleep spots, against campsites too). Safe to re-run:
-earlier OSM-scan records (src 'osmx') are replaced."""
+earlier OSM-scan records (src 'osmx') are replaced. Every record keeps _ed (last OSM edit date); a caravan site
+that duplicates a sleep spot with no date (mostly Overture places) lends it its OSM date, since it is the same place."""
 import json, math, os, sys, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 found = json.load(open(sys.argv[1] if len(sys.argv) > 1 else '/tmp/osm_found.json'))
-KEEP = {'fee', 'charge', 'opening_hours', 'access', 'operator', 'drinking_water', 'water_point', 'toilets:disposal', 'check_date', 'survey:date', 'power_supply', 'motorhome'}
+KEEP = {'fee', 'charge', 'opening_hours', 'access', 'operator', 'drinking_water', 'water_point', 'toilets:disposal', 'check_date', 'survey:date', 'power_supply', 'motorhome', '_ed'}
 SKEEP = KEEP | {'sanitary_dump_station', 'toilets', 'shower', 'website', 'phone', 'dog', 'capacity', 'maxstay', 'maxlength', 'maxheight', 'wheelchair', 'seasonal', 'fee:conditional', 'description', 'internet_access', 'caravans', 'overnight'}
 YES = {'yes', 'designated', 'customers', 'public'}
 SLEEP = ('camp', 'mh')
@@ -38,9 +39,13 @@ for lon, lat, g in found:
 idx = json.load(open(os.path.join(ROOT, 'data/index.json')))
 def near(a, b, m): return abs(a[1] - b[1]) * math.cos(math.radians(a[2])) * 111e3 < m and abs(a[2] - b[2]) * 111e3 < m
 def dup(r, pool):
-    if r[0] in SLEEP: return any(o[0] in SLEEP and near(o, r, 150) for o in pool)
-    return any(o[0] == r[0] and near(o, r, 60) for o in pool)
-n, sleep = {}, []
+    if r[0] not in SLEEP: return any(o[0] == r[0] and near(o, r, 60) for o in pool)
+    hits = [o for o in pool if o[0] in SLEEP and near(o, r, 150)]
+    ed = r[4].get('_ed') if r[4].get('amenity') != 'parking' else None   # a car park next to a campsite is another place
+    for o in hits:
+        if ed and len(o) > 5 and isinstance(o[4], dict) and (not o[4].get('_ed') or o[5] == 'ov' and o[4]['_ed'] < ed): o[4]['_ed'] = ed; stamped.append(o)
+    return bool(hits)
+n, sleep, stamped, dated = {}, [], [], 0
 for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT, 'data/t/*.json'))}:
     path = os.path.join(ROOT, 'data/t', tid + '.json')
     before = json.load(open(path)) if os.path.exists(path) else []
@@ -48,7 +53,8 @@ for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(
     for r in add.get(tid, []):
         if not dup(r, recs): recs.append(r); n[r[0]] = n.get(r[0], 0) + 1
     sleep += [[r[0], round(r[1], 3), round(r[2], 3), r[6] if len(r) > 6 else 0] for r in recs if r[0] in SLEEP]
-    if recs == before: continue
+    if recs == before and not stamped: continue
+    dated += len(stamped); stamped.clear()
     json.dump(recs, open(path, 'w'), separators=(',', ':'), ensure_ascii=False)
     c = {}
     for r in recs: c[r[0]] = c.get(r[0], 0) + 1
@@ -58,4 +64,4 @@ json.dump(sleep, open(os.path.join(ROOT, 'data/sleep.json'), 'w'), separators=('
 tot = {}
 for c in idx['tiles'].values():
     for k, v in c.items(): tot[k] = tot.get(k, 0) + v
-print('added', n, 'totals', {k: tot.get(k) for k in ('dump', 'water', 'lpg', 'camp', 'mh')})
+print('added', n, 'dated', dated, 'totals', {k: tot.get(k) for k in ('dump', 'water', 'lpg', 'camp', 'mh')})

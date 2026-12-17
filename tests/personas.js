@@ -59,6 +59,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
   });
   const page = await ctx.newPage(); page.errors = []; page.posts = posts; page.taps = 0;
   page.on('pageerror', e => page.errors.push(e.message));
+  page.on('console', m => /Content Security Policy/.test(m.text()) && page.errors.push(m.text()));
   await page.goto(BASE + url); await page.waitForSelector('#modal.on', { timeout: 10000 });
   return { ctx, page };
 }
