@@ -1,5 +1,6 @@
 // Contributing screens, fetched on first use: verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback, sample trip.
 // Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
+const shrink = file => new Promise(res => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .74)); }; img.onerror = () => res(null); img.src = url; });
 
 function writeNote(p) {
   openModal(`<h2>Note for other travellers</h2><p class="small muted" style="margin:4px 0 10px">${p.n ? `<b>${esc(p.n)}</b><br>` : ''}Tips that help: gate times, flat pitches, noise, how to pay, where the signal is.</p>

@@ -27,7 +27,7 @@ StillI18n({
     // navigation and header
     'Map': 'Karta', 'Quests': 'Uppdrag', 'Journal': 'Dagbok', 'Van': 'Bilen', 'Me': 'Jag', 'Stillspot': 'Stillspot',
     'Level #': 'Nivå #', 'Coins': 'Mynt', '# coins': '# mynt', 'Your level and XP': 'Din nivå och XP',
-    'Sleep spots near here': 'Sovplatser i närheten', 'Check in': 'Checka in', 'Show my location': 'Visa min position',
+    'Sleep spots near here': 'Sovplatser i närheten', 'Check in': 'Checka in', 'More': "Mer", 'Route': "Rutt", 'Location': "Position", 'Show my location': 'Visa min position',
     'Chase the sun': 'Jaga solen', 'Plan a route': 'Planera rutt', 'Help on the road': 'Hjälp på vägen', 'Add a spot that is missing from the map': 'Lägg till en plats som saknas på kartan',
     'Explorer view: fog of war': 'Upptäckarläge: krigsdimma', 'Top spots only': 'Bara toppställen', 'Sleep': 'Sova', 'Water and dump': 'Vatten och tömning',
     'Toilets': 'Toaletter', 'Fuel and EV': 'Bränsle och laddning', 'Views': 'Utsikter', 'Sauna and laundry': 'Bastu och tvätt', 'What to show': 'Vad som visas',

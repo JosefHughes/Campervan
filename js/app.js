@@ -48,7 +48,6 @@ function loadState(hot) {
 const idb = (() => { let p; const open = () => p ||= (window.StillLegacy?.photos || Promise.resolve()).then(() => new Promise((res, rej) => { try { const r = indexedDB.open('stillspot', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
   const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('photos', mode); const r = fn(t.objectStore('photos')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
   return {get: k => tx('readonly', s => s.get(k)).catch(() => null), put: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null), del: k => tx('readwrite', s => s.delete(k)).catch(() => null)}; })();
-const shrink = file => new Promise(res => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .74)); }; img.onerror = () => res(null); img.src = url; });
 const fillPhotos = root => root.querySelectorAll('img[data-photo]').forEach(async im => { const d = await idb.get(im.dataset.photo); if (d) im.src = d; else im.remove(); });
 
 // ================= places data =================
@@ -482,8 +481,9 @@ const sheet = $('sheet');
 // Sheets stack like screens in a native app: a spot opened from a list goes back to that list, scroll position and filters kept.
 const sheetStack = [];
 const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>${sheetStack.length ? `<button class="back" data-back>${ICON.back}Back</button>` : ''}` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
-function drill() { if (sheet.classList.contains('on')) { sheetStack.push({nodes: [...sheet.childNodes], top: sheet.scrollTop}); syncLayers(); } }
-function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); sheet.replaceChildren(...s.nodes); selKey = null; setSel(); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
+// k: the spot a form opens from, so Back or saving returns to it
+function drill(k = null) { if (sheet.classList.contains('on')) { sheetStack.push({nodes: [...sheet.childNodes], top: sheet.scrollTop, k}); syncLayers(); } }
+function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); sheet.replaceChildren(...s.nodes); selKey = s.k; if (s.k) draft = null; const p = s.k && getPoi(s.k); setSel(p?.lon, p?.lat); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
 function closeSheet() { sheetStack.length = 0; sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
 let sunKeep = false;
 sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); else if (e.target.closest('[data-back]')) sheetBack(); });
@@ -496,7 +496,7 @@ const closedIn = (w, m) => w[0] <= w[1] ? m >= w[0] && m <= w[1] : m >= w[0] || 
 
 
 
-sheet.addEventListener('click', e => { if (e.target.closest('#pNote') && getPoi(selKey)) writeNote(getPoi(selKey)); });
+sheet.addEventListener('click', e => { if (e.target.closest('#pNote') && getPoi(selKey)) { drill(selKey); writeNote(getPoi(selKey)); } });
 sheet.addEventListener('click', e => { const b = e.target.closest('[data-flag]'); if (!b) return; flag(b.dataset.flag); b.closest('span, p')?.remove(); refreshPins(); });
 // ----- help pins: travellers helping each other -----
 const livePins = () => COMM.pins.concat(S.pins || []).filter(p => Date.parse(p.expires_at) > Date.now() && !flagged(p.id));
@@ -635,7 +635,7 @@ $('checkBtn').onclick = () => { draft = null; openCheckin(); };
 // Until the traveller moves the map, "near here" means near them: a first tap should not list spots around the map's default view.
 $('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
-// More: the map's less frequent tools open as labelled buttons, so nothing is a guess. Any choice, or a tap elsewhere, folds them away.
+// More: rarer map tools as labelled buttons; a choice or a tap elsewhere folds them away.
 const dial = open => { $('mapbtns').classList.toggle('open', open); $('moreBtn').setAttribute('aria-expanded', open); };
 $('moreBtn').onclick = () => dial(!$('mapbtns').classList.contains('open'));
 $('dial').addEventListener('click', () => dial(false));
@@ -644,15 +644,20 @@ $('routeBtn').onclick = openRoute;
 $('helpBtn').onclick = openHelp;
 $('sunBtn').onclick = openSun;
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
-$('fogBtn').onclick = () => { fogOn = !fogOn; $('fogBtn').classList.toggle('on', fogOn); $('fogBtn').setAttribute('aria-pressed', fogOn); if (fogOn && !ST.count) toast('Explorer view<small>Fog clears where you check in. Your first night lifts the first patch.</small>'); if (mapReady) map.triggerRepaint(); };
+$('fogBtn').onclick = () => need('play').then(ok => ok && toggleFog());
 // ----- phone feel: Android back and swipe down close the top layer, like a native app -----
-// Each open layer (sheet, closable modal) gets a history entry, so the back button closes it instead of leaving the app.
+// Each open layer (sheet, modal, More, map pick, search results) gets a history entry: Back closes it, never the app.
 let layers = 0, skipPop = false;
-const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 + sheetStack.length : 0);
-const syncLayers = () => { const n = openLayers(); while (layers < n) history.pushState({rqLayer: ++layers}, ''); if (n < layers) { skipPop = true; history.go(n - layers); layers = n; } };
+const picking = () => $('pickHint').style.display === 'block', dialOpen = () => $('mapbtns').classList.contains('open'), found = () => !$('qres').hidden;
+const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 + sheetStack.length : 0) + picking() + dialOpen() + found();
+// Wait for a history.go() in flight before pushing, or it takes the new entry.
+const syncLayers = () => { if (skipPop) return; const n = openLayers(); while (layers < n) history.pushState({rqLayer: ++layers}, ''); if (n < layers) { skipPop = true; history.go(n - layers); layers = n; } };
 new MutationObserver(syncLayers).observe(sheet, {attributes: true, attributeFilter: ['class']});
 new MutationObserver(syncLayers).observe(modal, {attributes: true, attributeFilter: ['class']});
-addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!layers) return; layers--; if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheetStack.length) sheetBack(); else if (sheet.classList.contains('on')) closeSheet(); });
+new MutationObserver(syncLayers).observe($('mapbtns'), {attributes: true, attributeFilter: ['class']});
+new MutationObserver(syncLayers).observe($('pickHint'), {attributes: true, attributeFilter: ['style']});
+new MutationObserver(syncLayers).observe($('qres'), {attributes: true, attributeFilter: ['hidden']});
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return syncLayers(); } if (!layers) return; layers--; if (found()) { $('qres').hidden = true; $('q').blur(); } else if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheetStack.length) sheetBack(); else if (sheet.classList.contains('on')) closeSheet(); else if (picking()) $('pickCancel').click(); else if (dialOpen()) dial(false); });
 function swipeToClose(el, close, ok = () => true) {
   let y0 = null, dy = 0;
   el.addEventListener('touchstart', e => { y0 = innerWidth < 900 && el.scrollTop <= 0 && ok() && !e.target.closest('input,select,textarea,.filters,.seg') ? e.touches[0].clientY : null; dy = 0; }, {passive: true});

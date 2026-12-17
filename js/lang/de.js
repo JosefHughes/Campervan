@@ -27,7 +27,7 @@ StillI18n({
     // navigation and header
     'Map': 'Karte', 'Quests': 'Aufgaben', 'Journal': 'Tagebuch', 'Van': 'Wohnmobil', 'Me': 'Ich', 'Stillspot': 'Stillspot',
     'Level #': 'Stufe #', 'Coins': 'Münzen', '# coins': '# Münzen', 'Your level and XP': 'Deine Stufe und XP',
-    'Sleep spots near here': 'Schlafplätze in der Nähe', 'Check in': 'Einchecken', 'Show my location': 'Meinen Standort zeigen',
+    'Sleep spots near here': 'Schlafplätze in der Nähe', 'Check in': 'Einchecken', 'More': "Mehr", 'Route': "Route", 'Location': "Standort", 'Show my location': 'Meinen Standort zeigen',
     'Chase the sun': 'Der Sonne nach', 'Plan a route': 'Route planen', 'Help on the road': 'Hilfe unterwegs', 'Add a spot that is missing from the map': 'Einen fehlenden Platz zur Karte hinzufügen',
     'Explorer view: fog of war': 'Entdeckeransicht: Nebel', 'Top spots only': 'Nur Top-Plätze', 'Sleep': 'Schlafen', 'Water and dump': 'Wasser und Entsorgung',
     'Toilets': 'Toiletten', 'Fuel and EV': 'Tanken und Laden', 'Views': 'Aussichten', 'Sauna and laundry': 'Sauna und Wäsche', 'What to show': 'Was angezeigt wird',
