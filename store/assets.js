@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const OUT = path.join(__dirname, 'out');
-const LANGS = { en: ['en-US', 'en-US'], sv: ['sv-SE', 'sv'], de: ['de-DE', 'de-DE'], fr: ['fr-FR', 'fr-FR'], nl: ['nl-NL', 'nl-NL'] }; // [Play, Apple]
+const LANGS = { en: ['en-US', 'en-US'], sv: ['sv-SE', 'sv'], de: ['de-DE', 'de-DE'], fr: ['fr-FR', 'fr-FR'], nl: ['nl-NL', 'nl-NL'], es: ['es-ES', 'es-ES'], pt: ['pt-PT', 'pt-PT'] }; // [Play, Apple]
 const SITE = 'https://stillspot.app/';
 const HOME = { latitude: 59.33, longitude: 18.06 };
 const SIZES = { android: [1080, 1920], ios: [1290, 2796] }; // Play phone 9:16; App Store 6.9" display

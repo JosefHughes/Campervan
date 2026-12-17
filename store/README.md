@@ -7,7 +7,7 @@ reaches web, Android and iPhone at once, and a store update is only needed when 
 |---|---|---|
 | Android | Trusted Web Activity (Chrome runs the site full screen), made by Bubblewrap from `twa-manifest.json` | `.github/workflows/store.yml`, job `android` |
 | iPhone | Capacitor shell (`ios/`) with stillspot.app as an app-bound domain, so the service worker and offline mode work | job `ios` on a Mac runner |
-| Texts | `listing/<lang>.json` in EN, SV, DE, FR, NL (title, short and full description, keywords, captions) | `assets.js` writes fastlane's layout |
+| Texts | `listing/<lang>.json` in EN, SV, DE, FR, NL, ES, PT (title, short and full description, keywords, captions) | `assets.js` writes fastlane's layout |
 | Images | Icon from `icon.svg`; feature graphic; five captioned screenshots per language from the running app | job `assets`, artifact `store-assets` |
 
 Store texts quote no place counts: only verified counts may ever be quoted publicly. They lead with sleeping well and legally tonight; the game is a second line.
