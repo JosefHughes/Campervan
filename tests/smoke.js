@@ -53,6 +53,18 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(await page.locator('#wx').isVisible() && /Tonight/.test(await page.locator('#wx').innerText()), 'MET Norway forecast shows on the spot page');
   check(await page.locator('#wph img').count() === 1 && /Jane Doe · CC BY-SA 4\.0/.test(await page.locator('#wph').innerText()), 'nearby Wikimedia photo shows with author and licence');
   check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));
+  if (name === 'Pixel 5') {
+    // Written traveller notes: anyone can leave a short dated note on a spot; it is shared but never counts as a fresh check.
+    const fresh0 = await page.locator('#sheet').innerText();
+    check(/Traveller notes/.test(fresh0) && /No notes yet/.test(fresh0), 'spot page has a traveller notes section');
+    await page.locator('#pNote').click();
+    await page.locator('#nTx').fill('Barrier closes at 22. Flat spots by the lake.');
+    await page.locator('#nOk').click(); await page.waitForTimeout(500);
+    const box = await page.locator('#notesBox').innerText(), st = await page.evaluate(() => [JSON.parse(localStorage.getItem('stillspot.v2')).tips, JSON.parse(localStorage.getItem('stillspot.outbox') || '[]')]);
+    const sent = st[1].find(q => q.k === 'r' && q.d.note === 'Barrier closes at 22. Flat spots by the lake.');
+    check(/Traveller notes \(1\)/.test(box) && /Flat spots by the lake/.test(box) && /today · You/.test(box) && st[0].length === 1 && sent?.d.overnight === 'unsure' && !page.errors.length, 'writing a note shows it dated on the spot and queues it as a note-only post');
+    check(!/Checked today/.test(await page.locator('#sheet').innerText()), 'a note on its own does not mark the spot as freshly checked');
+  }
   for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
     await page.locator(`nav button[data-v=${v}]`).click();
     check(await page.locator(`#v-${v}.on`).count() === 1 && await overflow(page) <= 0, `${v} tab opens and fits the screen`);
