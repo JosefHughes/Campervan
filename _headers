@@ -1,0 +1,5 @@
+# Cloudflare static asset headers. no-transform stops Cloudflare from injecting its Web Analytics beacon into our pages:
+# Stillspot promises no tracking (legal.html), and the CSP would block the beacon anyway, leaving an error on every visit.
+# The rest of the value is what Workers static assets send by default.
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
