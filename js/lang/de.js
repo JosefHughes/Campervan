@@ -411,5 +411,8 @@ StillI18n({
     "Add a missing spot": "Fehlenden Platz hinzufügen",
     "Explorer view": "Entdeckeransicht",
     "Top spot": "Top-Platz",
+    "Season:": "Saison:",
+    "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# Saison-XP, Stufe # von #. Alle # XP in dieser Saison schalten eine Stufe frei.",
+    "Frostline": "Frostlinie",
   },
 });

@@ -411,5 +411,8 @@ StillI18n({
     "Add a missing spot": "Ajouter un lieu manquant",
     "Explorer view": "Vue explorateur",
     "Top spot": "Lieu au top",
+    "Season:": "Saison :",
+    "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# XP de saison, palier # sur #. Chaque tranche de # XP cette saison débloque un palier.",
+    "Frostline": "Ligne de givre",
   },
 });

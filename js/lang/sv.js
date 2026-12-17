@@ -449,5 +449,8 @@ StillI18n({
     "Add a missing spot": "Lägg till en plats som saknas",
     "Explorer view": "Upptäckarvy",
     "Top spot": "Toppplats",
+    "Season:": "Säsong:",
+    "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# säsongs-XP, nivå # av #. Varje # XP den här säsongen låser upp en nivå.",
+    "Frostline": "Frostgräns",
   },
 });

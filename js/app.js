@@ -562,8 +562,8 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
-// DEPS: files a screen calls into (forecasts for the trip planner and sky tonight).
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx'], tonight: ['wx']};
+// DEPS: files a screen calls into (forecasts for the trip planner and sky tonight, country overnight rules).
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx'], tonight: ['wx', 'rules'], spot: ['rules'], play: ['rules']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([f, ...(DEPS[f] || [])].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });

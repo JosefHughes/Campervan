@@ -51,7 +51,7 @@ const countryAt = (lat, lon) => {
 // Traveller reports (merged by the community workflow) and the overnight rules from the app.
 const comm = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data/community.json'))); } catch (e) { return {}; } })();
 const reports = new Map(); for (const r of comm.reports || []) (reports.get(r.spot_key) || reports.set(r.spot_key, []).get(r.spot_key)).push(r);
-global.window = {}; require('../js/content.js'); const RULES = window.StillContent.RULES;
+global.window = {}; require('../js/content.js'); require('../js/rules.js'); const RULES = window.StillContent.RULES;
 const TOWNS = fs.existsSync(path.join(ROOT, 'data/towns.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'data/towns.json'))) : [], townAt = s => TOWNS.filter(t => hav(s, {lat: t[1], lon: t[2]}) <= t[3]).sort((a, b) => a[3] - b[3])[0];
 const SV_RULES = {
   short: 'Övernatta där skyltarna tillåter. Allemansrätten gäller tält, inte fordon.',

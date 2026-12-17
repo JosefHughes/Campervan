@@ -411,5 +411,8 @@ StillI18n({
     "Add a missing spot": "Ontbrekende plek toevoegen",
     "Explorer view": "Ontdekkersweergave",
     "Top spot": "Topplek",
+    "Season:": "Seizoen:",
+    "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# seizoens-XP, niveau # van #. Elke # XP dit seizoen ontgrendelt een niveau.",
+    "Frostline": "Vorstgrens",
   },
 });
