@@ -395,5 +395,9 @@ StillI18n({
     "Local rules": "Örtliche Regeln",
     "No place found. Try a town name.": "Kein Ort gefunden. Versuche einen Ortsnamen.",
     "Search needs a connection. Your own spots still show offline.": "Die Suche braucht Internet. Deine eigenen Plätze erscheinen auch offline.",
+    "Campsite near": "Campingplatz bei",
+    "Motorhome parking near": "Wohnmobilparkplatz bei",
+    "Unchecked": "Ungeprüft",
+    "Rest stop near": "Rastplatz bei",
   },
 });

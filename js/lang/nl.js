@@ -395,5 +395,9 @@ StillI18n({
     "Local rules": "Lokale regels",
     "No place found. Try a town name.": "Geen plaats gevonden. Probeer een plaatsnaam.",
     "Search needs a connection. Your own spots still show offline.": "Zoeken heeft internet nodig. Je eigen plekken blijven offline zichtbaar.",
+    "Campsite near": "Camping bij",
+    "Motorhome parking near": "Camperparkeerplaats bij",
+    "Unchecked": "Niet gecontroleerd",
+    "Rest stop near": "Rustplaats bij",
   },
 });

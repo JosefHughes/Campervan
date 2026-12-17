@@ -433,5 +433,9 @@ StillI18n({
     "Local rules": "Lokala regler",
     "No place found. Try a town name.": "Ingen plats hittades. Prova ett ortnamn.",
     "Search needs a connection. Your own spots still show offline.": "Sökningen behöver internet. Dina egna platser syns även offline.",
+    "Campsite near": "Camping nära",
+    "Motorhome parking near": "Husbilsparkering nära",
+    "Unchecked": "Okontrollerad",
+    "Rest stop near": "Rastplats nära",
   },
 });
