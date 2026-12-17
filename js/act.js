@@ -1,0 +1,231 @@
+// Contributing screens, fetched on first use: verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback, sample trip.
+// Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
+
+function writeNote(p) {
+  openModal(`<h2>Note for other travellers</h2><p class="small muted" style="margin:4px 0 10px">${p.n ? `<b>${esc(p.n)}</b><br>` : ''}Tips that help: gate times, flat pitches, noise, how to pay, where the signal is.</p>
+    <label for="nTx">Your note</label><textarea id="nTx" rows="3" maxlength="280" placeholder="Barrier closes at 22. Flattest spots by the lake."></textarea>
+    <p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name and today's date, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
+    <div class="row" style="margin-top:12px"><button class="btn" id="nOk">Share note</button><button class="btn alt" id="nNo">Cancel</button></div>`);
+  $('nNo').onclick = closeModal;
+  $('nOk').onclick = () => {
+    const note = $('nTx').value.trim().replace(/\s+\n/g, '\n').slice(0, 280); if (note.length < 3) return toast('Write a few words first');
+    const before = ST; S.tips = [...(S.tips || []).slice(-300), {k: p.k, t: Date.now(), note}]; save(); closeModal();
+    posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: 'unsure', price: '', amount: '', quiet: 0, has: [], note, author: S.profile?.name || 'Traveller', lvl: ST.level});
+    refresh(); renderHeader(); celebrate(before, ST, 'Note shared with other travellers'); openPoi(p.k);
+  };
+}
+
+const PINK = [['help', 'I need help', '#ff4d4d'], ['offer', 'I can help or share', '#7fd17a'], ['warning', 'Warning for others', '#ffb020'], ['meetup', 'Meet up', '#3aa0ff']];
+
+function openPin(id) {
+  const p = livePins().find(x => x.id === id); if (!p) return; const K = PINK.find(x => x[0] === p.kind);
+  draft = null; setSel(p.lon, p.lat);
+  openSheet(`<span class="tag" style="background:${K[2]};color:#0b2228">${K[1]}</span><h2 style="margin:10px 0 4px">${esc(p.title)}</h2>
+    <p class="small muted" style="margin:0 0 10px">${esc(p.author || 'Traveller')} · ${ago(p.created_at)} · ${kmTxt(hav(here(), p))} away</p>${p.body ? `<p>${esc(p.body)}</p>` : ''}
+    <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a></div>
+    <p class="small muted">Meet in public places and trust your instincts. Emergencies: call 112.${(S.pins || []).some(x => x.id === p.id) ? '' : ' <button class="linkbtn" data-flag="' + esc(p.id) + '">Report this pin</button>'}</p>`);
+}
+function openHelp() {
+  draft = null; setSel();
+  const c = here(), near = livePins().map(p => [p, hav(c, p)]).filter(x => x[1] < 150).sort((a, b) => a[1] - b[1]);
+  openSheet(`<h2>Help on the road</h2><p style="margin:6px 0 0"><b>In danger or hurt?</b> <a class="btn small" href="tel:112">Call 112</a></p><p class="small muted" style="margin:4px 0 8px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.StillSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
+    <ul class="list">${near.map(([p, d]) => { const K = PINK.find(x => x[0] === p.kind); return `<li><button data-pin="${esc(p.id)}"><i style="background:${K[2]}"></i><span><b>${esc(p.title)}</b><small>${K[1]} · ${esc(p.author || 'Traveller')} · ${ago(p.created_at)}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:10px 0">No pins within 150 km right now.</li>'}</ul>
+    <h3 style="margin:16px 0 4px">Drop a pin</h3>
+    <div class="seg" id="pk">${PINK.map(([k, l], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
+    <label for="pt">What's up?</label><input id="pt" maxlength="80" placeholder="Flat battery, need a jump start"><p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
+    <label for="pb">Details</label><textarea id="pb" rows="2" maxlength="300" placeholder="Silver Fiat Ducato at the lay-by. Have cables."></textarea>
+    <label>How long should it show?</label><div class="seg" id="pd"><button data-v="6">6 hours</button><button data-v="24" class="on">1 day</button><button data-v="72">3 days</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="pGo">${ICON.pin} Pin at my location</button><button class="btn alt" id="pPick">Pick on map</button></div>`);
+  let kind = 'help', hrs = 24;
+  $('pk').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.v; $('pk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('pd').onclick = e => { const b = e.target.closest('button'); if (!b) return; hrs = +b.dataset.v; $('pd').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  sheet.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => { const p = livePins().find(x => x.id === b.dataset.pin); flyTo(p.lon, p.lat, 12); openPin(p.id); });
+  const drop = (lat, lon) => {
+    const title = $('pt')?.value.trim() || pinDraft.title; if (title.length < 3) { toast('Write a short title first'); return; }
+    const pin = {id: 'p' + uid(), kind: pinDraft.kind || kind, title: title.slice(0, 80), body: ($('pb')?.value.trim() || pinDraft.body || '').slice(0, 300), lat: +lat.toFixed(5), lon: +lon.toFixed(5), author: S.profile?.name || 'Traveller', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (pinDraft.hrs || hrs) * 36e5).toISOString()};
+    (S.pins ||= []).push(pin); S.pins = S.pins.filter(p => Date.parse(p.expires_at) > Date.now()); save();
+    window.StillSync?.addPin(pin);
+    refreshPins(); toast(pin.kind === 'help' ? 'Pin dropped<small>Travellers nearby can see it. Stay safe, and call 112 in an emergency.</small>' : 'Pin dropped<small>Thanks for looking out for others.</small>'); openPin(pin.id);
+  };
+  let pinDraft = {};
+  $('pGo').onclick = () => { if ($('pt').value.trim().length < 3) return toast('Write a short title first'); pinDraft = {}; locate(m => drop(m.lat, m.lon)); };
+  $('pPick').onclick = () => { if ($('pt').value.trim().length < 3) return toast('Write a short title first'); pinDraft = {kind, hrs, title: $('pt').value.trim(), body: $('pb').value.trim()}; startPick('Tap where the pin goes', (lat, lon) => drop(lat, lon)); };
+}
+
+function quickReport(p, v) {
+  const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today(), sparse: sparseAt(p)};
+  (S.reports[p.k] ||= []).push(rec); save();
+  posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
+  refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers'); openPoi(p.k);
+}
+
+// ----- verify -----
+const HAS = ['Water', 'Toilets', 'Dump', 'Power', 'Showers', 'Bins', 'Wi-Fi', 'Step-free'];
+function openVerify(k) {
+  const p = getPoi(k); if (!p) return; const T = C.TYPES[p.t];
+  const v = {overnight: T.group === 'sleep' ? '' : 'na', price: '', amount: '', quiet: 0, has: [], note: ''};
+  const last = (S.reports[k] || []).at(-1), recent = last && Date.now() - last.t < 30 * 864e5;
+  openSheet(`<h2>Verify this ${esc(T.label.toLowerCase())}</h2><p class="small muted" style="margin:4px 0 0">${esc(p.n || '')} · What did you see today? ${recent ? 'You verified it recently, so this one earns +5 XP.' : sparseAt(p) ? 'Few fresh checks around here, so this one earns double: +120 XP.' : 'Earns +60 XP.'}</p>
+    ${T.group === 'sleep' ? `<label>Can you stay overnight here?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>
+    <label>Price per night</label><div class="seg" data-q="price"><button data-v="free">Free</button><button data-v="paid">Paid</button></div><input id="vAmt" type="number" min="0" placeholder="Amount in ${esc(S.settings.cur)} (optional)" style="margin-top:8px">
+    <label>How quiet was it?</label><div class="seg" data-q="quiet">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div>` : `<label>Is it working and open?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>`}
+    <label>What is here?</label><div class="seg" data-q="has" data-multi="1">${HAS.map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
+    ${T.group === 'sleep' ? `<label>Mobile signal here?</label><div class="seg" data-q="sig"><button data-v="0">None</button><button data-v="1">Weak</button><button data-v="2">Good, can stream</button></div>
+    <input id="vOp" maxlength="20" placeholder="Network, e.g. Telia, Telenor, Elisa (optional)" style="margin-top:8px" list="ops"><datalist id="ops">${['Telia', 'Tele2', 'Telenor', 'Tre', 'Ice', 'Elisa', 'DNA', 'TDC', 'Vodafone', 'Orange', 'O2', 'Starlink'].map(o => `<option>${o}</option>`).join('')}</datalist>` : ''}
+    ${T.group === 'sleep' ? `<label>Measure it with your phone <span class="muted">(optional)</span></label><div class="row"><button class="btn small alt" id="mLvl">Phone flat, top to the front: level</button><button class="btn small alt" id="mDb">Listen 4 s: noise</button></div><p class="small muted" id="mOut" style="margin:6px 0 0"></p>` : ''}
+    <label for="vNote">Anything others should know?</label><textarea id="vNote" rows="2" maxlength="300" placeholder="Gate closes at 22, flat spots by the lake"></textarea><p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
+    <div class="row" style="margin-top:14px"><button class="btn" id="vSave">Send verification</button><button class="btn alt" data-close>Cancel</button></div>
+    <p class="small muted">Shared with every traveller under your name, and kept on this device.</p>`);
+  sheet.querySelectorAll('.seg[data-q]').forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = sg.dataset.q; if (sg.dataset.multi) { b.classList.toggle('on'); v.has = [...sg.querySelectorAll('.on')].map(x => x.dataset.v); } else { sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); v[q] = q === 'quiet' ? +b.dataset.v : b.dataset.v; } });
+  const mShow = () => { $('mOut').textContent = [v.tilt != null && `Slope ${v.tilt}°${v.lvl || ''}`, v.db != null && `${v.db} dB, ${dbWord(v.db)}`].filter(Boolean).join(' · '); };
+  if ($('mLvl')) $('mLvl').onclick = async () => { $('mOut').textContent = 'Hold still…'; try { const m = await measureLevel(); v.tilt = m.tilt; v.lvl = m.tilt < 1 ? ', level' : `: raise the ${m.b > 0 ? 'rear' : 'front'} about ${m.front} cm${m.side > 2 ? ` and the ${m.g > 0 ? 'right' : 'left'} side ${m.side} cm` : ''}`; mShow(); } catch (e) { $('mOut').textContent = e.message; } };
+  if ($('mDb')) $('mDb').onclick = async () => { $('mOut').textContent = 'Listening… nothing is recorded or sent, only the level.'; try { v.db = await measureNoise(); mShow(); } catch (e) { $('mOut').textContent = 'Microphone not available'; } };
+  $('vSave').onclick = () => {
+    if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
+    const before = ST; v.amount = $('vAmt')?.value || ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
+    (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p)}); save();
+    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
+    celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
+  };
+}
+
+// ----- measured, not guessed: the phone as a spirit level and a sound meter -----
+async function measureLevel() {
+  const DOE = window.DeviceOrientationEvent; if (!DOE) throw new Error('No tilt sensor on this device');
+  if (DOE.requestPermission) await DOE.requestPermission().catch(() => {}); // iPhone asks; elsewhere readings decide
+  const xs = []; const on = e => e.beta != null && xs.push([e.beta, e.gamma]);
+  addEventListener('deviceorientation', on); await new Promise(r => setTimeout(r, 2500)); removeEventListener('deviceorientation', on);
+  if (xs.length < 3) throw new Error('No tilt readings. Allow motion access, or try on a phone');
+  const [b, g] = [0, 1].map(i => xs.reduce((a, x) => a + x[i], 0) / xs.length), wb = (S.settings.vLen || 6) * .6, cm = (deg, m) => Math.round(Math.tan(Math.abs(deg) * rad) * m * 100);
+  return {tilt: +Math.hypot(b, g).toFixed(1), front: cm(b, wb), side: cm(g, 1.7), b, g};
+}
+async function measureNoise() {
+  const st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+  const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), buf = new Float32Array(2048), lv = [];
+  ac.createMediaStreamSource(st).connect(an);
+  await new Promise(r => { const id = setInterval(() => { an.getFloatTimeDomainData(buf); lv.push(Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length)); if (lv.length >= 40) { clearInterval(id); r(); } }, 100); });
+  st.getTracks().forEach(t => t.stop()); ac.close();
+  lv.sort((a, b) => a - b); // median ignores a single slammed door
+  return Math.max(20, Math.min(100, Math.round(20 * Math.log10(lv[20] || 1e-6) + 100))); // rough dB(A), uncalibrated
+}
+
+// ----- add spot -----
+function startAdd() {
+  startPick('Tap where the spot is', (lat, lon) => {
+    setSel(lon, lat); const cc = countryAt(lat, lon); let t = 'mine';
+    const OPTS = [['mine', 'Free or wild spot'], ['mh', 'Motorhome parking'], ['camp', 'Campsite'], ['water', 'Drinking water'], ['dump', 'Dump station'], ['wc', 'Toilet'], ['view', 'Viewpoint']];
+    openSheet(`<h2>Add a missing spot</h2><p class="small muted" style="margin:4px 0 0">${esc(cc || 'Unknown country')} · ${lat.toFixed(4)}, ${lon.toFixed(4)}. Earns +120 XP.</p>
+      <label>What is it?</label><div class="seg" id="aT">${OPTS.map(([k, l]) => `<button data-v="${k}" class="${k === t ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <label for="aN">Name</label><input id="aN" maxlength="60" placeholder="Lakeside gravel parking"><p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
+      <label>Details</label><div class="seg" id="aH">${['Free', 'Water', 'Toilets', 'Dump', 'Bins', 'Quiet', 'Flat'].map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
+      <label for="aNote">Notes</label><textarea id="aNote" rows="2" maxlength="300"></textarea>
+      <div class="row" style="margin-top:14px"><button class="btn" id="aSave">Add spot</button><button class="btn alt" data-close>Cancel</button></div>`);
+    $('aT').onclick = e => { const b = e.target.closest('button'); if (!b) return; t = b.dataset.v; $('aT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+    $('aH').onclick = e => { const b = e.target.closest('button'); if (b) b.classList.toggle('on'); };
+    $('aSave').onclick = () => {
+      const hs = [...$('aH').querySelectorAll('.on')].map(x => x.dataset.v), g = {};
+      if (hs.includes('Free')) g.fee = 'no'; if (hs.includes('Water')) g.drinking_water = 'yes'; if (hs.includes('Toilets')) g.toilets = 'yes'; if (hs.includes('Dump')) g.sanitary_dump_station = 'yes'; if (hs.includes('Bins')) g.bin = 'yes';
+      if ($('aNote').value.trim()) g.description = $('aNote').value.trim().slice(0, 300);
+      const before = ST, k = keyOf(t, lon, lat) + ':u';
+      S.added.push({k, t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), n: $('aN').value.trim().slice(0, 60), g, date: today(), tm: Date.now()});
+      posted(); window.StillSync?.addSpot({key: k, type: t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: $('aN').value.trim().slice(0, 60), tags: g, author: S.profile?.name || 'Traveller', lvl: ST.level});
+      save(); refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, 'New spot on the map'); openPoi(k);
+    };
+  });
+}
+
+function locFromPoint(lat, lon) {
+  let best = null, bd = .25; for (const p of [...POI.values(), ...userPois()]) { if (C.TYPES[p.t]?.group !== 'sleep') continue; const d = hav({lat, lon}, p); if (d < bd) { bd = d; best = p; } }
+  const cc = countryAt(lat, lon);
+  if (best) return {key: best.k, lat: best.lat, lon: best.lon, name: best.n || C.TYPES[best.t].label, cc};
+  let lm = null, ld = 40; for (const L of Object.values(C.LM)) { const d = hav({lat, lon}, L); if (d < ld) { ld = d; lm = L; } }
+  return {key: null, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: lm ? 'Near ' + lm.name : cc ? 'Somewhere in ' + cc : 'Unnamed spot', cc};
+}
+function openCheckin(c) {
+  if (c) newDraft(c); else if (!draft) newDraft();
+  setView('map');
+  const d = draft, L = d.loc;
+  if (L && d.km === '' && ST.last && !d.editId) d.km = road(ST.last, L);
+  if (L) setSel(L.lon, L.lat);
+  openSheet(`<h2 style="margin-bottom:6px">${d.editId ? 'Edit check-in' : 'Where are you sleeping tonight?'}</h2><p class="muted small" style="margin:0 0 8px">Check in each night. Your journal, map and XP build themselves.</p>
+    ${L ? `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b>${esc(L.name)}</b><div class="small muted">${esc(L.cc || 'Unknown country')} · ${L.lat.toFixed(3)}, ${L.lon.toFixed(3)}</div></div><button class="btn small ghost" id="chg">Change</button></div>
+      ${!L.key ? `<label for="cname">Name this place</label><input id="cname" value="${esc(L.name)}" maxlength="60">` : ''}`
+    : `<div class="row"><button class="btn" id="useGps">${ICON.pin} Use my location</button><button class="btn alt" id="pick">Pick on the map</button></div>`}
+    <div class="grid2"><div><label for="fdate">Date</label><input type="date" id="fdate" value="${esc(d.date)}" max="${today()}"></div>
+    <div><label for="fnights">Nights here</label><input type="number" id="fnights" min="0" max="60" value="${esc(d.nights)}"></div>
+    <div><label for="fkm">Km driven to get here</label><input type="number" id="fkm" min="0" value="${esc(d.km)}"></div>
+    <div><label for="fspend">Spent today (${esc(S.settings.cur)})</label><input type="number" id="fspend" min="0" value="${esc(d.spend)}" placeholder="0"></div></div>
+    <label>Where did you sleep?</label><div class="seg" id="fstay">${STAYS.map(([k, l]) => `<button type="button" data-k="${k}" class="${d.stay === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <label for="fnote">Journal note</label><textarea id="fnote" rows="3" placeholder="What happened today?">${esc(d.note)}</textarea>
+    <label for="fphoto">Photo</label><input type="file" id="fphoto" accept="image/*">${d.photo ? '<p class="small muted" style="margin:4px 0">Photo attached</p>' : ''}
+    <div class="row" style="margin-top:16px"><button class="btn" id="fsave" ${L ? '' : 'disabled'}>${d.editId ? 'Save changes' : 'Check in'}</button><button class="btn alt" data-close>Cancel</button></div>`);
+  const sync = () => { for (const k of ['date', 'nights', 'km', 'spend', 'note']) { const el = $('f' + k); if (el) d[k] = el.value; } if ($('cname') && d.loc) d.loc.name = $('cname').value; };
+  sheet.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', sync));
+  $('fstay').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.stay = b.dataset.k; $('fstay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('fphoto').onchange = async e => { const f = e.target.files[0]; if (!f) return; const data = await shrink(f); if (!data) return; const id = 'ph_' + uid(); await idb.put(id, data); d.photo = id; toast('Photo ready'); };
+  if ($('chg')) $('chg').onclick = () => { sync(); d.loc = null; d.km = ''; openCheckin(); };
+  if ($('pick')) $('pick').onclick = () => { sync(); startPick('Tap where you are sleeping', async (lat, lon) => { await loadAround(lat, lon, 0); d.loc = locFromPoint(lat, lon); openCheckin(); }); };
+  if ($('useGps')) $('useGps').onclick = () => { sync(); locate(async m => { await loadAround(m.lat, m.lon, 0); d.loc = locFromPoint(m.lat, m.lon); flyTo(m.lon, m.lat, 12); openCheckin(); }); };
+  $('fsave').onclick = () => { sync(); submitCheckin(); };
+}
+function submitCheckin() {
+  const d = draft; if (!d?.loc) return;
+  const before = ST;
+  const rec = {id: d.editId || uid(), t: Date.now(), key: d.loc.key || null, lat: d.loc.lat, lon: d.loc.lon, name: (d.loc.name || '').slice(0, 60) || 'Unnamed spot', cc: d.loc.cc || countryAt(d.loc.lat, d.loc.lon), date: d.date || today(), nights: Math.max(0, Math.min(60, +d.nights || 0)), km: d.km === '' ? '' : Math.max(0, +d.km || 0), spend: d.spend === '' ? '' : Math.max(0, +d.spend || 0), stay: d.stay, note: (d.note || '').slice(0, 2000), photo: d.photo};
+  if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) { rec.t = S.checkins[i].t; S.checkins[i] = rec; } } else S.checkins.push(rec);
+  save(); refresh(); closeSheet();
+  if (!d.editId) celebrate(before, ST, rec.name); else toast('Check-in updated');
+  renderAll(); flyTo(rec.lon, rec.lat);
+  if (!d.editId && rec.key && !S.reports[rec.key]) setTimeout(() => { openVerify(rec.key); }, 900);
+}
+
+function ownerForm(p) {
+  const g = p.g || {}, link = `https://stillspot.app/?s=${p.t},${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+  const snippet = `<a href="${link}"><img src="https://stillspot.app/icons/badge.svg" width="200" height="56" alt="${(p.n || 'Our place').replace(/[<>"&]/g, '')} on Stillspot"></a>`;
+  openModal(`<h2>Your details on Stillspot</h2><p class="small muted">Free for every campsite and parking. Travellers see your note, price and season on this spot. Owners can't pay for a better place in the list.</p>
+    <label for="oN">Note to travellers</label><textarea id="oN" rows="3" maxlength="300" placeholder="Motorhomes welcome all year. Late arrivals: pay at the honesty box."></textarea>
+    <div class="grid2"><div><label for="oP">Price per night</label><input id="oP" maxlength="30" placeholder="250 kr, power incl."></div><div><label for="oS">Open</label><input id="oS" maxlength="40" placeholder="May to September"></div></div>
+    <label for="oW">Your website</label><input id="oW" type="url" maxlength="120" value="${esc(g.website || g['contact:website'] || '')}" placeholder="https://">
+    <label for="oT">Phone for guests</label><input id="oT" type="tel" maxlength="24" value="${esc(g.phone || '')}">
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:10px"><input type="checkbox" id="oL" style="width:22px;height:22px"> Late arrivals welcome</label>
+    <p class="small"><b>To show it, put this badge on your website</b> (it links here, which proves the site is yours). We check once a day.</p>
+    <textarea id="oB" rows="3" readonly>${esc(snippet)}</textarea>
+    <p class="small muted">Published openly like other posts. Use business contact details only. <a href="legal.html#share" target="_blank">How sharing works</a></p>
+    <div class="row"><button class="btn" id="oSend">Send</button><button class="btn alt" id="oCopy">Copy badge code</button><button class="btn ghost" id="oNo">Cancel</button></div>`);
+  $('oNo').onclick = closeModal;
+  $('oCopy').onclick = () => navigator.clipboard?.writeText(snippet).then(() => toast('Badge code copied'), () => $('oB').select());
+  $('oSend').onclick = async () => {
+    const web = $('oW').value.trim(); if (!/^https?:\/\/[\w.-]+\.[a-z]{2,}(\/|$)/i.test(web)) return toast('Add your website, starting with https://');
+    window.StillSync?.addOwner({spot_key: p.k, lat: p.lat, lon: p.lon, name: p.n || '', note: $('oN').value.trim(), price: $('oP').value.trim(), season: $('oS').value.trim(), web, phone: $('oT').value.trim(), late: $('oL').checked, author: p.n || 'Owner'});
+    closeModal(); toast('Sent<small>Your details show on the spot once the badge is on your website. We check once a day.</small>');
+  };
+}
+// Feedback goes to the team as an anonymous message; e-mail addresses and phone numbers are removed before it leaves.
+function feedback(where) {
+  let rate = 0;
+  openModal(`<h2>How is Stillspot for you?</h2><div class="seg" id="fbR" role="group" aria-label="Rating">${['Bad', 'OK', 'Good', 'Great'].map((l, i) => `<button data-v="${i + 1}" aria-pressed="false">${l}</button>`).join('')}</div>
+    <label for="fbT">What should we fix or add?</label><textarea id="fbT" rows="4" maxlength="600" placeholder="For example: a spot was closed, a button was hard to find, I wish it could…"></textarea>
+    <p class="small muted">Anonymous: no name, no position. It may be shown on our public numbers page, so leave out personal details. <a href="legal.html#privacy">Privacy</a></p>
+    <div class="row"><button class="btn" id="fbSend">Send</button><button class="btn alt" id="fbNo">Cancel</button></div>`);
+  $('fbR').onclick = e => { const b = e.target.closest('button'); if (!b) return; rate = +b.dataset.v; $('fbR').querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
+  $('fbNo').onclick = closeModal;
+  $('fbSend').onclick = async () => {
+    const t = $('fbT').value.trim(); if (!rate && t.length < 3) return toast('Pick a rating or write a few words');
+    $('fbSend').disabled = true;
+    if (await window.StillMetrics?.feedback(rate, t, view === 'map' ? where : view)) { closeModal(); toast('Thank you<small>Your message reached the team.</small>'); }
+    else { $('fbSend').disabled = false; toast('Not sent<small>No signal right now. Your text is still here, try again soon.</small>'); }
+  };
+}
+
+function loadSample() {
+  const route = ['smogen', 'jaeren', 'ryfylke', 'hardanger', 'vidda', 'aurland', 'sognefjell', 'strynefjell', 'trollstigen', 'atlantic', 'helgeland', 'lofoten', 'andoya', 'senja', 'abisko', 'jukkas', 'rovaniemi'];
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const nights = route.map((_, i) => i === route.length - 1 ? 1 : 1 + Math.floor(rnd() * 2));
+  let date = addDays(today(), -nights.reduce((a, b) => a + b, 0) + 1), prev = null;
+  const notes = {jaeren: 'Long sandy beach and wind that never stops. Parked behind the dunes.', trollstigen: 'Eleven hairpins in fog. Waterfall right next to the road.', atlantic: 'Waves crashing over the rocks at the Storseisundet bridge.', lofoten: 'Midnight light gone for the season but the peaks are unreal.', abisko: 'Northern lights at 23:00 from the parking. Minus 14.'};
+  const stays = ['wild', 'aire', 'campsite', 'wild', 'wild'];
+  S.checkins = route.map((id, i) => { const L = C.LM[id], lat = L.lat + .02, lon = L.lon + .02; const r = {id: 'demo' + i, t: i, key: null, lat, lon, name: 'Near ' + L.name, cc: countryAt(lat, lon), date, nights: nights[i], km: prev ? road(prev, {lat, lon}) : 0, spend: Math.round(150 + rnd() * 350) * nights[i], stay: stays[Math.floor(rnd() * stays.length)], note: notes[id] || '', photo: null}; prev = {lat, lon}; date = addDays(date, nights[i]); return r; });
+  S.sample = true; save(); refresh(); renderAll();
+  if (mapReady) { fogOn = true; $('fogBtn').classList.add('on'); map.flyTo({center: [16, 64], zoom: 4.2, duration: reduced() ? 0 : 1200}); }
+  toast('Sample trip loaded<small>Fog of war is on. Clear it any time in Me > Reset, or open the Journal.</small>');
+}
