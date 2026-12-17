@@ -52,7 +52,14 @@ function stayBox(p) {
   const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe;
   const row = (a, col, src, q) => `<li><b style="color:${col}">${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b> ${src[0] === 'Not known yet' ? '' : `<span class="small muted">· ${src.map(x => `<span>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<br><span class="small" translate="no">"${esc(q)}"</span>` : ''}</li>`;
   const [tr] = tierOf(p), tw = townAt(p);
-  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· <span>${freshOf(p)[0]}</span></span></p><ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span lang="en">${esc(tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
+  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· <span>${freshOf(p)[0]}</span></span></p>${crossLine(p)}<ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span lang="en">${esc(tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
+}
+// Which independent sources agree a van can sleep here; three, one of them a traveller who stayed, make a top spot.
+const XSRC = {traveller: 'a traveller who stayed', you: 'you', register: 'the official register', website: 'its own website', osm: 'an OpenStreetMap survey'};
+function crossLine(p) {
+  const s = crossOf(p); if (!s.length) return '';
+  const n = s.filter(x => x === 'traveller').length, list = [...new Set(s)].map(x => x === 'traveller' && n > 1 ? n + ' travellers who stayed' : XSRC[x]);
+  return `<p class="small" style="margin:4px 0 0">${isTop(p) ? '<b style="color:var(--gold)">★ <span>Top spot</span></b> · ' : ''}<span>${s.length > 1 ? s.length + ' sources agree:' : '1 source so far:'}</span> ${list.map(x => `<span>${esc(x)}</span>`).join(', ')}${isTop(p) ? '' : ' <span class="muted">· <span>A top spot needs 3, one of them a traveller who stayed.</span></span>'}</p>`;
 }
 function reportSummary(k) {
   const rs = S.reports[k]; if (!rs?.length) return '';
@@ -116,7 +123,7 @@ function scoreBox(p) {
   if (g._scenic) why.push(...g._scenic.replace(/^near a /, '').split(/, | and /).map(x => 'near a ' + x));
   if (g.website || g.phone) why.push('contact details');
   if (c) why.push(`${c} recent traveller OK${c > 1 ? 's' : ''}`);
-  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots</b>${q >= 85 || c >= 2 ? ' · <b>Top spot</b>' : ''}<br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
+  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots</b>${isTop(p) ? ' · <b>Top spot</b>' : ''}<br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
 }
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id) && !isTip(r)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';

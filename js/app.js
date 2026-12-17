@@ -114,7 +114,20 @@ const overnightOf = p => overnightInfo(p)[0];
 const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? esc(p.n) : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
 const NOGO = new Set(['day', 'tent', 'private']);
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], unknown: ['Overnight unknown', 'var(--mute)']};
-const isTop = p => (p.q || 0) >= 85 || communityOk(p.k) >= 2;
+// Top spot = cross-checked: 3+ independent sources agree a van can sleep here, one a traveller who stayed in the last
+// year, nobody said no in 90 days and stayers found it quiet. Sources: each traveller (device), you, the official
+// register, the place's own website, a dated OpenStreetMap survey. Returns the agreeing sources.
+function crossOf(p) {
+  const g = p.g || {}, now = Date.now(), mine = (S.reports[p.k] || []).at(-1), rs = recentRs(p).filter(r => !flagged(r.id)), dev = window.StillSync?.device;
+  if (mine?.overnight === 'no' || rs.some(r => r.overnight === 'no' && now - Date.parse(r.created_at) < 90 * 864e5)) return [];
+  const yes = rs.filter(r => r.overnight === 'yes'), who = new Set(yes.map(r => r.device || r.author || r.id)), ok = d => now - Date.parse(d || '') < 730 * 864e5;
+  const src = [...who].filter(d => !dev || d !== dev).map(() => 'traveller');
+  if (mine?.overnight === 'yes' && now - mine.t < 365 * 864e5) src.push('you');
+  if (ok(g._reg?.t)) src.push('register'); if (now - Date.parse(g._web?.t || '') < 365 * 864e5) src.push('website'); if (ok(g.check_date || g['survey:date'])) src.push('osm');
+  const qs = [...yes, mine || {}].map(r => +r.quiet).filter(Boolean);
+  return qs.length && qs.reduce((a, b) => a + b) / qs.length < 3 ? [] : src;
+}
+const isTop = p => { const s = crossOf(p); return s.length >= 3 && s.some(x => x === 'traveller' || x === 'you') && !NOGO.has(overnightOf(p)) && !closedNow(p); };
 // Freshness: when anyone last confirmed this place (you, the community, or an OSM survey date).
 // A note on its own is not a check: it must not make a spot look freshly checked.
 const isTip = r => r.overnight === 'unsure' && !r.dog && !r.price && !r.quiet && !r.has?.length && r.sig == null && r.tilt == null && r.db == null;
@@ -399,10 +412,11 @@ function onMoveEnd() {
   if (z >= 7.5) { const b = map.getBounds(); const la0 = Math.floor(b.getSouth()), la1 = Math.floor(b.getNorth()), lo0 = Math.floor(b.getWest()), lo1 = Math.floor(b.getEast()); if ((la1 - la0 + 1) * (lo1 - lo0 + 1) <= 16) { const jobs = []; for (let a = la0; a <= la1; a++) for (let o = lo0; o <= lo1; o++) jobs.push(loadTile(a, o)); Promise.all(jobs).then(r => { if (r.some(Boolean)) refreshDetail(); }); } }
 }
 let overviewData = [];
+// Top spots need live traveller checks, which the zoomed-out overview lacks: they appear once zoomed in.
 function refreshOverview() {
   if (!mapReady) return;
   const on = S.filters.sleep;
-  map.getSource('overview').setData({type: 'FeatureCollection', features: on ? overviewData.filter(x => !S.filters.top || (x[3] || 0) >= 85).map(([t, lon, lat]) => ({type: 'Feature', properties: {t}, geometry: {type: 'Point', coordinates: [lon, lat]}})) : []});
+  map.getSource('overview').setData({type: 'FeatureCollection', features: on ? overviewData.filter(() => !S.filters.top).map(([t, lon, lat]) => ({type: 'Feature', properties: {t}, geometry: {type: 'Point', coordinates: [lon, lat]}})) : []});
 }
 function refreshDetail() {
   if (!mapReady) return;

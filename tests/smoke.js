@@ -96,6 +96,11 @@ for (const [name, device] of Object.entries(PHONES)) {
   }
   const ovn = await page.evaluate(() => [overnightOf({k: 'x1', t: 'mh', g: {amenity: 'parking', motorhome: 'yes'}}), overnightOf({k: 'x2', t: 'mh', g: {amenity: 'parking', overnight: 'yes'}}), overnightOf({k: 'x3', t: 'mh', g: {}}), overnightOf({k: 'x4', t: 'camp', g: {backcountry: 'yes'}})].join());
   check(ovn === 'unknown,yes,likely,tent', 'a car park open to motorhomes is not promised, map data alone is only likely: ' + ovn);
+  // Top spot = 3 independent sources agree, one a traveller who stayed; a recent "no" or quiet under 3 cancels it.
+  const top = await page.evaluate(() => { const d = new Date().toISOString(), y = d.slice(0, 10), r = (dv, ov = 'yes', q = 0) => ({device: dv, overnight: ov, quiet: q, created_at: d});
+    const cases = [['c1', {_reg: {t: y}, _web: {t: y}}, [r('a')]], ['c2', {_reg: {t: y}, _web: {t: y}}, []], ['c3', {}, [r('a'), r('b'), r('c')]], ['c4', {_reg: {t: y}}, [r('a'), r('b'), r('c', 'no')]], ['c5', {}, [r('a', 'yes', 2), r('b', 'yes', 2), r('c', 'yes', 2)]], ['c6', {}, [r('a'), r('a'), r('a')]]];
+    const out = cases.map(([k, g, rs]) => { COMM.reports.set(k, rs); const v = isTop({k, t: 'camp', g}) ? 1 : 0; COMM.reports.delete(k); return v; }); return out.join(); });
+  check(top === '1,0,1,0,0,0', `top spots need three agreeing sources incl. a traveller (got ${top})`);
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
   check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
   const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });
