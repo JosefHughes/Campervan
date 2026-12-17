@@ -229,3 +229,23 @@ function loadSample() {
   if (mapReady) { fogOn = true; $('fogBtn').classList.add('on'); map.flyTo({center: [16, 64], zoom: 4.2, duration: reduced() ? 0 : 1200}); }
   toast('Sample trip loaded<small>Fog of war is on. Clear it any time in Me > Reset, or open the Journal.</small>');
 }
+
+// ----- rewards after a contribution: toasts, level-ups, confetti -----
+function confetti() {
+  if (reduced()) return;
+  const c = $('confetti'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#ffd166', '#ff5d3a', '#7cc7c0', '#d58cff', '#fff']; const ps = Array.from({length: 140}, () => ({x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 14, vy: Math.random() * -12 - 2, r: Math.random() * 6 + 3, c: cols[Math.random() * 5 | 0], a: Math.random() * 6}));
+  let f = 0; const step = () => { x.clearRect(0, 0, c.width, c.height); for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); } if (++f < 110) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height); }; step();
+}
+function celebrate(before, after, line) {
+  if (S.settings.easy) { toast('Saved<small>' + esc(line) + '</small>'); return; }
+  toast(`+${fmt(after.xp - before.xp)} XP · +${fmt(after.coins - before.coins)} coins<small>${esc(line)}</small>`);
+  let big = false;
+  if (after.level > before.level) { toast(`Level ${after.level}: ${esc(after.title)}`, 'lv'); big = true; }
+  for (const b of after.badges) if (!before.badges.includes(b)) { const B = BADGES.find(x => x.id === b); toast(`Badge unlocked: ${esc(B.name)}<small>${esc(B.desc)}</small>`); big = true; }
+  after.quests.forEach((x, i) => { if (x.done && !before.quests[i].done) { toast(`Quest complete: ${esc(x.q.name)}<small>+${x.q.xp} XP, +${x.q.coins} coins</small>`, 'lv'); big = true; } });
+  if (after.missionsDone > before.missionsDone) toast('Weekly mission complete<small>+150 XP, +80 coins</small>');
+  if (after.countries.size > before.countries.size) toast(`New country: ${esc([...after.countries].find(c => !before.countries.has(c)))}`);
+  if (after.tier > before.tier) toast(`Season tier ${after.tier} reached`);
+  beep(big ? [523, 659, 784, 1047] : [660, 880]); if (big) confetti();
+}

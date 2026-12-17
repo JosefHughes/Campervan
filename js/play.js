@@ -161,3 +161,14 @@ async function saveOffline(cc) {
   if (out.isConnected) out.textContent = `${cc} is saved for offline use.`;
   toast(`${esc(cc)} saved for offline`);
 }
+
+// ----- quest landmark sheet -----
+function openLandmark(id) {
+  const L = C.LM[id], qs = C.QUESTS.filter(q => q.ids.includes(id)), seen = ST.lmSeen.has(id);
+  draft = null; setSel(L.lon, L.lat);
+  openSheet(`<span class="tag" style="background:var(--gold);color:#1a1a1a">Quest landmark</span>${seen ? ' <span class="tag">Reached</span>' : ''}
+    <h2 style="margin:10px 0 4px">${esc(L.name)}</h2><p class="muted small" style="margin:0 0 10px">${kmTxt(hav(here(), L))} away. Check in within 15 km to count it.</p>
+    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: ${esc(q.blurb)}</p>`).join('')}${winterNote(id)}
+    <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a><button class="btn alt" id="lmNear">Sleep spots nearby</button></div>`);
+  $('lmNear').onclick = () => { flyTo(L.lon, L.lat, 10); openTonight({lat: L.lat, lon: L.lon}); };
+}

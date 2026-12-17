@@ -28,9 +28,10 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Families filter (playground or swimming nearby, tools/family.py) and Good signal filter; trip nights show mobile signal from traveller checks
 - [x] Lighter first screen: trip planner, sun, trip card and the quests, journal, garage and Me screens load on first use (js/trip.js, js/play.js); first screen 232 to 172 KB of script, a phone test holds the budget
 - [x] Contributing screens load on first use too (js/act.js: verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback, sample trip); first screen 172 to 149 KB of script, budget lowered to 150 KB
+- [x] Tonight screens load on first use (js/tonight.js: sleep spots near you with filters, sky tonight); rewards toasts and confetti moved to js/act.js, quest landmark sheet to js/play.js; first screen 149 to 139 KB of script, budget 140 KB
 - [x] Content Security Policy on the app: scripts only from Stillspot itself, network only to the services it really uses; the phone tests fail if the app reaches anything not on the list
 ## Next
-- [ ] First screen under 100 KB of script: next move the account card, onboarding edit, sky/weather boxes and fog of war out of app.js, and load topojson and account.js only when needed; lower SCRIPT_KB in tests/smoke.js each step
+- [ ] First screen under 100 KB of script: next move the account card, onboarding edit, weather box and fog of war out of app.js, and load topojson and account.js only when needed; lower SCRIPT_KB in tests/smoke.js each step
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
 - [x] Freshness badge on every spot ("Checked 3 days ago"), fresh spots rank higher
 - [x] Vehicle length and height in settings; spots with lower limits or no motorhomes are left out (weight next)
