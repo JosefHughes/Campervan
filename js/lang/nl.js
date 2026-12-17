@@ -4,7 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanië","Austria":"Oostenrijk","Bosnia and Herz.":"Bosnië en Herzegovina","Belgium":"België","Bulgaria":"Bulgarije","Switzerland":"Zwitserland","Czechia":"Tsjechië","Germany":"Duitsland","Denmark":"Denemarken","Estonia":"Estland","Spain":"Spanje","France":"Frankrijk","United Kingdom":"Verenigd Koninkrijk","Greece":"Griekenland","Croatia":"Kroatië","Hungary":"Hongarije","Ireland":"Ierland","Iceland":"IJsland","Italy":"Italië","Lithuania":"Litouwen","Luxembourg":"Luxemburg","Latvia":"Letland","Moldova":"Moldavië","Macedonia":"Noord-Macedonië","Netherlands":"Nederland","Norway":"Noorwegen","Poland":"Polen","Romania":"Roemenië","Serbia":"Servië","Russia":"Rusland","Sweden":"Zweden","Slovenia":"Slovenië","Slovakia":"Slowakije","Turkey":"Turkije","Ukraine":"Oekraïne","Morocco":"Marokko", "Cyprus": "Cyprus", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerije", "Tunisia": "Tunesië"},
   dict: {
-    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Goed en legaal slapen, vannacht: tik op \"Slaapplekken in de buurt\". Gratis, zonder account.",
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Goed en legaal slapen, vannacht: tik op \"Slaapplekken hier\". Gratis, zonder account.",
     "Shared mission: help reach # checked spots on the sun coast": "Gezamenlijke missie: help mee naar # gecontroleerde plekken aan de zonkust",
     "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Elke controle tussen de Algarve en Valencia telt. Overwinter je daar? Tik op Nog goed of Er is iets veranderd bij de plekken waar je langskomt.",
     "Show the sun coast": "Toon de zonkust",
@@ -27,7 +27,7 @@ StillI18n({
     // navigation and header
     'Map': 'Kaart', 'Quests': 'Quests', 'Journal': 'Dagboek', 'Van': 'Camper', 'Me': 'Ik', 'Stillspot': 'Stillspot',
     'Level #': 'Level #', 'Coins': 'Munten', '# coins': '# munten', 'Your level and XP': 'Je level en XP',
-    'Sleep spots near here': 'Slaapplekken in de buurt', 'Check in': 'Inchecken', 'More': "Meer", 'Route': "Route", 'Location': "Locatie", 'Show my location': 'Toon mijn locatie',
+    'Sleep spots near here': "Slaapplekken hier", 'Check in': 'Inchecken', 'More': "Meer", 'Route': "Route", 'Location': "Locatie", 'Show my location': 'Toon mijn locatie',
     'Chase the sun': 'Achter de zon aan', 'Plan a route': 'Route plannen', 'Help on the road': 'Hulp onderweg', 'Add a spot that is missing from the map': 'Voeg een plek toe die nog niet op de kaart staat',
     'Explorer view: fog of war': 'Ontdekkersweergave: mist', 'Top spots only': 'Alleen topplekken', 'Sleep': 'Slapen', 'Water and dump': 'Water en lozen',
     'Toilets': 'Toiletten', 'Fuel and EV': 'Brandstof en laden', 'Views': 'Uitzichten', 'Sauna and laundry': 'Sauna en wasserette', 'What to show': 'Wat je ziet',
@@ -48,7 +48,7 @@ StillI18n({
     'One of the first # travellers to check a spot': 'Een van de eerste # reizigers die een plek controleerden', 'Convoy': 'Konvooi', 'Bring a friend who checks a spot, or join through a friend': 'Neem een vriend mee die een plek controleert, of doe mee via een vriend',
     'Few fresh checks around here, so this one earns double: +# XP.': 'Weinig recente controles hier, dus deze levert dubbel op: +# XP.', 'Earns +# XP.': 'Levert +# XP op.',
     'You verified it recently, so this one earns +# XP.': 'Je hebt hem onlangs gecontroleerd, dus deze levert +# XP op.', 'Two taps below help the next van.': 'Twee tikjes hieronder helpen de volgende camper.',
-    'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': 'Tik op "Slaapplekken in de buurt" om je plek voor vannacht te vinden. Gratis, zonder account.',
+    'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': 'Tik op "Slaapplekken hier" om je plek voor vannacht te vinden. Gratis, zonder account.',
     'Storm warning: gusts up to # m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.': 'Stormwaarschuwing: windstoten tot # m/s in de komende twee dagen. Kies een beschutte plek, parkeer met de neus in de wind en houd luifel en dak dicht.',
     'LPG refill': 'Lpg tanken', 'Dump station': 'Lozingspunt', 'Drinking water': 'Drinkwater', 'Toilet': 'Toilet', 'Fuel': 'Brandstof', 'EV charging': 'Laadpaal', 'Viewpoint': 'Uitzichtpunt', 'Rest stop': 'Rustplaats', 'Laundry': 'Wasserette',
     'Share with family': 'Delen met familie', 'Anyone with the link sees your nights on a map. It updates when you share a new link.': 'Iedereen met de link ziet je nachten op een kaart. Die wordt bijgewerkt als je een nieuwe link deelt.',
@@ -91,7 +91,7 @@ StillI18n({
     'Added by you': 'Door jou toegevoegd', 'Part of': 'Onderdeel van', 'Quest landmark': 'Questbestemming', 'Too low for your van (max # m)': 'Te laag voor je camper (max. # m)',
     'Too long for your van (max # m)': 'Te lang voor je camper (max. # m)', 'No motorhomes allowed': 'Geen campers toegestaan',
     '# within # km in Sweden and around. Tap the location button to search around you.': '# binnen # km in Zweden en omgeving. Tik op de locatieknop om rond jou te zoeken.',
-    'Loading places…': 'Plekken laden…', 'Sleep spots': 'Slaapplekken', 'Sleep spots nearby': 'Slaapplekken in de buurt', 'Sleep spots near you': 'Slaapplekken bij jou in de buurt', 'Sleep spots near there': 'Slaapplekken daar in de buurt',
+    'Loading places…': 'Plekken laden…', 'Sleep spots': 'Slaapplekken', 'Sleep spots nearby': 'Slaapplekken hier', 'Sleep spots near you': 'Slaapplekken bij jou in de buurt', 'Sleep spots near there': 'Slaapplekken daar in de buurt',
     'Nothing matches. Remove a filter, or add a spot you know.': 'Niets gevonden. Haal een filter weg, of voeg een plek toe die je kent.',
     'No known spot within # km. Look for a lay-by where signs allow, and add it for +# XP.': 'Geen bekende plek binnen # km. Zoek een parkeerhaven waar de borden het toestaan, en voeg hem toe voor +# XP.',
     'Campsites and parkings scoring #+ (the best #%) or with several recent traveller OKs.': 'Campings en camperplaatsen met score #+ (de beste #%) of met meerdere recente OK\'s van reizigers.',
@@ -383,7 +383,7 @@ StillI18n({
     "Local rule:": "Lokale regel:",
     "Local rule,": "Lokale regel,",
     "Source": "Bron",
-    "Search a town, region or spot": "Zoek een plaats, regio of plek",
+    "Search a town, region or spot": "Zoek plaats of plek",
     "Search results": "Zoekresultaten",
     "Back": "Terug",
     "Sleep spots near": "Slaapplekken bij",
@@ -613,5 +613,6 @@ StillI18n({
     "Finding where you are…": "We zoeken waar je bent…", "Nights, km, spend, note and photo": "Nachten, km, uitgaven, notitie en foto",
     "Somewhere in %": "Ergens in %", "Unknown country": "Onbekend land", "Unnamed spot": "Naamloze plek",
     "Best bet tonight": "Beste keus voor vannacht", "Details": "Details", "Amount in £ (optional)": "Bedrag in £ (optioneel)", "Amount in CHF (optional)": "Bedrag in CHF (optioneel)", "Amount in zł (optional)": "Bedrag in zł (optioneel)", "Amount in Kč (optional)": "Bedrag in Kč (optioneel)", "Amount in Ft (optional)": "Bedrag in Ft (optioneel)", "Amount in lei (optional)": "Bedrag in lei (optioneel)", "Amount in лв (optional)": "Bedrag in лв (optioneel)", "Amount in RSD (optional)": "Bedrag in RSD (optioneel)", "Amount in KM (optional)": "Bedrag in KM (optioneel)", "Amount in L (optional)": "Bedrag in L (optioneel)", "Amount in MKD (optional)": "Bedrag in MKD (optioneel)", "Amount in MDL (optional)": "Bedrag in MDL (optioneel)", "Amount in ₺ (optional)": "Bedrag in ₺ (optioneel)", "Amount in MAD (optional)": "Bedrag in MAD (optioneel)", "Amount in ₴ (optional)": "Bedrag in ₴ (optioneel)",
+    "Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.": "Weekmissies houden de kaart actueel. Questreeksen brengen je naar de mooiste plekken onderweg, de dichtstbijzijnde eerst.", "Algarve Cliffs and Coves": "Kliffen en baaien van de Algarve", "Golden cliffs, sea caves and the Ria Formosa lagoon, from Europe's south-west corner to Spain.": "Gouden kliffen, zeegrotten en de lagune Ria Formosa, van de zuidwestpunt van Europa tot Spanje.", "Andalusia: White Villages and Wild Coast": "Andalusië: witte dorpen en wilde kust", "Mountain towns, the Alhambra, the El Chorro gorge walk and the windy beaches of Tarifa.": "Bergstadjes, het Alhambra, het kloofpad van El Chorro en de winderige stranden van Tarifa.", "Valencia and the Costa Blanca": "Valencia en de Costa Blanca", "Rice fields by a lagoon, a rock rising from the sea, a castle village and Europe's largest palm grove.": "Rijstvelden aan een lagune, een rots die uit zee oprijst, een kasteeldorp en het grootste palmbos van Europa.",
   },
 });

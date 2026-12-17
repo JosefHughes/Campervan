@@ -4,7 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra": "Andorra", "Albania": "Albânia", "Austria": "Áustria", "Bosnia and Herz.": "Bósnia e Herzegovina", "Belgium": "Bélgica", "Bulgaria": "Bulgária", "Switzerland": "Suíça", "Cyprus": "Chipre", "Czechia": "Chéquia", "Germany": "Alemanha", "Denmark": "Dinamarca", "Estonia": "Estónia", "Spain": "Espanha", "Finland": "Finlândia", "France": "França", "United Kingdom": "Reino Unido", "Greece": "Grécia", "Croatia": "Croácia", "Hungary": "Hungria", "Ireland": "Irlanda", "Iceland": "Islândia", "Italy": "Itália", "Lithuania": "Lituânia", "Luxembourg": "Luxemburgo", "Latvia": "Letónia", "Moldova": "Moldávia", "Montenegro": "Montenegro", "Macedonia": "Macedónia do Norte", "Malta": "Malta", "Netherlands": "Países Baixos", "Norway": "Noruega", "Poland": "Polónia", "Portugal": "Portugal", "Romania": "Roménia", "Serbia": "Sérvia", "Russia": "Rússia", "Sweden": "Suécia", "Slovenia": "Eslovénia", "Slovakia": "Eslováquia", "San Marino": "São Marinho", "Turkey": "Turquia", "Ukraine": "Ucrânia", "Morocco": "Marrocos", "Algeria": "Argélia", "Tunisia": "Tunísia", "Belarus": "Bielorrússia"},
   dict: {
-    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Dorme bem e dentro da lei esta noite: toca em «Onde dormir aqui perto». Grátis, sem registo.",
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Dorme bem e dentro da lei esta noite: toca em «Dormir perto». Grátis, sem registo.",
     "Shared mission: help reach # checked spots on the sun coast": "Missão comum: ajuda a chegar a # locais verificados na costa do sol",
     "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Conta cada verificação entre o Algarve e Valência. Vais passar lá o inverno? Toca em «Continua bom» ou «Algo mudou» nos locais por onde passas.",
     "Show the sun coast": "Ver a costa do sol",
@@ -34,7 +34,7 @@ StillI18n({
     "Coins": "Moedas",
     "# coins": "# moedas",
     "Your level and XP": "O teu nível e XP",
-    "Sleep spots near here": "Onde dormir aqui perto",
+    "Sleep spots near here": "Dormir perto",
     "Check in": "Check-in",
     "More": "Mais", "Route": "Rota", "Location": "Localização", "Show my location": "Mostrar a minha localização",
     "Chase the sun": "Procurar o sol",
@@ -81,7 +81,7 @@ StillI18n({
     "Earns +# XP.": "Vale +# XP.",
     "You verified it recently, so this one earns +# XP.": "Verificaste-o há pouco, por isso este vale +# XP.",
     "Two taps below help the next van.": "Dois toques aqui em baixo ajudam a próxima carrinha.",
-    "Tap \"Sleep spots near here\" to find tonight's spot. Free, no sign-up.": "Toca em «Onde dormir aqui perto» para encontrar o sítio desta noite. Grátis, sem registo.",
+    "Tap \"Sleep spots near here\" to find tonight's spot. Free, no sign-up.": "Toca em «Dormir perto» para encontrar o sítio desta noite. Grátis, sem registo.",
     "Storm warning: gusts up to # m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.": "Aviso de tempestade: rajadas até # m/s nos próximos dois dias. Escolhe um sítio abrigado, estaciona de frente para o vento e mantém o toldo e o teto fechados.",
     "LPG refill": "Recarga de GPL",
     "Dump station": "Estação de despejo",
@@ -719,7 +719,7 @@ StillI18n({
     "Local rule:": "Regra local:",
     "Local rule,": "Regra local,",
     "Source": "Fonte",
-    "Search a town, region or spot": "Procura vila, região, local",
+    "Search a town, region or spot": "Procura vila ou local",
     "Search results": "Resultados da pesquisa",
     "Back": "Voltar",
     "Sleep spots near": "Locais para dormir perto de",
@@ -911,5 +911,6 @@ StillI18n({
     "Finding where you are…": "A procurar onde estás…", "Nights, km, spend, note and photo": "Noites, km, gastos, nota e foto",
     "Somewhere in %": "Algures em %", "Unknown country": "País desconhecido", "Unnamed spot": "Local sem nome",
     "Best bet tonight": "A melhor opção esta noite", "Amount in £ (optional)": "Valor em £ (opcional)", "Amount in CHF (optional)": "Valor em CHF (opcional)", "Amount in zł (optional)": "Valor em zł (opcional)", "Amount in Kč (optional)": "Valor em Kč (opcional)", "Amount in Ft (optional)": "Valor em Ft (opcional)", "Amount in lei (optional)": "Valor em lei (opcional)", "Amount in лв (optional)": "Valor em лв (opcional)", "Amount in RSD (optional)": "Valor em RSD (opcional)", "Amount in KM (optional)": "Valor em KM (opcional)", "Amount in L (optional)": "Valor em L (opcional)", "Amount in MKD (optional)": "Valor em MKD (opcional)", "Amount in MDL (optional)": "Valor em MDL (opcional)", "Amount in ₺ (optional)": "Valor em ₺ (opcional)", "Amount in MAD (optional)": "Valor em MAD (opcional)", "Amount in ₴ (optional)": "Valor em ₴ (opcional)",
+    "Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.": "As missões semanais mantêm o mapa atual. As linhas de missões levam-te aos melhores lugares da estrada, os mais próximos primeiro.", "Algarve Cliffs and Coves": "Falésias e enseadas do Algarve", "Golden cliffs, sea caves and the Ria Formosa lagoon, from Europe's south-west corner to Spain.": "Falésias douradas, grutas marinhas e a Ria Formosa, do extremo sudoeste da Europa até Espanha.", "Andalusia: White Villages and Wild Coast": "Andaluzia: aldeias brancas e costa selvagem", "Mountain towns, the Alhambra, the El Chorro gorge walk and the windy beaches of Tarifa.": "Vilas de montanha, a Alhambra, o passadiço de El Chorro e as praias ventosas de Tarifa.", "Valencia and the Costa Blanca": "Valência e a Costa Blanca", "Rice fields by a lagoon, a rock rising from the sea, a castle village and Europe's largest palm grove.": "Arrozais junto a uma lagoa, um rochedo a sair do mar, uma aldeia com castelo e o maior palmeiral da Europa.",
   },
 });

@@ -53,6 +53,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
     if (u.includes('/api/route/')) return json(osrm(u));
     if (u.includes('/api/geo')) return json(photon(u));
+    if (u.includes('/api/rev')) return json({ features: [{ properties: { osm_key: 'place', name: 'Svolvær' } }] });
     if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
     if (u.includes('/api/wx')) return r.fallback();
     return r.fulfill({ status: 404, body: '{}' });
@@ -145,6 +146,8 @@ const browser = await chromium.launch();
   check(await page.locator('#fsave').isVisible() && await page.locator('#fsave').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), 'Check in is on screen without scrolling');
   await tap(page, '#fsave');
   check(page.taps - t0 === 2 && await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal in two taps');
+  const night = await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins[0]);
+  check(night.key || night.name === 'Svolvær', `a night away from any spot is named after the town, not the country (${night.name})`);
   await done(who, page, ctx);
 }
 
@@ -273,11 +276,11 @@ const browser = await chromium.launch();
     const who = `Every screen in ${l}`; console.log(who);
     const { dict, countries } = table(l), en = new Set(), own = new Set();
     for (const [k, v] of Object.entries(dict)) { words(k).forEach(w => en.add(w)); words(String(v)).forEach(w => own.add(w)); }
-    const arg = [[...en].filter(w => !own.has(w)), Object.keys(dict).filter(k => dict[k] !== k), Object.keys(countries)];
+    const arg = [[...en].filter(w => !own.has(w)), Object.keys(dict).filter(k => dict[k] !== k), Object.keys(countries), Object.keys(countries).filter(c => countries[c] !== c)];
     const { ctx, page } = await phone(browser, devices['Pixel 5'], { at: [37.09, -8.25], locale });
-    const left = new Map(), scan = async where => (await page.evaluate(([EN, KEYS, CN]) => {
+    const left = new Map(), scan = async where => (await page.evaluate(([EN, KEYS, CN, CX]) => {
       const S = new Set(EN), K = new Set(KEYS), out = [], bad = t => { const ws = t.toLowerCase().match(/[a-z']{4,}/g) || [], hit = ws.filter(w => S.has(w)).length;
-        return K.has(t.replace(/(?<!\w)-?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g, '#').replace(new RegExp(`\\b(${CN.join('|')})\\b`, 'g'), '%')) || hit >= 2 || (hit && ws.length === 1); };
+        return K.has(t.replace(/(?<!\w)-?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g, '#').replace(new RegExp(`\\b(${CN.join('|')})\\b`, 'g'), '%')) || hit >= 2 || (hit && ws.length === 1) || t === 'and' || CX.includes(t); };
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
       while ((n = w.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (t && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,[lang=en],[translate=no],[data-k] b,#sheet h2,.stop') && bad(t)) out.push(t.slice(0, 70)); }
       for (const e of document.querySelectorAll('[placeholder],[aria-label]')) for (const a of ['placeholder', 'aria-label']) { const t = e.getAttribute(a); if (t && e.offsetParent && bad(t)) out.push(`${a}="${t.slice(0, 60)}"`); }

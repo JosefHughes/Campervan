@@ -2,17 +2,31 @@
 // Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
 
 // ================= quests =================
+// Quest line blurbs, kept out of the first screen's content.js.
+const QB = {
+  'ntr-north': 'Drive Norway\'s official National Tourist Routes above the Arctic Circle and along the northern coast.',
+  'ntr-fjord': 'Hairpins, glaciers and fjords on the most famous mountain roads.',
+  'ntr-south': 'High plateaus, waterfalls and the long sandy coast of Jæren.',
+  'se-coast': 'From the cliffs of Skåne to the High Coast and Gotland.',
+  'se-wild': 'Forests, fells and the Inland Road up to Lapland.',
+  'fi': 'A thousand lakes, an archipelago and the fells of Lapland.',
+  'pt-algarve': 'Golden cliffs, sea caves and the Ria Formosa lagoon, from Europe\'s south-west corner to Spain.',
+  'es-andalucia': 'Mountain towns, the Alhambra, the El Chorro gorge walk and the windy beaches of Tarifa.',
+  'es-levante': 'Rice fields by a lagoon, a rock rising from the sea, a castle village and Europe\'s largest palm grove.',
+  'dk': 'Where two seas meet, a moving dune and white chalk cliffs.',
+};
+const qNear = q => Math.min(...q.ids.map(id => hav(here(), C.LM[id]))); // quest lines closest to the traveller come first
 function renderQuests() {
   const w = ST.thisWeek;
-  $('questsOut').innerHTML = `<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.</p></div></div>
+  $('questsOut').innerHTML = `<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.</p></div></div>
   ${sunMission() ? `<div style="margin-bottom:22px">${sunMission()}</div>` : ''}<h3 style="margin:0 0 10px">This week's missions</h3>
   <div class="cards" style="margin-bottom:22px">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)); const done = v >= m.n; return `<div class="card" style="${done ? 'border-color:var(--good)' : ''}"><div class="qhead"><b>${esc(m.t)}</b><span class="tag" style="${done ? 'background:var(--good);color:#0b2228' : ''}">${done ? 'Done' : v + '/' + m.n}</span></div><div class="qbar"><i style="width:${v / m.n * 100}%;background:var(--good)"></i></div><span class="small" style="color:var(--gold)">+150 XP, +80 coins</span></div>`; }).join('')}</div>
   <h3 style="margin:0 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
-  <div class="cards">${ST.quests.map(({q, got, done}) => `<div class="card" style="${done ? 'border-color:' + q.color : ''}">
+  <div class="cards">${[...ST.quests].sort((a, b) => qNear(a.q) - qNear(b.q)).map(({q, got, done}) => `<div class="card" style="${done ? 'border-color:' + q.color : ''}">
     <div class="qhead"><h3 style="color:${q.color}">${esc(q.name)}</h3><span class="tag" style="${done ? `background:${q.color};color:#0b2228` : ''}">${done ? 'Complete' : `${Math.min(got.length, q.need)}/${q.need}`}</span></div>
-    <p class="small muted" style="margin:6px 0 0"><span>${esc(q.blurb)}</span> <span>Sleep within 15 km of any ${q.need} of ${q.ids.length}.</span></p>
+    <p class="small muted" style="margin:6px 0 0"><span>${esc(QB[q.id])}</span> <span>Sleep within 15 km of any ${q.need} of ${q.ids.length}.</span></p>
     <div class="qbar"><i style="width:${Math.min(100, got.length / q.need * 100)}%;background:${q.color}"></i></div>
-    <div class="small"><b style="color:var(--gold)">+${q.xp} XP</b> and <b style="color:var(--gold)">${q.coins} coins</b></div>
+    <div class="small"><b style="color:var(--gold)">+${q.xp} XP</b> · <b style="color:var(--gold)">${q.coins} coins</b></div>
     <div class="stops">${q.ids.map(id => `<button class="stop ${ST.lmSeen.has(id) ? 'done' : ''}" data-lm="${id}">${esc(C.LM[id].name)}</button>`).join('')}</div></div>`).join('')}</div>`;
 }
 $('questsOut').addEventListener('click', e => { const s = e.target.closest('[data-lm]'); if (!s) return; const L = C.LM[s.dataset.lm]; setView('map'); flyTo(L.lon, L.lat, 9); openLandmark(L.id); });
@@ -170,7 +184,7 @@ function openLandmark(id) {
   draft = null; setSel(L.lon, L.lat);
   openSheet(`<span class="tag" style="background:var(--gold);color:#1a1a1a">Quest landmark</span>${seen ? ' <span class="tag">Reached</span>' : ''}
     <h2 style="margin:10px 0 4px">${esc(L.name)}</h2><p class="muted small" style="margin:0 0 10px">${kmTxt(hav(here(), L))} away. Check in within 15 km to count it.</p>
-    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: ${esc(q.blurb)}</p>`).join('')}${winterNote(id)}
+    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: ${esc(QB[q.id])}</p>`).join('')}${winterNote(id)}
     <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a><button class="btn alt" id="lmNear">Sleep spots nearby</button></div>`);
   $('lmNear').onclick = () => { flyTo(L.lon, L.lat, 10); openTonight({lat: L.lat, lon: L.lon}); };
 }

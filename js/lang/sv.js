@@ -4,7 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österrike","Bosnia and Herz.":"Bosnien och Hercegovina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Cypern","Czechia":"Tjeckien","Germany":"Tyskland","Denmark":"Danmark","Estonia":"Estland","Spain":"Spanien","France":"Frankrike","United Kingdom":"Storbritannien","Greece":"Grekland","Croatia":"Kroatien","Hungary":"Ungern","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Moldavien","Macedonia":"Nordmakedonien","Netherlands":"Nederländerna","Norway":"Norge","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Ryssland","Sweden":"Sverige","Slovenia":"Slovenien","Slovakia":"Slovakien","Turkey":"Turkiet","Ukraine":"Ukraina","Morocco":"Marocko", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algeriet", "Tunisia": "Tunisien"},
   dict: {
-    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Sov gott, lagligt, i natt: tryck på \"Sovplatser i närheten\". Gratis, utan konto.",
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Sov gott, lagligt, i natt: tryck på \"Sovplatser nära\". Gratis, utan konto.",
     "Shared mission: help reach # checked spots on the sun coast": "Gemensamt uppdrag: hjälp till att nå # kontrollerade platser på solkusten",
     "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Varje resenärs kontroll mellan Algarve och Valencia räknas. Övervintrar du där? Tryck Fortfarande bra eller Något har ändrats på platserna du passerar.",
     "Show the sun coast": "Visa solkusten",
@@ -27,7 +27,7 @@ StillI18n({
     // navigation and header
     'Map': 'Karta', 'Quests': 'Uppdrag', 'Journal': 'Dagbok', 'Van': 'Bilen', 'Me': 'Jag', 'Stillspot': 'Stillspot',
     'Level #': 'Nivå #', 'Coins': 'Mynt', '# coins': '# mynt', 'Your level and XP': 'Din nivå och XP',
-    'Sleep spots near here': 'Sovplatser i närheten', 'Check in': 'Checka in', 'More': "Mer", 'Route': "Rutt", 'Location': "Position", 'Show my location': 'Visa min position',
+    'Sleep spots near here': "Sovplatser nära", 'Check in': 'Checka in', 'More': "Mer", 'Route': "Rutt", 'Location': "Position", 'Show my location': 'Visa min position',
     'Chase the sun': 'Jaga solen', 'Plan a route': 'Planera rutt', 'Help on the road': 'Hjälp på vägen', 'Add a spot that is missing from the map': 'Lägg till en plats som saknas på kartan',
     'Explorer view: fog of war': 'Upptäckarläge: krigsdimma', 'Top spots only': 'Bara toppställen', 'Sleep': 'Sova', 'Water and dump': 'Vatten och tömning',
     'Toilets': 'Toaletter', 'Fuel and EV': 'Bränsle och laddning', 'Views': 'Utsikter', 'Sauna and laundry': 'Bastu och tvätt', 'What to show': 'Vad som visas',
@@ -48,7 +48,7 @@ StillI18n({
     'One of the first # travellers to check a spot': 'En av de första # resenärerna som kontrollerade en plats', 'Convoy': 'Konvoj', 'Bring a friend who checks a spot, or join through a friend': 'Ta med en vän som kontrollerar en plats, eller gå med via en vän',
     'Few fresh checks around here, so this one earns double: +# XP.': 'Få färska kontroller här omkring, så den här ger dubbelt: +# XP.', 'Earns +# XP.': 'Ger +# XP.',
     'You verified it recently, so this one earns +# XP.': 'Du kontrollerade den nyligen, så den här ger +# XP.', 'Two taps below help the next van.': 'Två tryck här nedanför hjälper nästa husbil.',
-    'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': 'Tryck på "Sovplatser i närheten" för att hitta kvällens plats. Gratis, utan konto.',
+    'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': 'Tryck på "Sovplatser nära" för att hitta kvällens plats. Gratis, utan konto.',
     'Storm warning: gusts up to # m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.': 'Stormvarning: byar upp till # m/s de närmaste två dygnen. Välj en skyddad plats, parkera med fronten mot vinden och håll markis och tak stängda.',
     'LPG refill': 'Gasol (LPG)', 'Dump station': 'Tömningsstation', 'Drinking water': 'Dricksvatten', 'Toilet': 'Toalett', 'Fuel': 'Bränsle', 'EV charging': 'Elbilsladdning', 'Viewpoint': 'Utsiktsplats', 'Rest stop': 'Rastplats', 'Laundry': 'Tvätt',
     'Share with family': 'Dela med familjen', 'Anyone with the link sees your nights on a map. It updates when you share a new link.': 'Alla med länken ser dina nätter på en karta. Den uppdateras när du delar en ny länk.',
@@ -91,7 +91,7 @@ StillI18n({
     'Added by you': 'Tillagd av dig', 'Part of': 'Del av', 'Quest landmark': 'Uppdragsmål', 'Too low for your van (max # m)': 'Ditt fordon är för högt (max # m)',
     'Too long for your van (max # m)': 'Ditt fordon är för långt (max # m)', 'No motorhomes allowed': 'Husbilar inte tillåtna',
     '# within # km in Sweden and around. Tap the location button to search around you.': '# inom # km i Sverige med omnejd. Tryck på positionsknappen för att söka runt dig.',
-    'Loading places…': 'Laddar platser…', 'Sleep spots': 'Sovplatser', 'Sleep spots nearby': 'Sovplatser i närheten', 'Sleep spots near you': 'Sovplatser nära dig', 'Sleep spots near there': 'Sovplatser där',
+    'Loading places…': 'Laddar platser…', 'Sleep spots': 'Sovplatser', 'Sleep spots nearby': 'Sovplatser nära', 'Sleep spots near you': 'Sovplatser nära dig', 'Sleep spots near there': 'Sovplatser där',
     'Nothing matches. Remove a filter, or add a spot you know.': 'Inget matchar. Ta bort ett filter, eller lägg till en plats du känner till.',
     'No known spot within # km. Look for a lay-by where signs allow, and add it for +# XP.': 'Ingen känd plats inom # km. Leta efter en rastplats där skyltarna tillåter, och lägg till den för +# XP.',
     'Campsites and parkings scoring #+ (the best #%) or with several recent traveller OKs.': 'Campingar och parkeringar med betyg #+ (de bästa #%) eller flera färska OK från resenärer.',
@@ -421,7 +421,7 @@ StillI18n({
     "Local rule:": "Lokal regel:",
     "Local rule,": "Lokal regel,",
     "Source": "Källa",
-    "Search a town, region or spot": "Sök ort, region eller plats",
+    "Search a town, region or spot": "Sök ort eller plats",
     "Search results": "Sökresultat",
     "Back": "Tillbaka",
     "Sleep spots near": "Sovplatser nära",
@@ -615,5 +615,6 @@ StillI18n({
     "Finding where you are…": "Letar efter var du är…", "Nights, km, spend, note and photo": "Nätter, km, utgifter, anteckning och foto",
     "Somewhere in %": "Någonstans i %", "Unknown country": "Okänt land", "Unnamed spot": "Namnlös plats",
     "Best bet tonight": "Bästa valet i natt", "Details": "Detaljer", "Amount in £ (optional)": "Belopp i £ (valfritt)", "Amount in CHF (optional)": "Belopp i CHF (valfritt)", "Amount in zł (optional)": "Belopp i zł (valfritt)", "Amount in Kč (optional)": "Belopp i Kč (valfritt)", "Amount in Ft (optional)": "Belopp i Ft (valfritt)", "Amount in lei (optional)": "Belopp i lei (valfritt)", "Amount in лв (optional)": "Belopp i лв (valfritt)", "Amount in RSD (optional)": "Belopp i RSD (valfritt)", "Amount in KM (optional)": "Belopp i KM (valfritt)", "Amount in L (optional)": "Belopp i L (valfritt)", "Amount in MKD (optional)": "Belopp i MKD (valfritt)", "Amount in MDL (optional)": "Belopp i MDL (valfritt)", "Amount in ₺ (optional)": "Belopp i ₺ (valfritt)", "Amount in MAD (optional)": "Belopp i MAD (valfritt)", "Amount in ₴ (optional)": "Belopp i ₴ (valfritt)",
+    "Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.": "Veckouppdrag håller kartan färsk. Uppdragslinjer tar dig till de bästa platserna längs vägen, närmast först.", "Algarve Cliffs and Coves": "Algarves klippor och vikar", "Golden cliffs, sea caves and the Ria Formosa lagoon, from Europe's south-west corner to Spain.": "Gyllene klippor, havsgrottor och lagunen Ria Formosa, från Europas sydvästligaste hörn till Spanien.", "Andalusia: White Villages and Wild Coast": "Andalusien: vita byar och vild kust", "Mountain towns, the Alhambra, the El Chorro gorge walk and the windy beaches of Tarifa.": "Bergsstäder, Alhambra, ravinleden vid El Chorro och Tarifas blåsiga stränder.", "Valencia and the Costa Blanca": "Valencia och Costa Blanca", "Rice fields by a lagoon, a rock rising from the sea, a castle village and Europe's largest palm grove.": "Risfält vid en lagun, en klippa som reser sig ur havet, en borgby och Europas största palmlund.",
   },
 });
