@@ -1,37 +1,61 @@
-"""Merge OSM nodes from tools/osm_scan.py into data/t tiles and data/index.json.
-Adds dump stations, motorhome water points and LPG refills, skipping any within 60 m of an existing
-point of the same type. Safe to re-run: earlier OSM-scan records (src 'osmx') are replaced."""
+"""Merge OSM finds from tools/osm_scan.py into data/t tiles, data/index.json and data/sleep.json.
+Adds dump stations, motorhome water points, LPG refills, and sleep spots Overture misses: caravan sites
+(aires, ställplatser) and car parks tagged for motorhomes or overnight stays. Skips anything within 60 m
+of an existing point of the same type (150 m for sleep spots, against campsites too). Safe to re-run:
+earlier OSM-scan records (src 'osmx') are replaced."""
 import json, math, os, sys, glob
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 found = json.load(open(sys.argv[1] if len(sys.argv) > 1 else '/tmp/osm_found.json'))
 KEEP = {'fee', 'charge', 'opening_hours', 'access', 'operator', 'drinking_water', 'water_point', 'toilets:disposal', 'check_date', 'survey:date', 'power_supply', 'motorhome'}
+SKEEP = KEEP | {'sanitary_dump_station', 'toilets', 'shower', 'website', 'phone', 'dog', 'capacity', 'maxstay', 'maxlength', 'maxheight', 'wheelchair', 'seasonal', 'fee:conditional', 'description', 'internet_access', 'caravans', 'overnight'}
+YES = {'yes', 'designated', 'customers', 'public'}
+SLEEP = ('camp', 'mh')
+def quality(n, g):
+    """Same signals as build_data.score minus scenery, scaled to its percentile range (p50 about 50)."""
+    s = 8 * bool(n) + 6 * bool(g.get('website')) + 3 * bool(g.get('phone')) + 3 * bool(g.get('opening_hours')) + 4 * bool(g.get('fee') or g.get('charge')) + 4
+    for k, w in (('toilets', 7), ('shower', 7), ('drinking_water', 7), ('water_point', 7), ('power_supply', 5), ('sanitary_dump_station', 7), ('internet_access', 3)):
+        v = g.get(k, '')
+        if v in YES or v[:1].isdigit(): s += w
+    if (g.get('check_date') or g.get('survey:date') or '')[:4] >= '2024': s += 5
+    return max(1, min(90, round(s * 1.4)))
 add = {}
 for lon, lat, g in found:
     a = g.get('amenity')
-    if a == 'sanitary_dump_station': t = 'dump'
+    if g.get('access') in ('private', 'no'): continue
+    if g.get('tourism') == 'caravan_site' or (a == 'parking' and (g.get('motorhome') in ('yes', 'designated') or g.get('overnight') == 'yes')):
+        if junk(g.get('name', '')) or g.get('overnight') == 'no' or g.get('access') == 'customers': continue
+        t = 'mh'; tags = {k: v for k, v in g.items() if k in SKEEP and v}
+        if a == 'parking': tags['amenity'] = 'parking'   # app shows overnight as unknown unless overnight=yes
+    elif a == 'sanitary_dump_station': t = 'dump'
     elif a == 'water_point': t = 'water'; g = {**g, 'water_point': 'yes'}
     elif g.get('fuel:lpg') == 'yes' and a == 'fuel': t = 'lpg'
     else: continue
-    if g.get('access') in ('private', 'no'): continue
-    tags = {k: v for k, v in g.items() if k in KEEP and v}
-    rec = [t, round(lon, 4), round(lat, 4), g.get('name', '')[:80]] + ([tags, 'osmx'] if tags else [{}, 'osmx'])
+    if t != 'mh': tags = {k: v for k, v in g.items() if k in KEEP and v}
+    name = g.get('name', '')[:80]
+    rec = [t, round(lon, 4), round(lat, 4), name, tags, 'osmx'] + ([quality(name, tags)] if t == 'mh' else [])
     add.setdefault(f'{math.floor(lat)}_{math.floor(lon)}', []).append(rec)
 idx = json.load(open(os.path.join(ROOT, 'data/index.json')))
-near = lambda a, b: abs(a[1] - b[1]) * math.cos(math.radians(a[2])) * 111e3 < 60 and abs(a[2] - b[2]) * 111e3 < 60
-n = 0
+def near(a, b, m): return abs(a[1] - b[1]) * math.cos(math.radians(a[2])) * 111e3 < m and abs(a[2] - b[2]) * 111e3 < m
+def dup(r, pool):
+    if r[0] in SLEEP: return any(o[0] in SLEEP and near(o, r, 150) for o in pool)
+    return any(o[0] == r[0] and near(o, r, 60) for o in pool)
+n, sleep = {}, []
 for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT, 'data/t/*.json'))}:
     path = os.path.join(ROOT, 'data/t', tid + '.json')
-    old = json.load(open(path)) if os.path.exists(path) else []
-    old = [r for r in old if not (len(r) > 5 and r[5] == 'osmx')]
-    new = [r for r in add.get(tid, []) if not any(o[0] == r[0] and near(o, r) for o in old)]
-    if not new and len(old) == len(json.load(open(path)) if os.path.exists(path) else []): continue
-    recs = old + new; n += len(new)
+    before = json.load(open(path)) if os.path.exists(path) else []
+    recs = [r for r in before if not (len(r) > 5 and r[5] == 'osmx')]
+    for r in add.get(tid, []):
+        if not dup(r, recs): recs.append(r); n[r[0]] = n.get(r[0], 0) + 1
+    sleep += [[r[0], round(r[1], 3), round(r[2], 3), r[6] if len(r) > 6 else 0] for r in recs if r[0] in SLEEP]
+    if recs == before: continue
     json.dump(recs, open(path, 'w'), separators=(',', ':'), ensure_ascii=False)
     c = {}
     for r in recs: c[r[0]] = c.get(r[0], 0) + 1
     idx['tiles'][tid] = c
 json.dump(idx, open(os.path.join(ROOT, 'data/index.json'), 'w'), separators=(',', ':'))
+json.dump(sleep, open(os.path.join(ROOT, 'data/sleep.json'), 'w'), separators=(',', ':'))
 tot = {}
 for c in idx['tiles'].values():
     for k, v in c.items(): tot[k] = tot.get(k, 0) + v
-print('added', n, 'totals', {k: tot.get(k) for k in ('dump', 'water', 'lpg')})
+print('added', n, 'totals', {k: tot.get(k) for k in ('dump', 'water', 'lpg', 'camp', 'mh')})

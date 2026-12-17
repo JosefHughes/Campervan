@@ -54,10 +54,12 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Wheelchair access: shown on every spot and toilet, Step-free filter for sleep spots, step-free toilets flagged on the route, travellers can tick Step-free in a check
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region
 - [x] Trust: reports from higher-level travellers weigh more; Report button on notes and pins; 3 reports from different devices remove a post
+- [x] Traveller notes on every spot: dated, newest first, "Write a note" in two taps (+10 XP once a month per spot); a note alone never counts as a fresh check; up to 5 notes on each public spot page
 - [ ] Photos on spots
 - [ ] Vehicle weight limits (maxweight) in the data rebuild, filtered like length and height
 - [ ] Accessible toilets as their own map filter and an "Accessible toilet ahead" row on the route
 - [x] Monthly OpenStreetMap planet scan (AWS open data) adds every dump station, motorhome water point and LPG refill in Europe
+- [x] The monthly scan also adds caravan sites (aires, ställplatser) and car parks tagged for motorhomes, mapped as points or areas, that Overture misses; car parks show "Overnight unknown" until a traveller or a tag confirms it
 - [x] Three-day weather on every spot
 - [x] Persona trip tests in CI (70s Swedish couple, digital nomad, German family, first-time renter); fixes: 112 in Help, empty-list rescue, GPS for the first sleep search, country names translated in any sentence
 - [x] Owners add their note, price, season, website and phone free; shown once their website links to the spot (checked daily); never affects ranking

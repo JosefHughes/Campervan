@@ -26,7 +26,7 @@ const ICON = {
 };
 
 // ================= state =================
-const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], sample:false});
+const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
 let S = fresh(), draft = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.StillAccount?.saved(); };
 function loadState(hot) {
@@ -78,14 +78,16 @@ function overnightOf(p) {
   const yes = sum('yes') + (mine?.overnight === 'yes' ? 3 : 0), no = sum('no') + (mine?.overnight === 'no' ? 3 : 0);
   if (no > yes) return 'day'; if (yes) return 'yes';
   const g = p.g || {}; if (g.overnight === 'no' || g.maxstay === '0') return 'day';
-  if (p.t === 'camp' || p.t === 'mh' || g.overnight === 'yes') return 'yes';
+  if (g.overnight === 'yes' || p.t === 'camp' || (p.t === 'mh' && g.amenity !== 'parking')) return 'yes'; // a car park open to motorhomes is not a promise of a night
   return 'unknown';
 }
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], unknown: ['Overnight unknown', 'var(--mute)']};
 const isTop = p => (p.q || 0) >= 85 || communityOk(p.k) >= 2;
 // Freshness: when anyone last confirmed this place (you, the community, or an OSM survey date).
+// A note on its own is not a check: it must not make a spot look freshly checked.
+const isTip = r => r.overnight === 'unsure' && !r.price && !r.quiet && !r.has?.length && r.sig == null && r.tilt == null && r.db == null;
 function lastCheck(p) {
-  const ts = [(S.reports[p.k] || []).at(-1)?.t || 0, ...(COMM.reports.get(p.k) || []).map(r => Date.parse(r.created_at) || 0)];
+  const ts = [(S.reports[p.k] || []).at(-1)?.t || 0, ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r)).map(r => Date.parse(r.created_at) || 0)];
   const d = Date.parse((p.g || {}).check_date || (p.g || {})['survey:date'] || ''); if (d) ts.push(d);
   return Math.max(0, ...ts);
 }
@@ -159,6 +161,7 @@ async function loadCommunity() {
   const seen = new Set(COMM.pins.map(p => p.id)); for (const p of pins) if (!seen.has(p.id)) COMM.pins.push(p);
   refreshDetail(); refreshPins();
   if (selKey && $('commBox')) $('commBox').innerHTML = communityBox(selKey);
+  if (selKey && $('notesBox') && getPoi(selKey)) $('notesBox').innerHTML = notesBox(getPoi(selKey));
 }
 const getPoi = k => POI.get(k) || userPois().find(p => p.k === k);
 function countryAt(lat, lon) {
@@ -246,6 +249,7 @@ function derive() {
   }
   // contributions
   for (const k in S.reports) { let lastT = -1e15; for (const r of S.reports[k]) { const fresh30 = r.t - lastT > 30 * 864e5; const g = fresh30 ? (r.sparse ? 120 : 60) : 5; xp += g; coins += Math.round(g / 2); if (fresh30) { st.verifies++; W(r.date).verifies++; } st.contrib.push({t: r.t, k, g, kind: 'verify'}); lastT = r.t; } }
+  const tipAt = {}; for (const x of S.tips || []) { if (x.t - (tipAt[x.k] ?? -1e15) <= 30 * 864e5) continue; tipAt[x.k] = x.t; xp += 10; coins += 5; st.contrib.push({t: x.t, k: x.k, g: 10, kind: 'note'}); }
   for (const a of S.added) { xp += 120; coins += 60; W(a.date || today()).adds++; st.contrib.push({t: a.tm, k: a.k, g: 120, kind: 'add'}); }
   // weekly missions
   st.week = week; st.missionsDone = 0; st.thisWeek = week[weekStart(today())] || {verifies: 0, adds: 0, nights: 0};
@@ -515,7 +519,7 @@ function openPoi(k) {
     <p style="margin:10px 0 0;font-weight:600">${isSleep ? `<span style="color:${OVN[overnightOf(p)][1]}">${OVN[overnightOf(p)][0]}</span> · ` : ''}<span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="wph" id="wph"></div>
     <div class="facts">${facts(g) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
-    ${scoreBox(p)}<div id="commBox">${communityBox(k)}</div>${reportSummary(k)}
+    ${scoreBox(p)}<div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div>
     <div class="fresh" id="wx" style="display:none"></div><div class="fresh" id="sky" style="display:none"></div>
     <div class="row" style="margin-top:6px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
     ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
@@ -571,16 +575,38 @@ function scoreBox(p) {
   return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
 }
 function communityBox(k) {
-  const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
+  const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id) && !isTip(r)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
   const days = Math.max(0, Math.round((Date.now() - Date.parse(rs[0].created_at)) / 864e5)), ok = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length;
-  const notes = rs.filter(r => r.note).slice(0, 2).map(r => `<br><span class="muted">"${esc(r.note)}" · ${esc(r.author || 'traveller')}${r.id ? ` · <button class="linkbtn" data-flag="${esc(r.id)}">Report</button>` : ''}</span>`).join('');
   const sigs = rs.filter(r => r.sig != null).slice(0, 5), SIG = ['no signal', 'weak signal', 'good signal'];
   const sig = sigs.length ? `<br>${[...new Map(sigs.map(r => [r.op || '', r])).values()].map(r => (r.op ? esc(r.op) + ': ' : '') + SIG[r.sig]).join(', ')}` : '';
   const med = f => { const xs = rs.map(r => r[f]).filter(x => x != null).sort((a, b) => a - b); return xs.length ? xs[xs.length >> 1] : null; }, tl = med('tilt'), db = med('db');
   const meas = tl != null || db != null ? `<br>Measured by phone: ${[tl != null && `${tl < 1 ? 'level' : tl.toFixed(1) + '° slope'}`, db != null && `${db} dB (${dbWord(db)})`].filter(Boolean).join(', ')}` : '';
-  return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${meas}${notes}</div></div>`;
+  return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${meas}</div></div>`;
+}
+// Written traveller notes, newest first and dated, so an old note reads as old. Notes from checks and notes on their own.
+function notesBox(p) {
+  const mine = (S.tips || []).filter(x => x.k === p.k), dev = window.StillSync?.device;
+  const ns = [...mine.map(x => ({note: x.note, by: 'You', t: x.t})), ...(COMM.reports.get(p.k) || []).filter(r => r.note && !flagged(r.id) && !(dev && r.device === dev && mine.some(x => x.note === r.note)))
+    .map(r => ({note: r.note, by: r.author || 'Traveller', t: Date.parse(r.created_at) || 0, id: r.id}))].sort((a, b) => b.t - a.t);
+  const li = n => `<p class="small" style="margin:10px 0 0"><span style="white-space:pre-wrap">${esc(n.note)}</span><br><small class="muted"><span>${agoD((Date.now() - n.t) / 864e5)}</span> · <span>${esc(n.by)}</span>${n.id ? ` · <button class="linkbtn" data-flag="${esc(n.id)}">Report</button>` : ''}</small></p>`;
+  return `<div class="card" style="margin-top:14px;padding:12px"><b>${ns.length ? `Traveller notes (${ns.length})` : 'Traveller notes'}</b>${ns.length ? ns.slice(0, 3).map(li).join('') : '<p class="small muted" style="margin:6px 0 0">No notes yet. What should the next traveller know?</p>'}
+    ${ns.length > 3 ? `<details><summary class="small" style="margin-top:10px">Show all notes</summary>${ns.slice(3, 50).map(li).join('')}</details>` : ''}<div class="row" style="margin-top:10px"><button class="btn small alt" id="pNote">Write a note</button></div></div>`;
+}
+function writeNote(p) {
+  openModal(`<h2>Note for other travellers</h2><p class="small muted" style="margin:4px 0 10px">${p.n ? `<b>${esc(p.n)}</b><br>` : ''}Tips that help: gate times, flat pitches, noise, how to pay, where the signal is.</p>
+    <label for="nTx">Your note</label><textarea id="nTx" rows="3" maxlength="280" placeholder="Barrier closes at 22. Flattest spots by the lake."></textarea>
+    <p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name and today's date, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
+    <div class="row" style="margin-top:12px"><button class="btn" id="nOk">Share note</button><button class="btn alt" id="nNo">Cancel</button></div>`);
+  $('nNo').onclick = closeModal;
+  $('nOk').onclick = () => {
+    const note = $('nTx').value.trim().replace(/\s+\n/g, '\n').slice(0, 280); if (note.length < 3) return toast('Write a few words first');
+    const before = ST; S.tips = [...(S.tips || []).slice(-300), {k: p.k, t: Date.now(), note}]; save(); closeModal();
+    posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: 'unsure', price: '', amount: '', quiet: 0, has: [], note, author: S.profile?.name || 'Traveller', lvl: ST.level});
+    refresh(); renderHeader(); celebrate(before, ST, 'Note shared with other travellers'); openPoi(p.k);
+  };
 }
 
+sheet.addEventListener('click', e => { if (e.target.closest('#pNote') && getPoi(selKey)) writeNote(getPoi(selKey)); });
 sheet.addEventListener('click', e => { const b = e.target.closest('[data-flag]'); if (!b) return; flag(b.dataset.flag); b.closest('span, p')?.remove(); refreshPins(); });
 // ----- help pins: travellers helping each other -----
 const PINK = [['help', 'I need help', '#ff4d4d'], ['offer', 'I can help or share', '#7fd17a'], ['warning', 'Warning for others', '#ffb020'], ['meetup', 'Meet up', '#3aa0ff']];
