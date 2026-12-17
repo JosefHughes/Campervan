@@ -1,0 +1,4 @@
+# Cloudflare static asset headers for stillspot.app (copied into _cf by cloudflare.yml).
+# no-transform stops Cloudflare injecting its analytics script: our CSP blocks it and we never load third-party scripts.
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

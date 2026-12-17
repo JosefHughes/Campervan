@@ -239,7 +239,7 @@ export default {
     // Spot pages and sitemaps are built by the GitHub Pages job (56k files, over the free asset limit), so fetch them from there.
     if (p.startsWith('/s/') || /^\/(sitemap[\w-]*\.xml|robots\.txt)$/.test(p)) {
       const r = await fetch(PAGES + p + url.search, {cf: {cacheEverything: true, cacheTtl: 3600}});
-      return new Response(r.body, {status: r.status, headers: {'content-type': r.headers.get('content-type') || 'text/html', 'cache-control': 'public, max-age=3600'}});
+      return new Response(r.body, {status: r.status, headers: {'content-type': r.headers.get('content-type') || 'text/html', 'cache-control': 'public, max-age=3600, no-transform'}});
     }
     // App links and passkey sharing for the store apps; Apple's file has no extension but must be JSON.
     if (p.startsWith('/.well-known/')) { const r = await env.ASSETS.fetch(req); return r.ok ? new Response(r.body, {headers: {'content-type': 'application/json', 'cache-control': 'public, max-age=3600'}}) : r; }
