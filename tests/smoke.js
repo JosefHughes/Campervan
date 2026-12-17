@@ -141,6 +141,24 @@ console.log('Finding your way like a native app');
   await page.locator('nav button[data-v=journal]').click(); await page.waitForTimeout(300);
   await page.goBack(); await page.waitForTimeout(400);
   check(page.url().startsWith(BASE) && await page.locator('#v-map.on').count() === 1, "back from a tab returns to the map instead of closing the app");
+  // Back closes whatever is on top and never leaves the app: the More menu, "tap the map to place it", search results,
+  // and a form opened from a spot returns to that spot (after saving too, with no stale copy left beneath it).
+  const inApp = () => page.url().startsWith(BASE) && page.evaluate(() => !!document.getElementById('map')).catch(() => false);
+  await page.locator('#moreBtn').click(); await page.goBack(); await page.waitForTimeout(400);
+  check(await inApp() && !(await page.locator('#mapbtns.open').count()), 'back folds the More menu away and stays in the app');
+  await page.locator('#moreBtn').click(); await page.locator('#addBtn').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
+  check(await inApp() && await page.locator('#pickHint').isHidden(), 'back cancels "tap the map to place it" and stays in the app');
+  await page.locator('#q').fill('Sto'); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
+  check(await inApp() && await page.locator('#qres').isHidden(), 'back closes search results and stays in the app');
+  await page.locator('#q').fill(''); await page.locator('#tonightBtn').click(); await page.locator('#sheet .list [data-k]').first().click(); await page.waitForTimeout(600);
+  const spotName = await page.locator('#sheet h2').innerText();
+  await page.locator('#pVerify').click(); await page.waitForTimeout(500); await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet h2').innerText() === spotName && await page.locator('#pVerify').count() === 1, 'back from Verify returns to the spot it was opened from');
+  await page.locator('#pVerify').click(); await page.waitForTimeout(500); await page.locator('#sheet [data-q=overnight] [data-v=yes]').click(); await page.locator('#vSave').click(); await page.waitForTimeout(600);
+  await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet.on .list').count() === 1, 'after sending a verification, back returns to the list, not to the same spot again');
+  await page.goBack(); await page.waitForTimeout(400);
+  check(await inApp() && !(await page.locator('#sheet.on').count()), 'and the next back closes the list, still in the app');
   // Search any town: Photon through our server, faked here.
   await ctx.route(/\/api\/geo\?/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [{ properties: { name: 'Albufeira', state: 'Faro', country: 'Portugal', type: 'city' }, geometry: { coordinates: [-8.25, 37.09] } }] }) }));
   await page.locator('#q').fill('Albuf'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });

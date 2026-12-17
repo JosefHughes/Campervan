@@ -27,7 +27,7 @@ StillI18n({
     // navigation and header
     'Map': 'Kaart', 'Quests': 'Quests', 'Journal': 'Dagboek', 'Van': 'Camper', 'Me': 'Ik', 'Stillspot': 'Stillspot',
     'Level #': 'Level #', 'Coins': 'Munten', '# coins': '# munten', 'Your level and XP': 'Je level en XP',
-    'Sleep spots near here': 'Slaapplekken in de buurt', 'Check in': 'Inchecken', 'Show my location': 'Toon mijn locatie',
+    'Sleep spots near here': 'Slaapplekken in de buurt', 'Check in': 'Inchecken', 'More': "Meer", 'Route': "Route", 'Location': "Locatie", 'Show my location': 'Toon mijn locatie',
     'Chase the sun': 'Achter de zon aan', 'Plan a route': 'Route plannen', 'Help on the road': 'Hulp onderweg', 'Add a spot that is missing from the map': 'Voeg een plek toe die nog niet op de kaart staat',
     'Explorer view: fog of war': 'Ontdekkersweergave: mist', 'Top spots only': 'Alleen topplekken', 'Sleep': 'Slapen', 'Water and dump': 'Water en lozen',
     'Toilets': 'Toiletten', 'Fuel and EV': 'Brandstof en laden', 'Views': 'Uitzichten', 'Sauna and laundry': 'Sauna en wasserette', 'What to show': 'Wat je ziet',

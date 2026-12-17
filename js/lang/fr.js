@@ -27,7 +27,7 @@ StillI18n({
     // navigation and header
     'Map': "Carte", 'Quests': "Quêtes", 'Journal': "Carnet", 'Van': "Fourgon", 'Me': "Moi", 'Stillspot': "Stillspot",
     'Level #': "Niveau #", 'Coins': "Pièces", '# coins': "# pièces", 'Your level and XP': "Votre niveau et vos XP",
-    'Sleep spots near here': "Où dormir près d’ici", 'Check in': "Enregistrer ma nuit", 'Show my location': "Afficher ma position",
+    'Sleep spots near here': "Où dormir près d’ici", 'Check in': "Enregistrer ma nuit", 'More': "Plus", 'Route': "Itinéraire", 'Location': "Position", 'Show my location': "Afficher ma position",
     'Chase the sun': "Suivre le soleil", 'Plan a route': "Préparer un itinéraire", 'Help on the road': "Entraide sur la route", 'Add a spot that is missing from the map': "Ajouter un lieu absent de la carte",
     'Explorer view: fog of war': "Mode explorateur : brouillard", 'Top spots only': "Meilleurs lieux uniquement", 'Sleep': "Dormir", 'Water and dump': "Eau et vidange",
     'Toilets': "Toilettes", 'Fuel and EV': "Carburant et recharge", 'Views': "Points de vue", 'Sauna and laundry': "Sauna et laverie", 'What to show': "Afficher",
