@@ -84,7 +84,7 @@ StillI18n({
     'Overnight allowed': 'Overnachten toegestaan', 'Day parking only': 'Alleen overdag parkeren', 'Overnight unknown': 'Overnachten onbekend', 'Not checked yet': 'Nog niet gecontroleerd',
     'Checked today': 'Vandaag gecontroleerd', 'Checked yesterday': 'Gisteren gecontroleerd', 'Checked # days ago': '# dagen geleden gecontroleerd', 'Checked # months ago': '# maanden geleden gecontroleerd',
     'Last checked # months ago': 'Laatst gecontroleerd # maanden geleden', 'Last checked # years ago': 'Laatst gecontroleerd # jaar geleden',
-    'No details yet. Be the first to verify it.': 'Nog geen details. Wees de eerste die hem controleert.', 'Stillspot score: better than #% of spots': 'Stillspot-score: beter dan #% van de plekken',
+    'No details yet. Be the first to verify it.': 'Nog geen details. Wees de eerste die hem controleert.', 'Stillspot score: better than #% of spots · Top spot': 'Stillspot-score: beter dan #% van de plekken · Topplek', 'Stillspot score: better than #% of spots': 'Stillspot-score: beter dan #% van de plekken',
     'Navigate': 'Navigeren', 'Sleep here': 'Hier slapen', 'Verify': 'Controleren', 'Save': 'Bewaren', 'Saved': 'Bewaard', 'Been here today?': 'Vandaag hier geweest?', 'Still good': 'Nog steeds goed',
     'Something changed': 'Er is iets veranderd', 'No overnight or closed': 'Geen overnachting of gesloten', 'Emergency:': 'Noodgeval:', 'Share this spot': 'Deze plek delen',
     'Source: OpenStreetMap contributors via Overture Maps, November #. Is something wrong? Verify it.': 'Bron: OpenStreetMap-bijdragers via Overture Maps, november #. Klopt er iets niet? Controleer het.',

@@ -84,7 +84,7 @@ StillI18n({
     'Overnight allowed': 'Übernachtung erlaubt', 'Day parking only': 'Nur Tagesparken', 'Overnight unknown': 'Übernachtung unklar', 'Not checked yet': 'Noch nicht geprüft',
     'Checked today': 'Heute geprüft', 'Checked yesterday': 'Gestern geprüft', 'Checked # days ago': 'Vor # Tagen geprüft', 'Checked # months ago': 'Vor # Monaten geprüft',
     'Last checked # months ago': 'Zuletzt vor # Monaten geprüft', 'Last checked # years ago': 'Zuletzt vor # Jahren geprüft',
-    'No details yet. Be the first to verify it.': 'Noch keine Angaben. Prüfe ihn als Erste(r).', 'Stillspot score: better than #% of spots': 'Stillspot-Wertung: besser als #% der Plätze',
+    'No details yet. Be the first to verify it.': 'Noch keine Angaben. Prüfe ihn als Erste(r).', 'Stillspot score: better than #% of spots · Top spot': 'Stillspot-Wertung: besser als #% der Plätze · Top-Platz', 'Stillspot score: better than #% of spots': 'Stillspot-Wertung: besser als #% der Plätze',
     'Navigate': 'Navigieren', 'Sleep here': 'Hier schlafen', 'Verify': 'Prüfen', 'Save': 'Merken', 'Saved': 'Gemerkt', 'Been here today?': 'Heute hier gewesen?', 'Still good': 'Passt noch',
     'Something changed': 'Etwas hat sich geändert', 'No overnight or closed': 'Keine Übernachtung oder geschlossen', 'Emergency:': 'Notfall:', 'Share this spot': 'Platz teilen',
     'Source: OpenStreetMap contributors via Overture Maps, November #. Is something wrong? Verify it.': 'Quelle: OpenStreetMap-Mitwirkende über Overture Maps, November #. Stimmt etwas nicht? Prüfe es.',
