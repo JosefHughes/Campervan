@@ -32,7 +32,8 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Content Security Policy on the app: scripts only from Stillspot itself, network only to the services it really uses; the phone tests fail if the app reaches anything not on the list
 ## Next
 - [x] Account card and sign-in screens load with Me (js/play.js), road charges with the trip planner (js/trip.js), the link handler (js/link.js) only when the address carries ?s=, ?at=, ?trip=, ?go=, ?ref= or ?partner=, and the country outline library no longer blocks the first paint; first screen 139 to 128 KB of script, budget 130 KB; a phone test opens a shared spot link
-- [ ] First screen under 100 KB of script: next move onboarding edit, weather box, fog of war and badges out of app.js, load account.js only when signed in or opening Me, and trim the welcome screen; lower SCRIPT_KB in tests/smoke.js each step
+- [x] Forecasts (js/wx.js) and the spot weather box load with the first spot sheet, trip planner or sky tonight; first screen 128 to 123 KB of script, budget 125 KB
+- [ ] First screen under 100 KB of script: next move country overnight rules (6 KB in content.js), onboarding edit, fog of war and badges out of the first screen, load account.js only when signed in or opening Me, and trim the welcome screen; lower SCRIPT_KB in tests/smoke.js each step
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
 - [x] Freshness badge on every spot ("Checked 3 days ago"), fresh spots rank higher
 - [x] Vehicle length and height in settings; spots with lower limits or no motorhomes are left out (weight next)

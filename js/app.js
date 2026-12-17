@@ -1,5 +1,6 @@
 // ================= basics =================
 const C = window.StillContent, $ = id => document.getElementById(id), API = window.STILL_CONFIG?.api || '';
+const WX_CREDIT = API ? 'MET Norway' : 'Open-Meteo'; // forecasts come through our Worker when there is one (js/wx.js), else Open-Meteo
 const KEY = 'stillspot.v2';
 const COS = Object.fromEntries(C.COSMETICS.map(c => [c.id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -307,7 +308,7 @@ async function initMap() {
   hasGlyphs = !!style.glyphs;
   map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
-  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (StillWx.credit === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms, credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
+  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (WX_CREDIT === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms, credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
   const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   foldCredits(); map.once('idle', foldCredits); map.once('error', foldCredits);
@@ -564,18 +565,8 @@ function refreshPins() { if (!mapReady || !map.getSource('pins')) return; map.ge
 const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60e3); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 
 
-// ----- weather (MET Norway via js/wx.js) -----
-const wxCache = new Map();
-async function weather(lat, lon) {
-  const key = lat.toFixed(2) + ',' + lon.toFixed(2);
-  if (!wxCache.has(key)) wxCache.set(key, StillWx.daily([{lat, lon}], 3).then(a => a[0] && {daily: a[0]}));
-  const w = await wxCache.get(key); if (!w?.daily) return '';
-  const d = w.daily, t = s => (s || '').slice(11, 16);
-  const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
-  const gust = Math.round(Math.max(...(d.wind_gusts_10m_max || [0]).slice(0, 2))), windy = d.wind_speed_10m_max[0] >= 14 || gust >= 17, cold = d.temperature_2m_min[0] <= -15;
-  const storm = gust >= 20 ? `<p style="margin:0 0 6px;color:var(--bad);font-weight:600">Storm warning: gusts up to ${gust} m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.</p>` : '';
-  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
-}
+// ----- weather: the forecast box and js/wx.js load with the first spot sheet that shows weather -----
+function weather(lat, lon) { return load('wx').then(() => weather(lat, lon), () => ''); }
 
 
 // ----- route planner -----
@@ -619,9 +610,11 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
-const LAZY = {};
+// DEPS: files a screen calls into (forecasts for the trip planner and sky tonight).
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx'], tonight: ['wx']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
-const need = f => LAZY[f] ||= script('js/' + f + '.js').then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
+const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
+const need = f => LAZY[f] ||= Promise.all([f, ...(DEPS[f] || [])].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
 function shareTrip() { return need('trip').then(ok => ok && shareTrip()); }
 function tripCard() { return need('trip').then(ok => ok && tripCard()); }
 function openTrip(raw) { return need('trip').then(ok => ok && openTrip(raw)); }
