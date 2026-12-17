@@ -46,6 +46,36 @@ window.StillContent.RULES = {
     'Camperplaatsen (motorhome spots) and small farm campsites are the way to go, and are plentiful.']},
 };
 
+// "Show an officer": what a traveller can show if someone knocks at night, in the officer's language, quoting the law.
+// Calm and cooperative: it always promises to leave if a local rule or sign forbids parking there. Checked 2026-12-17.
+// note: what the traveller must know in their own language (translated through js/lang).
+window.StillContent.OFFICER = {
+  Spain: {lang: 'es', src: 'https://www.dgt.es/export/sites/web-DGT/.galleries/downloads/muevete-con-seguridad/normas-de-trafico/NOR-normativa-general/report_Instruccion-PROT-2026_04-Autocaravanas.pdf', lines: [
+    'Buenas noches, agente.',
+    'Estamos estacionados, no acampados: descansamos antes de seguir conduciendo.',
+    'Según la Instrucción PROT 2026/04 de la DGT (11 de marzo de 2026), es estacionamiento si el vehículo, con el motor parado, solo toca el suelo con las ruedas, no ocupa más superficie que cerrado y no emite fluidos ni ruidos al exterior. Así estamos.',
+    'Si una ordenanza municipal o una señal lo prohíbe aquí, díganoslo y nos vamos ahora mismo. Gracias.'],
+    note: 'Towns may still limit parking time or ban camping by local order, and beaches and natural parks have their own bans.'},
+  Portugal: {lang: 'pt', src: 'https://diariodarepublica.pt/dr/detalhe/lei/66-2021-170083315', lines: [
+    'Boa noite, senhor agente.',
+    'Estamos estacionados com a autocaravana, sem toldo, cadeiras ou mesa no exterior.',
+    'O artigo 50.º-A do Código da Estrada (Lei n.º 66/2021) permite a pernoita de autocaravanas até 48 horas no mesmo município, fora da Rede Natura 2000, das áreas protegidas e das zonas da orla costeira, quando não existe regulamento municipal.',
+    'Se aqui não for permitido, diga-nos e saímos já. Obrigado.'],
+    note: 'Only for vehicles registered as motorhomes. In protected areas, Natura 2000 sites and coastal zones you may sleep only in designated places.'},
+  France: {lang: 'fr', src: 'https://www.senat.fr/questions/base/2025/qSEQ250504932.html', lines: [
+    'Bonsoir.',
+    'Notre camping-car est stationné comme tout véhicule : rien n’est installé à l’extérieur.',
+    'Un camping-car ne peut être privé du droit de stationner sur le domaine public si son stationnement n’est ni dangereux, ni gênant, ni abusif (code de la route, art. R. 417-9 à R. 417-13 ; réponse du ministère, JO Sénat du 17 juillet 2025).',
+    'S’il existe un arrêté municipal qui l’interdit ici, dites-le-nous et nous partons tout de suite. Merci.'],
+    note: 'Towns may ban motorhome parking by a reasoned local order, common on the coast. Look for signs.'},
+  Italy: {lang: 'it', src: 'https://aci.gov.it/codice-della-strada/art-185/', lines: [
+    'Buonasera.',
+    'Il nostro autocaravan è in sosta, non in campeggio.',
+    'Secondo l’art. 185, comma 2, del Codice della Strada, la sosta non costituisce campeggio se il veicolo poggia sul suolo solo con le ruote, non emette deflussi propri, salvo quelli del propulsore, e non occupa la sede stradale oltre il proprio ingombro. Così siamo.',
+    'Se un’ordinanza comunale lo vieta qui, ce lo dica e ce ne andiamo subito. Grazie.'],
+    note: 'Towns may ban motorhome parking by local order, common on the coast. Look for signs.'},
+};
+
 // Also loaded with the trip planner (DEPS in app.js).
 // Mountain roads that usually close for winter: [first closed month, last closed month] (1-12), plus the official road-status page.
 // Typical seasons only; dates move with snow every year.

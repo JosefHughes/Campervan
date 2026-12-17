@@ -170,7 +170,16 @@ console.log('Finding your way like a native app');
   await page.locator('#qres button').first().click();
   await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 });
   check(/Sleep spots near Albufeira/.test(await page.locator('#sheet h2').innerText()) && await page.locator('#qres').isHidden() && !page.errors.length, 'picking it lists sleep spots near that town ' + page.errors.join(' '));
-  await ctx.close();
+  // Ask in plain words: filters, a radius and a town from one sentence; the town found by its name too.
+  await page.goBack(); await page.waitForTimeout(400);
+  await page.locator('#q').fill('free spot near Albufeira with water, dogs ok, 30 km'); await page.locator('#qres button:has-text("30 km")').first().waitFor({ timeout: 5000 });
+  check(/Albufeira[\s\S]*Free · Dogs OK · Water · 30 km/.test(await page.locator('#qres').innerText()), 'a plain-words ask shows the town with the filters it understood');
+  await page.locator('#qres button').first().click(); await page.locator('#sheet #tfil').waitFor({ timeout: 10000 }); await page.waitForTimeout(300);
+  const on = await page.locator('#tfil button.on').allInnerTexts(), sub = await page.locator('#sheet p.small.muted').first().innerText();
+  check(on.join() === 'Free,Water,Dogs OK' && /within 30 km/.test(sub) && /near Albufeira/.test(await page.locator('#sheet h2').innerText()), 'picking it opens that town with Free, Water and Dogs OK on, within 30 km ' + on + ' / ' + sub);
+  await page.locator('#sheet [data-close]').first().click(); await page.locator('#q').fill('dogs, showers'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
+  check(/Sleep spots near (you|here)/.test(await page.locator('#qres button').first().innerText()), 'an ask with no place answers around you at once, no network needed');
+  await page.locator('#q').fill(''); await ctx.close();
 }
 
 console.log('Simple mode and Swedish');

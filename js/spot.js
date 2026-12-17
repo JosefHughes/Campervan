@@ -93,7 +93,7 @@ function openPoi(k) {
     ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
     <button class="btn alt" id="pVerify">${ICON.check} Verify<span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span></button>
     <button class="btn ghost" id="pFav" aria-pressed="${fav}">${fav ? 'Saved' : 'Save'}</button></div>
-    ${isSleep ? stayBox(p) : `<p style="margin:10px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
+    ${isSleep ? stayBox(p) + (C.OFFICER?.[cc] ? '<p style="margin:8px 0 0"><button class="btn small ghost" id="pCop">Show an officer</button></p>' : '') : `<p style="margin:10px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="wph" id="wph"></div>
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     <div class="fresh" id="wx" style="display:none"></div><div class="fresh" id="sky" style="display:none"></div>
@@ -107,6 +107,7 @@ function openPoi(k) {
     <p class="small muted" style="margin-top:14px">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>`);
   if ($('pGap')) $('pGap').onclick = () => { drill(k); openVerify(k); };
   $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
+  if ($('pCop')) $('pCop').onclick = () => { drill(k); officerSheet(cc, p); };
   if ($('pOwn')) $('pOwn').onclick = () => { drill(k); ownerForm(p); };
   window.StillSync?.owner(k).then(o => { if (o && selKey === k && $('ownBox')) $('ownBox').innerHTML = ownerBox(o); });
   if ($('pCheck')) $('pCheck').onclick = () => { newDraft(); draft.loc = {key: k, lat: p.lat, lon: p.lon, name: p.n || T.label, cc}; drill(k); openCheckin(); };
@@ -153,3 +154,15 @@ const ownerBox = o => `<div class="card" style="margin-top:14px;padding:12px"><b
   <p class="small muted" style="margin:0">${[o.price && `<span>Price</span>: ${esc(o.price)}`, o.season && `<span>Open</span>: ${esc(o.season)}`, o.late && '<span>Late arrivals welcome</span>'].filter(Boolean).join(' · ')}</p>
   <p class="small" style="margin:6px 0 0"><a class="tap" href="${esc(o.web)}" target="_blank" rel="noopener">Owner's website</a>${o.phone ? ` · <a class="tap" href="tel:${esc(o.phone.replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : ''}</p>
   <p class="small muted" style="margin:6px 0 0">Verified: the owner's website links to this page. Owners can't buy a better place in the list.</p></div>`;
+// "Show an officer": the law in the officer's language, big and calm; the traveller's own language says what it promises.
+function officerSheet(cc, p) {
+  const o = C.OFFICER[cc], ov = p && overnightOf(p), stop = ov === 'no' || ov === 'day';
+  window.StillMetrics?.hit('officer');
+  openSheet(`<h2 style="margin:0 0 6px">Show this to an officer</h2>
+    ${stop ? '<p style="font-weight:600;color:var(--bad)">This place is marked day only or no overnight. Please find another spot instead.</p>' : ''}
+    <p class="small muted" style="margin:0 0 10px">If someone knocks at night, show this screen. It says politely, in the local language, that you are parked, not camping, quotes the law and promises to leave if a local rule forbids it here.</p>
+    <div class="cop" lang="${o.lang}" translate="no">${o.lines.map((l, i) => `<p${i === 2 ? ' class="law"' : ''}>${esc(l)}</p>`).join('')}<p class="small"><a class="tap" href="${esc(o.src)}" target="_blank" rel="noopener">${esc(new URL(o.src).hostname)}</a></p></div>
+    <p class="small" style="margin:12px 0 4px"><b>Make it true first:</b></p>
+    <ul class="small" style="margin:0;padding-left:18px"><li>Nothing outside the van: no awning, chairs, table or levelling legs.</li><li>No water, waste or noise outside.</li><li>${esc(o.note)}</li></ul>
+    <p class="small muted" style="margin-top:10px">Signs and local rules win. If one bans overnight here, drive on. Not legal advice; law checked December 2026.</p>`);
+}
