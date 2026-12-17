@@ -1,0 +1,190 @@
+"""Read each campsite's and motorhome area's own website and note whether it says dogs are welcome, welcome
+on a lead, or not allowed. Stores {"t": date, "dog": "yes"|"leashed"|"no", "q": the sentence it says it in}
+as tag "_web" on the spot in data/t, so the app can show "Its own website, checked <month>" with the quote.
+Polite: obeys robots.txt, one request at a time per site with a pause, at most CAP pages per site per run,
+skips booking platforms and other spot apps (their listings are not ours to read). Standard library only.
+Usage: python3 tools/web_check.py [max_urls]   |   python3 tools/web_check.py --selftest"""
+import json, glob, os, re, sys, time, html, urllib.request, urllib.parse, urllib.robotparser, concurrent.futures as cf
+from html.parser import HTMLParser
+from collections import defaultdict
+from datetime import date
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+UA = 'StillspotBot/1.0 (+https://stillspot.app/legal.html#bot)'
+CAP, PAUSE, WORKERS, TIMEOUT, MAXB = 250, 1.0, 48, 12, 1_500_000
+SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter)\.')
+
+# ---------- reading what a page says about dogs ----------
+DOGW = r"(dogs?|pets?|hund(?:ar|e|en|er|ene)?|husdjur|husdyr|haustiere?|chiens?|animaux|hond(?:en)?|huisdier(?:en)?|perros?|mascotas?|cani|cane|animali|koira(?:t)?|lemmik(?:it|ki)|cães|cão|animais)"
+NO = [r"\bno (dogs|pets)\b", r"\b(dogs|pets) (are )?(not|never) (allowed|permitted|accepted|welcome)", r"\b(dogs|pets) (are )?(strictly )?(prohibited|forbidden|banned)",
+      r"\bwe (do not|don't|cannot) (allow|accept) (dogs|pets)", r"\b(dog|pet)[- ]free (site|campsite|park|zone)",
+      r"\b(inga|ej|inte) (hundar|husdjur)", r"\b(hundar|husdjur) (är )?(ej|inte) (tillåtna|välkomna)", r"hundförbud", r"\b(hundar|husdjur) (är )?förbjudna",
+      r"\b(ingen|ikke) (hunder|hunde|husdyr)\b", r"\b(hunder|hunde|husdyr) (er )?(ikke|ej) (tillatt|tilladt|tilladte|tillatte|velkomne|velkommen)", r"hundeforbud", r"\b(hunder|hunde) (er )?forbudt",
+      r"\bkeine (hunde|haustiere)", r"\b(hunde|haustiere) (sind )?(bei uns )?nicht (erlaubt|gestattet|zugelassen|willkommen)", r"hundeverbot", r"\b(hunde|haustiere) (sind )?verboten",
+      r"\b(chiens|animaux)( de compagnie)? (ne sont pas|non) (admis|acceptés|autorisés)", r"\b(chiens|animaux)( de compagnie)? (sont )?interdits", r"\bpas d'animaux", r"\bpas de chiens", r"\binterdits? aux (chiens|animaux)",
+      r"\bgeen (honden|huisdieren)", r"\b(honden|huisdieren) (zijn )?niet (toegestaan|welkom)", r"\b(honden|huisdieren) (zijn )?verboden",
+      r"\bno se (admiten|permiten|aceptan) (perros|mascotas|animales)", r"\b(perros|mascotas|animales) no (admitidos|permitidos)", r"\bprohibid[oa]s? (los )?(perros|mascotas)",
+      r"\b(cani|animali)( domestici)? non (sono )?(ammessi|accettati|consentiti)", r"\bvietat[oi] (l'ingresso )?(ai )?(cani|animali)",
+      r"\bkoirat kielletty", r"\bei (koiria|lemmikkejä)", r"\blemmikit kielletty", r"\b(cães|animais) não (são )?(permitidos|aceites|admitidos)", r"\bproibid[oa]s? (cães|animais)"]
+YES = [r"\b(dogs|pets) (are |is )?(very |most |always |also )?(welcome|allowed|permitted|accepted)", r"\b(dog|pet)[- ]friendly", r"\bwe (welcome|allow|accept) (your )?(well[- ]behaved )?(dogs|pets)",
+       r"\b(dog|pet)s? (€|£|\$)\s?\d", r"\b(dog|pet)s? (sek|nok|dkk|kr|eur)\.? ?\d", r"\bper (dog|pet)\b",
+       r"\b(hundar|husdjur) (är )?(varmt )?(välkomna|tillåtna)", r"\bhundvänlig", r"\bhund(ar)?:? \d+ ?(kr|sek)",
+       r"\b(hunder|hunde|husdyr) (er )?(hjertelig |meget |også )?(velkomne|velkommen|tillatt|tilladt|tilladte|tillatte)", r"\bhundevennlig", r"\bhundevenlig",
+       r"\b(hunde|haustiere) (sind )?(bei uns )?(herzlich |gern |gerne |jederzeit |auch )?(willkommen|erlaubt|gestattet)", r"\bhundefreundlich", r"\bhund:? (pro nacht|€ ?\d|\d+[,.]?\d* ?€)",
+       r"\b(chiens|animaux)( de compagnie)? (sont )?(les )?(bienvenus|acceptés|admis|autorisés)", r"\b(chien|animal):? \d+[,.]?\d* ?€",
+       r"\b(honden|huisdieren) (zijn )?(van harte |ook )?(welkom|toegestaan)", r"\bhondvriendelijk", r"\bhond:? € ?\d",
+       r"\b(se )?(admiten|aceptan|permiten) (perros|mascotas|animales)", r"\b(perros|mascotas) (son )?(bienvenid[oa]s|admitid[oa]s|permitid[oa]s)",
+       r"\b(cani|animali)( domestici)? (sono )?(ammessi|benvenuti|accettati)", r"\b(koirat|lemmikit) (ovat )?(tervetulleita|sallittu)", r"\b(cães|animais) (são )?(bem-vindos|permitidos|aceites)"]
+LEASH = r"(\blead\b|leash|leine|anzuleinen|angeleint|en laisse|kopplad|koppel|\bbånd|\bsnor\b|aangelijnd|guinzaglio|correa|kytke)"
+# A "no dogs" about one part of a site (cabins, beach, pool) is not a no for the pitches.
+PART = r"(cabin|holiday ?home|house|ferienhaus|vakantie|mökki|chalet|lodge|mobile ?home|bungalow|room|apartment|stug|hytt|hütte|ferienwohnung|mietunterk|appartement|gîte|locatif|hébergement|huisje|accommodat|beach|strand|plage|playa|spiaggia|pool|piscin|zwembad|sanit|restaurant|shop|butik|playground|lekplats|spielplatz|aire de jeux|bad\b|badplats|swim)"
+NO_RE, YES_RE = [re.compile(x) for x in NO], [re.compile(x) for x in YES]
+
+
+def sentences(text):
+    for s in re.split(r'(?<=[.!?])\s+|\n|•|\|', text):
+        s = s.strip()
+        if 8 <= len(s) and re.search(DOGW, s, re.I):
+            yield s[:400]
+
+
+def verdict(text):
+    """(answer or None, quote) from a page's visible text."""
+    yes, no = [], []
+    for s in sentences(text):
+        lo = re.sub(r'\s+', ' ', s.lower().replace('’', "'"))
+        if any(r.search(lo) for r in NO_RE):
+            if not re.search(PART, lo): no.append(s)
+        elif any(r.search(lo) for r in YES_RE):
+            yes.append((s, bool(re.search(LEASH, lo))))
+    if no and not yes:
+        return 'no', no[0]
+    if yes and not no:
+        s, lead = next((y for y in yes if y[1]), yes[0])
+        return ('leashed' if lead else 'yes'), s
+    return None, ''
+
+
+def quote(s):
+    s = re.sub(r'\s+', ' ', s).strip()
+    if len(s) <= 140: return s
+    m = re.search(DOGW, s, re.I); a = max(0, min(m.start() - 50, len(s) - 140)) if m else 0
+    return ('…' if a else '') + s[a:a + 138].strip() + '…'
+
+
+# ---------- fetching ----------
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True); self.out, self.links, self.hide, self.href, self.atext = [], [], 0, None, []
+    def handle_starttag(self, tag, a):
+        if tag in ('script', 'style', 'noscript', 'template', 'svg'): self.hide += 1
+        if tag == 'a': self.href = dict(a).get('href'); self.atext = []
+        if tag in ('p', 'div', 'li', 'br', 'tr', 'h1', 'h2', 'h3', 'h4', 'section', 'td'): self.out.append('\n')
+    def handle_endtag(self, tag):
+        if tag in ('script', 'style', 'noscript', 'template', 'svg') and self.hide: self.hide -= 1
+        if tag == 'a' and self.href: self.links.append((self.href, ' '.join(self.atext))); self.href = None
+    def handle_data(self, d):
+        if self.hide: return
+        self.out.append(d)
+        if self.href: self.atext.append(d)
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html', 'Accept-Language': 'en,sv,de,fr,nl,da,no,fi'})
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        if 'html' not in (r.headers.get('Content-Type') or ''): return '', url
+        b = r.read(MAXB); cs = r.headers.get_content_charset() or (re.search(rb'charset=["\']?([\w-]+)', b[:3000]) or [None, b'utf-8'])[1].decode()
+        try: return b.decode(cs, 'replace'), r.geturl()
+        except LookupError: return b.decode('utf-8', 'replace'), r.geturl()
+
+
+def robots(host, scheme):
+    rp = urllib.robotparser.RobotFileParser()
+    try:
+        req = urllib.request.Request(f'{scheme}://{host}/robots.txt', headers={'User-Agent': UA})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r: rp.parse(r.read(300_000).decode('utf-8', 'replace').splitlines())
+    except urllib.error.HTTPError as e:
+        rp.parse([] if e.code >= 404 or e.code < 400 else ['User-agent: *', 'Disallow: /'])
+    except Exception:
+        rp.parse([])
+    return rp
+
+
+MORE = re.compile(r'(dog|pet|hund|chien|animaux|hond|huisdier|perro|mascota|cani|koira|lemmik|haustier|rules|regler|regeln|règlement|reglement|faq|praktisk|practical|info|price|priser|preise|tarif|prijz)', re.I)
+
+
+def check_host(host, urls):
+    """{url: (answer, quote) or None when the site could not be read}"""
+    out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme
+    rp = robots(host, scheme)
+    if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, f'{scheme}://{host}/'): return {u: None for u in urls}
+    deep = len(urls) <= 3  # a site with many spots is a directory: read only each spot's own page
+    for u in urls[:CAP]:
+        if not rp.can_fetch(UA, u): out[u] = None; continue
+        try:
+            body, final = get(u); time.sleep(PAUSE)
+        except Exception:
+            out[u] = None; continue
+        pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
+        if deep:
+            seen = {final}
+            for href, txt in pg.links:
+                v = urllib.parse.urljoin(final, html.unescape(href or '')).split('#')[0]
+                if v in seen or urllib.parse.urlsplit(v).netloc != urllib.parse.urlsplit(final).netloc or not MORE.search(v + ' ' + txt) or not rp.can_fetch(UA, v): continue
+                seen.add(v)
+                try:
+                    b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
+                except Exception: pass
+                if len(seen) > 3: break
+        a, q = verdict('\n'.join(texts))
+        out[u] = (a, quote(q)) if a else ('', '')
+    return out
+
+
+def main(limit):
+    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); tiles, where = {}, defaultdict(list)
+    for f in files:
+        recs = json.load(open(f)); tiles[f] = recs
+        for i, r in enumerate(recs):
+            if r[0] in ('camp', 'mh') and isinstance(r[4], dict) and r[4].get('website'):
+                w = r[4]['website'].split(';')[0].strip(); w = w if re.match(r'https?://', w) else 'https://' + w
+                where[w].append((f, i))
+    hosts = defaultdict(list)
+    for u in list(where)[:limit]:
+        h = urllib.parse.urlsplit(u).netloc.lower()
+        if h and not SKIP.search(h): hosts[h].append(u)
+    print('urls', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)
+    res, t0, today = {}, time.time(), date.today().isoformat()
+    with cf.ThreadPoolExecutor(WORKERS) as ex:
+        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us) for h, us in hosts.items()])):
+            try: res.update(r.result())
+            except Exception as e: print('host failed', e)
+            if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
+    got = {a: 0 for a in ('yes', 'leashed', 'no', '', None)}
+    for u, v in res.items():
+        got[v[0] if v else None] += 1
+        if v is None: continue  # unreadable now: keep what we knew
+        for f, i in where[u]:
+            g = tiles[f][i][4]
+            if v[0]: g['_web'] = {'t': today, 'dog': v[0], 'q': v[1]}
+            else: g.pop('_web', None)  # the site no longer says
+    for f, recs in tiles.items():
+        json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
+    print('done', got, round(time.time() - t0), 's')
+
+
+def selftest():
+    cases = [('Dogs are welcome on a lead. Showers included.', 'leashed'), ('Hundar är välkomna!', 'yes'), ('Inga hundar tillåtna på campingen.', 'no'),
+             ('Keine Hunde erlaubt.', 'no'), ('Hunde sind herzlich willkommen', 'yes'), ('Les chiens sont acceptés tenus en laisse.', 'leashed'),
+             ('Honden zijn welkom', 'yes'), ('Pets are welcome. No dogs in the cabins.', 'yes'), ('No dogs allowed in our holiday homes.', None),
+             ('Dogs welcome. No dogs allowed.', None), ('Hund 30 kr/natt', 'yes'), ('Animaux interdits sur le camping', 'no'), ('Opening hours 8-20', None),
+             ('Hunde er velkomne, men skal holdes i snor.', 'leashed'), ('We do not accept pets.', 'no'), ('Koirat tervetulleita', 'yes')]
+    bad = [(t, want, verdict(t)[0]) for t, want in cases if verdict(t)[0] != want]
+    for b in bad: print('FAIL', b)
+    assert not bad
+    assert len(quote('x' * 300 + ' dogs are welcome ' + 'y' * 300)) <= 142
+    print('web_check selftest ok', len(cases))
+
+
+if __name__ == '__main__':
+    selftest() if sys.argv[1:] == ['--selftest'] else main(int(sys.argv[1]) if len(sys.argv) > 1 else 10 ** 9)

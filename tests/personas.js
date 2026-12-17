@@ -90,7 +90,11 @@ const browser = await chromium.launch();
   const en = await english(page); if (en.length) note(who, 'English left in the Swedish sleep list: ' + en.join(' | '));
   check(/Sverige|Sweden/.test(await sheetText(page)), 'Swedish overnight rule is shown above the list');
   await tap(page, '#tfil [data-f="free"]').catch(() => note(who, 'no one-tap Free filter in the sleep list'));
-  const rows = page.locator('#sheet [data-k]'); check(await rows.count() > 0, 'free spots near Jönköping are listed');
+  // The only free place near Jönköping is a hike-in island tent pitch, so it must not be offered to a motorhome:
+  // the empty list has to offer one tap back to every spot.
+  const rows = page.locator('#sheet [data-k]');
+  if (!(await rows.count())) { check(await page.locator('#relax button').count() > 0, 'no free van spot nearby: list offers to turn the filter off'); await tap(page, '#relax button'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }); }
+  check(await rows.count() > 0, 'spots near Jönköping are listed');
   await rows.first().click(); page.taps++; await page.waitForTimeout(600);
   await snap(page, 'birgitta', 'spot');
   const spot = await sheetText(page);
