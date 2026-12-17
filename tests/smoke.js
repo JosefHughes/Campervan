@@ -49,6 +49,10 @@ for (const [name, device] of Object.entries(PHONES)) {
   const rows = page.locator('#sheet [data-k]');
   await rows.first().waitFor({ timeout: 10000 });
   check(await rows.count() > 5, 'sleep spots near Stockholm are listed');
+  // places come first: filters are one sideways row, and three places show without scrolling (two on the smallest phones)
+  const seen = await page.evaluate(() => { const nav = document.querySelector('nav').getBoundingClientRect().top; return [...document.querySelectorAll('#sheet [data-k]')].filter(b => b.getBoundingClientRect().bottom <= nav).length; });
+  const chipRows = await page.evaluate(() => new Set([...document.querySelectorAll('#tfil button')].map(b => Math.round(b.getBoundingClientRect().top))).size);
+  check(seen >= (device.viewport.height >= 800 ? 3 : 2) && chipRows === 1, `sleep list shows ${seen} places without scrolling, filters on ${chipRows} row`);
   await page.locator('#tfil [data-f=acc]').click();
   await page.waitForTimeout(300);
   check(await page.locator('#tfil [data-f=acc][aria-pressed=true]').count() === 1 && !page.errors.length, 'step-free filter works: ' + await page.locator('#sheet .list li').count() + ' rows');
@@ -61,7 +65,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   await ctx.route(/commons\.wikimedia\.org/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ query: { pages: { 1: { imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/t/og.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:X.jpg', extmetadata: { Artist: { value: '<a href="#">Jane Doe</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } }] } } } }) }));
   await rows.first().click();
   await page.waitForTimeout(800);
-  check(await page.locator('#sheet').getByText('Navigate').count() > 0, 'spot page has a Navigate button');
+  check(await page.locator('#sheet a', { hasText: 'Navigate' }).evaluate(a => a.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'spot page shows Navigate without scrolling');
   check(await page.locator('#wx').isVisible() && /Tonight/.test(await page.locator('#wx').innerText()), 'MET Norway forecast shows on the spot page');
   check(await page.locator('#wph img').count() === 1 && await page.locator('#wph img').evaluate(i => i.decode().then(() => i.naturalWidth > 0, () => false)) && /Jane Doe · CC BY-SA 4\.0/.test(await page.locator('#wph').innerText()), 'nearby Wikimedia photo shows with author and licence');
   check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));

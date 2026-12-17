@@ -87,15 +87,15 @@ function openPoi(k) {
   openSheet(`<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? ' <span class="tag">Added by you</span>' : ''}
     <h2 style="margin:10px 0 4px">${nameHtml(p)}</h2>
     <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
+    <div class="row" style="margin-top:10px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
+    ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
+    <button class="btn alt" id="pVerify">${ICON.check} Verify<span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span></button>
+    <button class="btn ghost" id="pFav" aria-pressed="${fav}">${fav ? 'Saved' : 'Save'}</button></div>
     ${isSleep ? stayBox(p) : `<p style="margin:10px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="wph" id="wph"></div>
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     ${scoreBox(p)}<div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div>
     <div class="fresh" id="wx" style="display:none"></div><div class="fresh" id="sky" style="display:none"></div>
-    <div class="row" style="margin-top:6px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
-    ${isSleep ? `<button class="btn alt" id="pCheck">${ICON.pin} Sleep here</button>` : ''}
-    <button class="btn alt" id="pVerify">${ICON.check} Verify<span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span></button>
-    <button class="btn ghost" id="pFav" aria-pressed="${fav}">${fav ? 'Saved' : 'Save'}</button></div>
     <div class="card" style="margin-top:14px;padding:12px"><b>Been here today?</b><div class="row" style="margin-top:8px"><button class="btn small" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" data-quick="changed">Something changed</button><button class="btn small ghost" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button></div></div>
     ${site || g.phone || g.opening_hours ? `<p class="small" style="margin:14px 0 0">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}
     ${isSleep ? ruleBox(cc) : ''}
