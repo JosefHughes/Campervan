@@ -10,7 +10,7 @@ const BASE = process.env.BASE || 'http://localhost:8765/';
 const OUT = path.join(__dirname, 'out');
 const LANGS = { en: ['en-US', 'en-US'], sv: ['sv-SE', 'sv'], de: ['de-DE', 'de-DE'], fr: ['fr-FR', 'fr-FR'], nl: ['nl-NL', 'nl-NL'], es: ['es-ES', 'es-ES'], pt: ['pt-PT', 'pt-PT'] }; // [Play, Apple]
 const SITE = 'https://stillspot.app/';
-const HOME = { latitude: 59.33, longitude: 18.06 };
+const HOME = { latitude: 36.72, longitude: -4.42 }; // Málaga: the winter launch zone on the Iberian sun coast
 const SIZES = { android: [1080, 1920], ios: [1290, 2796] }; // Play phone 9:16; App Store 6.9" display
 const ICON = fs.readFileSync(path.join(__dirname, 'icon.svg'), 'utf8');
 const FONT = fs.readFileSync(path.join(__dirname, '../vendor/fonts/fredoka-latin.woff2')).toString('base64');
@@ -56,7 +56,7 @@ async function appScreens(browser, lang) {
   await tap('#tonightBtn'); await snap(); // 2 sleep spots near here
   await tap('#sheet [data-k]'); await page.locator('#sheet details.rules summary').click().catch(() => {}); await snap(); // 3 spot page with the country's rules
   await tap('[data-close]'); await tap('#routeBtn'); await tap('[data-set="from"][data-how="me"]');
-  await page.fill('#rq', 'Åre').catch(() => {}); await page.locator('#rres button').first().waitFor({ timeout: 8000 }).catch(() => {});
+  await page.fill('#rq', 'Valencia').catch(() => {}); await page.locator('#rres button').first().waitFor({ timeout: 8000 }).catch(() => {});
   await tap('#rres button'); await tap('#rgo'); await page.locator('#rout [data-k]').first().waitFor({ timeout: 20000 }).then(() => page.locator('#rout').scrollIntoViewIfNeeded()).catch(() => {}); await snap(); // 4 trip plan
   await tap('[data-close]'); await tap('nav button[data-v=quests]'); await snap(); // 5 quests
   await ctx.close();
