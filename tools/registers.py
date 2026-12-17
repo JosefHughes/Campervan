@@ -189,6 +189,9 @@ def main(d):
     regs = []
     for src in REGION:
         for f in sorted(glob.glob(os.path.join(d, src + '*'))):
+            if os.environ.get('REG_REPORT'):  # a peek at each file's shape, for tuning the readers
+                try: rs = rows(f); open(os.environ['REG_REPORT'] + '.sample', 'a').write(f'== {f} {len(rs)} rows\n' + '\n'.join(json.dumps(r, ensure_ascii=False)[:1500] for r in rs[:3]) + '\n')
+                except Exception as e: open(os.environ['REG_REPORT'] + '.sample', 'a').write(f'== {f} unreadable: {e}\n')
             got = entries(f, src); regs += got; print(f, len(got), 'campsites/motorhome areas', sum(bool(e['p']) for e in got), 'with coordinates')
     if not regs: sys.exit('no register entries read: nothing changed')
     files, spots = {}, []
@@ -215,6 +218,14 @@ def main(d):
     for src in sorted(srcs):
         n = sum(e['s'] == src for e in regs); k = sum(e['s'] == src for e, _ in m)
         print(f'{src}: {k} of {n} register entries matched to a spot')
+    if os.environ.get('REG_REPORT'):  # for checking matches by hand: one line per match, then the unmatched entries
+        with open(os.environ['REG_REPORT'], 'w') as f:
+            for e, i in m:
+                sp = spots[i]; d = round(hav(*e['p'], sp['lat'], sp['lon'])) if e['p'] else ''
+                f.write('\t'.join(map(str, ['match', e['s'], e['id'], e['n'], sp['n'], d, e['web'] == sp['web'] and e['web'] or '', sp['lat'], sp['lon']])) + '\n')
+            hit = {id(e) for e, _ in m}
+            for e in regs:
+                if id(e) not in hit: f.write('\t'.join(map(str, ['miss', e['s'], e['id'], e['n'], '', '', e['web'], *(e['p'] or ('', ''))])) + '\n')
     print('spots now on an official register:', len(m), 'of', len(spots), 'campsites/motorhome areas in Iberia')
 
 
