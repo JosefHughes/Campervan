@@ -1,0 +1,12 @@
+# Pages go out unaltered (no-transform), so Cloudflare does not inject its own analytics script:
+# Stillspot counts visits one way only (js/metrics.js), and the CSP would block that script anyway.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/legal
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/partners
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/metrics
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
