@@ -366,5 +366,10 @@ StillI18n({
     "Can you stay overnight here in a van?": "Kun je hier overnachten met een camper?",
     "Are dogs allowed?": "Zijn honden toegestaan?",
     "On a lead": "Aangelijnd",
+    "Verified": "Geverifieerd",
+    "Likely": "Waarschijnlijk",
+    "Unchecked: map data only": "Niet gecontroleerd: alleen kaartgegevens",
+    "Campsite on the map": "Camping op de kaart",
+    "Overnight likely, not confirmed yet": "Overnachten waarschijnlijk, nog niet bevestigd",
   },
 });

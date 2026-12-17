@@ -18,9 +18,10 @@ function facts(g, stay) {
 // "Can I stay here?": the three answers a traveller needs before driving there, each with its source.
 // Unknowns invite whoever is there to answer, for bonus XP.
 function stayBox(p) {
-  const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || !dg || !fe;
+  const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe;
   const row = (a, col, src, q) => `<li><b style="color:${col}">${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b> ${src[0] === 'Not known yet' ? '' : `<span class="small muted">· ${src.map(x => `<span>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<br><span class="small" translate="no">"${esc(q)}"</span>` : ''}</li>`;
-  return `<ul class="stay">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
+  const [tr] = tierOf(p);
+  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· <span>${freshOf(p)[0]}</span></span></p><ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
 }
 function reportSummary(k) {
   const rs = S.reports[k]; if (!rs?.length) return '';
@@ -47,7 +48,7 @@ function openPoi(k) {
   openSheet(`<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? ' <span class="tag">Added by you</span>' : ''}
     <h2 style="margin:10px 0 4px">${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}</h2>
     <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
-    <p style="margin:10px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>${isSleep ? stayBox(p) : ''}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
+    ${isSleep ? stayBox(p) : `<p style="margin:10px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="wph" id="wph"></div>
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     ${scoreBox(p)}<div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div>

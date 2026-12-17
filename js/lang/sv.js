@@ -404,5 +404,10 @@ StillI18n({
     "Can you stay overnight here in a van?": "Kan man övernatta här i husbil?",
     "Are dogs allowed?": "Är hundar tillåtna?",
     "On a lead": "I koppel",
+    "Verified": "Verifierad",
+    "Likely": "Trolig",
+    "Unchecked: map data only": "Okontrollerad: bara kartdata",
+    "Campsite on the map": "Camping på kartan",
+    "Overnight likely, not confirmed yet": "Övernattning trolig, inte bekräftad än",
   },
 });

@@ -65,7 +65,7 @@ function openVerify(k) {
   const p = getPoi(k); if (!p) return; const T = C.TYPES[p.t];
   const v = {overnight: T.group === 'sleep' ? '' : 'na', price: '', amount: '', quiet: 0, has: [], note: ''};
   // Answering what nobody knows yet earns a bonus: overnight, dogs or price still unknown for this spot.
-  const unk = T.group === 'sleep' ? {overnight: overnightOf(p) === 'unknown', dog: !dogInfo(p)[0], price: !feeInfo(p)[0]} : {};
+  const unk = T.group === 'sleep' ? {overnight: ['unknown', 'likely'].includes(overnightOf(p)), dog: !dogInfo(p)[0], price: !feeInfo(p)[0]} : {};
   const last = (S.reports[k] || []).at(-1), recent = last && Date.now() - last.t < 30 * 864e5;
   openSheet(`<h2>Verify this ${esc(T.label.toLowerCase())}</h2><p class="small muted" style="margin:4px 0 0">${esc(p.n || '')} · What did you see today? ${recent ? 'You verified it recently, so this one earns +5 XP.' : sparseAt(p) ? 'Few fresh checks around here, so this one earns double: +120 XP.' : 'Earns +60 XP.'}</p>${!recent && Object.values(unk).some(Boolean) ? '<p class="small" style="margin:4px 0 0;color:var(--gold)">Nobody knows yet if dogs, vans or fees are OK here. Answer a question marked ★ for +30 XP more.</p>' : ''}
     ${T.group === 'sleep' ? `<label>Can you stay overnight here in a van?${unk.overnight ? ' <span>★</span>' : ''}</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>

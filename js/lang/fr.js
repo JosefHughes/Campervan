@@ -366,5 +366,10 @@ StillI18n({
     "Can you stay overnight here in a van?": "Peut-on dormir ici en van ?",
     "Are dogs allowed?": "Les chiens sont-ils acceptés ?",
     "On a lead": "En laisse",
+    "Verified": "Vérifié",
+    "Likely": "Probable",
+    "Unchecked: map data only": "Non vérifié : données de carte seulement",
+    "Campsite on the map": "Camping sur la carte",
+    "Overnight likely, not confirmed yet": "Nuit probablement possible, pas encore confirmé",
   },
 });
