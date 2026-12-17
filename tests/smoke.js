@@ -178,6 +178,9 @@ console.log('Simple mode and Swedish');
   await page.waitForTimeout(500);
   check(await page.evaluate(() => document.documentElement.classList.contains('easy')), 'simple mode turns on from the welcome screen');
   for (const v of ['me', 'map']) { await page.locator(`nav button[data-v=${v}]`).click(); check(await overflow(page) <= 0, `big text fits at 320 px on ${v}`); }
+  await page.locator('nav button[data-v=me]').click();
+  check(await page.locator('#meOut .xpb').isHidden() && await page.locator('#meOut .game').isHidden(), 'simple mode hides levels, badges and season on Me');
+  await page.locator('nav button[data-v=map]').click();
   check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
   await ctx.close();
 }
@@ -198,6 +201,25 @@ console.log('Home-screen shortcuts');
   check(!page.scripts.slice(page.scripts.lastIndexOf('js/app.js')).includes('js/link.js'), 'a plain visit does not fetch the link handler');
   const m = await (await page.request.get(BASE + 'manifest.webmanifest')).json();
   check(m.shortcuts?.length >= 2 && m.display === 'standalone', 'manifest has app shortcuts and standalone display');
+  await ctx.close();
+}
+
+console.log('Me: impact first, every part one tap away');
+{
+  const { ctx, page } = await open(browser, PHONES['Pixel 5'], { geolocation: { latitude: 37.02, longitude: -7.93 } });
+  await page.locator('#oNear').click(); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  await page.locator('nav button[data-v=me]').click();
+  await page.locator('#meCheck').waitFor({ timeout: 5000 });
+  const vh = page.viewportSize().height, top = sel => page.locator(sel).evaluate(e => e.getBoundingClientRect().top);
+  check(await top('#meCheck') < vh - 140 && await top('.jump') < vh - 140, 'a new traveller sees how their first check helps, and every part of Me, without scrolling');
+  check(!(await page.locator('#meOut .stat').count()) && !(await page.locator('#meOut .game').evaluate(e => e.open)), 'no wall of zero stats, badges fold away until opened');
+  check(/Portugal/.test(await page.locator('#meOut .rules summary').first().innerText()), 'in the Algarve the Portuguese overnight rules come first');
+  await page.locator('.jump button', { hasText: 'Backup' }).click(); await page.waitForTimeout(900);
+  const y = await top('#meBak');
+  check(y >= 0 && y < 200, 'Backup in the jump row brings its section to the top: ' + Math.round(y));
+  await page.locator('#meCheck').click();
+  await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
+  check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet .list [data-k]').count() > 0 && !page.errors.length, 'Find a spot to check opens the sleep list on the map ' + page.errors.join(' | '));
   await ctx.close();
 }
 
