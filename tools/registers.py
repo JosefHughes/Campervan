@@ -99,7 +99,7 @@ def rows(path):
 
 def pick(r, *pats):
     """Value of the first field whose (folded) name matches one of the patterns, in pattern order."""
-    keys = [(fold(k), k) for k in r]
+    keys = sorted(((fold(k), k) for k in r), key=lambda x: x[0].startswith('cod'))  # 'Modalidad' before 'Cod. Modalidad'
     for p in pats:
         for fk, k in keys:
             if re.search(p, fk) and str(r[k]).strip() not in ('None', '', '-'):
@@ -150,7 +150,8 @@ def fetch(d):
     save('es-vc.csv', vc)
     def pt():  # the whole register at once, else the coastal municipalities one by one
         try: return get(PT, 900)
-        except Exception:
+        except Exception as e:
+            open(os.path.join(d, 'fetch.log'), 'a').write(f'pt whole register: {e!r}\n')
             recs = []
             for c in ['Albufeira', 'Alcoutim', 'Aljezur', 'Castro Marim', 'Faro', 'Lagoa', 'Lagos', 'Loulé', 'Monchique', 'Olhão', 'Portimão', 'São Brás de Alportel', 'Silves', 'Tavira',
                       'Vila do Bispo', 'Vila Real de Santo António', 'Odemira', 'Sines', 'Grândola', 'Santiago do Cacém']:
@@ -171,15 +172,18 @@ def rows_of(b):
 # ---------- matching ----------
 def match(regs, spots):
     """[(register entry, spot index)], each spot and each entry used at most once, best score first."""
-    by_web, cand = {}, []
+    by_web, cand, webs = {}, [], {}
+    for e in regs: webs[e['web']] = webs.get(e['web'], 0) + 1
     for i, s in enumerate(spots):
         if s['web']: by_web.setdefault(s['web'], []).append(i)
     for j, e in enumerate(regs):
         box = REGION[e['s']]
         inbox = [i for i, s in enumerate(spots) if box[0] <= s['lat'] <= box[1] and box[2] <= s['lon'] <= box[3]] if not e['p'] else None
-        for i in by_web.get(e['web'], []):
+        # A website shared by several places is a chain, a federation or a town hall: it proves nothing.
+        for i in by_web.get(e['web'], []) if len(by_web.get(e['web'], [])) == 1 and webs[e['web']] == 1 else []:
             s = spots[i]; d = hav(*e['p'], s['lat'], s['lon']) if e['p'] else 0
-            if d < 3000 and box[0] <= s['lat'] <= box[1] and box[2] <= s['lon'] <= box[3]: cand.append((3 - d / 3000, j, i))
+            tw = set(words(e['town'])); named = name_sim(e['n'], s['n'], e['town']) >= 0.34 or not (words(e['n'], tw) and words(s['n'], tw))
+            if d < 3000 and (e['p'] or named) and box[0] <= s['lat'] <= box[1] and box[2] <= s['lon'] <= box[3]: cand.append((3 - d / 3000, j, i))
         if e['p']:
             near = [(hav(*e['p'], s['lat'], s['lon']), i) for i, s in enumerate(spots) if abs(s['lat'] - e['p'][0]) < 0.02 and abs(s['lon'] - e['p'][1]) < 0.025]
             for d, i in near:
@@ -256,17 +260,18 @@ def selftest():
                             {'name': 'Hotel Sol', 'objects_type': 'Hoteles', 'coord_x': '-4.79', 'coord_y': '36.49'},
                             {'name': 'Área de autocaravanas Níjar', 'objects_type': 'Campamentos de turismo', 'group': 'Área de pernocta de autocaravanas', 'coord_x': '581000', 'coord_y': '4090000', 'registration_code': 'CAL/9'}]},
                   open(os.path.join(d, 'es-an.json'), 'w'))
-        open(os.path.join(d, 'es-vc.csv'), 'w', encoding='latin-1').write('Signatura;Estado;Categoria;Nombre;Municipio;Web;Modalidad;Fecha Baja\nCV-C1;Alta;1ª;CAMPING LA MANGUITA;Altea;;Camping;\nCV-C2;Baja;2ª;Camping Viejo;Denia;;Camping;2019-01-01\n')
+        open(os.path.join(d, 'es-vc.csv'), 'w', encoding='latin-1').write('Signatura;Estado;Categoria;Nombre;Municipio;Web;Cod. Modalidad;Modalidad;Fecha Baja\nCV-C1;Alta;1ª;CAMPING LA MANGUITA;Altea;;C;CAMPING; \nCV-C2;Baja;2ª;Camping Viejo;Denia;;C;CAMPING;2019-01-01\nCV-C3;Alta;1ª;Orbitur Altea;Altea;orbitur.pt;C;CAMPING;\n')
         json.dump([{'NumeroRegisto': '123', 'Denominacao': 'Parque de Campismo de Sagres', 'TipologiaET': 'Parque de campismo e de caravanismo', 'Latitude': '37.0255', 'Longitude': '-8.9466', 'Estado': 'Em funcionamento'}],
                   open(os.path.join(d, 'pt.json'), 'w'))
         regs = [e for s in REGION for f in glob.glob(os.path.join(d, s + '*')) for e in entries(f, s)]
-    assert len(regs) == 4 and {e['id'] for e in regs} == {'CMA/001', 'CAL/9', 'CV-C1', '123'}, regs
+    assert len(regs) == 5 and {e['id'] for e in regs} == {'CMA/001', 'CAL/9', 'CV-C1', 'CV-C3', '123'}, regs
     assert next(e for e in regs if e['id'] == 'CAL/9')['c'] == 'mh' and next(e for e in regs if e['id'] == '123')['c'] == 'camp'
     spots = [{'lat': 36.4951, 'lon': -4.7893, 'n': 'Camping Marbella', 'web': ''}, {'lat': 36.5, 'lon': -4.77, 'n': 'Other', 'web': 'campingmarbella.com'},
              {'lat': 38.58, 'lon': -0.05, 'n': 'Camping La Manguita', 'web': ''}, {'lat': 37.0257, 'lon': -8.9468, 'n': '', 'web': ''},
-             {'lat': 37.3, 'lon': -2.1, 'n': 'Camping Níjar', 'web': ''}, {'lat': 39.0, 'lon': -0.2, 'n': 'Camping Manguita Beach', 'web': ''}]
+             {'lat': 37.3, 'lon': -2.1, 'n': 'Camping Níjar', 'web': ''}, {'lat': 39.0, 'lon': -0.2, 'n': 'Camping Manguita Beach', 'web': ''},
+             {'lat': 39.1, 'lon': -0.3, 'n': 'Orbitur Valencia', 'web': 'orbitur.pt'}, {'lat': 39.2, 'lon': -0.3, 'n': 'Orbitur Norte', 'web': 'orbitur.pt'}]
     got = {e['id']: i for e, i in match(regs, spots)}
-    assert got == {'CMA/001': 1, 'CV-C1': 2, '123': 3}, got  # same website wins over a near name; unnamed lone spot 20 m away; Níjar 40 km off: no
+    assert got == {'CMA/001': 1, 'CV-C1': 2, '123': 3}, got  # same website wins over a near name; unnamed lone spot 20 m away; Níjar 40 km off: no; a chain's website: no
     print('registers selftest ok')
 
 
