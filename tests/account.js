@@ -23,7 +23,7 @@ async function phone(browser, state, path = '') {
   await page.waitForFunction(() => window.StillAccount && document.querySelector('#nav'));
   return { ctx, page };
 }
-const me = async page => { await page.locator('#nav [data-v=me]').click(); await page.waitForSelector('#meOut h3'); };
+const me = async page => { await page.locator('#nav [data-v=me]').click(); await page.waitForSelector('#meOut #meSet'); };
 const local = page => page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')));
 const names = s => (s.checkins || []).map(c => c.name).sort().join(',');
 const synced = page => page.waitForFunction(() => window.StillAccount.signedIn && !window.StillAccount.pending && window.StillAccount.lastSync, null, { timeout: 15000 });
