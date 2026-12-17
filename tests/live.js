@@ -1,0 +1,60 @@
+// The real site, as a traveller on a phone meets it: run by .github/workflows/health.yml after every deploy and every few hours.
+// Nothing is mocked except that this run never sends metrics or posts, so it does not count as a user or add data.
+// Run: node tests/live.js   (BASE=https://stillspot.app/ by default; WANT_V=still-vNN also checks the deployed version)
+const { chromium, devices } = require('playwright');
+
+const BASE = process.env.BASE || 'https://stillspot.app/';
+const SUN_COAST = { latitude: 37.09, longitude: -8.25 }; // Algarve, the winter launch zone
+const problems = [];
+const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) problems.push(what); };
+const get = async (path, type) => { try { const r = await fetch(new URL(path, BASE), { headers: { 'user-agent': 'stillspot-health' } }); const ok = r.ok && (!type || (r.headers.get('content-type') || '').includes(type)); return { ok, status: r.status, text: ok ? await r.text() : '' }; } catch (e) { return { ok: false, status: e.message, text: '' }; } };
+
+(async () => {
+  // 1. The pieces the app and search engines need answer.
+  const health = await get('api/health');
+  check(health.ok, `/api/health answers (${health.status})`);
+  const idx = await get('data/index.json', 'json');
+  check(idx.ok && idx.text.length > 1000, `spot index loads (${idx.status}, ${Math.round(idx.text.length / 1024)} KB)`);
+  const sw = await get('sw.js');
+  const v = (sw.text.match(/const V = '([^']+)'/) || [])[1];
+  check(sw.ok && v && (!process.env.WANT_V || v === process.env.WANT_V), `deployed app version ${v}${process.env.WANT_V ? ` matches main (${process.env.WANT_V})` : ''}`);
+  const maps = await get('sitemap.xml');
+  const sub = (maps.text.match(/<loc>([^<]+)<\/loc>/) || [])[1];
+  const firstSpot = sub ? ((await get(sub)).text.match(/<loc>([^<]+\/s\/[^<]+)<\/loc>/) || [])[1] : null;
+  const spotPage = firstSpot ? await get(firstSpot, 'html') : { ok: false, status: 'no spot URL in sitemap' };
+  check(spotPage.ok && /Stillspot/.test(spotPage.text), `a spot page from the sitemap opens (${spotPage.status})`);
+  const wx = await get(`api/wx?lat=${SUN_COAST.latitude}&lon=${SUN_COAST.longitude}`, 'json');
+  check(wx.ok && /"T":\[/.test(wx.text), `weather forecast answers (${wx.status})`);
+
+  // 2. A traveller on the sun coast finds somewhere to sleep tonight.
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['Pixel 5'], geolocation: SUN_COAST, permissions: ['geolocation'], locale: 'en-GB' });
+  await ctx.route(/\/api\/(m|post)(\?|$)|ntfy\.sh/, r => r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 204 }));
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => /Content Security Policy/.test(m.text()) && errors.push(m.text()));
+  page.on('response', r => r.url().startsWith(BASE) && r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+  const t0 = Date.now();
+  try {
+    await page.goto(BASE);
+    await page.waitForSelector('#modal.on', { timeout: 20000 });
+    check(true, `first screen shows in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    await page.locator('#oNear').click();
+    const rows = page.locator('#sheet [data-k]');
+    await rows.first().waitFor({ timeout: 20000 });
+    check(await rows.count() > 5, `sleep spots near the traveller are listed (${await rows.count()})`);
+    await rows.first().click();
+    await page.locator('#sheet').getByText('Navigate').first().waitFor({ timeout: 10000 });
+    check(true, 'a spot opens with a Navigate button');
+    await page.waitForFunction(() => /Tonight/.test(document.querySelector('#wx')?.innerText || ''), null, { timeout: 15000 }).then(() => check(true, 'the spot shows tonight\'s weather'), () => check(false, 'the spot shows tonight\'s weather'));
+    await page.goBack(); await page.waitForTimeout(500);
+    check(page.url().startsWith(BASE), 'Back stays in the app');
+    check(await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !!r)), 'offline support (service worker) is installed');
+  } catch (e) { check(false, 'traveller journey: ' + e.message.split('\n')[0]); }
+  check(!errors.length, 'no errors on the page' + (errors.length ? ': ' + [...new Set(errors)].slice(0, 5).join(' | ') : ''));
+  await browser.close();
+
+  if (problems.length) require('fs').writeFileSync(process.env.PROBLEMS || 'live-problems.txt', problems.map(p => '- ' + p).join('\n') + '\n');
+  console.log(problems.length ? `${problems.length} problem(s)` : 'all good');
+  process.exit(problems.length ? 1 : 0);
+})();

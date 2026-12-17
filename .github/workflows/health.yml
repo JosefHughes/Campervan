@@ -1,35 +1,81 @@
 name: Health
-# Daily: is stillspot.app up, and how close is the Worker to the free plan's 100,000 requests a day?
-# Requests are counted by the Worker itself (1 in 100 sampled, worker/metrics.js), so no extra token is needed.
-# Problems open (or update) one GitHub issue, which notifies the owner; nothing runs until the site is deployed.
+# Is stillspot.app really working for a traveller on a phone, and is every job on main passing?
+# - After every deploy and every 3 hours: tests/live.js walks the real site on a phone (spots near me, a spot, weather, Back,
+#   offline, a spot page from the sitemap) and checks the deployed version is main's. Also the Worker's free-plan request cap.
+# - After any workflow on main finishes: a failure opens one issue per workflow; its next success closes it.
+# Problems open (or update) a GitHub issue, which notifies the owner, and the hourly improvement run fixes open ones first.
+# GitHub's own cron can lag or skip runs, so deploy-triggered checks are the dependable ones.
 on:
   schedule:
-    - cron: '41 6 * * *'
+    - cron: '41 */3 * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: [Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for dog rules, Store apps]
+    types: [completed]
+    branches: [main]
 permissions:
+  contents: read
   issues: write
+concurrency:
+  group: health-${{ github.event.workflow_run.name || 'live' }}
+  cancel-in-progress: true
 jobs:
-  check:
+  # Any job on main that fails gets an issue; the same job passing again closes it.
+  job:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAME: ${{ github.event.workflow_run.name }}
+      OK: ${{ github.event.workflow_run.conclusion == 'success' }}
+      URL: ${{ github.event.workflow_run.html_url }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Open or close the issue for this job
+        run: |
+          title="Failing on main: $NAME"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ "$OK" = true ]; then
+            [ -z "$open" ] || { gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Passing again: $URL" >/dev/null; gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null; }
+            exit 0
+          fi
+          body="\"$NAME\" failed on main at commit ${SHA:0:7}: $URL"$'\n\n'"This issue closes by itself when the job passes again."
+          if [ -n "$open" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Failed again: $URL" >/dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null; fi
+          echo "::warning::$title"
+
+  # The real site, as a traveller meets it.
+  live:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.name == 'Deploy stillspot.app (Cloudflare)' || github.event.workflow_run.name == 'Deploy to GitHub Pages'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       DEPLOYED: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       SITE: https://stillspot.app
       CAP: 100000
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+        if: env.DEPLOYED == 'true'
+      - uses: actions/setup-node@v4
+        if: env.DEPLOYED == 'true'
+        with:
+          node-version: 22
       - name: Check
+        if: env.DEPLOYED == 'true'
         run: |
-          if [ "$DEPLOYED" != true ]; then echo "::notice::stillspot.app is not deployed yet"; exit 0; fi
-          problems=""
-          curl -fsS --retry 3 --retry-delay 20 "$SITE/api/health" >/dev/null || problems="$problems- $SITE/api/health does not answer.\n"
+          npm i --no-save --no-package-lock playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          export WANT_V=$(sed -n "s/^const V = '\([^']*\)'.*/\1/p" sw.js) PROBLEMS=problems.txt
+          # The site can take a few minutes to pick up a deploy (the other deploy may still be running), so try for ~5 minutes.
+          for try in 1 2 3 4; do rm -f problems.txt; node tests/live.js && break; [ $try = 4 ] || sleep 90; done
           req=$(curl -fsS "$SITE/api/metrics" | jq -r '.requests // {} | to_entries | sort_by(.key) | map(.value) | .[-2:] | max // 0') || req=0
           echo "Worker requests on the busiest of the last two days: $req of $CAP"
-          [ "$req" -ge $((CAP * 70 / 100)) ] && problems="$problems- The Worker served about $req requests in a day, $((req * 100 / CAP))% of the free plan's $CAP. Past the cap, /api and spot pages stop until midnight UTC: move to Workers Paid (5 USD a month) or cut requests.\n"
+          [ "$req" -lt $((CAP * 70 / 100)) ] || echo "- The Worker served about $req requests in a day, $((req * 100 / CAP))% of the free plan's $CAP. Past the cap, /api and spot pages stop until midnight UTC: move to Workers Paid (5 USD a month) or cut requests." >> problems.txt
           title="Health check: stillspot.app needs attention"
           open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ -z "$problems" ]; then echo "All good"; [ -n "$open" ] && gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null; exit 0; fi
-          body=$(printf "Found by the daily health check on $(date -u +%F):\n\n$problems\nThis issue closes by itself once the check passes.")
+          if [ ! -s problems.txt ]; then echo "All good"; [ -z "$open" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null; exit 0; fi
+          body=$(printf "Found by the health check on $(date -u '+%F %H:%M') UTC ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID):\n\n%s\n\nThis issue closes by itself once the check passes." "$(cat problems.txt)")
           if [ -n "$open" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="$body" >/dev/null
           else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null; fi
-          printf "$problems"; exit 1
+          cat problems.txt; exit 1
