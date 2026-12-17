@@ -261,6 +261,37 @@ const browser = await chromium.launch();
   await done(who, page, ctx);
 }
 
+// 8. Every screen, every language: a traveller who picked Swedish, German, French, Dutch, Spanish or Portuguese walks every screen near Faro.
+// Fails on any phrase the language file translates but the screen still shows in English, and on English words the language never uses.
+{ const vm = require('vm'), table = l => { let o; vm.runInNewContext(fs.readFileSync(`js/lang/${l}.js`, 'utf8'), { window: {}, StillI18n: x => { o = x; } }); return o; };
+  const words = s => s.toLowerCase().match(/[a-z']{4,}/g) || [];
+  for (const [l, locale] of [['sv', 'sv-SE'], ['de', 'de-DE'], ['fr', 'fr-FR'], ['nl', 'nl-NL'], ['es', 'es-ES'], ['pt', 'pt-PT']]) {
+    const who = `Every screen in ${l}`; console.log(who);
+    const { dict, countries } = table(l), en = new Set(), own = new Set();
+    for (const [k, v] of Object.entries(dict)) { words(k).forEach(w => en.add(w)); words(String(v)).forEach(w => own.add(w)); }
+    const arg = [[...en].filter(w => !own.has(w)), Object.keys(dict).filter(k => dict[k] !== k), Object.keys(countries)];
+    const { ctx, page } = await phone(browser, devices['Pixel 5'], { at: [37.09, -8.25], locale });
+    const left = new Map(), scan = async where => (await page.evaluate(([EN, KEYS, CN]) => {
+      const S = new Set(EN), K = new Set(KEYS), out = [], bad = t => { const ws = t.toLowerCase().match(/[a-z']{4,}/g) || [], hit = ws.filter(w => S.has(w)).length;
+        return K.has(t.replace(/(?<!\w)-?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g, '#').replace(new RegExp(`\\b(${CN.join('|')})\\b`, 'g'), '%')) || hit >= 2 || (hit && ws.length === 1); };
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (t && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,[lang=en],[translate=no],[data-k] b,#sheet h2,.stop') && bad(t)) out.push(t.slice(0, 70)); }
+      for (const e of document.querySelectorAll('[placeholder],[aria-label]')) for (const a of ['placeholder', 'aria-label']) { const t = e.getAttribute(a); if (t && e.offsetParent && bad(t)) out.push(`${a}="${t.slice(0, 60)}"`); }
+      return out; }, arg)).forEach(t => left.has(t) || left.set(t, where));
+    const step = async (where, fn) => { try { await fn(); await page.waitForTimeout(600); await scan(where); } catch (e) { check(false, `${where} opens`); } };
+    const close = async () => { for (let i = 0; i < 3; i++) await page.locator('[data-close]:visible').first().click({ timeout: 500 }).catch(() => {}); };
+    await scan('welcome');
+    await step('sleep list', async () => { await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }); });
+    await step('spot', async () => { await page.locator('#sheet [data-k]').first().click(); await page.waitForTimeout(800); });
+    await step('verify', () => tap(page, '#pVerify')); await close();
+    for (const b of ['sunBtn', 'helpBtn', 'addBtn', 'routeBtn', 'tonightBtn', 'checkBtn']) { await step(b, async () => { if (!await page.locator('#' + b).isVisible()) await tap(page, '#moreBtn'); await tap(page, '#' + b); }); await close(); }
+    await page.locator('#pickCancel:visible').click({ timeout: 500 }).catch(() => {});
+    for (const v of ['quests', 'journal', 'garage', 'me']) await step(v, () => tap(page, `nav button[data-v="${v}"]`));
+    check(!left.size, `no English left on any screen ${[...left].map(([t, w]) => `[${w}] ${t}`).join(' | ')}`);
+    await done(who, page, ctx);
+  }
+}
+
 await browser.close();
 console.log(`\n${notes.length} note(s) for the build list:\n` + notes.map(n => ' - ' + n).join('\n'));
 console.log(failed ? `${failed} check(s) failed` : 'Every traveller finished their trip');

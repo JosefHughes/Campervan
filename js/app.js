@@ -538,7 +538,7 @@ function newDraft(c) {
 // ================= header =================
 function renderHeader() {
   const l = ST.level, a = xpFor(l), b = xpFor(l + 1), f = (ST.xp - a) / (b - a);
-  $('lvlNum').textContent = l; $('lvlBtn').setAttribute('aria-label', `Level ${l}, ${ST.title}: ${fmt(ST.xp - a)} of ${fmt(b - a)} XP`);
+  $('lvlNum').textContent = l; $('lvlBtn').setAttribute('aria-label', `Level ${l} · ${ST.title} · ${fmt(b - ST.xp)} XP to level ${l + 1}`);
   $('ringArc').setAttribute('stroke-dashoffset', (113 * (1 - f)).toFixed(1));
 }
 function renderFilters() {

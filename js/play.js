@@ -10,7 +10,7 @@ function renderQuests() {
   <h3 style="margin:0 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
   <div class="cards">${ST.quests.map(({q, got, done}) => `<div class="card" style="${done ? 'border-color:' + q.color : ''}">
     <div class="qhead"><h3 style="color:${q.color}">${esc(q.name)}</h3><span class="tag" style="${done ? `background:${q.color};color:#0b2228` : ''}">${done ? 'Complete' : `${Math.min(got.length, q.need)}/${q.need}`}</span></div>
-    <p class="small muted" style="margin:6px 0 0">${esc(q.blurb)} Sleep within 15 km of any ${q.need} of ${q.ids.length}.</p>
+    <p class="small muted" style="margin:6px 0 0"><span>${esc(q.blurb)}</span> <span>Sleep within 15 km of any ${q.need} of ${q.ids.length}.</span></p>
     <div class="qbar"><i style="width:${Math.min(100, got.length / q.need * 100)}%;background:${q.color}"></i></div>
     <div class="small"><b style="color:var(--gold)">+${q.xp} XP</b> and <b style="color:var(--gold)">${q.coins} coins</b></div>
     <div class="stops">${q.ids.map(id => `<button class="stop ${ST.lmSeen.has(id) ? 'done' : ''}" data-lm="${id}">${esc(C.LM[id].name)}</button>`).join('')}</div></div>`).join('')}</div>`;
@@ -20,7 +20,7 @@ $('questsOut').addEventListener('click', e => { const s = e.target.closest('[dat
 // ================= journal =================
 function renderJournal() {
   const es = [...ST.per].reverse(), cur = S.settings.cur;
-  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2><p class="muted" style="margin:4px 0 0">${ST.count} check-ins · ${fmt(ST.km)} km · ${ST.nights} nights · ${fmt(ST.spend)} ${esc(cur)} spent · ${ST.verifies} spots verified</p></div><button class="btn" id="jNew">${ICON.pin} Check in</button>${ST.count ? '<button class="btn alt" id="jShare">Share with family</button><button class="btn alt" id="jCard">Trip card</button>' : ''}</div>
+  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2><p class="muted" style="margin:4px 0 0"><span>${ST.count} check-ins</span> · ${fmt(ST.km)} km · <span>${ST.nights} nights</span> · ${fmt(ST.spend)} ${esc(cur)} <span>spent</span> · <span>${ST.verifies} spots verified</span></p></div><button class="btn" id="jNew">${ICON.pin} Check in</button>${ST.count ? '<button class="btn alt" id="jShare">Share with family</button><button class="btn alt" id="jCard">Trip card</button>' : ''}</div>
   ${es.length ? es.map(({c, parts, gained}) => `<div class="entry"><span class="dot"></span><div>
     <div class="row" style="justify-content:space-between"><div><b style="font-size:17px">${esc(c.name)}</b> <span class="muted small">${esc(c.cc || '')}</span></div><span class="small muted">${fmtDate(c.date)}</span></div>
     <div class="small muted">${c.nights} night${c.nights == 1 ? '' : 's'} · ${(STAYS.find(s => s[0] === c.stay) || ['', 'Other'])[1]}${c.km !== '' ? ' · ' + fmt(c.km) + ' km' : ''}${c.spend !== '' ? ' · ' + fmt(c.spend) + ' ' + esc(cur) : ''}</div>

@@ -31,9 +31,12 @@ const pages = fs.readdirSync(path.join(T, '_site/s'), {recursive: true}).filter(
 const page = n => pages.find(p => p.includes(`<h1>${n}`)) || '';
 ok(/Kartuppgifterna ändrades senast i OpenStreetMap|Map details last edited in OpenStreetMap/.test(page('Overture camp')), 'spot page shows the OSM edit date');
 ok(/Inte kontrollerad av en resenär än|Not checked by a traveller yet/.test(page('Quiet aire')) && !/OpenStreetMap (\d|för|[a-z]+ ago)/.test(page('Quiet aire').replace(/Place data ©[^<]*/, '')), 'undated spot page says not checked');
-// Every app language carries every phrase, with the same # @ % {t} placeholders, so no stray English slips in
-const langs = {};
-for (const f of fs.readdirSync(path.join(ROOT, 'js/lang'))) { global.StillI18n = o => { langs[f] = o.dict; }; require(path.join(ROOT, 'js/lang', f)); }
+// Every app language carries every phrase, with the same # @ % {t} placeholders, so no stray English slips in.
+// Every country too: a name left out (even one spelled the same, like Portugal) stops "% and around" sentences from translating.
+const langs = {}, lands = {};
+for (const f of fs.readdirSync(path.join(ROOT, 'js/lang'))) { global.StillI18n = o => { langs[f] = o.dict; lands[f] = Object.keys(o.countries); }; require(path.join(ROOT, 'js/lang', f)); }
+const allLands = new Set(Object.values(lands).flat());
+for (const [f, c] of Object.entries(lands)) ok(c.length === allLands.size, `${f} lacks countries ${[...allLands].filter(k => !c.includes(k))}`);
 const allKeys = new Set(Object.values(langs).flatMap(Object.keys)), marks = s => ['#', '@', '%', '{t}'].map(c => s.split(c).length - 1).join();
 for (const [f, d] of Object.entries(langs)) {
   const miss = [...allKeys].filter(k => !(k in d));

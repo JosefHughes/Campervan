@@ -14,7 +14,7 @@
     for (const k of ['Parking Lot Dreamer', 'Weekend Warrior', 'Road Rookie', 'Van Dweller', 'Spot Scout', 'Trusted Local', 'Full-Time Nomad', 'Trailblazer', 'Road Legend', 'Mythic Wanderer']) {
       if (!D[k]) continue; D[k + ' · # / # XP'] = D[k] + ' · # / # XP'; const L = D['Level # · {t} · # XP to level #']; if (L) D['Level # · ' + k + ' · # XP to level #'] = L.replace('{t}', D[k]);
     }
-    const NUM = /\d+(?:[.,]\d+)?/g, EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], MRE = new RegExp(`\\b(${EN.join('|')})\\b`, 'g');
+    const NUM = /(?<!\w)-?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g, EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], MRE = new RegExp(`\\b(${EN.join('|')})\\b`, 'g');
     const CRE = new RegExp(`(?<![\\w-])(${Object.keys(CN).map(c => c.replace(/[.]/g, '\\.')).join('|') || '$^'})(?![\\w-])`, 'g');
     for (const k of ['%', '%:', '% ·']) D[k] ??= k;
     const tr = s => {
@@ -33,7 +33,7 @@
     };
     const start = () => {
       fix(document.body);
-      new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(fix); } }).observe(document.body, {childList: true, subtree: true, characterData: true});
+      new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') { const o = m.target.getAttribute(m.attributeName), v = o && tr(o); if (v !== o) m.target.setAttribute(m.attributeName, v); } else if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(fix); } }).observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR});
     };
     document.body ? start() : addEventListener('DOMContentLoaded', start);
   };
