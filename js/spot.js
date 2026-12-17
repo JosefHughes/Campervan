@@ -9,7 +9,8 @@ function tierOf(p) {
   const yr = Date.now() - 365 * 864e5, g = p.g || {}, rs = [...(S.reports[p.k] || []).filter(r => !isTip(r)).map(r => r.t), ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r) && !flagged(r.id)).map(r => Date.parse(r.created_at))];
   const d = Math.max(0, ...rs, Date.parse(g.check_date || g['survey:date'] || '') || 0);
   if (d > yr) return ['verified', d];
-  if (Date.parse(g._web?.t || '') > yr) return ['likely', Date.parse(g._web.t)];
+  const lk = Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0); // own website or official register
+  if (lk > yr) return ['likely', lk];
   return ['unchecked', 0];
 }
 const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
