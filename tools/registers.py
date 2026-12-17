@@ -19,20 +19,22 @@ KIND = re.compile(r'camp|caravan|autocaravan|pernocta|acampada', re.I)
 GONE = re.compile(r'\b(baja|cancelad|extingu|caducad|revogad|cancelado|encerrad|inactiv|suspens)', re.I)
 STOP = set('camping campings campamento campamentos turismo parque parc parques campismo caravanismo area areas autocaravanas autocaravana caravanas '
            'pernocta servicio servicios municipal de del la las el los l d do da dos das e y i en camper motorhome park resort village '
-           'club bungalows bungalow and the sl s a sa slu lda unipessoal'.split())
+           'pernoctacion acogida transito camperpark complejo club bungalows bungalow and the sl s a sa slu lda unipessoal'.split())
 SHARED = re.compile(r'(^|\.)(facebook|instagram|google|booking|wixsite|blogspot|wordpress|sites\.google|jimdo|linktr)\.')
+MAIL = re.compile(r'^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|aol|gmx|web|t-online|orange|wanadoo|free|telefonica|movistar|terra|ono|sapo|netcabo|clix|iol|mail|protonmail|zoho)\.')
 
 
 def fold(s):
     return unicodedata.normalize('NFKD', str(s or '')).encode('ascii', 'ignore').decode().lower()
 
 
-def words(s):
-    return [w for w in re.findall(r'[a-z0-9]+', fold(s)) if w not in STOP and len(w) > 1]
+def words(s, drop=()):
+    return [w for w in re.findall(r'[a-z0-9]+', fold(s)) if w not in STOP and w not in drop and len(w) > 1]
 
 
-def name_sim(a, b):
-    wa, wb = words(a), words(b)
+def name_sim(a, b, town=''):
+    """0..1. Words of the town are left out, so 'Area Almuñécar' and 'Camping Tropical Almuñécar' don't match."""
+    t = set(words(town)); wa, wb = words(a, t), words(b, t)
     if not wa or not wb: return 0.0
     sa, sb = set(wa), set(wb)
     return max(len(sa & sb) / min(len(sa), len(sb)) * (0.85 if sa != sb else 1),
@@ -42,6 +44,12 @@ def name_sim(a, b):
 def domain(u):
     h = re.sub(r'^(https?://)?(www\.)?', '', fold(u).strip()).split('/')[0].split(':')[0]
     return '' if not h or '.' not in h or SHARED.search('.' + h) else h
+
+
+def mail_domain(m):
+    """A business email's domain is usually its website's: info@campinglacolina.com."""
+    h = fold(m).strip().rsplit('@', 1)[-1] if '@' in str(m or '') else ''
+    return '' if not h or MAIL.search(h) else domain(h)
 
 
 def hav(a, b, c, d):
@@ -94,7 +102,7 @@ def pick(r, *pats):
     keys = [(fold(k), k) for k in r]
     for p in pats:
         for fk, k in keys:
-            if re.search(p, fk) and r[k] not in (None, ''):
+            if re.search(p, fk) and str(r[k]).strip() not in ('None', '', '-'):
                 v = r[k]
                 return ' '.join(map(str, v)) if isinstance(v, list) else v.get('name', '') if isinstance(v, dict) else v
     return ''
@@ -106,10 +114,12 @@ def entries(path, src):
         kind = ' '.join(str(pick(r, p)) for p in (r'objects?.?type$', r'tipolog|^tipo', r'modalid|modality', r'group|grupo', r'categor'))
         if not KIND.search(fold(kind)): continue
         if GONE.search(fold(pick(r, r'estado|state_present|situa|status'))) or pick(r, r'fecha.?baja|data.?(fim|cancel)'): continue
+        town = str(pick(r, r'^municipi|^concelho|^localidad'))
         lat = pick(r, r'^lat', r'coord_?y', r'^y$', r'utm.?y'); lon = pick(r, r'^lon|^lng', r'coord_?x', r'^x$', r'utm.?x')
         p = pos(lon, lat)
         out.append({'s': src, 'id': str(pick(r, r'registration_code|signatura|n.?registo|numero.?registo|registo|^rnt|^id$|codigo')).strip(),
-                    'n': str(pick(r, r'^name$|^nombre|denomina|^nome')).strip(), 'web': domain(pick(r, r'^url|^web|sitio|site|pagina')),
+                    'n': str(pick(r, r'^name$|^nombre|denomina|^nome')).strip(), 'town': town,
+                    'web': domain(pick(r, r'^url|^web|sitio|site|pagina')) or mail_domain(pick(r, r'e.?mail|correo')),
                     'c': 'mh' if re.search(r'autocaravan|pernocta', fold(kind)) else 'camp',
                     'p': p})
     return out
@@ -132,14 +142,14 @@ def fetch(d):
     def save(name, fn):
         try:
             b = fn(); assert len(b) > 200, 'empty'; open(os.path.join(d, name), 'wb').write(b); print(name, len(b), 'bytes')
-        except Exception as e: print(name, 'skipped:', e)
+        except Exception as e: print(name, 'skipped:', e); open(os.path.join(d, 'fetch.log'), 'a').write(f'{name}: {e!r}\n')
     save('es-an.json', lambda: get('https://datos.juntadeandalucia.es/api/v0/openrta/all?format=json'))
     def vc():  # newest CSV of the campings dataset (the file name carries its date)
         rs = [r for r in json.loads(get(VC_PKG))['result']['resources'] if fold(r.get('format')) == 'csv' and 'histor' not in fold(r.get('name'))]
         return get(max(rs, key=lambda r: r.get('last_modified') or r.get('created') or '')['url'])
     save('es-vc.csv', vc)
     def pt():  # the whole register at once, else the coastal municipalities one by one
-        try: return get(PT)
+        try: return get(PT, 900)
         except Exception:
             recs = []
             for c in ['Albufeira', 'Alcoutim', 'Aljezur', 'Castro Marim', 'Faro', 'Lagoa', 'Lagos', 'Loulé', 'Monchique', 'Olhão', 'Portimão', 'São Brás de Alportel', 'Silves', 'Tavira',
@@ -154,7 +164,8 @@ def rows_of(b):
     """The first list of records inside a JSON answer, however deep the portal wraps it."""
     d = json.loads(b)
     while isinstance(d, dict): d = next((v for v in d.values() if isinstance(v, (list, dict)) and v), [])
-    return d
+    # {"RNET_Registo": {...}}: one record wrapped in a one-key object
+    return [next(iter(r.values())) if isinstance(r, dict) and len(r) == 1 and isinstance(next(iter(r.values())), dict) else r for r in d]
 
 
 # ---------- matching ----------
@@ -172,11 +183,13 @@ def match(regs, spots):
         if e['p']:
             near = [(hav(*e['p'], s['lat'], s['lon']), i) for i, s in enumerate(spots) if abs(s['lat'] - e['p'][0]) < 0.02 and abs(s['lon'] - e['p'][1]) < 0.025]
             for d, i in near:
-                ns = name_sim(e['n'], spots[i]['n'])
+                ns = name_sim(e['n'], spots[i]['n'], e['town'])
+                tw = set(words(e['town']))
+                if d <= 300 and not (words(e['n'], tw) and words(spots[i]['n'], tw)): ns = name_sim(e['n'], spots[i]['n'])  # a name that is only the town
                 if d <= 1500 and ns >= 0.6: cand.append((1 + ns - d / 3000, j, i))
-                elif d <= 150 and sum(x <= 150 for x, _ in near) == 1: cand.append((0.5 - d / 1000, j, i))
+                elif d <= 60 and sum(x <= 150 for x, _ in near) == 1: cand.append((0.5 - d / 1000, j, i))
         else:  # no coordinates: only a clear name match inside the region
-            sc = sorted(((name_sim(e['n'], spots[i]['n']), i) for i in inbox), reverse=True)
+            sc = sorted(((name_sim(e['n'], spots[i]['n'], e['town']), i) for i in inbox), reverse=True)
             if sc and sc[0][0] >= 0.8 and (len(sc) == 1 or sc[1][0] <= sc[0][0] - 0.1): cand.append((sc[0][0], j, sc[0][1]))
     used_e, used_s, out = set(), set(), []
     for _, j, i in sorted(cand, reverse=True):
@@ -190,9 +203,13 @@ def main(d):
     for src in REGION:
         for f in sorted(glob.glob(os.path.join(d, src + '*'))):
             if os.environ.get('REG_REPORT'):  # a peek at each file's shape, for tuning the readers
-                try: rs = rows(f); open(os.environ['REG_REPORT'] + '.sample', 'a').write(f'== {f} {len(rs)} rows\n' + '\n'.join(json.dumps(r, ensure_ascii=False)[:1500] for r in rs[:3]) + '\n')
+                try:
+                    from collections import Counter
+                    rs = rows(f); kinds = Counter(' / '.join(str(pick(r, p)) for p in (r'objects?.?type$', r'tipolog|^tipo', r'modalid|modality', r'group|grupo')) for r in rs)
+                    open(os.environ['REG_REPORT'] + '.sample', 'a').write(f'== {f} {len(rs)} rows\n' + '\n'.join(json.dumps(r, ensure_ascii=False)[:1500] for r in rs[:2]) + '\n' + repr(kinds.most_common(80)) + '\n')
                 except Exception as e: open(os.environ['REG_REPORT'] + '.sample', 'a').write(f'== {f} unreadable: {e}\n')
             got = entries(f, src); regs += got; print(f, len(got), 'campsites/motorhome areas', sum(bool(e['p']) for e in got), 'with coordinates')
+    if os.environ.get('REG_REPORT') and os.path.exists(os.path.join(d, 'fetch.log')): open(os.environ['REG_REPORT'] + '.sample', 'a').write(open(os.path.join(d, 'fetch.log')).read())
     if not regs: sys.exit('no register entries read: nothing changed')
     files, spots = {}, []
     for f in sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))):
