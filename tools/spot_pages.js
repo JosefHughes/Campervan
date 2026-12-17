@@ -115,7 +115,7 @@ function sunPage(s, lang, st, ld) {
   const fresh = st.last ? L.checked(ago(st.last, lang), st.n) : st.survey ? L.surveyed(ago(st.survey, lang)) : st.ed ? L.edited(ago(st.ed, lang)) : L.unchecked;
   const nb = near(s);
   const body = `<p>${label} · ${esc(ccn)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
-<p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${st.ov === 'likely' && REGW[g._reg?.s] ? L.reg(REGW[g._reg.s]) : L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
+<p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${st.ov === 'likely' && REGW[g._reg?.s] ? L.reg(REGW[g._reg.s]) : L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>${viewLine(g, sv ? 'sv' : 'en')}${viewLine(g, lang)}
 ${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${s.q >= 85 ? `<p>${L.top(s.q)}</p>` : ''}
 ${st.notes.length ? `<h2>${L.notes}</h2><ul>${st.notes.map(r => `<li>${esc(r.note)} <small>(${ago(Date.parse(r.created_at), lang)})</small></li>`).join('')}</ul>` : ''}
@@ -124,6 +124,19 @@ ${st.notes.length ? `<h2>${L.notes}</h2><ul>${st.notes.map(r => `<li>${esc(r.not
 ${nb.length ? `<h2>${L.near}</h2><ul>${nb.map(([o, d]) => `<li><a href="${SUN.has(o.cc) ? lang + '-' : ''}${o.file}">${esc(o.n)}</a> · ${d.toFixed(1).replace('.', ',')} km</li>`).join('')}</ul>` : ''}
 <p><a href="${GUIDE[lang]}">${L.rules(esc(ccn))}</a></p>`;
   fs.writeFileSync(path.join(dir, file), page(title, desc, canon, body, ld, lang, altsOf(s.file))); sunPages.push(file);
+}
+// Wake-up view (tools/views.py) on spots with a great one: sea at sunset (bearings 240-300°), at sunrise, or the kind of view.
+const VW = {en: ['Wake-up view', 'sunsets over the sea', 'sunrises over the sea', 'sea view', 'view from up high', 'mountain view', 'wide open view', 'worked out from the terrain'],
+  sv: ['Utsikt när du vaknar', 'solnedgångar över havet', 'soluppgångar över havet', 'havsutsikt', 'utsikt från höjden', 'bergsutsikt', 'vid, öppen utsikt', 'beräknat från terrängen'],
+  de: ['Blick beim Aufwachen', 'Sonnenuntergänge überm Meer', 'Sonnenaufgänge überm Meer', 'Meerblick', 'Blick von oben', 'Bergblick', 'weiter, offener Blick', 'aus dem Gelände berechnet'],
+  nl: ['Uitzicht bij het wakker worden', 'zonsondergangen boven zee', 'zonsopkomsten boven zee', 'zeezicht', 'uitzicht van hoog', 'bergzicht', 'weids, open uitzicht', 'berekend uit het terrein']};
+const VB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function viewLine(g, lang) {
+  const v = g._view; if (!v || v.s < 50) return '';
+  const bits = [...v.w].reduce((a, c, i) => a + VB.indexOf(c) * 2 ** (6 * i), 0), sea = i => Math.floor(bits / 2 ** i) % 2 === 1, any = (a, b) => { for (let i = a; i <= b; i++) if (sea(i)) return true; return false; };
+  const hills = [...v.h].filter(c => VB.indexOf(c) >= 14).length, n = [...Array(36).keys()].filter(sea).length, L = VW[lang] || VW.en;
+  const k = any(24, 30) ? 1 : any(6, 12) ? 2 : n >= 4 ? 3 : v.p >= 60 && v.o >= 60 ? 4 : hills >= 8 ? 5 : 6;
+  return `<p class="ok">${L[0]}: ${L[k]} <small>(${L[7]})</small></p>`;
 }
 const dir = path.join(OUT, 's'); fs.mkdirSync(dir, {recursive: true});
 fs.writeFileSync(path.join(dir, 's.css'), '.bad{color:#ff8a7a;font-weight:600}body{margin:0;font:17px/1.55 system-ui,sans-serif;background:#0f2a30;color:#f3efe6}header,main,footer{max-width:760px;margin:0 auto;padding:14px 18px}.logo{font-weight:700;color:#ffb020;text-decoration:none;font-size:20px}h1{font-size:28px;line-height:1.2;margin:8px 0}a{color:#7fd1e0}.ok{color:#7fd17a;font-weight:600}.btn{display:inline-block;background:#ff5d3a;color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:600;margin:6px 8px 6px 0}.alt{background:#1f4a52}ul{padding-left:20px}footer{color:#9bb;font-size:13px}');

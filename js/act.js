@@ -65,7 +65,7 @@ function quickReport(p, v) {
 const CUR = {Sweden: 'kr', Norway: 'kr', Denmark: 'kr', Iceland: 'kr', 'United Kingdom': '£', Switzerland: 'CHF', Poland: 'zł', Czechia: 'Kč', Hungary: 'Ft', Romania: 'lei', Bulgaria: 'лв', Serbia: 'RSD', 'Bosnia and Herz.': 'KM', Albania: 'L', Macedonia: 'MKD', Moldova: 'MDL', Turkey: '₺', Morocco: 'MAD', Ukraine: '₴'};
 const curAt = p => CUR[countryAt(p.lat, p.lon)] || '€';
 const HAS = ['Water', 'Toilets', 'Dump', 'Power', 'Showers', 'Bins', 'Wi-Fi', 'Step-free'];
-function openVerify(k) {
+function openVerify(k, focus) {
   const p = getPoi(k); if (!p) return; const T = C.TYPES[p.t];
   const v = {overnight: T.group === 'sleep' ? '' : 'na', price: '', amount: '', quiet: 0, has: [], note: ''};
   // Answering what nobody knows yet earns a bonus: overnight, dogs or price still unknown for this spot.
@@ -75,7 +75,8 @@ function openVerify(k) {
     ${T.group === 'sleep' ? `<label>Can you stay overnight here in a van?${unk.overnight ? ' <span>★</span>' : ''}</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>
     <label>Are dogs allowed?${unk.dog ? ' <span>★</span>' : ''}</label><div class="seg" data-q="dog"><button data-v="yes">Yes</button><button data-v="leashed">On a lead</button><button data-v="no">No</button></div>
     <label>Price per night${unk.price ? ' <span>★</span>' : ''}</label><div class="seg" data-q="price"><button data-v="free">Free</button><button data-v="paid">Paid</button></div><input id="vAmt" type="number" min="0" placeholder="Amount in ${esc(curAt(p))} (optional)" style="margin-top:8px">
-    <label>How quiet was it?</label><div class="seg" data-q="quiet">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div>` : `<label>Is it working and open?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>`}
+    <label>How quiet was it?</label><div class="seg" data-q="quiet">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div>
+    <label>The view when you wake up?</label><div class="seg" data-q="view"><button data-v="wow">Amazing</button><button data-v="nice">Nice</button><button data-v="none">Nothing special</button></div>` : `<label>Is it working and open?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>`}
     <label>What is here?</label><div class="seg" data-q="has" data-multi="1">${HAS.map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
     ${T.group === 'sleep' ? `<label>Mobile signal here?</label><div class="seg" data-q="sig"><button data-v="0">None</button><button data-v="1">Weak</button><button data-v="2">Good, can stream</button></div>
     <input id="vOp" maxlength="20" placeholder="Network, e.g. Telia, Telenor, Elisa (optional)" style="margin-top:8px" list="ops"><datalist id="ops">${['Telia', 'Tele2', 'Telenor', 'Tre', 'Ice', 'Elisa', 'DNA', 'TDC', 'Vodafone', 'Orange', 'O2', 'Movistar', 'MEO', 'NOS', 'Digi', 'Yoigo', 'Bouygues', 'SFR', 'Starlink'].map(o => `<option>${o}</option>`).join('')}</datalist>` : ''}
@@ -84,6 +85,7 @@ function openVerify(k) {
     <div class="row" style="margin-top:14px"><button class="btn" id="vSave">Send verification</button><button class="btn alt" data-close>Cancel</button></div>
     <p class="small muted">Shared with every traveller under your name, and kept on this device.</p>`);
   sheet.querySelectorAll('.seg[data-q]').forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = sg.dataset.q; if (sg.dataset.multi) { b.classList.toggle('on'); v.has = [...sg.querySelectorAll('.on')].map(x => x.dataset.v); } else { sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); v[q] = q === 'quiet' ? +b.dataset.v : b.dataset.v; } });
+  if (focus) sheet.querySelector(`[data-q=${focus}]`)?.scrollIntoView({block: 'center'});
   const mShow = () => { $('mOut').textContent = [v.tilt != null && `Slope ${v.tilt}°${v.lvl || ''}`, v.db != null && `${v.db} dB, ${dbWord(v.db)}`].filter(Boolean).join(' · '); };
   if ($('mLvl')) $('mLvl').onclick = async () => { $('mOut').textContent = 'Hold still…'; try { const m = await measureLevel(); v.tilt = m.tilt; v.lvl = m.tilt < 1 ? ', level' : `: raise the ${m.b > 0 ? 'rear' : 'front'} about ${m.front} cm${m.side > 2 ? ` and the ${m.g > 0 ? 'right' : 'left'} side ${m.side} cm` : ''}`; mShow(); } catch (e) { $('mOut').textContent = e.message; } };
   if ($('mDb')) $('mDb').onclick = async () => { $('mOut').textContent = 'Listening… nothing is recorded or sent, only the level.'; try { v.db = await measureNoise(); mShow(); } catch (e) { $('mOut').textContent = 'Microphone not available'; } };
@@ -92,7 +94,7 @@ function openVerify(k) {
     const before = ST; v.amount = $('vAmt')?.value ? $('vAmt').value + ' ' + curAt(p) : ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
     const gap = (unk.overnight && /^(yes|no)$/.test(v.overnight)) || (unk.dog && v.dog) || (unk.price && v.price);
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p), ...(gap && {gap: 1})}); save();
-    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.dog && {dog: v.dog}), ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
+    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.dog && {dog: v.dog}), ...(v.view && {view: v.view}), ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }

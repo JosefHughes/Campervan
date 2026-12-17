@@ -53,3 +53,8 @@ window.StillContent.WINTER = {
   trollstigen: [10, 5, 'https://www.vegvesen.no/trafikk/'], strynefjell: [10, 6, 'https://www.vegvesen.no/trafikk/'], sognefjell: [11, 5, 'https://www.vegvesen.no/trafikk/'],
   aurland: [11, 6, 'https://www.vegvesen.no/trafikk/'], valdresflye: [12, 4, 'https://www.vegvesen.no/trafikk/'], vildmark: [10, 6, 'https://www.trafikverket.se/trafikinformation/'],
 };
+// The shared sun-coast mission card, shown in the sleep list and on the game screen (both load this file).
+const sunMission = () => COMM.sun == null ? '' : `<div class="card" id="sunm" style="border-color:var(--gold)"><div class="qhead"><b>Shared mission: help reach ${SUNGOAL} checked spots on the sun coast</b><span class="tag">${Math.min(COMM.sun, SUNGOAL)}/${SUNGOAL}</span></div>
+  <p class="small muted" style="margin:6px 0 0">Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.</p><div class="qbar"><i style="width:${Math.min(100, COMM.sun / SUNGOAL * 100)}%;background:var(--gold)"></i></div>
+  <button class="btn small alt" data-suncoast>Show the sun coast</button></div>`;
+if (typeof document !== 'undefined') document.addEventListener('click', e => { if (!e.target.closest('[data-suncoast]')) return; setView('map'); flyTo(-1.2, 37.6, 7); openTonight({lat: 37.6, lon: -1.0}); });

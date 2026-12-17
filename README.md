@@ -17,6 +17,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Spot pages** with facilities, website, navigation, and plain-language overnight parking rules for each country.
 - **Can I stay here?** on every sleep spot: overnight for a van (tent-only, hike-in and private sites are marked and left out of van lists), dogs, and price, each with where the answer came from: you, travellers, the place's own website (read monthly by `tools/web_check.py`, `.github/workflows/web.yml`), or OpenStreetMap.
 - **Verify** a spot (overnight OK? dogs? price? quiet? facilities?) for +60 XP, or **add** a missing spot for +120 XP. Answering something nobody knows yet earns +30 XP more.
+- **Wake-up views**: every sleep spot's skyline is worked out from terrain (`tools/views.py`, 72 sight lines out to 16 km over Terrarium elevation tiles on AWS, with the earth's curve): sea, sunset or sunrise over the water, long views, mountains, and how many minutes the hills take off the sun. The spot page draws it with today's sunrise and sunset; "Great view" filters the sleep list and the map, free or small spots with great views are tagged hidden gems, and travellers' own wake-up-view ratings (asked when they verify) win over terrain. `.github/workflows/views.yml` works out new spots after each OSM merge.
 - **Nightly check-ins** build a travel journal, distance and spending stats, and a fog-of-war "explorer view".
 - **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions**, seasons, badges and a customisable van.
 - Works offline for places you've browsed, and installs as an app (PWA).
@@ -54,7 +55,7 @@ Rebuild the data: `pip install pyarrow`, run `tools/fetch_places.py` and `tools/
 
 ## Data and licences
 
-Place data © OpenStreetMap contributors, available under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/), delivered through [Overture Maps](https://overturemaps.org/) (places theme under CDLA-Permissive-2.0). Country outlines from Natural Earth via world-atlas. Map tiles © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.
+Place data © OpenStreetMap contributors, available under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/), delivered through [Overture Maps](https://overturemaps.org/) (places theme under CDLA-Permissive-2.0). Country outlines from Natural Earth via world-atlas. Wake-up views use Terrarium terrain tiles (AWS Open Data); Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers; Norway © Kartverket; full list in legal.html. Map tiles © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.
 
 ## Roadmap
 

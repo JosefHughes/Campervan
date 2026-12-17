@@ -127,6 +127,10 @@ function crossOf(p) {
   return qs.length && qs.reduce((a, b) => a + b) / qs.length < 3 ? [] : src;
 }
 const isTop = p => { const s = crossOf(p); return s.length >= 3 && s.some(x => x === 'traveller' || x === 'you') && !NOGO.has(overnightOf(p)) && !closedNow(p); };
+// Wake-up view 0-100 (GEM+ is great): travellers, else terrain
+const GEM = 50, VIEWW = {wow: 90, nice: 60, none: 20};
+const viewVotes = p => [...(S.reports[p.k] || []), ...recentRs(p, 1095).filter(r => !flagged(r.id))].map(r => r.view).filter(x => VIEWW[x]);
+const viewS = p => { const v = viewVotes(p); return v.length ? v.reduce((a, x) => a + VIEWW[x], 0) / v.length : p.g?._view?.s || 0; };
 // Freshness: when anyone last confirmed this place (you, the community, or an OSM survey date).
 // A note on its own is not a check: it must not make a spot look freshly checked.
 const isTip = r => r.overnight === 'unsure' && !r.dog && !r.price && !r.quiet && !r.has?.length && r.sig == null && r.tilt == null && r.db == null;
@@ -374,7 +378,7 @@ async function initMap() {
     map.addLayer({id: 'clusters', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-opacity': .88, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22, 500, 28]}});
     if (hasGlyphs) map.addLayer({id: 'cluster-count', type: 'symbol', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-size': 12, 'text-font': ['Noto Sans Bold']}, paint: {'text-color': '#fff'}});
     map.addLayer({id: 'ov-pts', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['!', ['has', 'point_count']], paint: {'circle-color': typeColor, 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}});
-    map.addLayer({id: 'pois', type: 'circle', source: 'detail', minzoom: 7, paint: {'circle-color': typeColor, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 5, 3.5], 13, ['match', ['get', 'grp'], 'sleep', 9, 7]], 'circle-stroke-color': ['case', ['get', 'top'], '#ffd166', ['get', 'ver'], '#7fd17a', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'top'], 3.2, ['get', 'ver'], 3, 1.6], 'circle-opacity': ['case', ['get', 'off'], .35, 1], 'circle-stroke-opacity': ['case', ['get', 'off'], .35, 1]}});
+    map.addLayer({id: 'pois', type: 'circle', source: 'detail', minzoom: 7, paint: {'circle-color': typeColor, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 5, 3.5], 13, ['match', ['get', 'grp'], 'sleep', 9, 7]], 'circle-stroke-color': ['case', ['get', 'top'], '#ffd166', ['get', 'ver'], '#7fd17a', ['get', 'gem'], '#ff8a5b', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'top'], 3.2, ['get', 'ver'], 3, ['get', 'gem'], 2.6, 1.6], 'circle-opacity': ['case', ['get', 'off'], .35, 1], 'circle-stroke-opacity': ['case', ['get', 'off'], .35, 1]}});
     map.addLayer({id: 'pins', type: 'circle', source: 'pins', paint: {'circle-color': ['match', ['get', 'kind'], 'help', '#ff4d4d', 'offer', '#7fd17a', 'warning', '#ffb020', '#3aa0ff'], 'circle-radius': 10, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
     if (hasGlyphs) map.addLayer({id: 'poi-labels', type: 'symbol', source: 'detail', minzoom: 11.5, filter: ['all', ['==', ['get', 'grp'], 'sleep'], ['!=', ['get', 'n'], '']], layout: {'text-field': ['get', 'n'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-font': ['Noto Sans Regular'], 'text-optional': true}, paint: {'text-color': '#1d2a2e', 'text-halo-color': '#fff', 'text-halo-width': 1.4}});
     map.addLayer({id: 'lm', type: 'circle', source: 'lm', paint: {'circle-color': ['case', ['in', ['get', 'id'], ['literal', []]], '#ffd166', '#0a2126'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 5, 10, 9], 'circle-stroke-color': '#ffd166', 'circle-stroke-width': 2.5}});
@@ -415,13 +419,13 @@ let overviewData = [];
 function refreshOverview() {
   if (!mapReady) return;
   const on = S.filters.sleep;
-  map.getSource('overview').setData({type: 'FeatureCollection', features: on ? overviewData.filter(() => !S.filters.top).map(([t, lon, lat]) => ({type: 'Feature', properties: {t}, geometry: {type: 'Point', coordinates: [lon, lat]}})) : []});
+  map.getSource('overview').setData({type: 'FeatureCollection', features: on ? overviewData.filter(x => !S.filters.top && (!S.filters.gem || x[4])).map(([t, lon, lat]) => ({type: 'Feature', properties: {t}, geometry: {type: 'Point', coordinates: [lon, lat]}})) : []});
 }
 function refreshDetail() {
   if (!mapReady) return;
   const on = g => S.filters[g];
   const feats = [];
-  const push = p => { const grp = C.TYPES[p.t]?.group || 'extra'; if (!on(grp) && !p.mine) return; const top = grp === 'sleep' && isTop(p); if (S.filters.top && grp === 'sleep' && !top && !p.mine) return; feats.push({type: 'Feature', properties: {k: p.k, t: p.t, grp, n: p.n || '', ver: !!S.reports[p.k] || COMM.reports.has(p.k), top, off: closedNow(p) || grp === 'sleep' && NOGO.has(overnightOf(p))}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}); };
+  const push = p => { const grp = C.TYPES[p.t]?.group || 'extra'; if (!on(grp) && !p.mine) return; const top = grp === 'sleep' && isTop(p); if (S.filters.top && grp === 'sleep' && !top && !p.mine) return; const gem = grp === 'sleep' && viewS(p) >= GEM; if (S.filters.gem && grp === 'sleep' && !gem && !p.mine) return; feats.push({type: 'Feature', properties: {k: p.k, t: p.t, grp, n: p.n || '', ver: !!S.reports[p.k] || COMM.reports.has(p.k), top, gem, off: closedNow(p) || grp === 'sleep' && NOGO.has(overnightOf(p))}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}); };
   for (const p of POI.values()) push(p);
   userPois().forEach(push);
   map.getSource('detail').setData({type: 'FeatureCollection', features: feats});
@@ -456,10 +460,6 @@ async function communityStats(afterPost) {
 }
 // Shared mission for the winter sun coast launch: 300 checked spots between the Algarve and Valencia.
 const SUNGOAL = 300, inSunCoast = c => c.lat >= 36 && c.lat <= 39.8 && c.lon >= -9.1 && c.lon <= .6;
-const sunMission = () => COMM.sun == null ? '' : `<div class="card" id="sunm" style="border-color:var(--gold)"><div class="qhead"><b>Shared mission: help reach ${SUNGOAL} checked spots on the sun coast</b><span class="tag">${Math.min(COMM.sun, SUNGOAL)}/${SUNGOAL}</span></div>
-  <p class="small muted" style="margin:6px 0 0">Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.</p><div class="qbar"><i style="width:${Math.min(100, COMM.sun / SUNGOAL * 100)}%;background:var(--gold)"></i></div>
-  <button class="btn small alt" data-suncoast>Show the sun coast</button></div>`;
-document.addEventListener('click', e => { if (!e.target.closest('[data-suncoast]')) return; setView('map'); flyTo(-1.2, 37.6, 7); openTonight({lat: 37.6, lon: -1.0}); });
 const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 4000); };
 const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '');
 const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
@@ -541,9 +541,9 @@ function renderHeader() {
   $('ringArc').setAttribute('stroke-dashoffset', (113 * (1 - f)).toFixed(1));
 }
 function renderFilters() {
-  $('filters').innerHTML = `<button data-g="top" aria-pressed="${!!S.filters.top}"><i style="background:#ffd166"></i>Top spots only</button>` + C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
+  $('filters').innerHTML = `<button data-g="top" aria-pressed="${!!S.filters.top}"><i style="background:#ffd166"></i>Top spots only</button><button data-g="gem" aria-pressed="${!!S.filters.gem}"><i style="background:#ff8a5b"></i>Great views only</button>` + C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
 }
-$('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); refreshDetail(); if (b.dataset.g === 'sleep' || b.dataset.g === 'top') refreshOverview(); if (b.dataset.g === 'top' && S.filters.top) toast('Top spots only<small>Campsites and parkings scoring 85+ (the best 15%) or with several recent traveller OKs.</small>'); };
+$('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); refreshDetail(); if (/^(sleep|top|gem)$/.test(b.dataset.g)) refreshOverview(); if (b.dataset.g === 'top' && S.filters.top) toast('Top spots only<small>Campsites and parkings scoring 85+ (the best 15%) or with several recent traveller OKs.</small>'); };
 
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.

@@ -137,9 +137,9 @@ const browser = await chromium.launch();
   if (await page.locator('#rahead').count()) { await tap(page, '#rahead'); check(/water|dump|LPG|Fuel/i.test(await sheetText(page)), 'along-route finder lists water, dump and fuel ahead'); await tap(page, '#aBack'); }
   await page.locator('#rout [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
   await tap(page, '#pVerify');
-  for (const s of ['[data-q="overnight"] [data-v="yes"]', '[data-q="price"] [data-v="free"]', '[data-q="quiet"] [data-v="4"]', '[data-q="sig"] [data-v="2"]']) await tap(page, s);
+  for (const s of ['[data-q="overnight"] [data-v="yes"]', '[data-q="price"] [data-v="free"]', '[data-q="quiet"] [data-v="4"]', '[data-q="view"] [data-v="wow"]', '[data-q="sig"] [data-v="2"]']) await tap(page, s);
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');
-  check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor'), 'her signal report (Telenor, good) is shared');
+  check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor' && p.d?.view === 'wow'), 'her signal report (Telenor, good) and her wake-up view rating are shared');
   // Nightly check-in in two taps: the sheet finds where she is by itself, the details stay folded away.
   await tap(page, '[data-close]'); const t0 = page.taps; await tap(page, '#checkBtn');
   await page.locator('#fsave:enabled').waitFor({ timeout: 15000 }).catch(() => {});
