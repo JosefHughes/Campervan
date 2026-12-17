@@ -2,6 +2,11 @@
 // Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
 
 const TFILTERS = [['free', 'Free', (g, p) => feeInfo(p)[0] === 'free'], ['dump', 'Dump', g => YES.has(g.sanitary_dump_station)], ['water', 'Water', g => YES.has(g.drinking_water)], ['shower', 'Showers', g => YES.has(g.shower)], ['power', 'Power', g => YES.has(g.power_supply) || /^\d/.test(g.power_supply || '')], ['dog', 'Dogs OK', (g, p) => ['yes', 'leashed'].includes(dogInfo(p)[0])], ['mh', 'Motorhomes OK', g => YES.has(g.motorhome) || YES.has(g.caravans)], ['acc', 'Step-free', stepFree], ['sig', 'Good signal', (g, p) => sigOf(p)?.sig === 2], ['kids', 'Families', g => !!g._kid]];
+// The Top spots chip says what a top spot is, and plainly when none is in view yet (only places a traveller checked can be one).
+function topToast() {
+  const b = mapReady && map.getBounds(), any = [...POI.values(), ...userPois()].some(p => (S.reports[p.k] || COMM.reports.has(p.k)) && C.TYPES[p.t]?.group === 'sleep' && (!b || b.contains([p.lon, p.lat])) && isTop(p));
+  toast(`Top spots only<small>${any ? 'Three sources agree on each, one of them a traveller who stayed.' : 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.'}</small>`);
+}
 // What a row says about a place beyond its name: price, services, season and how fresh the facts are.
 const rowFacts = p => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()); return [p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
 // The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there.
