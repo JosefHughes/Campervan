@@ -611,5 +611,6 @@ StillI18n({
     "Bloom Run": "Blomsterfärden",
     "Midnight Sun": "Midnattssol",
     "Harvest Roads": "Skördevägar",
+    "We email the group the day it opens.": "Vi mejlar gruppen samma dag som testet öppnar.",
   },
 });

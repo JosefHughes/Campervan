@@ -609,5 +609,6 @@ StillI18n({
     "Bloom Run": "Route des fleurs",
     "Midnight Sun": "Soleil de minuit",
     "Harvest Roads": "Routes des moissons",
+    "We email the group the day it opens.": "Nous écrivons au groupe le jour de l'ouverture du test.",
   },
 });
