@@ -241,6 +241,26 @@ const browser = await chromium.launch();
   await done(who, page, ctx);
 }
 
+// 7. João (61): Portuguese, retired, tours the Algarve in his motorhome, phone in Portuguese. Needs to know where a night is legal under the 2021 rule.
+{ const who = 'João, 61, Portuguese';
+  console.log(who);
+  const { ctx, page } = await phone(browser, devices['Pixel 5'], { at: [37.09, -8.25], locale: 'pt-PT' });
+  check(await page.evaluate(() => document.documentElement.lang) === 'pt', 'interface is in Portuguese');
+  const en0 = await english(page); if (en0.length) note(who, 'English left on the Portuguese welcome: ' + en0.join(' | '));
+  await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  check(/Locais para dormir|Onde dormir/.test(await sheetText(page)), 'the sleep list speaks Portuguese');
+  check(!(await english(page)).length, 'no English left in the Portuguese sleep list ' + (await english(page)).join(' | '));
+  await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
+  check(/112/.test(await sheetText(page)), 'emergency number 112 is on the spot page');
+  check(!(await english(page)).length, 'no English left on the Portuguese spot page, overnight rules included ' + (await english(page)).join(' | '));
+  await tap(page, '[data-quick="yes"]');
+  check(page.posts.some(p => p.k === 'r' && p.d?.overnight === 'yes'), 'his "continua bom" check is shared with other travellers');
+  await tap(page, 'nav button[data-v="me"]');
+  check(await page.locator('#sLang option[value="pt"]').count() === 1, 'Português can be picked in Settings');
+  const en3 = await english(page); if (en3.length) note(who, 'English left on the Portuguese Me screen: ' + en3.join(' | '));
+  await done(who, page, ctx);
+}
+
 await browser.close();
 console.log(`\n${notes.length} note(s) for the build list:\n` + notes.map(n => ' - ' + n).join('\n'));
 console.log(failed ? `${failed} check(s) failed` : 'Every traveller finished their trip');
