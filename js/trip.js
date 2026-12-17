@@ -239,7 +239,7 @@ async function planRoute(st) {
     const arrive = 9 + x.hrs * 1.15 + Math.floor(x.hrs / 2) * .5, [sh, sm] = (w?.set || '23:59').split(':').map(Number), dark = arrive > sh + sm / 60;
     const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
     return `<h3 style="margin:16px 0 4px">${i === days - 1 ? 'Arrive' : 'Night ' + (i + 1)} · ${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</h3>
-      ${x.opts.length ? `<ul class="list">${x.opts.map((o, j) => item(o.p, `${j ? 'Alternative' : 'Best pick'} · ${esc(C.TYPES[o.p.t].label)}${overnightOf(o.p) === 'yes' ? ' · overnight OK' : ''}${o.p.g?.fee === 'no' ? ' · free' : ''}${o.p.q ? ' · score ' + o.p.q : ''}`, o.off)).join('')}</ul>` : i === days - 1 ? '' : '<p class="small muted">No sleep spot found near this stretch. Add one when you find it.</p>'}
+      ${x.opts.length ? `<ul class="list">${x.opts.map((o, j) => item(o.p, `${j ? 'Alternative' : 'Best pick'} · ${esc(C.TYPES[o.p.t].label)}${overnightOf(o.p) === 'yes' ? ' · overnight OK' : ''}${o.p.g?.fee === 'no' ? ' · free' : ''}`, o.off)).join('')}</ul>` : i === days - 1 ? '' : '<p class="small muted">No sleep spot found near this stretch. Add one when you find it.</p>'}
       ${x.sight ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${esc(x.sight.p.n || 'Viewpoint')}</button>, ${kmTxt(x.sight.off)} off the road</p>` : ''}
       ${(sg => sg ? `<p class="small" style="margin:6px 0 0"><span>${SIGTXT[sg.sig]}</span>${sg.op ? ` (${esc(sg.op)})` : ''}</p>` : '')(x.opts[0] && sigOf(x.opts[0].p))}
       ${x.dump ? `<p class="small" style="margin:6px 0 0">Water and dump: <button class="linkbtn" data-k="${esc(x.dump.p.k)}">${esc(x.dump.p.n || 'Dump station')}</button></p>` : ''}

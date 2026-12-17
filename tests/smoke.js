@@ -105,6 +105,16 @@ for (const [name, device] of Object.entries(PHONES)) {
     const cases = [['c1', {_reg: {t: y}, _web: {t: y}}, [r('a')]], ['c2', {_reg: {t: y}, _web: {t: y}}, []], ['c3', {}, [r('a'), r('b'), r('c')]], ['c4', {_reg: {t: y}}, [r('a'), r('b'), r('c', 'no')]], ['c5', {}, [r('a', 'yes', 2), r('b', 'yes', 2), r('c', 'yes', 2)]], ['c6', {}, [r('a'), r('a'), r('a')]]];
     const out = cases.map(([k, g, rs]) => { COMM.reports.set(k, rs); const v = isTop({k, t: 'camp', g}) ? 1 : 0; COMM.reports.delete(k); return v; }); return out.join(); });
   check(top === '1,0,1,0,0,0', `top spots need three agreeing sources incl. a traveller (got ${top})`);
+  // Trust: an unchecked place is never scored "better than N% of spots"; the map's facts are labelled as map data, and
+  // a Top spots filter left on from the old score rule (which would now empty the map) is turned off once.
+  const honest = await page.evaluate(() => [scoreBox({k: 'x6', t: 'camp', q: 97, g: {toilets: 'yes', shower: 'yes', drinking_water: 'yes', website: 'x'}}), scoreBox({k: 'x7', t: 'camp', q: 90, g: {}}), loadStateFrom({v: 2, filters: {top: true}}).filters.top, loadStateFrom({v: 3, filters: {top: true}}).filters.top].join('|'));
+  check(/^<p[^>]*><b>From the map:<\/b> <span>good facilities<\/span>, <span>website or phone listed<\/span><\/p>\|\|false\|true$/.test(honest) && !/better than|score/i.test(await page.locator('#sheet').innerText()), 'no spot is scored against others, map facts are labelled, an old Top spots filter is reset once: ' + honest);
+  if (name === 'Pixel 5') {
+    await page.locator('#filters [data-g=top]').click(); await page.waitForTimeout(500);
+    const tt = await page.locator('#toasts').innerText();
+    check(/No top spot here yet/.test(tt) && !/85|15%/.test(tt), 'the Top spots chip says honestly that no place here is cross-checked yet');
+    await page.locator('#filters [data-g=top]').click(); await page.waitForTimeout(200);
+  }
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
   check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
   const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });

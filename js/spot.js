@@ -117,16 +117,14 @@ function openPoi(k) {
   if (isSleep) sky(p.lat, p.lon).then(w => { const el = $('sky'); if (!w || !el || selKey !== k) return; el.style.display = 'flex'; el.innerHTML = w; });
   $('pFav').onclick = () => { S.favs = fav ? S.favs.filter(x => x !== k) : [...S.favs, k]; save(); openPoi(k); };
 }
-// ----- quality score and community freshness -----
+// ----- what the map data says in a spot's favour (no score: an unchecked place is never ranked "better than" others) -----
 function scoreBox(p) {
   if (C.TYPES[p.t]?.group !== 'sleep' || p.mine) return '';
-  const q = p.q || 0, c = communityOk(p.k), col = q >= 85 ? 'var(--gold)' : q >= 50 ? 'var(--good)' : 'var(--mute)';
-  const why = []; const g = p.g || {};
+  const why = [], g = p.g || {};
   if (['toilets', 'shower', 'drinking_water', 'power_supply', 'sanitary_dump_station'].filter(k => YES.has(g[k]) || /^\d/.test(g[k] || '')).length >= 3) why.push('good facilities');
   if (g._scenic) why.push(...g._scenic.replace(/^near a /, '').split(/, | and /).map(x => 'near a ' + x));
-  if (g.website || g.phone) why.push('contact details');
-  if (c) why.push(`${c} recent traveller OK${c > 1 ? 's' : ''}`);
-  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots</b>${isTop(p) ? ' · <b>Top spot</b>' : ''}<br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
+  if (g.website || g.phone) why.push('website or phone listed');
+  return why.length ? `<p class="small" style="margin:8px 0 0"><b>From the map:</b> ${why.map(w => `<span>${esc(w)}</span>`).join(', ')}</p>` : '';
 }
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id) && !isTip(r)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
