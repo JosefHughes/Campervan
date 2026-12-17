@@ -26,11 +26,23 @@ ok(!out[1][4]._ed, 'a car park does not date the aire next to it');
 ok(out[2][4]._ed === '2025-06-01', 'an OSM spot keeps its own date');
 ok(out.some(r => r[0] === 'dump' && r[5] === 'osmx' && r[4]._ed === '2024-03-02'), 'new dump station keeps its edit date');
 ok(out.filter(r => r[0] === 'camp' || r[0] === 'mh').length === 3, 'duplicates are not added twice');
+// Truth tiers on the pages: a recent OSM survey is Verified, a recent read of its own website is Likely, map data only is Unchecked.
+const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
+fs.writeFileSync(path.join(T, 'data/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent}, 'osm', 70],
+  ['camp', -8.66, 37.1, 'Website camp', {_web: {t: recent}}, 'osm', 60], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50]]));
 execFileSync('node', [path.join(T, 'tools/spot_pages.js'), path.join(T, '_site'), 'https://stillspot.app/'], {stdio: 'ignore'});
 const pages = fs.readdirSync(path.join(T, '_site/s'), {recursive: true}).filter(f => /\.html$/.test(f)).map(f => fs.readFileSync(path.join(T, '_site/s', f), 'utf8'));
 const page = n => pages.find(p => p.includes(`<h1>${n}`)) || '';
 ok(/Kartuppgifterna ändrades senast i OpenStreetMap|Map details last edited in OpenStreetMap/.test(page('Overture camp')), 'spot page shows the OSM edit date');
 ok(/Inte kontrollerad av en resenär än|Not checked by a traveller yet/.test(page('Quiet aire')) && !/OpenStreetMap (\d|för|[a-z]+ ago)/.test(page('Quiet aire').replace(/Place data ©[^<]*/, '')), 'undated spot page says not checked');
+const sp = (n, pre = '') => pages.find(p => p.includes(`<h1>${n}`) && p.includes(`<html lang="${pre || 'en'}"`)) || '';
+ok(sp('Surveyed camp').includes('class="t-verified">Verified</b>'), 'surveyed spot page says Verified');
+ok(sp('Website camp').includes('class="t-likely">Likely</b>'), 'website-checked spot page says Likely');
+ok(sp('Old aire').includes('class="t-unchecked">Unchecked: map data only</b>'), 'a survey older than a year is Unchecked');
+ok(sp('Surveyed camp', 'de').includes('>Bestätigt</b>') && sp('Old aire', 'nl').includes('>Niet gecontroleerd: alleen kaartgegevens</b>'), 'German and Dutch pages carry the tier');
+ok(/Website camp<\/a> · [\d.]+ km · <span class="t-likely">Likely/.test(sp('Surveyed camp')), 'nearby rows carry the tier');
+ok(page('Overture camp').includes('class="t-unchecked">Okontrollerad: bara kartdata</b>'), 'Swedish spot page carries the tier');
+ok(!pages.some(p => /spots checked by travellers|platser kontrollerade av resenärer|(Plätze|Übernachtungsplätze), von Reisenden geprüft|(plekken|overnachtingsplekken), gecontroleerd door reizigers|place is checked by travellers/.test(p)), 'no page claims every spot is checked by travellers');
 // Every app language carries every phrase, with the same # @ % {t} placeholders, so no stray English slips in.
 // Every country too: a name left out (even one spelled the same, like Portugal) stops "% and around" sentences from translating.
 const langs = {}, lands = {};
