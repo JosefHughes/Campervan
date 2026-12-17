@@ -609,5 +609,6 @@ StillI18n({
     "Bloom Run": "Bloesemrit",
     "Midnight Sun": "Middernachtszon",
     "Harvest Roads": "Oogstwegen",
+    "We email the group the day it opens.": "We mailen de groep op de dag dat de test opent.",
   },
 });
