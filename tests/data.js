@@ -31,6 +31,16 @@ const pages = fs.readdirSync(path.join(T, '_site/s'), {recursive: true}).filter(
 const page = n => pages.find(p => p.includes(`<h1>${n}`)) || '';
 ok(/Kartuppgifterna ändrades senast i OpenStreetMap|Map details last edited in OpenStreetMap/.test(page('Overture camp')), 'spot page shows the OSM edit date');
 ok(/Inte kontrollerad av en resenär än|Not checked by a traveller yet/.test(page('Quiet aire')) && !/OpenStreetMap (\d|för|[a-z]+ ago)/.test(page('Quiet aire').replace(/Place data ©[^<]*/, '')), 'undated spot page says not checked');
+// Every app language carries every phrase, with the same # @ % {t} placeholders, so no stray English slips in
+const langs = {};
+for (const f of fs.readdirSync(path.join(ROOT, 'js/lang'))) { global.StillI18n = o => { langs[f] = o.dict; }; require(path.join(ROOT, 'js/lang', f)); }
+const allKeys = new Set(Object.values(langs).flatMap(Object.keys)), marks = s => ['#', '@', '%', '{t}'].map(c => s.split(c).length - 1).join();
+for (const [f, d] of Object.entries(langs)) {
+  const miss = [...allKeys].filter(k => !(k in d));
+  ok(!miss.length, `${f} lacks ${miss.length} phrases, e.g. ${JSON.stringify(miss.slice(0, 3))}`);
+  const bad = Object.keys(d).filter(k => marks(k) !== marks(d[k]));
+  ok(!bad.length, `${f} placeholders differ in ${JSON.stringify(bad.slice(0, 3))}`);
+}
 fs.rmSync(T, {recursive: true, force: true});
 if (fails.length) { console.error('FAIL\n' + fails.join('\n')); process.exit(1); }
 console.log('data: ok');
