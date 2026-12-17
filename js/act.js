@@ -151,32 +151,49 @@ function openCheckin(c) {
   setView('map');
   const d = draft, L = d.loc;
   if (L && d.km === '' && ST.last && !d.editId) d.km = road(ST.last, L);
+  // Sleeping at a known campsite or motorhome parking says what kind of night it is.
+  if (L?.key && !d.editId && !d.stayPicked) d.stay = {camp: 'campsite', mh: 'aire'}[getPoi(L.key)?.t] || d.stay;
+  // Two taps a night: the sheet finds where you are by itself, so Check in is the only other tap.
+  const auto = !L && !d.editId && !d.tried; if (auto) d.tried = d.finding = true;
   if (L) setSel(L.lon, L.lat);
   openSheet(`<h2 style="margin-bottom:6px">${d.editId ? 'Edit check-in' : 'Where are you sleeping tonight?'}</h2><p class="muted small" style="margin:0 0 8px">Check in each night. Your journal, map and XP build themselves.</p>
     ${L ? `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b>${esc(L.name)}</b><div class="small muted">${esc(L.cc || 'Unknown country')} · ${L.lat.toFixed(3)}, ${L.lon.toFixed(3)}</div></div><button class="btn small ghost" id="chg">Change</button></div>
-      ${!L.key ? `<label for="cname">Name this place</label><input id="cname" value="${esc(L.name)}" maxlength="60">` : ''}`
-    : `<div class="row"><button class="btn" id="useGps">${ICON.pin} Use my location</button><button class="btn alt" id="pick">Pick on the map</button></div>`}
+      ${!L.key ? `<label for="cname">Name this place</label><input id="cname" value="${esc(L.label || '')}" placeholder="${esc(L.name)}" maxlength="60">` : ''}`
+    : `${d.finding ? '<p class="small muted" id="cFind" role="status">Finding where you are…</p>' : ''}<div class="row"><button class="btn" id="useGps">${ICON.pin} Use my location</button><button class="btn alt" id="pick">Pick on the map</button></div>`}
+    <details id="fmore" ${d.editId || d.more ? 'open' : ''}><summary style="padding:12px 0;color:var(--mute)">Nights, km, spend, note and photo</summary>
     <div class="grid2"><div><label for="fdate">Date</label><input type="date" id="fdate" value="${esc(d.date)}" max="${today()}"></div>
     <div><label for="fnights">Nights here</label><input type="number" id="fnights" min="0" max="60" value="${esc(d.nights)}"></div>
     <div><label for="fkm">Km driven to get here</label><input type="number" id="fkm" min="0" value="${esc(d.km)}"></div>
     <div><label for="fspend">Spent today (${esc(S.settings.cur)})</label><input type="number" id="fspend" min="0" value="${esc(d.spend)}" placeholder="0"></div></div>
     <label>Where did you sleep?</label><div class="seg" id="fstay">${STAYS.map(([k, l]) => `<button type="button" data-k="${k}" class="${d.stay === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <label for="fnote">Journal note</label><textarea id="fnote" rows="3" placeholder="What happened today?">${esc(d.note)}</textarea>
-    <label for="fphoto">Photo</label><input type="file" id="fphoto" accept="image/*">${d.photo ? '<p class="small muted" style="margin:4px 0">Photo attached</p>' : ''}
+    <label for="fphoto">Photo</label><input type="file" id="fphoto" accept="image/*">${d.photo ? '<p class="small muted" style="margin:4px 0">Photo attached</p>' : ''}</details>
     <div class="row" style="margin-top:16px"><button class="btn" id="fsave" ${L ? '' : 'disabled'}>${d.editId ? 'Save changes' : 'Check in'}</button><button class="btn alt" data-close>Cancel</button></div>`);
-  const sync = () => { for (const k of ['date', 'nights', 'km', 'spend', 'note']) { const el = $('f' + k); if (el) d[k] = el.value; } if ($('cname') && d.loc) d.loc.name = $('cname').value; };
+  const sync = () => { for (const k of ['date', 'nights', 'km', 'spend', 'note']) { const el = $('f' + k); if (el) d[k] = el.value; } if ($('cname') && d.loc) d.loc.label = $('cname').value.trim(); };
   sheet.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', sync));
-  $('fstay').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.stay = b.dataset.k; $('fstay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('fstay').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.stay = b.dataset.k; d.stayPicked = true; $('fstay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('fphoto').onchange = async e => { const f = e.target.files[0]; if (!f) return; const data = await shrink(f); if (!data) return; const id = 'ph_' + uid(); await idb.put(id, data); d.photo = id; toast('Photo ready'); };
   if ($('chg')) $('chg').onclick = () => { sync(); d.loc = null; d.km = ''; openCheckin(); };
   if ($('pick')) $('pick').onclick = () => { sync(); startPick('Tap where you are sleeping', async (lat, lon) => { await loadAround(lat, lon, 0); d.loc = locFromPoint(lat, lon); openCheckin(); }); };
   if ($('useGps')) $('useGps').onclick = () => { sync(); locate(async m => { await loadAround(m.lat, m.lon, 0); d.loc = locFromPoint(m.lat, m.lon); flyTo(m.lon, m.lat, 12); openCheckin(); }); };
+  $('fmore').ontoggle = () => { d.more = $('fmore').open; };
   $('fsave').onclick = () => { sync(); submitCheckin(); };
+  if (auto) autoLocate(d);
+}
+// A recent position is used at once; otherwise ask the phone, unless location is blocked. Taps on Pick on the map win.
+async function autoLocate(d) {
+  const still = () => draft === d && !d.loc && !pickMode && sheet.querySelector('#fsave');
+  const put = async m => { if (!still()) return; await loadAround(m.lat, m.lon, 0); if (!still()) return; d.loc = locFromPoint(m.lat, m.lon); d.finding = false; flyTo(m.lon, m.lat, 12); openCheckin(); };
+  const done = () => { d.finding = false; $('cFind')?.remove(); };
+  if (me && Date.now() - me.t < 10 * 60e3) return put(me);
+  const st = await navigator.permissions?.query({name: 'geolocation'}).then(r => r.state, () => '');
+  if (st === 'denied' || !navigator.geolocation) return done();
+  locate(put, done, true);
 }
 function submitCheckin() {
   const d = draft; if (!d?.loc) return;
   const before = ST;
-  const rec = {id: d.editId || uid(), t: Date.now(), key: d.loc.key || null, lat: d.loc.lat, lon: d.loc.lon, name: (d.loc.name || '').slice(0, 60) || 'Unnamed spot', cc: d.loc.cc || countryAt(d.loc.lat, d.loc.lon), date: d.date || today(), nights: Math.max(0, Math.min(60, +d.nights || 0)), km: d.km === '' ? '' : Math.max(0, +d.km || 0), spend: d.spend === '' ? '' : Math.max(0, +d.spend || 0), stay: d.stay, note: (d.note || '').slice(0, 2000), photo: d.photo};
+  const rec = {id: d.editId || uid(), t: Date.now(), key: d.loc.key || null, lat: d.loc.lat, lon: d.loc.lon, name: (d.loc.label || d.loc.name || '').slice(0, 60) || 'Unnamed spot', cc: d.loc.cc || countryAt(d.loc.lat, d.loc.lon), date: d.date || today(), nights: Math.max(0, Math.min(60, +d.nights || 0)), km: d.km === '' ? '' : Math.max(0, +d.km || 0), spend: d.spend === '' ? '' : Math.max(0, +d.spend || 0), stay: d.stay, note: (d.note || '').slice(0, 2000), photo: d.photo};
   if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) { rec.t = S.checkins[i].t; S.checkins[i] = rec; } } else S.checkins.push(rec);
   save(); refresh(); closeSheet();
   if (!d.editId) celebrate(before, ST, rec.name); else toast('Check-in updated');

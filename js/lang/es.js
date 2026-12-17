@@ -909,5 +909,7 @@ StillI18n({
     "Midnight Sun": "Sol de medianoche",
     "Harvest Roads": "Caminos de cosecha",
     "We email the group the day it opens.": "Escribimos al grupo el día que se abra.",
+    "Finding where you are…": "Buscando dónde estás…", "Nights, km, spend, note and photo": "Noches, km, gastos, nota y foto",
+    "Somewhere in %": "En algún lugar de %", "Unknown country": "País desconocido", "Unnamed spot": "Lugar sin nombre",
   },
 });
