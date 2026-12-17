@@ -41,6 +41,7 @@ const countryAt = (lat, lon) => {
 const comm = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data/community.json'))); } catch (e) { return {}; } })();
 const reports = new Map(); for (const r of comm.reports || []) (reports.get(r.spot_key) || reports.set(r.spot_key, []).get(r.spot_key)).push(r);
 global.window = {}; require('../js/content.js'); const RULES = window.StillContent.RULES;
+const TOWNS = fs.existsSync(path.join(ROOT, 'data/towns.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'data/towns.json'))) : [], townAt = s => TOWNS.filter(t => hav(s, {lat: t[1], lon: t[2]}) <= t[3]).sort((a, b) => a[3] - b[3])[0];
 const SV_RULES = {
   short: 'Övernatta där skyltarna tillåter. Allemansrätten gäller tält, inte fordon.',
   body: ['Allemansrätten låter dig vandra och tälta en natt eller två på avstånd från bostäder. Den gäller inte motorfordon.',
@@ -97,7 +98,7 @@ for (const s of spots) {
   const fresh = st.last ? L.checked(ago(st.last, sv), st.n) : st.survey ? L.surveyed(ago(st.survey, sv)) : st.ed ? L.edited(ago(st.ed, sv)) : L.unchecked;
   const body = `<p>${label} · ${esc(cc)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
 <p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
-${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
+${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${townAt(s) ? `<p><b>${esc(townAt(s)[0])}:</b> ${esc(townAt(s)[5])} <a href="${esc(townAt(s)[6])}" rel="nofollow noopener">${sv ? 'Källa' : 'Source'}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${s.q >= 85 ? `<p>${L.top(s.q)}</p>` : ''}
 ${st.notes.length ? `<h2>${sv ? 'Anteckningar från resenärer' : 'Traveller notes'}</h2><ul>${st.notes.map(r => `<li>${esc(r.note)} <small>(${ago(Date.parse(r.created_at), sv)})</small></li>`).join('')}</ul>` : ''}
 <p><a class="btn" href="${app}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>

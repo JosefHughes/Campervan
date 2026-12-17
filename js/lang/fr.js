@@ -371,5 +371,8 @@ StillI18n({
     "Unchecked: map data only": "Non vérifié : données de carte seulement",
     "Campsite on the map": "Camping sur la carte",
     "Overnight likely, not confirmed yet": "Nuit probablement possible, pas encore confirmé",
+    "Local rule:": "Règle locale :",
+    "Local rule,": "Règle locale,",
+    "Source": "Source",
   },
 });

@@ -371,5 +371,8 @@ StillI18n({
     "Unchecked: map data only": "Niet gecontroleerd: alleen kaartgegevens",
     "Campsite on the map": "Camping op de kaart",
     "Overnight likely, not confirmed yet": "Overnachten waarschijnlijk, nog niet bevestigd",
+    "Local rule:": "Lokale regel:",
+    "Local rule,": "Lokale regel,",
+    "Source": "Bron",
   },
 });

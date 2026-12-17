@@ -409,5 +409,8 @@ StillI18n({
     "Unchecked: map data only": "Okontrollerad: bara kartdata",
     "Campsite on the map": "Camping på kartan",
     "Overnight likely, not confirmed yet": "Övernattning trolig, inte bekräftad än",
+    "Local rule:": "Lokal regel:",
+    "Local rule,": "Lokal regel,",
+    "Source": "Källa",
   },
 });
