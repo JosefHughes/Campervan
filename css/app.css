@@ -58,8 +58,8 @@ nav button.on{color:var(--gold)}
 .filters button[aria-pressed=false]{opacity:.55}
 .filters button[aria-pressed=false] i{background:transparent!important;border:2px solid var(--mute)}
 .mapbtns{position:absolute;right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
-.mbtn{background:#0a2126e6;border:1px solid var(--line);border-radius:12px;width:46px;height:46px;display:grid;place-items:center;box-shadow:0 2px 8px #0004}
-.mbtn svg{width:22px;height:22px}.mbtn.on,#moreBtn[aria-expanded=true]{background:var(--gold);color:#1a1a1a}
+.mbtn{background:#0a2126e6;border:1px solid var(--line);border-radius:12px;width:64px;height:52px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 2px 8px #0004}
+.mbtn svg{width:22px;height:22px}.mbtn span{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:600;line-height:1;white-space:nowrap}.mbtn.on,#moreBtn[aria-expanded=true]{background:var(--gold);color:#1a1a1a}
 .dial{display:none;flex-direction:column;align-items:flex-end;gap:8px}
 .mapbtns.open .dial{display:flex}
 .dial button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px 0 12px;border-radius:99px;background:#0a2126f2;border:1px solid var(--line);box-shadow:0 2px 8px #0006;font-weight:600;white-space:nowrap}
@@ -170,7 +170,8 @@ nav button.on{color:var(--gold)}
 .steps li{display:flex;gap:10px;margin:8px 0}
 .steps li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--accb);display:grid;place-items:center;font-weight:700;font-size:13px}
 @media(max-height:700px){.modal .card{padding:16px}.hero{padding:14px}.hero h1{font-size:32px}.steps li{margin:4px 0}}
-@media(max-width:560px){.logo{display:none}.tonight span{font-size:14px}.fab{padding:13px 16px;font-size:17px}}
+@media(max-width:560px){.logo{display:none}.tonight span{font-size:14px}.fab{padding:13px 16px;font-size:17px;white-space:normal;line-height:1.1;text-align:left;flex-shrink:0;max-width:50%}}
+@media(max-width:360px){.tonight{padding:10px 12px;gap:6px}.fab{padding:12px 14px;gap:6px}}
 
 /* Simple mode: bigger, calmer, no game layer */
 .easy body{font-size:18px}
@@ -203,4 +204,4 @@ button:active,.btn:active{transform:scale(.97)}
 @media(min-width:900px){.sheet::before{display:none}}
 @keyframes up{from{transform:translateY(40%);opacity:.4}}
 @media(prefers-reduced-motion:reduce){.modal .card{animation:none}.sheet{transition:none}button:active,.btn:active{transform:none}}
-@media(max-height:760px){.mapbtns{gap:6px}.mbtn{width:42px;height:42px}}
+@media(max-height:760px){.mapbtns{gap:6px}.mbtn{height:48px}}

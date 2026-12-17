@@ -36,7 +36,7 @@ StillI18n({
     "Your level and XP": "Tu nivel y XP",
     "Sleep spots near here": "Dónde dormir cerca",
     "Check in": "Registrar noche",
-    "Show my location": "Mostrar mi ubicación",
+    "More": "Más", "Route": "Ruta", "Location": "Ubicación", "Show my location": "Mostrar mi ubicación",
     "Chase the sun": "Buscar el sol",
     "Plan a route": "Planear una ruta",
     "Help on the road": "Ayuda en ruta",
