@@ -171,6 +171,7 @@ nav button.on{color:var(--gold)}
 .hint{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:var(--accb);color:#fff;padding:8px 14px;border-radius:12px;font-weight:600;display:none;z-index:4;white-space:nowrap}
 .hint button{text-decoration:underline;margin-left:8px}
 .rules p{margin:6px 0}
+.cop{background:#fff;color:#111;border-radius:14px;padding:16px 16px 6px;font-size:19px;line-height:1.4}.cop p{margin:0 0 12px}.cop .law{font-size:16px}.cop a{color:#0645ad}
 .steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
 .steps li{display:flex;gap:10px;margin:8px 0}
 .steps li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--accb);display:grid;place-items:center;font-weight:700;font-size:13px}
