@@ -1,6 +1,37 @@
 // Stillspot spot sheet: everything shown when a place is opened (Can I stay here?, facts, score, traveller checks
 // and notes, photos). Loaded on first use, like js/act.js: a plain script sharing app.js's top-level names; its
 // openPoi replaces the stub in app.js. communityBox/notesBox are only called while a spot sheet is open.
+// Truth tiers and the dog and price answers: used by the spot sheet, the sleep list (js/tonight.js) and verify (js/act.js), which load this file first.
+const TIERCHIP = p => { const t = TIER[tierOf(p)[0]]; return `<span class="small" style="color:${t[1]};font-weight:600">${t[0].split(':')[0]}</span>`; };
+// Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey); Likely = the place's
+// own website within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
+function tierOf(p) {
+  const yr = Date.now() - 365 * 864e5, g = p.g || {}, rs = [...(S.reports[p.k] || []).filter(r => !isTip(r)).map(r => r.t), ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r) && !flagged(r.id)).map(r => Date.parse(r.created_at))];
+  const d = Math.max(0, ...rs, Date.parse(g.check_date || g['survey:date'] || '') || 0);
+  if (d > yr) return ['verified', d];
+  const lk = Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0); // own website or official register
+  if (lk > yr) return ['likely', lk];
+  return ['unchecked', 0];
+}
+const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
+const DOG = {yes: ['Dogs allowed', 'var(--good)'], leashed: ['Dogs allowed on a lead', 'var(--good)'], no: ['No dogs', 'var(--bad)']};
+const dogNorm = v => ({yes: 'yes', permissive: 'yes', unleashed: 'yes', designated: 'yes', leashed: 'leashed', no: 'no'})[v];
+const monTxt = d => MON[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
+// [answer or '', source, quote from the website]
+function dogInfo(p) {
+  const mine = (S.reports[p.k] || []).filter(r => r.dog).at(-1); if (mine) return [mine.dog, youOn(mine)];
+  const rs = recentRs(p, 730).filter(r => dogNorm(r.dog)); if (rs.length) { const r = newest(rs); return [dogNorm(r.dog), byWho([r])]; }
+  const g = p.g || {}, wb = g._web;
+  if (wb?.dog) return [wb.dog, ['Its own website, checked', monTxt(wb.t)], wb.q];
+  if (dogNorm(g.dog)) return [dogNorm(g.dog), edTxt(g)];
+  return ['', ['Not known yet']];
+}
+function feeInfo(p) {
+  const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), mine.amount ? mine.amount + ' ' + S.settings.cur : ''];
+  const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), r.amount || '']; }
+  const g = p.g || {}; if (g.fee === 'no') return ['free', edTxt(g)]; if (g.fee === 'yes' || g.charge) return ['paid', edTxt(g), g.charge || ''];
+  return ['', ['Not known yet']];
+}
 function facts(g, stay) {
   const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
   if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
@@ -46,7 +77,7 @@ function openPoi(k) {
   const isSleep = T.group === 'sleep', fav = S.favs.includes(k);
   const site = g.website ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
   openSheet(`<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? ' <span class="tag">Added by you</span>' : ''}
-    <h2 style="margin:10px 0 4px">${esc(p.n || 'Unnamed ' + T.label.toLowerCase())}</h2>
+    <h2 style="margin:10px 0 4px">${nameHtml(p)}</h2>
     <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
     ${isSleep ? stayBox(p) : `<p style="margin:10px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="wph" id="wph"></div>
@@ -85,7 +116,7 @@ function scoreBox(p) {
   if (g._scenic) why.push(...g._scenic.replace(/^near a /, '').split(/, | and /).map(x => 'near a ' + x));
   if (g.website || g.phone) why.push('contact details');
   if (c) why.push(`${c} recent traveller OK${c > 1 ? 's' : ''}`);
-  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots${q >= 85 || c >= 2 ? ' · Top spot' : ''}</b><br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
+  return `<div class="fresh"><b style="font:600 24px Fredoka,system-ui,sans-serif;color:${col};min-width:48px;text-align:center">${q}</b><div><b>Stillspot score: better than ${Math.max(0, q - 1)}% of spots</b>${q >= 85 || c >= 2 ? ' · <b>Top spot</b>' : ''}<br><span class="muted">${why.length ? why.map(w => `<span>${esc(w)}</span>`).join(', ') : 'Little is known yet. Verify it to raise the score.'}</span></div></div>`;
 }
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id) && !isTip(r)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
@@ -105,3 +136,10 @@ function notesBox(p) {
   return `<div class="card" style="margin-top:14px;padding:12px"><b>${ns.length ? `Traveller notes (${ns.length})` : 'Traveller notes'}</b>${ns.length ? ns.slice(0, 3).map(li).join('') : '<p class="small muted" style="margin:6px 0 0">No notes yet. What should the next traveller know?</p>'}
     ${ns.length > 3 ? `<details><summary class="small" style="margin-top:10px">Show all notes</summary>${ns.slice(3, 50).map(li).join('')}</details>` : ''}<div class="row" style="margin-top:10px"><button class="btn small alt" id="pNote">Write a note</button></div></div>`;
 }
+
+// Owners add their own details for free. They show only after the owner's website links to the spot
+// (checked weekly by tools/community.py), and never change the ranking.
+const ownerBox = o => `<div class="card" style="margin-top:14px;padding:12px"><b>${ICON.check} From the owner</b>${o.note ? `<p style="margin:6px 0">${esc(o.note)}</p>` : ''}
+  <p class="small muted" style="margin:0">${[o.price && `<span>Price</span>: ${esc(o.price)}`, o.season && `<span>Open</span>: ${esc(o.season)}`, o.late && '<span>Late arrivals welcome</span>'].filter(Boolean).join(' · ')}</p>
+  <p class="small" style="margin:6px 0 0"><a class="tap" href="${esc(o.web)}" target="_blank" rel="noopener">Owner's website</a>${o.phone ? ` · <a class="tap" href="tel:${esc(o.phone.replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : ''}</p>
+  <p class="small muted" style="margin:6px 0 0">Verified: the owner's website links to this page. Owners can't buy a better place in the list.</p></div>`;

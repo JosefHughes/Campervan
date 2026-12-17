@@ -32,7 +32,9 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Content Security Policy on the app: scripts only from Stillspot itself, network only to the services it really uses; the phone tests fail if the app reaches anything not on the list
 ## Next
 - [x] Account card and sign-in screens load with Me (js/play.js), road charges with the trip planner (js/trip.js), the link handler (js/link.js) only when the address carries ?s=, ?at=, ?trip=, ?go=, ?ref= or ?partner=, and the country outline library no longer blocks the first paint; first screen 139 to 128 KB of script, budget 130 KB; a phone test opens a shared spot link
-- [ ] First screen under 100 KB of script: next move onboarding edit, weather box, fog of war and badges out of app.js, load account.js only when signed in or opening Me, and trim the welcome screen; lower SCRIPT_KB in tests/smoke.js each step
+- [x] Forecasts (js/wx.js) and the spot weather box load with the first spot sheet, trip planner or sky tonight; explorer view (fog of war) moves to js/play.js; with the spot sheet in js/spot.js the first screen is 115 KB of script, budget 116 KB
+- [x] Owner details load with the spot sheet, confirm boxes and winter road notes with the game screens; first screen 115 to 113 KB of script, budget 114 KB; "Top spot" on the spot score is translated
+- [ ] First screen under 100 KB of script: next move country overnight rules (6 KB in content.js), onboarding edit and badges out of the first screen, load account.js only when signed in or opening Me, and trim the welcome screen; lower SCRIPT_KB in tests/smoke.js each step
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts
 - [x] Freshness badge on every spot ("Checked 3 days ago"), fresh spots rank higher
 - [x] Vehicle length and height in settings; spots with lower limits or no motorhomes are left out (weight next)
@@ -71,6 +73,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Plus demand test in Me (business-plan prices, nothing sold), shown on metrics.html
 - [x] Anonymous usage counts (no cookies, no ID), in-app feedback and a public numbers page (metrics.html)
 - [x] Metrics on our own Worker + D1, daily health check with an alert near the 100k requests/day cap
+- [x] Live health: real-site phone journey after every deploy and every 3 h, issue for any workflow failing on main
 - [x] Route planner with a sleep spot for each driving day
 - [x] Winter closures for mountain passes (typical months, link to official road status) on landmarks and in the route planner
 - [ ] Live road status feed for passes (needs a free open source; vegvesen DATEX needs an account)

@@ -116,7 +116,7 @@ const browser = await chromium.launch();
   const { ctx, page } = await phone(browser, devices['iPhone 13'], { at: [68.2, 13.6] });
   await tap(page, '#oGo');
   await page.evaluate(() => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
-  await tap(page, '#sunBtn'); await page.waitForTimeout(800);
+  await tap(page, '#moreBtn'); await tap(page, '#sunBtn'); await page.waitForTimeout(800);
   await snap(page, 'maya', 'sun');
   check(/sun|sol/i.test(await sheetText(page)), 'chase the sun shows sunny places');
   await tap(page, '[data-close]').catch(() => {});
@@ -189,7 +189,7 @@ const browser = await chromium.launch();
   await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(600);
   const rules = page.locator('#sheet details.rules'); if (await rules.count()) { await rules.locator('summary').click(); page.taps++; check(/allemansr/i.test(await rules.innerText()), 'the rule box explains allemansrätten'); }
   await tap(page, '[data-close]').catch(() => {});
-  await tap(page, '#helpBtn');
+  await tap(page, '#moreBtn'); await tap(page, '#helpBtn');
   check(/112/.test(await sheetText(page)), 'help on the road shows 112');
   await tap(page, '#pk [data-v="help"]').catch(() => {});
   page.taps++; await page.fill('#pt', 'Leisure battery flat, need a jump');

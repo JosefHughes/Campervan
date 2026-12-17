@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
-const SCRIPT_KB = 125; // lower this as app.js is split further (ROADMAP: under 100 KB)
+const SCRIPT_KB = 115; // lower this as app.js is split further (ROADMAP: under 100 KB)
 const fs = require('fs');
 const HOME = { latitude: 59.33, longitude: 18.06 };
 let failed = 0;
@@ -40,7 +40,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   const { ctx, page } = await open(browser, device);
   if (name === 'Pixel 5') { // the first screen must stay light on slow mobile networks; the map library loads async and is not counted
     const own = page.scripts.filter(u => !u.includes('maplibre')), kb = Math.round(own.reduce((n, u) => n + fs.statSync(u).size, 0) / 1024);
-    check(!own.some(u => /js\/(trip|play|act|tonight|link|spot)\.js/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip, tonight, game, account, link and spot screens wait until opened`);
+    check(!own.some(u => /js\/(trip|play|act|tonight|link|spot|wx)\.js/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip, tonight, game, account, link and spot screens and weather wait until opened`);
   }
   check(await page.evaluate(() => document.fonts.check('600 20px Fredoka') && document.fonts.check('16px Inter')), 'own fonts load without Google');
   check(await overflow(page) <= 0, 'no sideways scrolling on first screen');
@@ -86,8 +86,17 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.waitForTimeout(300);
   const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
+  if (name === 'Pixel 5') { // explorer view (fog of war) loads with the game screens and darkens the map
+    await page.locator('#moreBtn').click(); await page.locator('#fogBtn').click(); // the explorer view sits in the More menu
+    await page.waitForFunction(() => { const c = document.getElementById('fog'), d = c.width && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d && d[3] > 0; }, null, { timeout: 5000 }).then(() => check(true, 'explorer view draws fog over the map'), () => check(false, 'explorer view draws fog over the map'));
+    await page.locator('#moreBtn').click(); await page.locator('#fogBtn').click(); // the explorer view sits in the More menu
+    await page.waitForTimeout(200);
+    check(await page.evaluate(() => { const c = document.getElementById('fog'); return c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 0; }), 'explorer view clears again when switched off');
+  }
   const ovn = await page.evaluate(() => [overnightOf({k: 'x1', t: 'mh', g: {amenity: 'parking', motorhome: 'yes'}}), overnightOf({k: 'x2', t: 'mh', g: {amenity: 'parking', overnight: 'yes'}}), overnightOf({k: 'x3', t: 'mh', g: {}}), overnightOf({k: 'x4', t: 'camp', g: {backcountry: 'yes'}})].join());
   check(ovn === 'unknown,yes,likely,tent', 'a car park open to motorhomes is not promised, map data alone is only likely: ' + ovn);
+  const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
+  check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
   const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });
   check(!clash, 'map buttons sit below the filter chips, in thumb reach');
   // phone feel: Android back closes the sheet, a swipe down closes it too
