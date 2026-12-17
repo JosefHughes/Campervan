@@ -910,5 +910,6 @@ StillI18n({
     "We email the group the day it opens.": "Enviamos um e-mail ao grupo no dia em que abrir.",
     "Finding where you are…": "A procurar onde estás…", "Nights, km, spend, note and photo": "Noites, km, gastos, nota e foto",
     "Somewhere in %": "Algures em %", "Unknown country": "País desconhecido", "Unnamed spot": "Local sem nome",
+    "Best bet tonight": "A melhor opção esta noite", "Amount in £ (optional)": "Valor em £ (opcional)", "Amount in CHF (optional)": "Valor em CHF (opcional)", "Amount in zł (optional)": "Valor em zł (opcional)", "Amount in Kč (optional)": "Valor em Kč (opcional)", "Amount in Ft (optional)": "Valor em Ft (opcional)", "Amount in lei (optional)": "Valor em lei (opcional)", "Amount in лв (optional)": "Valor em лв (opcional)", "Amount in RSD (optional)": "Valor em RSD (opcional)", "Amount in KM (optional)": "Valor em KM (opcional)", "Amount in L (optional)": "Valor em L (opcional)", "Amount in MKD (optional)": "Valor em MKD (opcional)", "Amount in MDL (optional)": "Valor em MDL (opcional)", "Amount in ₺ (optional)": "Valor em ₺ (opcional)", "Amount in MAD (optional)": "Valor em MAD (opcional)", "Amount in ₴ (optional)": "Valor em ₴ (opcional)",
   },
 });
