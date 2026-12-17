@@ -1,6 +1,37 @@
 // Stillspot spot sheet: everything shown when a place is opened (Can I stay here?, facts, score, traveller checks
 // and notes, photos). Loaded on first use, like js/act.js: a plain script sharing app.js's top-level names; its
 // openPoi replaces the stub in app.js. communityBox/notesBox are only called while a spot sheet is open.
+// Truth tiers and the dog and price answers: used by the spot sheet, the sleep list (js/tonight.js) and verify (js/act.js), which load this file first.
+const TIERCHIP = p => { const t = TIER[tierOf(p)[0]]; return `<span class="small" style="color:${t[1]};font-weight:600">${t[0].split(':')[0]}</span>`; };
+// Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey); Likely = the place's
+// own website within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
+function tierOf(p) {
+  const yr = Date.now() - 365 * 864e5, g = p.g || {}, rs = [...(S.reports[p.k] || []).filter(r => !isTip(r)).map(r => r.t), ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r) && !flagged(r.id)).map(r => Date.parse(r.created_at))];
+  const d = Math.max(0, ...rs, Date.parse(g.check_date || g['survey:date'] || '') || 0);
+  if (d > yr) return ['verified', d];
+  const lk = Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0); // own website or official register
+  if (lk > yr) return ['likely', lk];
+  return ['unchecked', 0];
+}
+const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
+const DOG = {yes: ['Dogs allowed', 'var(--good)'], leashed: ['Dogs allowed on a lead', 'var(--good)'], no: ['No dogs', 'var(--bad)']};
+const dogNorm = v => ({yes: 'yes', permissive: 'yes', unleashed: 'yes', designated: 'yes', leashed: 'leashed', no: 'no'})[v];
+const monTxt = d => MON[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
+// [answer or '', source, quote from the website]
+function dogInfo(p) {
+  const mine = (S.reports[p.k] || []).filter(r => r.dog).at(-1); if (mine) return [mine.dog, youOn(mine)];
+  const rs = recentRs(p, 730).filter(r => dogNorm(r.dog)); if (rs.length) { const r = newest(rs); return [dogNorm(r.dog), byWho([r])]; }
+  const g = p.g || {}, wb = g._web;
+  if (wb?.dog) return [wb.dog, ['Its own website, checked', monTxt(wb.t)], wb.q];
+  if (dogNorm(g.dog)) return [dogNorm(g.dog), edTxt(g)];
+  return ['', ['Not known yet']];
+}
+function feeInfo(p) {
+  const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), mine.amount ? mine.amount + ' ' + S.settings.cur : ''];
+  const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), r.amount || '']; }
+  const g = p.g || {}; if (g.fee === 'no') return ['free', edTxt(g)]; if (g.fee === 'yes' || g.charge) return ['paid', edTxt(g), g.charge || ''];
+  return ['', ['Not known yet']];
+}
 function facts(g, stay) {
   const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
   if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
