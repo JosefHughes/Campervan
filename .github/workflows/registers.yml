@@ -12,7 +12,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: osm
+  group: ${{ github.event_name == 'push' && 'registers-trial' || 'osm' }}  # writes tiles like the other data jobs; the branch trial needn't wait
 jobs:
   match:
     runs-on: ubuntu-latest
