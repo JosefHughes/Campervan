@@ -35,7 +35,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Forecasts (js/wx.js) and the spot weather box load with the first spot sheet, trip planner or sky tonight; explorer view (fog of war) moves to js/play.js; with the spot sheet in js/spot.js the first screen is 115 KB of script, budget 116 KB
 - [x] Owner details load with the spot sheet, confirm boxes and winter road notes with the game screens; first screen 115 to 113 KB of script, budget 114 KB; "Top spot" on the spot score is translated
 - [x] Spanish interface (js/lang/es.js, 820 phrases incl. every country's overnight rules), picked from a Spanish phone or Settings; a Spanish traveller on the Almería coast fails the phone tests if any English is left in her sleep list or spot page
-- [x] Country overnight rules load with the spot sheet, sleep list and Me (js/rules.js); first screen 116 to 111 KB of script, budget 111 KB (main was over its 115 KB budget)
+- [x] Country overnight rules load with the spot sheet, sleep list and Me (js/rules.js); with the spot sheet tiers move (PR #42) the first screen is 108 KB of script, budget 108 KB
 - [ ] Portuguese interface (js/lang/pt.js) for the Algarve, then the 36 newest phrases still missing in German, French and Dutch
 - [ ] First screen under 100 KB of script: next move country overnight rules (6 KB in content.js), onboarding edit and badges out of the first screen, load account.js only when signed in or opening Me, and trim the welcome screen; lower SCRIPT_KB in tests/smoke.js each step
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts

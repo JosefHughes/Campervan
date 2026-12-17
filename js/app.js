@@ -111,37 +111,8 @@ const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3]).so
 const overnightOf = p => overnightInfo(p)[0];
 // A place's name as HTML: its own name, else "Campsite near Albufeira" (tag _near, nearest town), else "Unnamed campsite".
 const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? esc(p.n) : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
-const TIERCHIP = p => { const t = TIER[tierOf(p)[0]]; return `<span class="small" style="color:${t[1]};font-weight:600">${t[0].split(':')[0]}</span>`; };
 const NOGO = new Set(['day', 'tent', 'private']);
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], unknown: ['Overnight unknown', 'var(--mute)']};
-// Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey); Likely = the place's
-// own website within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
-function tierOf(p) {
-  const yr = Date.now() - 365 * 864e5, g = p.g || {}, rs = [...(S.reports[p.k] || []).filter(r => !isTip(r)).map(r => r.t), ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r) && !flagged(r.id)).map(r => Date.parse(r.created_at))];
-  const d = Math.max(0, ...rs, Date.parse(g.check_date || g['survey:date'] || '') || 0);
-  if (d > yr) return ['verified', d];
-  if (Date.parse(g._web?.t || '') > yr) return ['likely', Date.parse(g._web.t)];
-  return ['unchecked', 0];
-}
-const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
-const DOG = {yes: ['Dogs allowed', 'var(--good)'], leashed: ['Dogs allowed on a lead', 'var(--good)'], no: ['No dogs', 'var(--bad)']};
-const dogNorm = v => ({yes: 'yes', permissive: 'yes', unleashed: 'yes', designated: 'yes', leashed: 'leashed', no: 'no'})[v];
-const monTxt = d => MON[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
-// [answer or '', source, quote from the website]
-function dogInfo(p) {
-  const mine = (S.reports[p.k] || []).filter(r => r.dog).at(-1); if (mine) return [mine.dog, youOn(mine)];
-  const rs = recentRs(p, 730).filter(r => dogNorm(r.dog)); if (rs.length) { const r = newest(rs); return [dogNorm(r.dog), byWho([r])]; }
-  const g = p.g || {}, wb = g._web;
-  if (wb?.dog) return [wb.dog, ['Its own website, checked', monTxt(wb.t)], wb.q];
-  if (dogNorm(g.dog)) return [dogNorm(g.dog), edTxt(g)];
-  return ['', ['Not known yet']];
-}
-function feeInfo(p) {
-  const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), mine.amount ? mine.amount + ' ' + S.settings.cur : ''];
-  const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), r.amount || '']; }
-  const g = p.g || {}; if (g.fee === 'no') return ['free', edTxt(g)]; if (g.fee === 'yes' || g.charge) return ['paid', edTxt(g), g.charge || ''];
-  return ['', ['Not known yet']];
-}
 const isTop = p => (p.q || 0) >= 85 || communityOk(p.k) >= 2;
 // Freshness: when anyone last confirmed this place (you, the community, or an OSM survey date).
 // A note on its own is not a check: it must not make a spot look freshly checked.
@@ -562,8 +533,9 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
-// DEPS: files a screen calls into (forecasts for the trip planner and sky tonight, country overnight rules).
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx'], tonight: ['wx', 'rules'], spot: ['rules'], play: ['rules']};
+// DEPS: files a screen calls into (forecasts for the trip planner and sky tonight, the spot sheet, country overnight rules).
+// Not transitive: list every file a screen reaches, including its dependencies' dependencies.
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx'], tonight: ['wx', 'spot', 'rules'], act: ['spot', 'rules'], spot: ['rules'], play: ['rules']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([f, ...(DEPS[f] || [])].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
