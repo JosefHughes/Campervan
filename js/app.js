@@ -18,6 +18,7 @@ const kmTxt = km => km < 1 ? Math.round(km * 1000) + ' m' : km < 10 ? km.toFixed
 const tileOf = (la, lo) => Math.floor(la * 2) + ':' + Math.floor(lo * 2);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   nav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
@@ -27,7 +28,9 @@ const ICON = {
 };
 
 // ================= state =================
-const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
+// Money in the traveller's own currency from the start: kronor in Scandinavia, pounds in the UK, francs in Switzerland, else euros. [symbol, daily budget, fuel per litre]
+const LOCAL_CUR = (l => /^(sv|nb|nn|no|da)\b|-(se|no|dk)$/.test(l) ? ['kr', 400, 20] : /-gb$/.test(l) ? ['£', 35, 1.5] : /-ch$/.test(l) ? ['CHF', 45, 1.9] : ['€', 40, 1.7])((navigator.language || '').toLowerCase());
+const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur: LOCAL_CUR[0], budget: LOCAL_CUR[1], l100:10, fuel: LOCAL_CUR[2], sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
 let S = fresh(), draft = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.StillAccount?.saved(); };
 function loadState(hot) {
@@ -359,7 +362,9 @@ async function initMap() {
   if (!window.maplibregl) await new Promise(r => $('mlJs').addEventListener('load', r, {once: true}));
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
-  map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
+  // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer.
+  const winterView = [10, 11, 0, 1, 2].includes(new Date().getMonth());
+  map = new maplibregl.Map({container: 'map', style, center: winterView ? [-3.5, 38.6] : [15, 62.5], zoom: winterView ? 5 : 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
   map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (WX_CREDIT === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms, credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
@@ -409,6 +414,7 @@ function onMapClick(e) {
   if (top.layer.id === 'lm') return openLandmark(p.id);
   if (top.layer.id === 'pins') return openPin(p.id);
   if (top.layer.id === 'checkins') { setView('journal'); return; }
+  if (sheet.classList.contains('on') && sheet.querySelector('.list [data-k]')) drill();
   openPoi(p.k);
 }
 function onMoveEnd() {
@@ -484,10 +490,14 @@ const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: m
 
 // ================= sheet =================
 const sheet = $('sheet');
-const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
-function closeSheet() { sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
+// Sheets stack like screens in a native app: a spot opened from a list goes back to that list, scroll position and filters kept.
+const sheetStack = [];
+const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>${sheetStack.length ? `<button class="back" data-back>${ICON.back}Back</button>` : ''}` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
+function drill() { if (sheet.classList.contains('on')) { sheetStack.push({nodes: [...sheet.childNodes], top: sheet.scrollTop}); syncLayers(); } }
+function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); sheet.replaceChildren(...s.nodes); selKey = null; setSel(); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
+function closeSheet() { sheetStack.length = 0; sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
 let sunKeep = false;
-sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
+sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); else if (e.target.closest('[data-back]')) sheetBack(); });
 
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 function ruleBox(cc) { const r = C.RULES[cc]; return r ? `<details class="card rules" style="margin-top:12px;padding:12px"><summary><b>Overnight rules in ${esc(cc)}</b><br><span class="small muted">${esc(r.short)}</span></summary>${r.body.map(p => `<p class="small">${esc(p)}</p>`).join('')}<p class="small muted">A plain summary, not legal advice. Local signs always win.</p></details>` : ''; }
@@ -539,9 +549,8 @@ function newDraft(c) {
 // ================= header =================
 function renderHeader() {
   const l = ST.level, a = xpFor(l), b = xpFor(l + 1), f = (ST.xp - a) / (b - a);
-  $('lvlNum').textContent = l; $('lvlTitle').textContent = `${ST.title} · ${fmt(ST.xp - a)} / ${fmt(b - a)} XP`;
-  $('xpBar').style.width = (f * 100).toFixed(1) + '%'; $('ringArc').setAttribute('stroke-dashoffset', (113 * (1 - f)).toFixed(1));
-  $('coins').textContent = fmt(ST.coins); $('streak').textContent = ST.streak;
+  $('lvlNum').textContent = l; $('lvlBtn').setAttribute('aria-label', `Level ${l}, ${ST.title}: ${fmt(ST.xp - a)} of ${fmt(b - a)} XP`);
+  $('ringArc').setAttribute('stroke-dashoffset', (113 * (1 - f)).toFixed(1));
 }
 function renderFilters() {
   $('filters').innerHTML = `<button data-g="top" aria-pressed="${!!S.filters.top}"><i style="background:#ffd166"></i>Top spots only</button>` + C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
@@ -597,11 +606,11 @@ const closeModal = () => modal.classList.remove('on');
 // First run goes straight to value: one tap finds sleep spots nearby. Name and van can wait.
 function onboarding(edit) {
   const p = S.profile || {name: '', van: ''};
-  openModal(`<div class="hero"><h1>Stillspot</h1><p style="margin:6px 0 0;font-weight:600">Find a good place to sleep tonight, and turn every road into a level.</p></div>
+  openModal(`<div class="hero"><h1>Stillspot</h1><p style="margin:6px 0 0;font-weight:600">Sleep somewhere good tonight. Know if it is allowed before you park.</p></div>
     ${edit ? `<label for="oName">Your traveller name</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="Roaming Jo"><p class="small muted" style="margin:4px 0 0">Shown next to what you share. A nickname is best.</p>
     <label for="oVan">Your van's name</label><input id="oVan" maxlength="30" value="${esc(p.van)}" placeholder="The Biscuit Tin">
     <div class="row" style="margin-top:16px"><button class="btn" id="oGo">Save</button></div>`
-    : `<ol class="steps"><li><span><b>${fmt(C_COUNT.sleep)} places to sleep</b>, ${fmt(C_COUNT.water)} water points and ${fmt(C_COUNT.wc)} toilets across Europe.</span></li><li><span><b>Verify spots</b> you visit to keep the map fresh and earn XP.</span></li><li><span><b>Check in each night</b> to build your journal, clear the fog and finish quests.</span></li></ol>
+    : `<ol class="steps"><li><span><b>Can I sleep here?</b> Every place says yes, no or unsure, with where that comes from and when.</span></li><li><span><b>Checked by travellers.</b> Two taps after your night keep it right for the next van.</span></li><li><span><b>Made for the road.</b> Water, toilets and dump stations too, and places you have opened work without signal.</span></li></ol>
     <button class="btn" id="oNear" style="width:100%;justify-content:center;font-size:18px;padding:14px">${ICON.pin}Find sleep spots near me</button>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="oEasy" style="width:22px;height:22px" ${S.settings.easy ? 'checked' : ''}> Large text, no game</label>
     <div class="row" style="margin-top:10px"><button class="btn alt" id="oGo">Just browse the map</button><button class="btn ghost" id="oDemo">See a sample trip</button></div>
@@ -620,18 +629,27 @@ function setView(v) {
   if (!VIEWS.includes(v)) v = 'map'; view = v;
   VIEWS.forEach(k => $('v-' + k).classList.toggle('on', k === v));
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+  // Like a native app: from the map, a tab is one step forward, so the phone's back button returns to the map instead of closing the app.
+  if (location.hash.slice(1) !== v) { if (v !== 'map' && (location.hash || '#map') === '#map' && !layers) history.pushState({tab: 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
   renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
 }
 function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
 function renderAll() { renderHeader(); renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
-$('nav').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
+$('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'map' && view !== 'map' && history.state?.tab) return history.back(); setView(b.dataset.v); };
+// Starting something new from the map buttons or the bottom bar clears the way back through earlier sheets.
+for (const el of [document.querySelector('.mapbtns'), document.querySelector('.bottom')]) el.addEventListener('click', () => { if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } }, true);
+$('q').addEventListener('focus', () => need('search'), {once: true});
 $('lvlBtn').onclick = () => setView('me');
 addEventListener('hashchange', () => setView(location.hash.slice(1)));
 $('checkBtn').onclick = () => { draft = null; openCheckin(); };
 // Until the traveller moves the map, "near here" means near them: a first tap should not list spots around the map's default view.
 $('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
+// More: the map's less frequent tools open as labelled buttons, so nothing is a guess. Any choice, or a tap elsewhere, folds them away.
+const dial = open => { $('mapbtns').classList.toggle('open', open); $('moreBtn').setAttribute('aria-expanded', open); };
+$('moreBtn').onclick = () => dial(!$('mapbtns').classList.contains('open'));
+$('dial').addEventListener('click', () => dial(false));
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#mapbtns')) dial(false); });
 $('routeBtn').onclick = openRoute;
 $('helpBtn').onclick = openHelp;
 $('sunBtn').onclick = openSun;
@@ -640,11 +658,11 @@ $('fogBtn').onclick = () => { fogOn = !fogOn; $('fogBtn').classList.toggle('on',
 // ----- phone feel: Android back and swipe down close the top layer, like a native app -----
 // Each open layer (sheet, closable modal) gets a history entry, so the back button closes it instead of leaving the app.
 let layers = 0, skipPop = false;
-const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 : 0);
+const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 + sheetStack.length : 0);
 const syncLayers = () => { const n = openLayers(); while (layers < n) history.pushState({rqLayer: ++layers}, ''); if (n < layers) { skipPop = true; history.go(n - layers); layers = n; } };
 new MutationObserver(syncLayers).observe(sheet, {attributes: true, attributeFilter: ['class']});
 new MutationObserver(syncLayers).observe(modal, {attributes: true, attributeFilter: ['class']});
-addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!layers) return; layers--; if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheet.classList.contains('on')) closeSheet(); });
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!layers) return; layers--; if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheetStack.length) sheetBack(); else if (sheet.classList.contains('on')) closeSheet(); });
 function swipeToClose(el, close, ok = () => true) {
   let y0 = null, dy = 0;
   el.addEventListener('touchstart', e => { y0 = innerWidth < 900 && el.scrollTop <= 0 && ok() && !e.target.closest('input,select,textarea,.filters,.seg') ? e.touches[0].clientY : null; dy = 0; }, {passive: true});

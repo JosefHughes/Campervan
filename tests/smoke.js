@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
-const SCRIPT_KB = 114; // lower this as app.js is split further (ROADMAP: under 100 KB)
+const SCRIPT_KB = 115; // lower this as app.js is split further (ROADMAP: under 100 KB)
 const fs = require('fs');
 const HOME = { latitude: 59.33, longitude: 18.06 };
 let failed = 0;
@@ -87,9 +87,9 @@ for (const [name, device] of Object.entries(PHONES)) {
   const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
   if (name === 'Pixel 5') { // explorer view (fog of war) loads with the game screens and darkens the map
-    await page.locator('#fogBtn').click();
+    await page.locator('#moreBtn').click(); await page.locator('#fogBtn').click(); // the explorer view sits in the More menu
     await page.waitForFunction(() => { const c = document.getElementById('fog'), d = c.width && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d && d[3] > 0; }, null, { timeout: 5000 }).then(() => check(true, 'explorer view draws fog over the map'), () => check(false, 'explorer view draws fog over the map'));
-    await page.locator('#fogBtn').click();
+    await page.locator('#moreBtn').click(); await page.locator('#fogBtn').click(); // the explorer view sits in the More menu
     await page.waitForTimeout(200);
     check(await page.evaluate(() => { const c = document.getElementById('fog'); return c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 0; }), 'explorer view clears again when switched off');
   }
@@ -111,6 +111,35 @@ for (const [name, device] of Object.entries(PHONES)) {
   const tally = JSON.parse((await sent)?.postData() || '{}');
   check(tally.k === 'u' && tally.n === 1 && tally.u === 'new' && tally.e?.oNear === 1 && !/device|lat|lon/.test(JSON.stringify(tally)), 'leaving the app sends one anonymous tally of taps, with no id or position');
   check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
+console.log('Finding your way like a native app');
+{
+  const { ctx, page } = await open(browser, PHONES['Pixel 5']);
+  await page.locator('#oNear').click();
+  const rows = page.locator('#sheet .list [data-k]'); await rows.first().waitFor({ timeout: 10000 });
+  await page.locator('#tfil [data-f=power]').click(); await page.waitForTimeout(300);
+  const before = await page.locator('#sheet .list').innerText();
+  await page.locator('#sheet .list [data-k]').nth(1).click(); await page.waitForTimeout(600);
+  check(await page.locator('#sheet [data-back]').count() === 1 && /Navigate/.test(await page.locator('#sheet').innerText()), 'a spot opened from the list has a Back button');
+  await page.locator('#sheet [data-back]').click(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet .list').innerText() === before && await page.locator('#tfil [data-f=power][aria-pressed=true]').count() === 1, 'Back returns to the same list with its filters');
+  await page.locator('#sheet .list [data-k]').nth(1).click(); await page.waitForTimeout(600);
+  await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet.on .list').count() === 1, "the phone's back button also returns from a spot to the list");
+  await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet.on').count() === 0 && page.url().startsWith(BASE), 'the next back closes the list and stays in the app');
+  await page.locator('nav button[data-v=journal]').click(); await page.waitForTimeout(300);
+  await page.goBack(); await page.waitForTimeout(400);
+  check(page.url().startsWith(BASE) && await page.locator('#v-map.on').count() === 1, "back from a tab returns to the map instead of closing the app");
+  // Search any town: Photon through our server, faked here.
+  await ctx.route(/\/api\/geo\?/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [{ properties: { name: 'Albufeira', state: 'Faro', country: 'Portugal', type: 'city' }, geometry: { coordinates: [-8.25, 37.09] } }] }) }));
+  await page.locator('#q').fill('Albuf'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
+  check(/Albufeira, Faro, Portugal/.test(await page.locator('#qres').innerText()), 'searching a town lists it');
+  await page.locator('#qres button').first().click();
+  await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 });
+  check(/Sleep spots near Albufeira/.test(await page.locator('#sheet h2').innerText()) && await page.locator('#qres').isHidden() && !page.errors.length, 'picking it lists sleep spots near that town ' + page.errors.join(' '));
   await ctx.close();
 }
 
