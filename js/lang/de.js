@@ -4,7 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österreich","Bosnia and Herz.":"Bosnien und Herzegowina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Zypern","Czechia":"Tschechien","Germany":"Deutschland","Denmark":"Dänemark","Estonia":"Estland","Spain":"Spanien","Finland":"Finnland","France":"Frankreich","United Kingdom":"Vereinigtes Königreich","Greece":"Griechenland","Croatia":"Kroatien","Hungary":"Ungarn","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Republik Moldau","Macedonia":"Nordmazedonien","Netherlands":"Niederlande","Norway":"Norwegen","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Russland","Sweden":"Schweden","Slovenia":"Slowenien","Slovakia":"Slowakei","Turkey":"Türkei","Morocco":"Marokko", "Ukraine": "Ukraine", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerien", "Tunisia": "Tunesien"},
   dict: {
-    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Gut und legal schlafen, heute Nacht: tippe auf \"Schlafplätze in der Nähe\". Kostenlos, ohne Anmeldung.",
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Gut und legal schlafen, heute Nacht: tippe auf \"Schlafplätze hier\". Kostenlos, ohne Anmeldung.",
     "Shared mission: help reach # checked spots on the sun coast": "Gemeinsame Mission: Hilf mit, # geprüfte Plätze an der Sonnenküste zu erreichen",
     "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Jede Prüfung zwischen Algarve und Valencia zählt. Du überwinterst dort? Tippe bei den Plätzen, an denen du vorbeikommst, auf Noch gut oder Etwas hat sich geändert.",
     "Show the sun coast": "Sonnenküste zeigen",
@@ -27,7 +27,7 @@ StillI18n({
     // navigation and header
     'Map': 'Karte', 'Quests': 'Aufgaben', 'Journal': 'Tagebuch', 'Van': 'Wohnmobil', 'Me': 'Ich', 'Stillspot': 'Stillspot',
     'Level #': 'Stufe #', 'Coins': 'Münzen', '# coins': '# Münzen', 'Your level and XP': 'Deine Stufe und XP',
-    'Sleep spots near here': 'Schlafplätze in der Nähe', 'Check in': 'Einchecken', 'More': "Mehr", 'Route': "Route", 'Location': "Standort", 'Show my location': 'Meinen Standort zeigen',
+    'Sleep spots near here': "Schlafplätze hier", 'Check in': 'Einchecken', 'More': "Mehr", 'Route': "Route", 'Location': "Standort", 'Show my location': 'Meinen Standort zeigen',
     'Chase the sun': 'Der Sonne nach', 'Plan a route': 'Route planen', 'Help on the road': 'Hilfe unterwegs', 'Add a spot that is missing from the map': 'Einen fehlenden Platz zur Karte hinzufügen',
     'Explorer view: fog of war': 'Entdeckeransicht: Nebel', 'Top spots only': 'Nur Top-Plätze', 'Sleep': 'Schlafen', 'Water and dump': 'Wasser und Entsorgung',
     'Toilets': 'Toiletten', 'Fuel and EV': 'Tanken und Laden', 'Views': 'Aussichten', 'Sauna and laundry': 'Sauna und Wäsche', 'What to show': 'Was angezeigt wird',
@@ -48,7 +48,7 @@ StillI18n({
     'One of the first # travellers to check a spot': 'Eine(r) der ersten # Reisenden, die einen Platz geprüft haben', 'Convoy': 'Konvoi', 'Bring a friend who checks a spot, or join through a friend': 'Bring einen Freund mit, der einen Platz prüft, oder mach über einen Freund mit',
     'Few fresh checks around here, so this one earns double: +# XP.': 'Hier gibt es wenige aktuelle Prüfungen, darum zählt diese doppelt: +# XP.', 'Earns +# XP.': 'Bringt +# XP.',
     'You verified it recently, so this one earns +# XP.': 'Du hast ihn kürzlich geprüft, darum bringt diese Prüfung +# XP.', 'Two taps below help the next van.': 'Zwei Tipper unten helfen dem nächsten Wohnmobil.',
-    'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': 'Tippe auf „Schlafplätze in der Nähe“, um deinen Platz für heute Nacht zu finden. Kostenlos, ohne Anmeldung.',
+    'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': 'Tippe auf „Schlafplätze hier“, um deinen Platz für heute Nacht zu finden. Kostenlos, ohne Anmeldung.',
     'Storm warning: gusts up to # m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.': 'Sturmwarnung: Böen bis # m/s in den nächsten zwei Tagen. Wähle einen geschützten Platz, parke mit der Front in den Wind und lass Markise und Dachluke zu.',
     'LPG refill': 'Gas (LPG) tanken', 'Dump station': 'Entsorgungsstation', 'Drinking water': 'Trinkwasser', 'Toilet': 'Toilette', 'Fuel': 'Tankstelle', 'EV charging': 'E-Ladestation', 'Viewpoint': 'Aussichtspunkt', 'Rest stop': 'Rastplatz', 'Laundry': 'Waschsalon',
     'Share with family': 'Mit der Familie teilen', 'Anyone with the link sees your nights on a map. It updates when you share a new link.': 'Wer den Link hat, sieht deine Übernachtungen auf einer Karte. Sie wird aktualisiert, wenn du einen neuen Link teilst.',
@@ -91,7 +91,7 @@ StillI18n({
     'Added by you': 'Von dir hinzugefügt', 'Part of': 'Teil von', 'Quest landmark': 'Aufgabenziel', 'Too low for your van (max # m)': 'Durchfahrt zu niedrig für dein Wohnmobil (max. # m)',
     'Too long for your van (max # m)': 'Zu lang für dein Wohnmobil (max. # m)', 'No motorhomes allowed': 'Keine Wohnmobile erlaubt',
     '# within # km in Sweden and around. Tap the location button to search around you.': '# im Umkreis von # km in Schweden und Umgebung. Tippe auf die Standort-Taste, um rund um dich zu suchen.',
-    'Loading places…': 'Plätze werden geladen…', 'Sleep spots': 'Schlafplätze', 'Sleep spots nearby': 'Schlafplätze in der Nähe', 'Sleep spots near you': 'Schlafplätze bei dir', 'Sleep spots near there': 'Schlafplätze dort',
+    'Loading places…': 'Plätze werden geladen…', 'Sleep spots': 'Schlafplätze', 'Sleep spots nearby': 'Schlafplätze hier', 'Sleep spots near you': 'Schlafplätze bei dir', 'Sleep spots near there': 'Schlafplätze dort',
     'Nothing matches. Remove a filter, or add a spot you know.': 'Nichts gefunden. Entferne einen Filter oder füge einen Platz hinzu, den du kennst.',
     'No known spot within # km. Look for a lay-by where signs allow, and add it for +# XP.': 'Kein bekannter Platz im Umkreis von # km. Such dir eine Parkbucht, wo die Schilder es erlauben, und füge sie für +# XP hinzu.',
     'Campsites and parkings scoring #+ (the best #%) or with several recent traveller OKs.': 'Campingplätze und Stellplätze mit Wertung #+ (die besten #%) oder mit mehreren aktuellen OKs von Reisenden.',
@@ -383,7 +383,7 @@ StillI18n({
     "Local rule:": "Örtliche Regel:",
     "Local rule,": "Örtliche Regel,",
     "Source": "Quelle",
-    "Search a town, region or spot": "Ort, Region oder Platz suchen",
+    "Search a town, region or spot": "Ort oder Platz suchen",
     "Search results": "Suchergebnisse",
     "Back": "Zurück",
     "Sleep spots near": "Schlafplätze bei",
@@ -612,5 +612,7 @@ StillI18n({
     "We email the group the day it opens.": "Wir schreiben der Gruppe am Tag, an dem der Test startet.",
     "Finding where you are…": "Wir suchen, wo du bist…", "Nights, km, spend, note and photo": "Nächte, km, Ausgaben, Notiz und Foto",
     "Somewhere in %": "Irgendwo in %", "Unknown country": "Unbekanntes Land", "Unnamed spot": "Ort ohne Namen",
+    "Best bet tonight": "Beste Wahl für heute Nacht", "Details": "Details", "Amount in £ (optional)": "Betrag in £ (optional)", "Amount in CHF (optional)": "Betrag in CHF (optional)", "Amount in zł (optional)": "Betrag in zł (optional)", "Amount in Kč (optional)": "Betrag in Kč (optional)", "Amount in Ft (optional)": "Betrag in Ft (optional)", "Amount in lei (optional)": "Betrag in lei (optional)", "Amount in лв (optional)": "Betrag in лв (optional)", "Amount in RSD (optional)": "Betrag in RSD (optional)", "Amount in KM (optional)": "Betrag in KM (optional)", "Amount in L (optional)": "Betrag in L (optional)", "Amount in MKD (optional)": "Betrag in MKD (optional)", "Amount in MDL (optional)": "Betrag in MDL (optional)", "Amount in ₺ (optional)": "Betrag in ₺ (optional)", "Amount in MAD (optional)": "Betrag in MAD (optional)", "Amount in ₴ (optional)": "Betrag in ₴ (optional)",
+    "Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.": "Wochenmissionen halten die Karte aktuell. Aufgabenreihen führen dich zu den schönsten Orten unterwegs, die nächsten zuerst.", "Algarve Cliffs and Coves": "Klippen und Buchten der Algarve", "Golden cliffs, sea caves and the Ria Formosa lagoon, from Europe's south-west corner to Spain.": "Goldene Klippen, Meereshöhlen und die Lagune Ria Formosa, von Europas Südwestspitze bis nach Spanien.", "Andalusia: White Villages and Wild Coast": "Andalusien: weiße Dörfer und wilde Küste", "Mountain towns, the Alhambra, the El Chorro gorge walk and the windy beaches of Tarifa.": "Bergstädte, die Alhambra, der Schluchtenweg von El Chorro und die windigen Strände von Tarifa.", "Valencia and the Costa Blanca": "Valencia und die Costa Blanca", "Rice fields by a lagoon, a rock rising from the sea, a castle village and Europe's largest palm grove.": "Reisfelder an einer Lagune, ein Felsen aus dem Meer, ein Burgdorf und Europas größter Palmenhain.",
   },
 });

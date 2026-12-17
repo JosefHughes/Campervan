@@ -49,10 +49,10 @@ for (const [name, device] of Object.entries(PHONES)) {
   const rows = page.locator('#sheet [data-k]');
   await rows.first().waitFor({ timeout: 10000 });
   check(await rows.count() > 5, 'sleep spots near Stockholm are listed');
-  // places come first: filters are one sideways row, and three places show without scrolling (two on the smallest phones)
-  const seen = await page.evaluate(() => { const nav = document.querySelector('nav').getBoundingClientRect().top; return [...document.querySelectorAll('#sheet [data-k]')].filter(b => b.getBoundingClientRect().bottom <= nav).length; });
+  // places come first: filters are one sideways row; the whole best-bet card, and on a Pixel 5 three places, show without scrolling
+  const [seen, pickOn] = await page.evaluate(() => { const nav = document.querySelector('nav').getBoundingClientRect().top, pk = document.getElementById('pick'); return [new Set([...document.querySelectorAll('#sheet [data-k]')].filter(b => b.getBoundingClientRect().bottom <= nav).map(b => b.dataset.k)).size, !!pk && pk.getBoundingClientRect().bottom <= nav]; });
   const chipRows = await page.evaluate(() => new Set([...document.querySelectorAll('#tfil button')].map(b => Math.round(b.getBoundingClientRect().top))).size);
-  check(seen >= (device.viewport.height >= 800 ? 3 : 2) && chipRows === 1, `sleep list shows ${seen} places without scrolling, filters on ${chipRows} row`);
+  check(pickOn && seen >= (device.viewport.height >= 800 ? 3 : 1) && chipRows === 1 && await overflow(page) <= 0, `sleep list shows the best bet and ${seen} places without scrolling, filters on ${chipRows} row`);
   await page.locator('#tfil [data-f=acc]').click();
   await page.waitForTimeout(300);
   check(await page.locator('#tfil [data-f=acc][aria-pressed=true]').count() === 1 && !page.errors.length, 'step-free filter works: ' + await page.locator('#sheet .list li').count() + ' rows');
@@ -130,14 +130,14 @@ console.log('Finding your way like a native app');
 {
   const { ctx, page } = await open(browser, PHONES['Pixel 5']);
   await page.locator('#oNear').click();
-  const rows = page.locator('#sheet .list [data-k]'); await rows.first().waitFor({ timeout: 10000 });
+  const rows = page.locator('#sheet [data-k]'); await rows.first().waitFor({ timeout: 10000 });
   await page.locator('#tfil [data-f=power]').click(); await page.waitForTimeout(300);
   const before = await page.locator('#sheet .list').innerText();
-  await page.locator('#sheet .list [data-k]').nth(1).click(); await page.waitForTimeout(600);
+  await page.locator('#sheet [data-k]').first().click(); await page.waitForTimeout(600);
   check(await page.locator('#sheet [data-back]').count() === 1 && /Navigate/.test(await page.locator('#sheet').innerText()), 'a spot opened from the list has a Back button');
   await page.locator('#sheet [data-back]').click(); await page.waitForTimeout(400);
   check(await page.locator('#sheet .list').innerText() === before && await page.locator('#tfil [data-f=power][aria-pressed=true]').count() === 1, 'Back returns to the same list with its filters');
-  await page.locator('#sheet .list [data-k]').nth(1).click(); await page.waitForTimeout(600);
+  await page.locator('#sheet [data-k]').first().click(); await page.waitForTimeout(600);
   await page.goBack(); await page.waitForTimeout(400);
   check(await page.locator('#sheet.on .list').count() === 1, "the phone's back button also returns from a spot to the list");
   await page.goBack(); await page.waitForTimeout(400);

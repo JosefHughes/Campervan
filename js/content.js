@@ -1,4 +1,4 @@
-// Stillspot content: place types, Nordic quests, badges, cosmetics. Country overnight rules live in js/rules.js (loaded with the screens that show them).
+// Stillspot content: place types, quests, badges, cosmetics. Country overnight rules live in js/rules.js (loaded with the screens that show them).
 window.StillContent = (() => {
   const TYPES = {
     camp:   {label:'Campsite', plural:'Campsites', color:'#ff5d3a', group:'sleep'},
@@ -42,17 +42,26 @@ window.StillContent = (() => {
     ['rovaniemi','Rovaniemi',66.50,25.73],
     ['grenen','Grenen, Skagen',57.74,10.64],['rabjerg','Råbjerg Mile',57.65,10.40],['thy','Thy National Park',56.95,8.40],
     ['mons','Møns Klint',54.96,12.55],
+    ['sagres','Cabo de São Vicente',37.02,-8.99],['piedade','Ponta da Piedade, Lagos',37.08,-8.66],['benagil','Benagil',37.08,-8.42],
+    ['riaformosa','Ria Formosa, Olhão',37.02,-7.84],['tavira','Tavira',37.12,-7.64],['odeceixe','Odeceixe',37.44,-8.79],
+    ['ronda','Ronda',36.74,-5.16],['grazalema','Grazalema',36.75,-5.36],['caminito','Caminito del Rey',36.91,-4.77],
+    ['tarifa','Tarifa',36.01,-5.60],['rocio','Doñana, El Rocío',37.13,-6.48],['alhambra','Alhambra, Granada',37.17,-3.58],
+    ['albufera','L\'Albufera, El Palmar',39.31,-0.32],['ifach','Penyal d\'Ifac, Calp',38.63,0.07],['guadalest','Guadalest',38.67,-0.19],
+    ['xabia','Cap de la Nau, Xàbia',38.73,0.23],['elx','Palmeral, Elx',38.26,-0.69],['calblanque','Calblanque',37.60,-0.75],
   ];
   const LM = Object.fromEntries(L.map(([id,name,lat,lon]) => [id,{id,name,lat,lon}]));
-  const Q = (id,name,blurb,need,ids,color) => ({id,name,blurb,need,ids,color,xp:300+need*80,coins:120+need*30});
+  const Q = (id,name,need,ids,color) => ({id,name,need,ids,color,xp:300+need*80,coins:120+need*30});
   const QUESTS = [
-    Q('ntr-north','Tourist Routes: Arctic Norway','Drive Norway\'s official National Tourist Routes above the Arctic Circle and along the northern coast.',3,['varanger','havoysund','senja','andoya','lofoten','helgeland'],'#5aa9ff'),
-    Q('ntr-fjord','Tourist Routes: Fjord Norway','Hairpins, glaciers and fjords on the most famous mountain roads.',3,['atlantic','trollstigen','strynefjell','sognefjell','aurland','gaular'],'#ff5d3a'),
-    Q('ntr-south','Tourist Routes: Mountains and South','High plateaus, waterfalls and the long sandy coast of Jæren.',3,['rondane','valdresflye','vidda','hardanger','ryfylke','jaeren'],'#ffd166'),
-    Q('se-coast','Swedish Coast to Coast','From the cliffs of Skåne to the High Coast and Gotland.',4,['kullaberg','ales','smogen','sandhamn','hogakusten','faro'],'#3fb6c9'),
-    Q('se-wild','Into the Swedish Wild','Forests, fells and the Inland Road up to Lapland.',4,['fulufjallet','siljan','tiveden','vildmark','ostersund','abisko','jukkas'],'#7fd17a'),
-    Q('fi','Finnish Lakes and Fells','A thousand lakes, an archipelago and the fells of Lapland.',4,['koli','nuuksio','nagu','hossa','saariselka','kilpis','rovaniemi'],'#b8c4ff'),
-    Q('dk','Danish Edges','Where two seas meet, a moving dune and white chalk cliffs.',3,['grenen','rabjerg','thy','mons'],'#ff8fab'),
+    Q('ntr-north','Tourist Routes: Arctic Norway',3,['varanger','havoysund','senja','andoya','lofoten','helgeland'],'#5aa9ff'),
+    Q('ntr-fjord','Tourist Routes: Fjord Norway',3,['atlantic','trollstigen','strynefjell','sognefjell','aurland','gaular'],'#ff5d3a'),
+    Q('ntr-south','Tourist Routes: Mountains and South',3,['rondane','valdresflye','vidda','hardanger','ryfylke','jaeren'],'#ffd166'),
+    Q('se-coast','Swedish Coast to Coast',4,['kullaberg','ales','smogen','sandhamn','hogakusten','faro'],'#3fb6c9'),
+    Q('se-wild','Into the Swedish Wild',4,['fulufjallet','siljan','tiveden','vildmark','ostersund','abisko','jukkas'],'#7fd17a'),
+    Q('fi','Finnish Lakes and Fells',4,['koli','nuuksio','nagu','hossa','saariselka','kilpis','rovaniemi'],'#b8c4ff'),
+    Q('pt-algarve','Algarve Cliffs and Coves',3,['sagres','piedade','benagil','riaformosa','tavira','odeceixe'],'#ffb347'),
+    Q('es-andalucia','Andalusia: White Villages and Wild Coast',3,['ronda','grazalema','caminito','tarifa','rocio','alhambra'],'#ff7b6b'),
+    Q('es-levante','Valencia and the Costa Blanca',3,['albufera','ifach','guadalest','xabia','elx','calblanque'],'#4fd1c5'),
+    Q('dk','Danish Edges',3,['grenen','rabjerg','thy','mons'],'#ff8fab'),
   ];
   const levels = [[1,'Parking Lot Dreamer'],[3,'Weekend Warrior'],[5,'Road Rookie'],[8,'Van Dweller'],[12,'Spot Scout'],[16,'Trusted Local'],[20,'Full-Time Nomad'],[25,'Trailblazer'],[30,'Road Legend'],[40,'Mythic Wanderer']];
   const C = (id,slot,name,price,lvl,extra={}) => ({id,slot,name,price,lvl,...extra});
@@ -71,11 +80,5 @@ window.StillContent = (() => {
     C('d-waves','decal','Waves',200,3),C('d-aurora','decal','Aurora (season)',0,1,{season:10}),
   ];
   const SEASON_TIERS = [50,100,150,200,'p-frost',250,300,350,400,'d-aurora'];
-  // Mountain roads that usually close for winter: [first closed month, last closed month] (1-12), plus the official road-status page.
-  // Typical seasons only; dates move with snow every year.
-  const WINTER = {
-    trollstigen: [10, 5, 'https://www.vegvesen.no/trafikk/'], strynefjell: [10, 6, 'https://www.vegvesen.no/trafikk/'], sognefjell: [11, 5, 'https://www.vegvesen.no/trafikk/'],
-    aurland: [11, 6, 'https://www.vegvesen.no/trafikk/'], valdresflye: [12, 4, 'https://www.vegvesen.no/trafikk/'], vildmark: [10, 6, 'https://www.trafikverket.se/trafikinformation/'],
-  };
-  return {TYPES, GROUPS, LM, QUESTS, levels, COSMETICS, SEASON_TIERS, WINTER};
+  return {TYPES, GROUPS, LM, QUESTS, levels, COSMETICS, SEASON_TIERS};
 })();

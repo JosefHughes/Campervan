@@ -4,7 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra": "Andorra", "Albania": "Albania", "Austria": "Austria", "Bosnia and Herz.": "Bosnia y Herzegovina", "Belgium": "Bélgica", "Bulgaria": "Bulgaria", "Switzerland": "Suiza", "Cyprus": "Chipre", "Czechia": "Chequia", "Germany": "Alemania", "Denmark": "Dinamarca", "Estonia": "Estonia", "Spain": "España", "Finland": "Finlandia", "France": "Francia", "United Kingdom": "Reino Unido", "Greece": "Grecia", "Croatia": "Croacia", "Hungary": "Hungría", "Ireland": "Irlanda", "Iceland": "Islandia", "Italy": "Italia", "Lithuania": "Lituania", "Luxembourg": "Luxemburgo", "Latvia": "Letonia", "Moldova": "Moldavia", "Montenegro": "Montenegro", "Macedonia": "Macedonia del Norte", "Malta": "Malta", "Netherlands": "Países Bajos", "Norway": "Noruega", "Poland": "Polonia", "Portugal": "Portugal", "Romania": "Rumanía", "Serbia": "Serbia", "Russia": "Rusia", "Sweden": "Suecia", "Slovenia": "Eslovenia", "Slovakia": "Eslovaquia", "San Marino": "San Marino", "Turkey": "Turquía", "Ukraine": "Ucrania", "Morocco": "Marruecos", "Algeria": "Argelia", "Tunisia": "Túnez", "Belarus": "Bielorrusia"},
   dict: {
-    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Duerme bien y en regla esta noche: toca «Dónde dormir cerca». Gratis, sin registro.",
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Duerme bien y en regla esta noche: toca «Dormir cerca». Gratis, sin registro.",
     "Shared mission: help reach # checked spots on the sun coast": "Misión común: ayuda a llegar a # lugares comprobados en la costa del sol",
     "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Cuenta cada comprobación entre el Algarve y Valencia. ¿Pasas el invierno allí? Toca «Sigue bien» o «Algo ha cambiado» en los lugares por los que pases.",
     "Show the sun coast": "Ver la costa del sol",
@@ -34,7 +34,7 @@ StillI18n({
     "Coins": "Monedas",
     "# coins": "# monedas",
     "Your level and XP": "Tu nivel y XP",
-    "Sleep spots near here": "Dónde dormir cerca",
+    "Sleep spots near here": "Dormir cerca",
     "Check in": "Registrar noche",
     "More": "Más", "Route": "Ruta", "Location": "Ubicación", "Show my location": "Mostrar mi ubicación",
     "Chase the sun": "Buscar el sol",
@@ -81,7 +81,7 @@ StillI18n({
     "Earns +# XP.": "Da +# XP.",
     "You verified it recently, so this one earns +# XP.": "Lo comprobaste hace poco, así que esta da +# XP.",
     "Two taps below help the next van.": "Dos toques aquí abajo ayudan a la próxima furgo.",
-    "Tap \"Sleep spots near here\" to find tonight's spot. Free, no sign-up.": "Toca «Dónde dormir cerca» para encontrar tu sitio de esta noche. Gratis, sin registro.",
+    "Tap \"Sleep spots near here\" to find tonight's spot. Free, no sign-up.": "Toca «Dormir cerca» para encontrar tu sitio de esta noche. Gratis, sin registro.",
     "Storm warning: gusts up to # m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.": "Aviso de tormenta: rachas de hasta # m/s en los próximos dos días. Elige un sitio resguardado, aparca de morro al viento y deja el toldo y el techo cerrados.",
     "LPG refill": "Recarga de GLP",
     "Dump station": "Punto de vaciado",
@@ -719,7 +719,7 @@ StillI18n({
     "Local rule:": "Norma local:",
     "Local rule,": "Norma local,",
     "Source": "Fuente",
-    "Search a town, region or spot": "Busca un pueblo, una región o un lugar",
+    "Search a town, region or spot": "Busca pueblo o lugar",
     "Search results": "Resultados de búsqueda",
     "Back": "Atrás",
     "Sleep spots near": "Lugares para dormir cerca de",
@@ -911,5 +911,7 @@ StillI18n({
     "We email the group the day it opens.": "Escribimos al grupo el día que se abra.",
     "Finding where you are…": "Buscando dónde estás…", "Nights, km, spend, note and photo": "Noches, km, gastos, nota y foto",
     "Somewhere in %": "En algún lugar de %", "Unknown country": "País desconocido", "Unnamed spot": "Lugar sin nombre",
+    "Best bet tonight": "La mejor opción esta noche", "Amount in £ (optional)": "Importe en £ (opcional)", "Amount in CHF (optional)": "Importe en CHF (opcional)", "Amount in zł (optional)": "Importe en zł (opcional)", "Amount in Kč (optional)": "Importe en Kč (opcional)", "Amount in Ft (optional)": "Importe en Ft (opcional)", "Amount in lei (optional)": "Importe en lei (opcional)", "Amount in лв (optional)": "Importe en лв (opcional)", "Amount in RSD (optional)": "Importe en RSD (opcional)", "Amount in KM (optional)": "Importe en KM (opcional)", "Amount in L (optional)": "Importe en L (opcional)", "Amount in MKD (optional)": "Importe en MKD (opcional)", "Amount in MDL (optional)": "Importe en MDL (opcional)", "Amount in ₺ (optional)": "Importe en ₺ (opcional)", "Amount in MAD (optional)": "Importe en MAD (opcional)", "Amount in ₴ (optional)": "Importe en ₴ (opcional)",
+    "Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.": "Las misiones semanales mantienen el mapa al día. Las rutas de misiones te llevan a los mejores lugares del camino, primero los más cercanos.", "Algarve Cliffs and Coves": "Acantilados y calas del Algarve", "Golden cliffs, sea caves and the Ria Formosa lagoon, from Europe's south-west corner to Spain.": "Acantilados dorados, cuevas marinas y la laguna de la Ria Formosa, desde el extremo suroeste de Europa hasta España.", "Andalusia: White Villages and Wild Coast": "Andalucía: pueblos blancos y costa salvaje", "Mountain towns, the Alhambra, the El Chorro gorge walk and the windy beaches of Tarifa.": "Pueblos de montaña, la Alhambra, el desfiladero de El Chorro y las playas ventosas de Tarifa.", "Valencia and the Costa Blanca": "Valencia y la Costa Blanca", "Rice fields by a lagoon, a rock rising from the sea, a castle village and Europe's largest palm grove.": "Arrozales junto a una laguna, una roca que sale del mar, un pueblo con castillo y el mayor palmeral de Europa.",
   },
 });

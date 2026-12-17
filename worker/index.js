@@ -93,6 +93,12 @@ function services(url, ctx) {
     const q = (url.searchParams.get('q') || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 100); if (q.length < 2) return fail(400, 'short');
     return relay(ctx, url.origin + '/api/geo?q=' + encodeURIComponent(q), `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`, 30 * 86400);
   }
+  // Town name for a check-in (Photon reverse), rounded to about 1 km so the request says no more than the town.
+  if (p === '/api/rev') {
+    const la = +url.searchParams.get('lat'), lo = +url.searchParams.get('lon'); if (!url.searchParams.get('lat') || !url.searchParams.get('lon') || !(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return fail(400, 'bad point');
+    const a = la.toFixed(2), o = lo.toFixed(2);
+    return relay(ctx, `${url.origin}/api/rev?lat=${a}&lon=${o}`, `https://photon.komoot.io/reverse?lat=${a}&lon=${o}&limit=1`, 30 * 86400);
+  }
   // Shared checks, spots and pins merged by the community job, refreshed every 5 minutes.
   if (p === '/api/community') return relay(ctx, url.origin + '/api/community', 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json', 300);
 }

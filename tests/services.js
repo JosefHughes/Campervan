@@ -10,6 +10,7 @@ const report = dev => ({v: 1, k: 'r', d: {created_at: new Date().toISOString(), 
   console.log('Pass-through services');
   check((await fetch(BASE + '/api/route/18.06,59.33;foo')).status === 400, 'route refuses malformed points');
   check((await fetch(BASE + '/api/geo?q=a')).status === 400, 'search refuses one-letter text');
+  check((await fetch(BASE + '/api/rev?lat=x&lon=1')).status === 400, 'town lookup refuses a malformed point');
   const r = await fetch(BASE + '/api/route/18.060,59.330;11.970,57.710');
   check([200, 502].includes(r.status), `route answers or reports the upstream as down (${r.status}), so the app draws a straight line`);
 
