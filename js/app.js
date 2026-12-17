@@ -17,6 +17,7 @@ const kmTxt = km => km < 1 ? Math.round(km * 1000) + ' m' : km < 10 ? km.toFixed
 const tileOf = (la, lo) => Math.floor(la * 2) + ':' + Math.floor(lo * 2);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   nav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-8-8 18-2-8z"/></svg>',
@@ -408,6 +409,7 @@ function onMapClick(e) {
   if (top.layer.id === 'lm') return openLandmark(p.id);
   if (top.layer.id === 'pins') return openPin(p.id);
   if (top.layer.id === 'checkins') { setView('journal'); return; }
+  if (sheet.classList.contains('on') && sheet.querySelector('.list [data-k]')) drill();
   openPoi(p.k);
 }
 function onMoveEnd() {
@@ -496,10 +498,14 @@ const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: m
 
 // ================= sheet =================
 const sheet = $('sheet');
-const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
-function closeSheet() { sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
+// Sheets stack like screens in a native app: a spot opened from a list goes back to that list, scroll position and filters kept.
+const sheetStack = [];
+const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>${sheetStack.length ? `<button class="back" data-back>${ICON.back}Back</button>` : ''}` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
+function drill() { if (sheet.classList.contains('on')) { sheetStack.push({nodes: [...sheet.childNodes], top: sheet.scrollTop}); syncLayers(); } }
+function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); sheet.replaceChildren(...s.nodes); selKey = null; setSel(); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
+function closeSheet() { sheetStack.length = 0; sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
 let sunKeep = false;
-sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
+sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); else if (e.target.closest('[data-back]')) sheetBack(); });
 
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 function ruleBox(cc) { const r = C.RULES[cc]; return r ? `<details class="card rules" style="margin-top:12px;padding:12px"><summary><b>Overnight rules in ${esc(cc)}</b><br><span class="small muted">${esc(r.short)}</span></summary>${r.body.map(p => `<p class="small">${esc(p)}</p>`).join('')}<p class="small muted">A plain summary, not legal advice. Local signs always win.</p></details>` : ''; }
@@ -566,9 +572,8 @@ function newDraft(c) {
 // ================= header =================
 function renderHeader() {
   const l = ST.level, a = xpFor(l), b = xpFor(l + 1), f = (ST.xp - a) / (b - a);
-  $('lvlNum').textContent = l; $('lvlTitle').textContent = `${ST.title} · ${fmt(ST.xp - a)} / ${fmt(b - a)} XP`;
-  $('xpBar').style.width = (f * 100).toFixed(1) + '%'; $('ringArc').setAttribute('stroke-dashoffset', (113 * (1 - f)).toFixed(1));
-  $('coins').textContent = fmt(ST.coins); $('streak').textContent = ST.streak;
+  $('lvlNum').textContent = l; $('lvlBtn').setAttribute('aria-label', `Level ${l}, ${ST.title}: ${fmt(ST.xp - a)} of ${fmt(b - a)} XP`);
+  $('ringArc').setAttribute('stroke-dashoffset', (113 * (1 - f)).toFixed(1));
 }
 function renderFilters() {
   $('filters').innerHTML = `<button data-g="top" aria-pressed="${!!S.filters.top}"><i style="background:#ffd166"></i>Top spots only</button>` + C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
@@ -652,12 +657,16 @@ function setView(v) {
   if (!VIEWS.includes(v)) v = 'map'; view = v;
   VIEWS.forEach(k => $('v-' + k).classList.toggle('on', k === v));
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+  // Like a native app: from the map, a tab is one step forward, so the phone's back button returns to the map instead of closing the app.
+  if (location.hash.slice(1) !== v) { if (v !== 'map' && (location.hash || '#map') === '#map' && !layers) history.pushState({tab: 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
   renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
 }
 function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
 function renderAll() { renderHeader(); renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
-$('nav').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
+$('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'map' && view !== 'map' && history.state?.tab) return history.back(); setView(b.dataset.v); };
+// Starting something new from the map buttons or the bottom bar clears the way back through earlier sheets.
+for (const el of [document.querySelector('.mapbtns'), document.querySelector('.bottom')]) el.addEventListener('click', () => { if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } }, true);
+$('q').addEventListener('focus', () => need('search'), {once: true});
 $('lvlBtn').onclick = () => setView('me');
 addEventListener('hashchange', () => setView(location.hash.slice(1)));
 $('checkBtn').onclick = () => { draft = null; openCheckin(); };
@@ -672,11 +681,11 @@ $('fogBtn').onclick = () => { fogOn = !fogOn; $('fogBtn').classList.toggle('on',
 // ----- phone feel: Android back and swipe down close the top layer, like a native app -----
 // Each open layer (sheet, closable modal) gets a history entry, so the back button closes it instead of leaving the app.
 let layers = 0, skipPop = false;
-const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 : 0);
+const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 + sheetStack.length : 0);
 const syncLayers = () => { const n = openLayers(); while (layers < n) history.pushState({rqLayer: ++layers}, ''); if (n < layers) { skipPop = true; history.go(n - layers); layers = n; } };
 new MutationObserver(syncLayers).observe(sheet, {attributes: true, attributeFilter: ['class']});
 new MutationObserver(syncLayers).observe(modal, {attributes: true, attributeFilter: ['class']});
-addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!layers) return; layers--; if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheet.classList.contains('on')) closeSheet(); });
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return; } if (!layers) return; layers--; if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheetStack.length) sheetBack(); else if (sheet.classList.contains('on')) closeSheet(); });
 function swipeToClose(el, close, ok = () => true) {
   let y0 = null, dy = 0;
   el.addEventListener('touchstart', e => { y0 = innerWidth < 900 && el.scrollTop <= 0 && ok() && !e.target.closest('input,select,textarea,.filters,.seg') ? e.touches[0].clientY : null; dy = 0; }, {passive: true});
