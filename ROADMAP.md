@@ -27,6 +27,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 
 - [x] Families filter (playground or swimming nearby, tools/family.py) and Good signal filter; trip nights show mobile signal from traveller checks
 - [x] Lighter first screen: trip planner, sun, trip card and the quests, journal, garage and Me screens load on first use (js/trip.js, js/play.js); first screen 232 to 172 KB of script, a phone test holds the budget
+- [x] Content Security Policy on the app: scripts only from Stillspot itself, network only to the services it really uses; the phone tests fail if the app reaches anything not on the list
 ## Next
 - [ ] First screen under 100 KB of script: move check-in, verify, help pins, owner form and account card out of app.js, lower SCRIPT_KB in tests/smoke.js each step
 - [ ] Community: per-tile community files once data/community.json passes ~2 MB; moderation queue for reported posts

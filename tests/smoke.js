@@ -16,6 +16,7 @@ async function open(browser, device, opts = {}) {
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
+  page.on('console', m => /Content Security Policy/.test(m.text()) && page.errors.push(m.text())); // every host the app reaches must be in index.html's CSP
   page.scripts = [];
   page.on('request', r => r.resourceType() === 'script' && page.scripts.push(r.url().slice(BASE.length).split('?')[0]));
   await page.goto(BASE);
