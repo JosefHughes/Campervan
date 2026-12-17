@@ -6,7 +6,6 @@
 // hourly(lat, lon) gives {time (UTC), cloud_cover, is_day} for the next two days.
 window.StillWx = (() => {
   const cfg = window.STILL_CONFIG || {}, rad = Math.PI / 180;
-  const credit = cfg.api ? 'MET Norway' : 'Open-Meteo';
   // Sun elevation in degrees (low-precision solar position, good to a few minutes).
   const sunEl = (t, lat, lon) => {
     const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * rad, q = 280.459 + .98564736 * d;
@@ -59,5 +58,18 @@ window.StillWx = (() => {
     }
     try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=cloud_cover,is_day&forecast_days=2&timezone=GMT`); return r.ok ? (await r.json()).hourly : null; } catch (e) { return null; }
   }
-  return {daily, hourly, credit, sunEl};
+  return {daily, hourly, sunEl};
 })();
+
+// The three-night forecast box on a spot sheet. Replaces the stub in app.js, which loads this file on first use.
+const wxCache = new Map();
+async function weather(lat, lon) {
+  const key = lat.toFixed(2) + ',' + lon.toFixed(2);
+  if (!wxCache.has(key)) wxCache.set(key, StillWx.daily([{lat, lon}], 3).then(a => a[0] && {daily: a[0]}));
+  const w = await wxCache.get(key); if (!w?.daily) return '';
+  const d = w.daily, t = s => (s || '').slice(11, 16);
+  const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
+  const gust = Math.round(Math.max(...(d.wind_gusts_10m_max || [0]).slice(0, 2))), windy = d.wind_speed_10m_max[0] >= 14 || gust >= 17, cold = d.temperature_2m_min[0] <= -15;
+  const storm = gust >= 20 ? `<p style="margin:0 0 6px;color:var(--bad);font-weight:600">Storm warning: gusts up to ${gust} m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.</p>` : '';
+  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
+}

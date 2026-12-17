@@ -1,5 +1,6 @@
 // ================= basics =================
 const C = window.StillContent, $ = id => document.getElementById(id), API = window.STILL_CONFIG?.api || '';
+const WX_CREDIT = API ? 'MET Norway' : 'Open-Meteo'; // forecasts come through our Worker when there is one (js/wx.js), else Open-Meteo
 const KEY = 'stillspot.v2';
 const COS = Object.fromEntries(C.COSMETICS.map(c => [c.id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -368,7 +369,7 @@ async function initMap() {
   const winterView = [10, 11, 0, 1, 2].includes(new Date().getMonth());
   map = new maplibregl.Map({container: 'map', style, center: winterView ? [-3.5, 38.6] : [15, 62.5], zoom: winterView ? 5 : 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
-  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (StillWx.credit === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms, credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
+  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (WX_CREDIT === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms, credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
   const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   foldCredits(); map.once('idle', foldCredits); map.once('error', foldCredits);
@@ -399,7 +400,7 @@ async function initMap() {
     for (const l of ['pois', 'ov-pts', 'clusters', 'lm', 'checkins', 'pins']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
     map.on('click', onMapClick);
     map.on('moveend', onMoveEnd);
-    map.on('render', drawFog);
+    map.on('render', () => drawFog()); // late-bound: js/play.js replaces drawFog
     refreshOverview(); refreshDetail(); refreshRoute(); refreshPins();
     if (ST.last) map.jumpTo({center: [ST.last.lon, ST.last.lat], zoom: 8});
     onMoveEnd();
@@ -479,20 +480,7 @@ const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 40
 const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '');
 const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
 function flyTo(lon, lat, z) { if (!mapReady) return; map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
-function drawFog() {
-  const r = fogCv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-  if (fogCv.width !== Math.round(r.width * dpr) || fogCv.height !== Math.round(r.height * dpr)) { fogCv.width = Math.round(r.width * dpr); fogCv.height = Math.round(r.height * dpr); }
-  fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, fogCv.width, fogCv.height);
-  if (!fogOn || !mapReady) return;
-  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  fctx.globalCompositeOperation = 'source-over'; fctx.fillStyle = 'rgba(8,22,27,.72)'; fctx.fillRect(0, 0, r.width, r.height);
-  fctx.globalCompositeOperation = 'destination-out'; fctx.lineCap = fctx.lineJoin = 'round'; fctx.strokeStyle = '#000';
-  const cs = ST.ordered, P = c => { const p = map.project([c.lon, c.lat]); return [p.x, p.y]; };
-  const kmPx = (km, lat) => { const a = map.project([0, lat]), b = map.project([0, lat + km / 111.2]); return Math.abs(a.y - b.y); };
-  for (let i = 1; i < cs.length; i++) { const a = cs[i - 1], b = cs[i]; if (hav(a, b) > 1500) continue; fctx.lineWidth = Math.max(10, kmPx(60, a.lat)); fctx.beginPath(); fctx.moveTo(...P(a)); fctx.lineTo(...P(b)); fctx.stroke(); }
-  for (const c of cs) { const [x, y] = P(c), rr = Math.max(16, kmPx(80, c.lat)); const g = fctx.createRadialGradient(x, y, rr * .35, x, y, rr); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = g; fctx.beginPath(); fctx.arc(x, y, rr, 0, 7); fctx.fill(); }
-  fctx.globalCompositeOperation = 'source-over';
-}
+function drawFog() { if (fogOn) need('play').then(ok => ok && drawFog()); } // explorer view (fog of war) draws in js/play.js
 function startPick(label, fn) { pickMode = fn; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
 function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
 $('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
@@ -519,11 +507,6 @@ function ruleBox(cc) { const r = C.RULES[cc]; return r ? `<details class="card r
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // Is this road usually closed in the given month (1-12)?
 const closedIn = (w, m) => w[0] <= w[1] ? m >= w[0] && m <= w[1] : m >= w[0] || m <= w[1];
-function winterNote(id, date = new Date()) {
-  const w = C.WINTER[id]; if (!w) return '';
-  const now = closedIn(w, date.getMonth() + 1), soon = !now && closedIn(w, (date.getMonth() + 1) % 12 + 1);
-  return `<p class="small" style="margin:8px 0;${now || soon ? 'color:var(--bad);font-weight:600' : ''}">${now ? 'Usually closed for winter right now' : soon ? 'Usually closes for winter next month' : 'Closes for winter'}: typically ${MON[w[0] - 1]} to ${MON[w[1] - 1]}. <a href="${w[2]}" target="_blank" rel="noopener">Check road status</a> before you drive.</p>`;
-}
 
 
 
@@ -535,18 +518,8 @@ function refreshPins() { if (!mapReady || !map.getSource('pins')) return; map.ge
 const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60e3); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 
 
-// ----- weather (MET Norway via js/wx.js) -----
-const wxCache = new Map();
-async function weather(lat, lon) {
-  const key = lat.toFixed(2) + ',' + lon.toFixed(2);
-  if (!wxCache.has(key)) wxCache.set(key, StillWx.daily([{lat, lon}], 3).then(a => a[0] && {daily: a[0]}));
-  const w = await wxCache.get(key); if (!w?.daily) return '';
-  const d = w.daily, t = s => (s || '').slice(11, 16);
-  const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
-  const gust = Math.round(Math.max(...(d.wind_gusts_10m_max || [0]).slice(0, 2))), windy = d.wind_speed_10m_max[0] >= 14 || gust >= 17, cold = d.temperature_2m_min[0] <= -15;
-  const storm = gust >= 20 ? `<p style="margin:0 0 6px;color:var(--bad);font-weight:600">Storm warning: gusts up to ${gust} m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.</p>` : '';
-  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
-}
+// ----- weather: the forecast box and js/wx.js load with the first spot sheet that shows weather -----
+function weather(lat, lon) { return load('wx').then(() => weather(lat, lon), () => ''); }
 
 
 // ----- route planner -----
@@ -589,9 +562,11 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
-const LAZY = {};
+// DEPS: files a screen calls into (forecasts for the trip planner and sky tonight).
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx'], tonight: ['wx']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
-const need = f => LAZY[f] ||= script('js/' + f + '.js').then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
+const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
+const need = f => LAZY[f] ||= Promise.all([f, ...(DEPS[f] || [])].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
 function shareTrip() { return need('trip').then(ok => ok && shareTrip()); }
 function tripCard() { return need('trip').then(ok => ok && tripCard()); }
 function openTrip(raw) { return need('trip').then(ok => ok && openTrip(raw)); }
@@ -631,13 +606,6 @@ const AC = window.StillAccount;
 const modal = $('modal'), mcard = $('modalCard');
 const openModal = html => { mcard.innerHTML = html; modal.classList.add('on'); setTimeout(() => mcard.querySelector('input,button')?.focus(), 30); };
 const closeModal = () => modal.classList.remove('on');
-function confirmBox(title, body, ok, fn) { openModal(`<h2>${title}</h2><p class="muted">${esc(body)}</p><div class="row"><button class="btn" id="mOk">${esc(ok)}</button><button class="btn alt" id="mNo">Cancel</button></div>`); $('mOk').onclick = () => { closeModal(); fn(); }; $('mNo').onclick = closeModal; }
-// Owners add their own details for free. They show only after the owner's website links to the spot
-// (checked weekly by tools/community.py), and never change the ranking.
-const ownerBox = o => `<div class="card" style="margin-top:14px;padding:12px"><b>${ICON.check} From the owner</b>${o.note ? `<p style="margin:6px 0">${esc(o.note)}</p>` : ''}
-  <p class="small muted" style="margin:0">${[o.price && `<span>Price</span>: ${esc(o.price)}`, o.season && `<span>Open</span>: ${esc(o.season)}`, o.late && '<span>Late arrivals welcome</span>'].filter(Boolean).join(' · ')}</p>
-  <p class="small" style="margin:6px 0 0"><a class="tap" href="${esc(o.web)}" target="_blank" rel="noopener">Owner's website</a>${o.phone ? ` · <a class="tap" href="tel:${esc(o.phone.replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : ''}</p>
-  <p class="small muted" style="margin:6px 0 0">Verified: the owner's website links to this page. Owners can't buy a better place in the list.</p></div>`;
 // First run goes straight to value: one tap finds sleep spots nearby. Name and van can wait.
 function onboarding(edit) {
   const p = S.profile || {name: '', van: ''};

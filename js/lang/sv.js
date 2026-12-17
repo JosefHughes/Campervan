@@ -84,7 +84,7 @@ StillI18n({
     'Overnight allowed': 'Övernattning tillåten', 'Day parking only': 'Bara dagparkering', 'Overnight unknown': 'Övernattning okänd', 'Not checked yet': 'Inte kontrollerad än',
     'Checked today': 'Kontrollerad i dag', 'Checked yesterday': 'Kontrollerad i går', 'Checked # days ago': 'Kontrollerad för # dagar sedan', 'Checked # months ago': 'Kontrollerad för # månader sedan',
     'Last checked # months ago': 'Senast kontrollerad för # månader sedan', 'Last checked # years ago': 'Senast kontrollerad för # år sedan',
-    'No details yet. Be the first to verify it.': 'Inga detaljer än. Bli först att kontrollera den.', 'Stillspot score: better than #% of spots': 'Stillspot-betyg: bättre än #% av platserna',
+    'No details yet. Be the first to verify it.': 'Inga detaljer än. Bli först att kontrollera den.', 'Stillspot score: better than #% of spots · Top spot': 'Stillspot-betyg: bättre än #% av platserna · Toppplats', 'Stillspot score: better than #% of spots': 'Stillspot-betyg: bättre än #% av platserna',
     'Navigate': 'Navigera', 'Sleep here': 'Sov här', 'Verify': 'Kontrollera', 'Save': 'Spara', 'Saved': 'Sparad', 'Been here today?': 'Varit här i dag?', 'Still good': 'Fortfarande bra',
     'Something changed': 'Något har ändrats', 'No overnight or closed': 'Ingen övernattning eller stängt', 'Emergency:': 'Nödläge:', 'Share this spot': 'Dela platsen',
     'Source: OpenStreetMap contributors via Overture Maps, November #. Is something wrong? Verify it.': 'Källa: OpenStreetMap-bidragsgivare via Overture Maps, november #. Stämmer något inte? Kontrollera det.',

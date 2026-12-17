@@ -105,3 +105,10 @@ function notesBox(p) {
   return `<div class="card" style="margin-top:14px;padding:12px"><b>${ns.length ? `Traveller notes (${ns.length})` : 'Traveller notes'}</b>${ns.length ? ns.slice(0, 3).map(li).join('') : '<p class="small muted" style="margin:6px 0 0">No notes yet. What should the next traveller know?</p>'}
     ${ns.length > 3 ? `<details><summary class="small" style="margin-top:10px">Show all notes</summary>${ns.slice(3, 50).map(li).join('')}</details>` : ''}<div class="row" style="margin-top:10px"><button class="btn small alt" id="pNote">Write a note</button></div></div>`;
 }
+
+// Owners add their own details for free. They show only after the owner's website links to the spot
+// (checked weekly by tools/community.py), and never change the ranking.
+const ownerBox = o => `<div class="card" style="margin-top:14px;padding:12px"><b>${ICON.check} From the owner</b>${o.note ? `<p style="margin:6px 0">${esc(o.note)}</p>` : ''}
+  <p class="small muted" style="margin:0">${[o.price && `<span>Price</span>: ${esc(o.price)}`, o.season && `<span>Open</span>: ${esc(o.season)}`, o.late && '<span>Late arrivals welcome</span>'].filter(Boolean).join(' · ')}</p>
+  <p class="small" style="margin:6px 0 0"><a class="tap" href="${esc(o.web)}" target="_blank" rel="noopener">Owner's website</a>${o.phone ? ` · <a class="tap" href="tel:${esc(o.phone.replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : ''}</p>
+  <p class="small muted" style="margin:6px 0 0">Verified: the owner's website links to this page. Owners can't buy a better place in the list.</p></div>`;

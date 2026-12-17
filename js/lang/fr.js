@@ -84,7 +84,7 @@ StillI18n({
     'Overnight allowed': "Nuit autorisée", 'Day parking only': "Stationnement de jour uniquement", 'Overnight unknown': "Nuit : on ne sait pas", 'Not checked yet': "Pas encore vérifié",
     'Checked today': "Vérifié aujourd’hui", 'Checked yesterday': "Vérifié hier", 'Checked # days ago': "Vérifié il y a # jours", 'Checked # months ago': "Vérifié il y a # mois",
     'Last checked # months ago': "Dernière vérification il y a # mois", 'Last checked # years ago': "Dernière vérification il y a # ans",
-    'No details yet. Be the first to verify it.': "Pas encore de détails. Soyez le premier à le vérifier.", 'Stillspot score: better than #% of spots': "Note Stillspot : meilleur que #% des lieux",
+    'No details yet. Be the first to verify it.': "Pas encore de détails. Soyez le premier à le vérifier.", 'Stillspot score: better than #% of spots · Top spot': 'Note Stillspot : meilleur que #% des lieux · Lieu au top', 'Stillspot score: better than #% of spots': "Note Stillspot : meilleur que #% des lieux",
     'Navigate': "Y aller", 'Sleep here': "Dormir ici", 'Verify': "Vérifier", 'Save': "Enregistrer", 'Saved': "Enregistré", 'Been here today?': "Passé ici aujourd’hui ?", 'Still good': "Toujours bon",
     'Something changed': "Quelque chose a changé", 'No overnight or closed': "Nuit interdite ou fermé", 'Emergency:': "Urgence :", 'Share this spot': "Partager ce lieu",
     'Source: OpenStreetMap contributors via Overture Maps, November #. Is something wrong? Verify it.': "Source : contributeurs OpenStreetMap via Overture Maps, novembre #. Une erreur ? Vérifiez-la.",
