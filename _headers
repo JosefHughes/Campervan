@@ -1,0 +1,12 @@
+# Response headers for the app files on stillspot.app (Workers static assets).
+# no-transform keeps Cloudflare from injecting its analytics beacon into our pages: no third-party scripts, and the CSP would block it anyway.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/legal
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/partners
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/metrics
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
