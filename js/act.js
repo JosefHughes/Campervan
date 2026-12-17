@@ -159,8 +159,10 @@ function openCheckin(c) {
   // Two taps a night: the sheet finds where you are by itself, so Check in is the only other tap.
   const auto = !L && !d.editId && !d.tried; if (auto) d.tried = d.finding = true;
   if (L) setSel(L.lon, L.lat);
+  // A place without a spot is named after its town (looked up to about 1 km), not "Somewhere in Portugal".
+  if (L && !L.key && !L.near && API && navigator.onLine) { L.near = 1; fetch(`${API}/rev?lat=${L.lat.toFixed(2)}&lon=${L.lon.toFixed(2)}`).then(r => r.ok ? r.json() : null).then(j => { const q = j?.features?.[0]?.properties, t = q && (q.osm_key === 'place' ? q.name : q.city || q.town || q.village || q.locality || q.district); if (!t || d.loc !== L) return; L.name = String(t).slice(0, 60); if ($('cLoc')) $('cLoc').textContent = L.name; if ($('cname')) $('cname').placeholder = L.name; }).catch(() => {}); }
   openSheet(`<h2 style="margin-bottom:6px">${d.editId ? 'Edit check-in' : 'Where are you sleeping tonight?'}</h2><p class="muted small" style="margin:0 0 8px">Check in each night. Your journal, map and XP build themselves.</p>
-    ${L ? `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b>${esc(L.name)}</b><div class="small muted">${esc(L.cc || 'Unknown country')} · ${L.lat.toFixed(3)}, ${L.lon.toFixed(3)}</div></div><button class="btn small ghost" id="chg">Change</button></div>
+    ${L ? `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b id="cLoc">${esc(L.name)}</b><div class="small muted">${esc(L.cc || 'Unknown country')} · ${L.lat.toFixed(3)}, ${L.lon.toFixed(3)}</div></div><button class="btn small ghost" id="chg">Change</button></div>
       ${!L.key ? `<label for="cname">Name this place</label><input id="cname" value="${esc(L.label || '')}" placeholder="${esc(L.name)}" maxlength="60">` : ''}`
     : `${d.finding ? '<p class="small muted" id="cFind" role="status">Finding where you are…</p>' : ''}<div class="row"><button class="btn" id="useGps">${ICON.pin} Use my location</button><button class="btn alt" id="pick">Pick on the map</button></div>`}
     <details id="fmore" ${d.editId || d.more ? 'open' : ''}><summary style="padding:12px 0;color:var(--mute)">Nights, km, spend, note and photo</summary>

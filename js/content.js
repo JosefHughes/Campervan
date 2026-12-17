@@ -1,4 +1,4 @@
-// Stillspot content: place types, Nordic quests, badges, cosmetics. Country overnight rules live in js/rules.js (loaded with the screens that show them).
+// Stillspot content: place types, quest lines (Nordic and Iberian), badges, cosmetics. Country overnight rules live in js/rules.js (loaded with the screens that show them).
 window.StillContent = (() => {
   const TYPES = {
     camp:   {label:'Campsite', plural:'Campsites', color:'#ff5d3a', group:'sleep'},
@@ -42,6 +42,12 @@ window.StillContent = (() => {
     ['rovaniemi','Rovaniemi',66.50,25.73],
     ['grenen','Grenen, Skagen',57.74,10.64],['rabjerg','Råbjerg Mile',57.65,10.40],['thy','Thy National Park',56.95,8.40],
     ['mons','Møns Klint',54.96,12.55],
+    ['sagres','Cabo de São Vicente, Sagres',37.023,-8.997],['piedade','Ponta da Piedade, Lagos',37.080,-8.669],['benagil','Benagil',37.087,-8.426],
+    ['riaformosa','Ria Formosa, Olhão',37.025,-7.840],['tavira','Tavira',37.127,-7.649],['odeceixe','Odeceixe',37.441,-8.797],
+    ['ronda','Ronda',36.742,-5.167],['grazalema','Grazalema',36.759,-5.367],['caminito','Caminito del Rey',36.919,-4.779],
+    ['tarifa','Tarifa',36.014,-5.604],['rocio','Doñana, El Rocío',37.132,-6.486],['alhambra','Alhambra, Granada',37.176,-3.588],
+    ['albufera','L\'Albufera, El Palmar',39.317,-0.320],['ifach','Penyal d\'Ifac, Calp',38.634,0.073],['guadalest','Guadalest',38.677,-0.199],
+    ['xabia','Cap de la Nau, Xàbia',38.733,0.233],['elx','Palmeral, Elx',38.267,-0.693],['calblanque','Calblanque, Cartagena',37.605,-0.755],
   ];
   const LM = Object.fromEntries(L.map(([id,name,lat,lon]) => [id,{id,name,lat,lon}]));
   const Q = (id,name,blurb,need,ids,color) => ({id,name,blurb,need,ids,color,xp:300+need*80,coins:120+need*30});
@@ -52,6 +58,9 @@ window.StillContent = (() => {
     Q('se-coast','Swedish Coast to Coast','From the cliffs of Skåne to the High Coast and Gotland.',4,['kullaberg','ales','smogen','sandhamn','hogakusten','faro'],'#3fb6c9'),
     Q('se-wild','Into the Swedish Wild','Forests, fells and the Inland Road up to Lapland.',4,['fulufjallet','siljan','tiveden','vildmark','ostersund','abisko','jukkas'],'#7fd17a'),
     Q('fi','Finnish Lakes and Fells','A thousand lakes, an archipelago and the fells of Lapland.',4,['koli','nuuksio','nagu','hossa','saariselka','kilpis','rovaniemi'],'#b8c4ff'),
+    Q('pt-algarve','Algarve Cliffs and Coves','Golden cliffs, sea caves and the Ria Formosa lagoon, from Europe\'s south-west corner to Spain.',3,['sagres','piedade','benagil','riaformosa','tavira','odeceixe'],'#ffb347'),
+    Q('es-andalucia','Andalusia: White Villages and Wild Coast','Mountain towns, the Alhambra, the El Chorro gorge walk and the windy beaches of Tarifa.',3,['ronda','grazalema','caminito','tarifa','rocio','alhambra'],'#ff7b6b'),
+    Q('es-levante','Valencia and the Costa Blanca','Rice fields by a lagoon, a rock rising from the sea, a castle village and Europe\'s largest palm grove.',3,['albufera','ifach','guadalest','xabia','elx','calblanque'],'#4fd1c5'),
     Q('dk','Danish Edges','Where two seas meet, a moving dune and white chalk cliffs.',3,['grenen','rabjerg','thy','mons'],'#ff8fab'),
   ];
   const levels = [[1,'Parking Lot Dreamer'],[3,'Weekend Warrior'],[5,'Road Rookie'],[8,'Van Dweller'],[12,'Spot Scout'],[16,'Trusted Local'],[20,'Full-Time Nomad'],[25,'Trailblazer'],[30,'Road Legend'],[40,'Mythic Wanderer']];

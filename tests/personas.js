@@ -53,6 +53,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
     if (u.includes('/api/route/')) return json(osrm(u));
     if (u.includes('/api/geo')) return json(photon(u));
+    if (u.includes('/api/rev')) return json({ features: [{ properties: { osm_key: 'place', name: 'Svolvær' } }] });
     if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
     if (u.includes('/api/wx')) return r.fallback();
     return r.fulfill({ status: 404, body: '{}' });
@@ -145,6 +146,8 @@ const browser = await chromium.launch();
   check(await page.locator('#fsave').isVisible() && await page.locator('#fsave').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), 'Check in is on screen without scrolling');
   await tap(page, '#fsave');
   check(page.taps - t0 === 2 && await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal in two taps');
+  const night = await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins[0]);
+  check(night.key || night.name === 'Svolvær', `a night away from any spot is named after the town, not the country (${night.name})`);
   await done(who, page, ctx);
 }
 
