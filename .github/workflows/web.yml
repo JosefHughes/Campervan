@@ -1,0 +1,34 @@
+name: Website check for dog rules
+# Reads each campsite's and motorhome area's own website once a month and stores what it says about dogs
+# (welcome, on a lead, not allowed) with the sentence it says it in. Polite crawler (tools/web_check.py). Free.
+on:
+  schedule:
+    - cron: '41 2 9 * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Only check this many websites (for a trial run)
+        default: ''
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: osm
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/web_check.py --selftest
+      - run: python3 tools/web_check.py ${{ inputs.limit }}
+      - name: Commit
+        run: |
+          [ -z "$(git status --porcelain data)" ] && exit 0
+          git config user.name "stillspot-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data && git commit -m "Dog rules from campsites' own websites"
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep $((i*5)); done
+          gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

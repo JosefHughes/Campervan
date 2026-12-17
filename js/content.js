@@ -102,7 +102,8 @@ window.StillContent = (() => {
     Spain: {short:'Parking is allowed like any vehicle; camping (awning, chairs) is not.', body:[
       'Parking a motorhome is treated like parking a car: allowed where parking is allowed, including overnight, unless signed.',
       'Acampar (awning out, chairs, levelling blocks, grey water) is banned outside campsites and is fined, especially on the coast.',
-      'Rules vary by region and town; many coastal towns ban motorhomes from seafront parking. Áreas de autocaravanas are common.']},
+      'The traffic authority (DGT instruction PROT 2026/04, March 2026) confirms it: sleeping inside a correctly parked vehicle is parking, not camping.',
+      'Towns may cap how long you park and ban camping (Supreme Court, 2018), and many coastal towns do. Natural parks and beaches have their own bans. Áreas de autocaravanas are common.']},
     Portugal: {short:'Overnight in a motorhome only in designated places in protected and coastal areas; elsewhere max 48 hours.', body:[
       'Since 2021 the Highway Code bans overnight stays in motorhomes outside designated places in protected areas, Natura 2000 sites and coastal zones.',
       'Elsewhere, parking overnight is allowed for up to 48 hours in the same municipality, unless signs say otherwise.',

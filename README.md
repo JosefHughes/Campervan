@@ -15,7 +15,8 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Map of real places** across Europe: about 72,000 campsites and motorhome parkings, 250,000 drinking-water points, 175,000 public toilets and 50,000 viewpoints, plus fuel, EV charging, saunas and laundries in the Nordics.
 - **Sleep spots near here**: nearest places to sleep, with filters for free, dump station, showers, power, dogs and motorhomes.
 - **Spot pages** with facilities, website, navigation, and plain-language overnight parking rules for each country.
-- **Verify** a spot (overnight OK? price? quiet? facilities?) for +60 XP, or **add** a missing spot for +120 XP.
+- **Can I stay here?** on every sleep spot: overnight for a van (tent-only, hike-in and private sites are marked and left out of van lists), dogs, and price, each with where the answer came from: you, travellers, the place's own website (read monthly by `tools/web_check.py`, `.github/workflows/web.yml`), or OpenStreetMap.
+- **Verify** a spot (overnight OK? dogs? price? quiet? facilities?) for +60 XP, or **add** a missing spot for +120 XP. Answering something nobody knows yet earns +30 XP more.
 - **Nightly check-ins** build a travel journal, distance and spending stats, and a fog-of-war "explorer view".
 - **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions**, seasons, badges and a customisable van.
 - Works offline for places you've browsed, and installs as an app (PWA).
@@ -34,9 +35,9 @@ Usage is measured without cookies or identifiers: `js/metrics.js` counts taps on
 
 ```
 index.html, css/, js/app.js (map, spots, check-ins), js/content.js (quests, rules, cosmetics)
-js/trip.js, js/play.js, js/act.js, js/tonight.js, js/link.js  route planner, sun, trip card, road charges /
+js/trip.js, js/play.js, js/act.js, js/tonight.js, js/link.js, js/spot.js  route planner, sun, trip card, road charges /
                        quests, journal, garage, Me, account card / verify, notes, add spot, check-in, help pins,
-                       owner form, feedback / tonight list, sky / opening ?s= ?at= ?trip= ?go= links:
+                       owner form, feedback / tonight list, sky / opening ?s= ?at= ?trip= ?go= links / spot sheet:
                        fetched on first use; plain scripts sharing app.js's top-level names,
                        their functions replace the stubs in app.js (no build step)
 data/index.json        tile index and counts
