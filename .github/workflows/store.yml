@@ -80,6 +80,8 @@ jobs:
           gh release upload store-latest dist/stillspot.aab dist/stillspot.apk --clobber
 
   ios:
+    # iPhone store waits for first revenue or 1,000 weekly users, and Mac runners are scarce, so this runs on request only.
+    if: github.event_name == 'workflow_dispatch'
     needs: assets
     runs-on: macos-latest
     timeout-minutes: 30

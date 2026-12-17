@@ -10,6 +10,9 @@ reaches web, Android and iPhone at once, and a store update is only needed when 
 | Texts | `listing/<lang>.json` in EN, SV, DE, FR, NL (title, short and full description, keywords, captions) | `assets.js` writes fastlane's layout |
 | Images | Icon from `icon.svg`; feature graphic; five captioned screenshots per language from the running app | job `assets`, artifact `store-assets` |
 
+Store texts quote no place counts: only verified counts may ever be quoted publicly. They lead with sleeping well and legally tonight; the game is a second line.
+The iPhone store waits for first revenue or 1,000 weekly users (iPhone users get Add to Home Screen until then), so its build runs only on manual runs.
+
 Package and bundle id: `app.stillspot` (cannot change once published). Version code = the workflow's run number.
 
 ## Signing and secrets
@@ -54,7 +57,7 @@ and share content publicly: yes. Shares location: yes (spot checks). Expected: P
 
 **Target audience:** 18 and over. **Ads:** none. **App access:** everything works without sign-in.
 
-## App Store: owner steps (later)
+## App Store: owner steps (at first revenue or 1,000 weekly users)
 
 1. Apple Developer Program ($99 a year). 2. App Store Connect > New app, bundle id `app.stillspot`, name Stillspot.
 3. Users and Access > Integrations > App Store Connect API > new key with "App Manager"; add the four `ASC_*`/`APPLE_TEAM_ID` secrets.
