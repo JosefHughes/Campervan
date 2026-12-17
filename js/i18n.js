@@ -2,7 +2,7 @@
 // through a phrase table in js/lang/<code>.js. Numbers are matched as "#", month names as "@", country names as "%", and put back in order.
 // Missing phrases stay English. Language: Settings > Language, else the phone's language.
 (() => {
-  const LANGS = ['sv', 'de', 'fr', 'nl', 'es'];
+  const LANGS = ['sv', 'de', 'fr', 'nl', 'es', 'pt'];
   let pick = 'auto';
   try { pick = JSON.parse(localStorage.getItem('stillspot.v2') || '{}').settings?.lang || 'auto'; } catch (e) {}
   const phone = (navigator.language || '').slice(0, 2).toLowerCase();
