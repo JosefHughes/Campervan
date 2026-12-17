@@ -4,6 +4,10 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österreich","Bosnia and Herz.":"Bosnien und Herzegowina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Zypern","Czechia":"Tschechien","Germany":"Deutschland","Denmark":"Dänemark","Estonia":"Estland","Spain":"Spanien","Finland":"Finnland","France":"Frankreich","United Kingdom":"Vereinigtes Königreich","Greece":"Griechenland","Croatia":"Kroatien","Hungary":"Ungarn","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Republik Moldau","Macedonia":"Nordmazedonien","Netherlands":"Niederlande","Norway":"Norwegen","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Russland","Sweden":"Schweden","Slovenia":"Slowenien","Slovakia":"Slowakei","Turkey":"Türkei","Morocco":"Marokko"},
   dict: {
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Gut und legal schlafen, heute Nacht: tippe auf \"Schlafplätze in der Nähe\". Kostenlos, ohne Anmeldung.",
+    "Shared mission: help reach # checked spots on the sun coast": "Gemeinsame Mission: Hilf mit, # geprüfte Plätze an der Sonnenküste zu erreichen",
+    "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Jede Prüfung zwischen Algarve und Valencia zählt. Du überwinterst dort? Tippe bei den Plätzen, an denen du vorbeikommst, auf Noch gut oder Etwas hat sich geändert.",
+    "Show the sun coast": "Sonnenküste zeigen",
     'Good signal': "Guter Empfang",
     'Families': "Familien",
     'Signal: none': "Empfang: keiner",

@@ -5,7 +5,7 @@
 function renderQuests() {
   const w = ST.thisWeek;
   $('questsOut').innerHTML = `<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.</p></div></div>
-  <h3 style="margin:0 0 10px">This week's missions</h3>
+  ${sunMission() ? `<div style="margin-bottom:22px">${sunMission()}</div>` : ''}<h3 style="margin:0 0 10px">This week's missions</h3>
   <div class="cards" style="margin-bottom:22px">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)); const done = v >= m.n; return `<div class="card" style="${done ? 'border-color:var(--good)' : ''}"><div class="qhead"><b>${esc(m.t)}</b><span class="tag" style="${done ? 'background:var(--good);color:#0b2228' : ''}">${done ? 'Done' : v + '/' + m.n}</span></div><div class="qbar"><i style="width:${v / m.n * 100}%;background:var(--good)"></i></div><span class="small" style="color:var(--gold)">+150 XP, +80 coins</span></div>`; }).join('')}</div>
   <h3 style="margin:0 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
   <div class="cards">${ST.quests.map(({q, got, done}) => `<div class="card" style="${done ? 'border-color:' + q.color : ''}">

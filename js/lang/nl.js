@@ -4,6 +4,10 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanië","Austria":"Oostenrijk","Bosnia and Herz.":"Bosnië en Herzegovina","Belgium":"België","Bulgaria":"Bulgarije","Switzerland":"Zwitserland","Czechia":"Tsjechië","Germany":"Duitsland","Denmark":"Denemarken","Estonia":"Estland","Spain":"Spanje","France":"Frankrijk","United Kingdom":"Verenigd Koninkrijk","Greece":"Griekenland","Croatia":"Kroatië","Hungary":"Hongarije","Ireland":"Ierland","Iceland":"IJsland","Italy":"Italië","Lithuania":"Litouwen","Luxembourg":"Luxemburg","Latvia":"Letland","Moldova":"Moldavië","Macedonia":"Noord-Macedonië","Netherlands":"Nederland","Norway":"Noorwegen","Poland":"Polen","Romania":"Roemenië","Serbia":"Servië","Russia":"Rusland","Sweden":"Zweden","Slovenia":"Slovenië","Slovakia":"Slowakije","Turkey":"Turkije","Ukraine":"Oekraïne","Morocco":"Marokko"},
   dict: {
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Goed en legaal slapen, vannacht: tik op \"Slaapplekken in de buurt\". Gratis, zonder account.",
+    "Shared mission: help reach # checked spots on the sun coast": "Gezamenlijke missie: help mee naar # gecontroleerde plekken aan de zonkust",
+    "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Elke controle tussen de Algarve en Valencia telt. Overwinter je daar? Tik op Nog goed of Er is iets veranderd bij de plekken waar je langskomt.",
+    "Show the sun coast": "Toon de zonkust",
     'Good signal': "Goed bereik",
     'Families': "Gezinnen",
     'Signal: none': "Bereik: geen",

@@ -13,6 +13,8 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
 async function open(browser, device, opts = {}) {
   const ctx = await browser.newContext({ ...device, geolocation: HOME, permissions: ['geolocation'], ...opts });
   await ctx.route(u => !u.href.startsWith(BASE), r => r.abort());
+  // The community archive, with one traveller check on the winter sun coast (for the shared mission counter).
+  await ctx.route(/\/api\/community(\?|$)|community\.json/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ reports: [{ id: 'x1', spot_key: 'camp:-8.2500:37.0900', lat: 37.09, lon: -8.25, overnight: 'yes', created_at: new Date().toISOString(), device: 'hzz', author: 'T' }], spots: [], pins: [], flags: [] }) }));
   const page = await ctx.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
@@ -77,6 +79,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
     await page.locator(`nav button[data-v=${v}]`).click();
     if (v !== 'map') await page.locator(`#${v}Out > *`).first().waitFor({ timeout: 5000 }).catch(() => {});
+    if (v === 'quests') check(/1\/300/.test(await page.locator('#sunm').innerText().catch(() => '')), 'sun coast shared mission shows the live count');
     check(await page.locator(`#v-${v}.on`).count() === 1 && (v === 'map' || await page.locator(`#${v}Out > *`).count() > 0) && await overflow(page) <= 0, `${v} tab opens, shows its content and fits the screen`);
   }
   await page.locator('[data-close]').first().click().catch(() => {});
