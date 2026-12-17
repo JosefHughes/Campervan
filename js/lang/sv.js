@@ -614,5 +614,6 @@ StillI18n({
     "We email the group the day it opens.": "Vi mejlar gruppen samma dag som testet öppnar.",
     "Finding where you are…": "Letar efter var du är…", "Nights, km, spend, note and photo": "Nätter, km, utgifter, anteckning och foto",
     "Somewhere in %": "Någonstans i %", "Unknown country": "Okänt land", "Unnamed spot": "Namnlös plats",
+    "Best bet tonight": "Bästa valet i natt", "Details": "Detaljer", "Amount in £ (optional)": "Belopp i £ (valfritt)", "Amount in CHF (optional)": "Belopp i CHF (valfritt)", "Amount in zł (optional)": "Belopp i zł (valfritt)", "Amount in Kč (optional)": "Belopp i Kč (valfritt)", "Amount in Ft (optional)": "Belopp i Ft (valfritt)", "Amount in lei (optional)": "Belopp i lei (valfritt)", "Amount in лв (optional)": "Belopp i лв (valfritt)", "Amount in RSD (optional)": "Belopp i RSD (valfritt)", "Amount in KM (optional)": "Belopp i KM (valfritt)", "Amount in L (optional)": "Belopp i L (valfritt)", "Amount in MKD (optional)": "Belopp i MKD (valfritt)", "Amount in MDL (optional)": "Belopp i MDL (valfritt)", "Amount in ₺ (optional)": "Belopp i ₺ (valfritt)", "Amount in MAD (optional)": "Belopp i MAD (valfritt)", "Amount in ₴ (optional)": "Belopp i ₴ (valfritt)",
   },
 });

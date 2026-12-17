@@ -612,5 +612,6 @@ StillI18n({
     "We email the group the day it opens.": "We mailen de groep op de dag dat de test opent.",
     "Finding where you are…": "We zoeken waar je bent…", "Nights, km, spend, note and photo": "Nachten, km, uitgaven, notitie en foto",
     "Somewhere in %": "Ergens in %", "Unknown country": "Onbekend land", "Unnamed spot": "Naamloze plek",
+    "Best bet tonight": "Beste keus voor vannacht", "Details": "Details", "Amount in £ (optional)": "Bedrag in £ (optioneel)", "Amount in CHF (optional)": "Bedrag in CHF (optioneel)", "Amount in zł (optional)": "Bedrag in zł (optioneel)", "Amount in Kč (optional)": "Bedrag in Kč (optioneel)", "Amount in Ft (optional)": "Bedrag in Ft (optioneel)", "Amount in lei (optional)": "Bedrag in lei (optioneel)", "Amount in лв (optional)": "Bedrag in лв (optioneel)", "Amount in RSD (optional)": "Bedrag in RSD (optioneel)", "Amount in KM (optional)": "Bedrag in KM (optioneel)", "Amount in L (optional)": "Bedrag in L (optioneel)", "Amount in MKD (optional)": "Bedrag in MKD (optioneel)", "Amount in MDL (optional)": "Bedrag in MDL (optioneel)", "Amount in ₺ (optional)": "Bedrag in ₺ (optioneel)", "Amount in MAD (optional)": "Bedrag in MAD (optioneel)", "Amount in ₴ (optional)": "Bedrag in ₴ (optioneel)",
   },
 });
