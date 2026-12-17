@@ -3,7 +3,7 @@
 async function openLink() {
   const q = new URLSearchParams(location.search);
   try { const src = (q.get('src') || (q.get('partner') ? 'p-' + q.get('partner') : '')).slice(0, 30); if (src && !localStorage.getItem('stillspot.src')) localStorage.setItem('stillspot.src', src); } catch (e) {}
-  const partner = (q.get('partner') || '').trim().slice(0, 40); if (partner) toast(`Welcome, ${esc(partner)} guest<small>Tap "Sleep spots near here" to find tonight's spot. Free, no sign-up.</small>`);
+  const partner = (q.get('partner') || '').trim().slice(0, 40); if (partner) toast(`Welcome, ${esc(partner)} guest<small>Sleep well, legally, tonight: tap "Sleep spots near here". Free, no sign-up.</small>`);
   const ref = (q.get('ref') || '').slice(0, 24); if (ref && !S.ref && ref !== window.StillSync?.device && !ST.verifies) { S.ref = ref; save(); toast('Welcome to the convoy<small>Check your first spot and you and your friend both get 100 coins.</small>'); }
   if (q.has('ref') || q.has('src') || q.has('partner')) history.replaceState(null, '', location.pathname + location.hash);
   // home-screen shortcuts (long-press the app icon): ?go=tonight | checkin | trip

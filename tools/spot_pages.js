@@ -6,17 +6,28 @@ const topojson = require('../vendor/topojson-client.min.js');
 const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(ROOT, '_site'), BASE = (process.argv[3] || 'https://stillspot.app/').replace(/\/?$/, '/');
 const LABEL = {camp: 'Campsite', mh: 'Motorhome parking'};
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
-const FAC = [['sanitary_dump_station', 'Dump station', 'Tömningsstation'], ['drinking_water', 'Drinking water', 'Dricksvatten'], ['toilets', 'Toilets', 'Toaletter'], ['shower', 'Showers', 'Duschar'], ['power_supply', 'Electricity', 'El'], ['internet_access', 'Wi-Fi', 'Wi-Fi'], ['wheelchair', 'Wheelchair accessible', 'Tillgänglig för rullstol']];
-const LEN = {type: LABEL, free: 'Free', paid: 'Paid', ok: 'Overnight stays allowed', day: 'Day parking only, no overnight stays', unk: 'Motorhome parking. Overnight stays not confirmed yet: check the signs.', tent: 'Tents only: no vans, motorhomes or caravans', likely: 'Overnight stays likely (campsite or motorhome area on the map), not confirmed by a traveller yet.', private: 'Private: not open to the public',
-  dogs: {yes: 'Dogs allowed', leashed: 'Dogs allowed on a lead', no: 'No dogs'}, site: 'its own website', maxstay: 'max stay', fac: 'Facilities', open: 'Open', web: 'Website',
+// [tag, en, sv, de, nl]
+const FAC = [['sanitary_dump_station', 'Dump station', 'Tömningsstation', 'Entsorgungsstation', 'Lozingspunt'], ['drinking_water', 'Drinking water', 'Dricksvatten', 'Trinkwasser', 'Drinkwater'], ['toilets', 'Toilets', 'Toaletter', 'Toiletten', 'Toiletten'], ['shower', 'Showers', 'Duschar', 'Duschen', 'Douches'], ['power_supply', 'Electricity', 'El', 'Strom', 'Stroom'], ['internet_access', 'Wi-Fi', 'Wi-Fi', 'WLAN', 'Wifi'], ['wheelchair', 'Wheelchair accessible', 'Tillgänglig för rullstol', 'Rollstuhlgerecht', 'Rolstoeltoegankelijk']];
+const FI = {en: 1, sv: 2, de: 3, nl: 4};
+const LEN = {type: LABEL, free: 'Free', paid: 'Paid', ok: 'Overnight stays allowed', day: 'Day parking only, no overnight stays', unk: 'Motorhome parking. Overnight stays not confirmed yet: check the signs.', tent: 'Tents only: no vans, motorhomes or caravans', likely: 'Overnight stays likely (campsite or motorhome area on the map), not confirmed by a traveller yet.', private: 'Private: not open to the public', dogs: {yes: 'Dogs allowed', leashed: 'Dogs allowed on a lead', no: 'No dogs'}, site: 'its own website', src: 'Source', maxstay: 'max stay', fac: 'Facilities', open: 'Open', web: 'Website',
   checked: (a, n) => `Last checked by a traveller ${a} (${n} report${n === 1 ? '' : 's'} this year).`, surveyed: a => `Last surveyed by OpenStreetMap mappers ${a}. Not checked by a Stillspot traveller yet.`, edited: a => `Map details last edited in OpenStreetMap ${a}. Not checked by a traveller yet. Been here? Check it in the app.`, unchecked: 'Not checked by a traveller yet. Been here? Check it in the app.',
   top: q => `Stillspot top spot: better than ${q}% of spots for facilities and scenery.`, openApp: 'Open in Stillspot', dir: 'Directions', near: 'Nearby places to sleep', all: c => `All overnight spots in ${c}`,
   pitch: 'Stillspot shows when travellers last confirmed this place, plus weather, water, dump stations and toilets nearby. Free, no sign-up.'};
-const LSV = {type: {camp: 'Camping', mh: 'Ställplats'}, free: 'Gratis', paid: 'Betald', ok: 'Övernattning tillåten', day: 'Bara dagparkering, ingen övernattning', unk: 'Parkering för husbil. Övernattning är inte bekräftad än: kolla skyltarna.', tent: 'Bara tält: inga husbilar, campervans eller husvagnar', likely: 'Övernattning troligen tillåten (camping eller ställplats på kartan), inte bekräftad av en resenär än.', private: 'Privat: inte öppen för allmänheten',
-  dogs: {yes: 'Hundar tillåtna', leashed: 'Hundar tillåtna i koppel', no: 'Inga hundar'}, site: 'platsens egen webbplats', maxstay: 'max', fac: 'Faciliteter', open: 'Öppet', web: 'Webbplats',
+const LSV = {type: {camp: 'Camping', mh: 'Ställplats'}, free: 'Gratis', paid: 'Betald', ok: 'Övernattning tillåten', day: 'Bara dagparkering, ingen övernattning', unk: 'Parkering för husbil. Övernattning är inte bekräftad än: kolla skyltarna.', tent: 'Bara tält: inga husbilar, campervans eller husvagnar', likely: 'Övernattning troligen tillåten (camping eller ställplats på kartan), inte bekräftad av en resenär än.', private: 'Privat: inte öppen för allmänheten', dogs: {yes: 'Hundar tillåtna', leashed: 'Hundar tillåtna i koppel', no: 'Inga hundar'}, site: 'platsens egen webbplats', src: 'Källa', maxstay: 'max', fac: 'Faciliteter', open: 'Öppet', web: 'Webbplats',
   checked: (a, n) => `Senast kontrollerad av en resenär ${a} (${n} ${n === 1 ? 'rapport' : 'rapporter'} i år).`, surveyed: a => `Senast inventerad av OpenStreetMap-kartläggare ${a}. Ingen Stillspot-resenär har kontrollerat den än.`, edited: a => `Kartuppgifterna ändrades senast i OpenStreetMap ${a}. Ingen resenär har kontrollerat den än. Varit här? Kontrollera den i appen.`, unchecked: 'Inte kontrollerad av en resenär än. Varit här? Kontrollera den i appen.',
   top: q => `Stillspot-toppställe: bättre än ${q}% av platserna för faciliteter och natur.`, openApp: 'Öppna i Stillspot', dir: 'Vägbeskrivning', near: 'Sovplatser i närheten', all: c => `Alla övernattningsplatser i ${c}`,
   pitch: 'Stillspot visar när resenärer senast bekräftade platsen, plus väder, vatten, tömning och toaletter i närheten. Gratis, utan konto.'};
+// German and Dutch for the Iberian winter sun coast, where most overwinterers are German and Dutch.
+const LDE = {type: {camp: 'Campingplatz', mh: 'Wohnmobilstellplatz'}, free: 'Kostenlos', paid: 'Kostenpflichtig', ok: 'Übernachten erlaubt', day: 'Nur Tagesparken, kein Übernachten', unk: 'Parkplatz für Wohnmobile. Übernachten noch nicht bestätigt: Schilder beachten.', tent: 'Nur Zelte: keine Wohnmobile, Vans oder Wohnwagen', likely: 'Übernachten wahrscheinlich (Campingplatz oder Stellplatz laut Karte), noch nicht von Reisenden bestätigt.', private: 'Privat: nicht öffentlich', dogs: {yes: 'Hunde erlaubt', leashed: 'Hunde an der Leine erlaubt', no: 'Keine Hunde'}, site: 'eigene Website', src: 'Quelle', maxstay: 'max.', fac: 'Ausstattung', open: 'Geöffnet', web: 'Webseite',
+  checked: (a, n) => `Zuletzt von Reisenden geprüft: ${a} (${n} ${n === 1 ? 'Meldung' : 'Meldungen'} in diesem Jahr).`, surveyed: a => `Zuletzt von OpenStreetMap-Kartierern erfasst: ${a}. Noch von keinem Stillspot-Reisenden geprüft.`, edited: a => `Kartendaten zuletzt in OpenStreetMap geändert: ${a}. Noch nicht von Reisenden geprüft. Warst du hier? Prüfe den Platz in der App.`, unchecked: 'Noch nicht von Reisenden geprüft. Warst du hier? Prüfe den Platz in der App.',
+  top: q => `Stillspot-Top-Platz: besser als ${q} % der Plätze bei Ausstattung und Landschaft.`, openApp: 'In Stillspot öffnen', dir: 'Route', near: 'Schlafplätze in der Nähe', all: c => `Alle Übernachtungsplätze in ${c}`,
+  pitch: 'Stillspot zeigt, wann Reisende den Platz zuletzt bestätigt haben, dazu Wetter, Wasser, Entsorgung und Toiletten in der Nähe. Kostenlos, ohne Anmeldung.', notes: 'Notizen von Reisenden', rules: c => `Wo darf man mit dem Wohnmobil in ${c} übernachten?`, map: 'Karte öffnen', freeL: 'kostenlos'};
+const LNL = {type: {camp: 'Camping', mh: 'Camperplaats'}, free: 'Gratis', paid: 'Betaald', ok: 'Overnachten toegestaan', day: 'Alleen dagparkeren, niet overnachten', unk: 'Parkeerplaats voor campers. Overnachten nog niet bevestigd: let op de borden.', tent: 'Alleen tenten: geen campers of caravans', likely: 'Overnachten waarschijnlijk (camping of camperplaats op de kaart), nog niet bevestigd door een reiziger.', private: 'Privé: niet openbaar', dogs: {yes: 'Honden toegestaan', leashed: 'Honden aangelijnd toegestaan', no: 'Geen honden'}, site: 'eigen website', src: 'Bron', maxstay: 'max.', fac: 'Voorzieningen', open: 'Open', web: 'Website',
+  checked: (a, n) => `Laatst gecontroleerd door een reiziger: ${a} (${n} ${n === 1 ? 'melding' : 'meldingen'} dit jaar).`, surveyed: a => `Laatst opgemeten door OpenStreetMap-mappers: ${a}. Nog niet gecontroleerd door een Stillspot-reiziger.`, edited: a => `Kaartgegevens laatst bewerkt in OpenStreetMap: ${a}. Nog niet gecontroleerd door een reiziger. Ben je hier geweest? Controleer de plek in de app.`, unchecked: 'Nog niet gecontroleerd door een reiziger. Ben je hier geweest? Controleer de plek in de app.',
+  top: q => `Stillspot-topplek: beter dan ${q}% van de plekken qua voorzieningen en natuur.`, openApp: 'Openen in Stillspot', dir: 'Route', near: 'Slaapplekken in de buurt', all: c => `Alle overnachtingsplekken in ${c}`,
+  pitch: 'Stillspot laat zien wanneer reizigers de plek voor het laatst bevestigden, plus weer, water, lozingspunten en toiletten in de buurt. Gratis, zonder account.', notes: 'Notities van reizigers', rules: c => `Waar mag je met de camper overnachten in ${c}?`, map: 'Kaart openen', freeL: 'gratis'};
+const CNAME = {de: {Spain: 'Spanien', Portugal: 'Portugal'}, nl: {Spain: 'Spanje', Portugal: 'Portugal'}, sv: {Spain: 'Spanien', Portugal: 'Portugal', Sweden: 'Sverige'}};
+const SUN = new Set(['Spain', 'Portugal']); // countries that also get German and Dutch pages
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const slug = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'spot';
 const hav = (a, b) => { const R = 6371, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r; const x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -49,7 +60,8 @@ const SV_RULES = {
     'Terrängkörning på barmark är förbjuden, så håll dig på vägar och riktiga parkeringsytor.',
     'Många kustorter förbjuder övernattning på sommaren. Håll utkik efter "Förbud mot camping" eller tidsgränser på parkeringsskyltar.',
     'Töm grå- och svartvatten vid tömningsstationer. Att tömma i naturen eller på rastplatser är olagligt och ger böter.']};
-const ago = (ms, sv) => { const d = Math.max(0, Math.round((Date.now() - ms) / 864e5)); return sv ? (d < 1 ? 'i dag' : d < 2 ? 'i går' : d < 60 ? `för ${d} dagar sedan` : d < 730 ? `för ${Math.round(d / 30)} månader sedan` : `för ${Math.round(d / 365)} år sedan`) : (d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? `${d} days ago` : d < 730 ? `${Math.round(d / 30)} months ago` : `${Math.round(d / 365)} years ago`); };
+const AGO = {de: d => d < 1 ? 'heute' : d < 2 ? 'gestern' : d < 60 ? `vor ${d} Tagen` : d < 730 ? `vor ${Math.round(d / 30)} Monaten` : `vor ${Math.round(d / 365)} Jahren`, nl: d => d < 1 ? 'vandaag' : d < 2 ? 'gisteren' : d < 60 ? `${d} dagen geleden` : d < 730 ? `${Math.round(d / 30)} maanden geleden` : `${Math.round(d / 365)} jaar geleden`};
+const ago = (ms, sv) => { const d = Math.max(0, Math.round((Date.now() - ms) / 864e5)); if (AGO[sv]) return AGO[sv](d); return sv ? (d < 1 ? 'i dag' : d < 2 ? 'i går' : d < 60 ? `för ${d} dagar sedan` : d < 730 ? `för ${Math.round(d / 30)} månader sedan` : `för ${Math.round(d / 365)} år sedan`) : (d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? `${d} days ago` : d < 730 ? `${Math.round(d / 30)} months ago` : `${Math.round(d / 365)} years ago`); };
 // Same logic as the app: traveller reports first, then OSM tags.
 function status(s) {
   const all = (reports.get(`${s.t}:${s.lon.toFixed(4)}:${s.lat.toFixed(4)}`) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
@@ -58,13 +70,13 @@ function status(s) {
   const notes = all.filter(r => r.note).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5);
   const yes = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length, g = s.g;
   const last = Math.max(0, ...rs.map(r => Date.parse(r.created_at)));
-  const tentOnly = (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans);
-  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : ['private', 'no', 'members'].includes(g.access) ? 'private' : s.t === 'camp' && tentOnly ? 'tent' : g.overnight === 'yes' ? 'yes' : g.amenity === 'parking' ? 'unk' : 'likely';
+  const tentOnly = (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans), tw = townAt(s);
+  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : ['private', 'no', 'members'].includes(g.access) ? 'private' : s.t === 'camp' && tentOnly ? 'tent' : g.overnight === 'yes' ? 'yes' : g.amenity !== 'parking' ? 'likely' : tw && tw[4] !== 'cap' ? 'day' : 'unk';
   // Dogs: newest traveller answer, then the place's own website, then OpenStreetMap.
   const dr = rs.filter(r => ['yes', 'leashed', 'no'].includes(r.dog)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
   const dog = dr ? [dr.dog] : g._web?.dog ? [g._web.dog, g._web.q] : {yes: ['yes'], leashed: ['leashed'], no: ['no']}[g.dog] || null;
   const survey = Date.parse(g.check_date || g['survey:date'] || '') || 0;
-  return {ov, dog, last, survey, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes};
+  return {ov, dog, tw, last, survey, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes};
 }
 
 // Load every named sleep spot.
@@ -83,8 +95,31 @@ for (const s of spots) {
 }
 const near = s => { const out = []; const a = Math.floor(s.lat * 4), b = Math.floor(s.lon * 2); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid.get((a + i) + ':' + (b + j)) || []) if (o !== s) out.push([o, hav(s, o)]); return out.sort((x, y) => x[1] - y[1]).slice(0, 6); };
 
-const page = (title, desc, canon, body, ld, lang = 'en') => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${canon}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canon}"><meta property="og:image" content="${BASE}icons/og.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="s.css">${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body><header><a href="${BASE}" class="logo">Stillspot</a></header><main>${body}</main><footer>Place data © OpenStreetMap contributors (ODbL) via Overture Maps. ${lang === 'sv' ? 'Stillspot är gratis: färska övernattningsplatser kontrollerade av resenärer.' : 'Stillspot is free: fresh overnight spots checked by travellers.'}</footer></body></html>`;
+const page = (title, desc, canon, body, ld, lang = 'en', alts = null) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${canon}">${alts ? Object.entries(alts).map(([l, f]) => `<link rel="alternate" hreflang="${l}" href="${BASE}s/${f}">`).join('') + `<link rel="alternate" hreflang="x-default" href="${BASE}s/${alts.en}">` : ''}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${canon}"><meta property="og:image" content="${BASE}icons/og.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="s.css">${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}</head><body><header><a href="${BASE}" class="logo">Stillspot</a></header><main>${body}</main><footer>Place data © OpenStreetMap contributors (ODbL) via Overture Maps. ${{sv: 'Stillspot är gratis: färska övernattningsplatser kontrollerade av resenärer.', de: 'Stillspot ist kostenlos: aktuelle Übernachtungsplätze, von Reisenden geprüft.', nl: 'Stillspot is gratis: actuele overnachtingsplekken, gecontroleerd door reizigers.'}[lang] || 'Stillspot is free: fresh overnight spots checked by travellers.'}</footer></body></html>`;
 
+const altsOf = f => ({en: f, de: 'de-' + f, nl: 'nl-' + f});
+const GUIDE = {en: 'overwintering-spain-portugal-motorhome.html', de: 'wohnmobil-ueberwintern-in-spanien.html', nl: 'overwinteren-met-de-camper-in-spanje.html', sv: 'overvintra-med-husbil-i-spanien.html'};
+const sunPages = [];
+// German or Dutch page for a spot in Spain or Portugal, linked to the English one with hreflang.
+function sunPage(s, lang, st, ld) {
+  const L = lang === 'de' ? LDE : LNL, g = s.g, label = L.type[s.t], ccn = CNAME[lang][s.cc] || s.cc, file = lang + '-' + s.file, canon = BASE + 's/' + file;
+  const fac = FAC.filter(([k]) => YES.has(g[k]) || /^\d/.test(g[k] || '')).map(x => x[FI[lang]]), fee = g.fee === 'no' ? L.free : g.fee === 'yes' ? L.paid : '';
+  const title = `${s.n}: ${label} in ${ccn} | Stillspot`;
+  const desc = lang === 'de' ? `${s.n} ist ein ${label} in ${ccn}.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} Ist Übernachten erlaubt? Aktuelle Prüfungen von Reisenden, Wetter und Plätze in der Nähe.`
+    : `${s.n} is een ${label.toLowerCase()} in ${ccn}.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} Mag je hier overnachten? Recente controles door reizigers, het weer en plekken in de buurt.`;
+  const fresh = st.last ? L.checked(ago(st.last, lang), st.n) : st.survey ? L.surveyed(ago(st.survey, lang)) : st.ed ? L.edited(ago(st.ed, lang)) : L.unchecked;
+  const nb = near(s);
+  const body = `<p>${label} · ${esc(ccn)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
+<p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
+${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
+${s.q >= 85 ? `<p>${L.top(s.q)}</p>` : ''}
+${st.notes.length ? `<h2>${L.notes}</h2><ul>${st.notes.map(r => `<li>${esc(r.note)} <small>(${ago(Date.parse(r.created_at), lang)})</small></li>`).join('')}</ul>` : ''}
+<p><a class="btn" href="${BASE}?s=${s.t},${s.lat},${s.lon}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>
+<p>${L.pitch}</p>
+${nb.length ? `<h2>${L.near}</h2><ul>${nb.map(([o, d]) => `<li><a href="${SUN.has(o.cc) ? lang + '-' : ''}${o.file}">${esc(o.n)}</a> · ${d.toFixed(1).replace('.', ',')} km</li>`).join('')}</ul>` : ''}
+<p><a href="${GUIDE[lang]}">${L.rules(esc(ccn))}</a></p>`;
+  fs.writeFileSync(path.join(dir, file), page(title, desc, canon, body, ld, lang, altsOf(s.file))); sunPages.push(file);
+}
 const dir = path.join(OUT, 's'); fs.mkdirSync(dir, {recursive: true});
 fs.writeFileSync(path.join(dir, 's.css'), '.bad{color:#ff8a7a;font-weight:600}body{margin:0;font:17px/1.55 system-ui,sans-serif;background:#0f2a30;color:#f3efe6}header,main,footer{max-width:760px;margin:0 auto;padding:14px 18px}.logo{font-weight:700;color:#ffb020;text-decoration:none;font-size:20px}h1{font-size:28px;line-height:1.2;margin:8px 0}a{color:#7fd1e0}.ok{color:#7fd17a;font-weight:600}.btn{display:inline-block;background:#ff5d3a;color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:600;margin:6px 8px 6px 0}.alt{background:#1f4a52}ul{padding-left:20px}footer{color:#9bb;font-size:13px}');
 const byCountry = new Map();
@@ -98,7 +133,7 @@ for (const s of spots) {
   const fresh = st.last ? L.checked(ago(st.last, sv), st.n) : st.survey ? L.surveyed(ago(st.survey, sv)) : st.ed ? L.edited(ago(st.ed, sv)) : L.unchecked;
   const body = `<p>${label} · ${esc(cc)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
 <p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
-${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${townAt(s) ? `<p><b>${esc(townAt(s)[0])}:</b> ${esc(townAt(s)[5])} <a href="${esc(townAt(s)[6])}" rel="nofollow noopener">${sv ? 'Källa' : 'Source'}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
+${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${s.q >= 85 ? `<p>${L.top(s.q)}</p>` : ''}
 ${st.notes.length ? `<h2>${sv ? 'Anteckningar från resenärer' : 'Traveller notes'}</h2><ul>${st.notes.map(r => `<li>${esc(r.note)} <small>(${ago(Date.parse(r.created_at), sv)})</small></li>`).join('')}</ul>` : ''}
 <p><a class="btn" href="${app}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>
@@ -108,7 +143,8 @@ ${near(s).length ? `<h2>${L.near}</h2><ul>${near(s).map(([o, d]) => `<li><a href
 <p><a href="${slug(s.cc)}.html">${L.all(esc(cc))}</a>${sv ? ` · <a href="var-far-man-sova-med-husbil-i-sverige.html">Var får man sova med husbil i Sverige?</a>` : RULES[s.cc] ? ` · <a href="overnight-rules-${slug(s.cc)}.html">Overnight rules in ${esc(s.cc)}</a>` : ''}</p>`;
   const ld = {'@context': 'https://schema.org', '@type': s.t === 'camp' ? 'Campground' : 'ParkingFacility', name: s.n, url: canon, geo: {'@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon}, address: {'@type': 'PostalAddress', addressCountry: s.cc}};
   if (g.website) ld.sameAs = g.website;
-  fs.writeFileSync(path.join(dir, s.file), page(title, desc, canon, body, ld, sv ? 'sv' : 'en'));
+  fs.writeFileSync(path.join(dir, s.file), page(title, desc, canon, body, ld, sv ? 'sv' : 'en', SUN.has(s.cc) ? altsOf(s.file) : null));
+  if (SUN.has(s.cc)) for (const l of ['de', 'nl']) sunPage(s, l, st, ld);
   (byCountry.get(s.cc) || byCountry.set(s.cc, []).get(s.cc)).push(s);
 }
 const countries = [...byCountry.keys()].sort();
@@ -119,7 +155,7 @@ for (const cc of countries) {
 }
 // Guides: the questions people actually type into Google.
 const guides = [];
-const guide = (file, lang, title, desc, h1, body) => { fs.writeFileSync(path.join(dir, file), page(title, desc, BASE + 's/' + file, `<h1>${esc(h1)}</h1>${body}`, null, lang)); guides.push([file, h1]); };
+const guide = (file, lang, title, desc, h1, body, alts = null) => { fs.writeFileSync(path.join(dir, file), page(title, desc, BASE + 's/' + file, `<h1>${esc(h1)}</h1>${body}`, null, lang, alts)); guides.push([file, h1]); };
 const li = list => `<ul>${list.map(s => `<li><a href="${s.file}">${esc(s.n)}</a> · ${s.t === 'mh' ? (s.cc === 'Sweden' ? 'Ställplats' : 'Motorhome parking') : (s.cc === 'Sweden' ? 'Camping' : 'Campsite')}${s.g.fee === 'no' ? (s.cc === 'Sweden' ? ' · gratis' : ' · free') : ''}</li>`).join('')}</ul>`;
 const cta = sv => `<p><a class="btn" href="${BASE}">${sv ? 'Öppna kartan' : 'Open the map'}</a></p>`;
 for (const cc of Object.keys(RULES)) {
@@ -155,12 +191,60 @@ for (const [name, c2, rank, lon, lat] of towns.sort((a, b) => b[2] - a[2])) {
   townPages.push([f, name, cc, lat, lon]);
 }
 
+// Iberian winter sun coast (Algarve to Valencia): hub town pages in English, German and Dutch, and overwintering guides.
+const HUBS = [['Albufeira', 'Portugal', 37.088, -8.25], ['Lagos', 'Portugal', 37.102, -8.673], ['Tavira', 'Portugal', 37.127, -7.649], ['Ayamonte', 'Spain', 37.213, -7.407], ['Almería', 'Spain', 36.834, -2.464],
+  ['Mazarrón', 'Spain', 37.599, -1.314], ['Cartagena', 'Spain', 37.606, -0.986], ['Torrevieja', 'Spain', 37.978, -0.683], ['Benidorm', 'Spain', 38.541, -0.123], ['Dénia', 'Spain', 38.84, 0.106], ['Valencia', 'Spain', 39.47, -0.376]];
+const IB_RULES = {
+  Spain: {
+    de: ['Ein Wohnmobil darf wie jedes Auto parken, auch über Nacht, wo Parken erlaubt ist und kein Schild es verbietet.', 'Campen (Markise, Stühle, Keile, Grauwasser ablassen) ist außerhalb von Campingplätzen verboten und wird vor allem an der Küste mit Bußgeld belegt.', 'Die Regeln unterscheiden sich je nach Region und Gemeinde; viele Küstenorte verbieten Wohnmobile auf Parkplätzen am Meer. Áreas de autocaravanas sind weit verbreitet.'],
+    nl: ['Een camper mag parkeren zoals elke auto, ook \'s nachts, waar parkeren is toegestaan en geen bord het verbiedt.', 'Kamperen (luifel uit, stoelen, oprijblokken, grijs water lozen) is buiten campings verboden en wordt beboet, vooral aan de kust.', 'Regels verschillen per regio en gemeente; veel kustplaatsen weren campers van parkeerplaatsen aan zee. Áreas de autocaravanas zijn er volop.'],
+    sv: ['En husbil får parkera som vilken bil som helst, även över natten, där parkering är tillåten och ingen skylt förbjuder det.', 'Att campa (markis, stolar, kilar, tömma gråvatten) är förbjudet utanför campingar och ger böter, särskilt vid kusten.', 'Reglerna skiljer sig mellan regioner och kommuner; många kustorter förbjuder husbilar på parkeringar vid havet. Áreas de autocaravanas finns överallt.']},
+  Portugal: {
+    de: ['Seit 2021 ist Übernachten im Wohnmobil in Schutzgebieten, Natura-2000-Gebieten und Küstenzonen nur auf ausgewiesenen Plätzen erlaubt.', 'Anderswo darf man bis zu 48 Stunden in derselben Gemeinde über Nacht parken, sofern kein Schild es verbietet.', 'Nutze Áreas de serviço para autocaravanas und Campingplätze; Bußgelder für Wildcampen an der Küste sind hoch.'],
+    nl: ['Sinds 2021 mag je in beschermde gebieden, Natura 2000-gebieden en kustzones alleen op aangewezen plekken in de camper overnachten.', 'Elders mag je tot 48 uur in dezelfde gemeente \'s nachts parkeren, tenzij borden iets anders zeggen.', 'Gebruik áreas de serviço para autocaravanas en campings; boetes voor wildkamperen aan de kust zijn hoog.'],
+    sv: ['Sedan 2021 får man bara övernatta i husbil på anvisade platser i skyddade områden, Natura 2000-områden och kustzoner.', 'På andra ställen får man parkera över natten i upp till 48 timmar i samma kommun, om inte skyltar säger annat.', 'Använd áreas de serviço para autocaravanas och campingar; böterna för fricamping vid kusten är höga.']}};
+const HT = {
+  en: {f: n => `near-${slug(n)}.html`, title: (n, c, k) => `Motorhome parking and campsites near ${n}, ${c} (${k}) | Stillspot`, desc: (k, n, free) => `${k} campsites and motorhome parkings within 25 km of ${n}${free ? `, ${free} of them free` : ''}. Overnight rules, facilities and recent traveller checks.`, h1: n => `Places to sleep near ${n}`, free: 'free', map: 'Open the map', dumps: k => `${k} dump stations within 25 km.`, guide: 'Overwintering in Spain and Portugal by motorhome: where it\'s legal'},
+  de: {f: n => `stellplaetze-${slug(n)}.html`, title: (n, c, k) => `Wohnmobilstellplätze und Campingplätze bei ${n}, ${c} (${k}) | Stillspot`, desc: (k, n, free) => `${k} Campingplätze und Wohnmobilstellplätze im Umkreis von 25 km um ${n}${free ? `, davon ${free} kostenlos` : ''}. Übernachtungsregeln, Ausstattung und aktuelle Prüfungen von Reisenden.`, h1: n => `Schlafplätze bei ${n}`, free: 'kostenlos', map: 'Karte öffnen', dumps: k => `${k} Entsorgungsstationen im Umkreis von 25 km.`, guide: 'Wohnmobil überwintern in Spanien und Portugal: wo es erlaubt ist'},
+  nl: {f: n => `camperplaatsen-${slug(n)}.html`, title: (n, c, k) => `Camperplaatsen en campings bij ${n}, ${c} (${k}) | Stillspot`, desc: (k, n, free) => `${k} campings en camperplaatsen binnen 25 km van ${n}${free ? `, waarvan ${free} gratis` : ''}. Overnachtingsregels, voorzieningen en recente controles door reizigers.`, h1: n => `Slaapplekken bij ${n}`, free: 'gratis', map: 'Kaart openen', dumps: k => `${k} lozingspunten binnen 25 km.`, guide: 'Overwinteren met de camper in Spanje en Portugal: waar het mag'}};
+const hubLists = [];
+for (const [name, cc, lat, lon] of HUBS) {
+  const me = {lat, lon}, list = spots.filter(o => Math.abs(o.lat - lat) < .3 && Math.abs(o.lon - lon) < .4).map(o => [o, hav(me, o)]).filter(x => x[1] <= 25).sort((x, y) => (y[0].q - y[1] * 2) - (x[0].q - x[1] * 2));
+  const nd = dumps.filter(d => hav(me, d) <= 25).length, free = list.filter(([o]) => o.g.fee === 'no').length, alts = {en: HT.en.f(name), de: HT.de.f(name), nl: HT.nl.f(name)};
+  hubLists.push([name, cc, list, alts]);
+  for (const lang of ['en', 'de', 'nl']) {
+    const T = HT[lang], ccn = (CNAME[lang] || {})[cc] || cc, pre = SUN.has(cc) && lang !== 'en' ? lang + '-' : '';
+    const desc = T.desc(list.length, name, free);
+    const body = `<h1>${esc(T.h1(name))}</h1><p>${esc(desc)} ${T.dumps(nd)}</p><p><a class="btn" href="${BASE}?at=${lat},${lon}">${T.map}</a></p>
+<ul>${list.slice(0, 60).map(([o, d]) => `<li><a href="${pre}${o.file}">${esc(o.n)}</a> · ${d.toFixed(0)} km${o.g.fee === 'no' ? ' · ' + T.free : ''}${o.q >= 85 ? ' · ★' : ''}</li>`).join('')}</ul><p><a href="${GUIDE[lang]}">${esc(T.guide)}</a></p>`;
+    fs.writeFileSync(path.join(dir, alts[lang]), page(T.title(name, ccn, list.length), desc, BASE + 's/' + alts[lang], body, null, lang, alts));
+    townPages.push([alts[lang], name + (lang === 'en' ? '' : ` (${lang.toUpperCase()})`), cc, lat, lon]);
+  }
+}
+const GT = {
+  en: {title: 'Overwintering in Spain and Portugal by motorhome: where it\'s legal | Stillspot', desc: 'Where you may sleep in a motorhome in Spain and Portugal in winter: the rules in plain words, the overwintering hubs from the Algarve to Valencia, and free spots checked by travellers.',
+    h1: 'Overwintering in Spain and Portugal by motorhome: where it\'s legal', intro: 'From the Algarve to Valencia, the sun coast is Europe\'s favourite winter home for motorhomes. Here is where sleeping in your van is allowed, and where it gets you fined.', spain: 'Spain', portugal: 'Portugal', hubs: 'Overwintering hubs', freeH: 'Free spots on the sun coast', note: 'A plain summary, not legal advice. Local signs always win.', map: 'Open the map', rules: c => RULES[c].body},
+  de: {title: 'Wohnmobil überwintern in Spanien und Portugal: wo Übernachten erlaubt ist | Stillspot', desc: 'Wo darf man im Winter mit dem Wohnmobil in Spanien und Portugal übernachten? Die Regeln verständlich erklärt, die Überwinterungsorte von der Algarve bis Valencia und kostenlose Plätze, von Reisenden geprüft.',
+    h1: 'Wohnmobil überwintern in Spanien', intro: 'Von der Algarve bis Valencia ist die Sonnenküste Europas beliebtestes Winterquartier für Wohnmobile. Hier steht, wo du im Wohnmobil schlafen darfst und wo es teuer wird.', spain: 'Spanien', portugal: 'Portugal', hubs: 'Beliebte Überwinterungsorte', freeH: 'Kostenlose Plätze an der Sonnenküste', note: 'Eine einfache Zusammenfassung, keine Rechtsberatung. Vor Ort gelten immer die Schilder.', map: 'Karte öffnen', rules: c => IB_RULES[c].de},
+  nl: {title: 'Overwinteren met de camper in Spanje en Portugal: waar het mag | Stillspot', desc: 'Waar mag je in de winter met de camper overnachten in Spanje en Portugal? De regels in gewone taal, de overwinterplaatsen van de Algarve tot Valencia en gratis plekken, gecontroleerd door reizigers.',
+    h1: 'Overwinteren met de camper in Spanje', intro: 'Van de Algarve tot Valencia is de zonkust de populairste winterplek van Europa voor campers. Hier lees je waar je in je camper mag slapen en waar je een boete riskeert.', spain: 'Spanje', portugal: 'Portugal', hubs: 'Populaire overwinterplaatsen', freeH: 'Gratis plekken aan de zonkust', note: 'Een eenvoudige samenvatting, geen juridisch advies. Borden ter plaatse gaan altijd voor.', map: 'Kaart openen', rules: c => IB_RULES[c].nl},
+  sv: {title: 'Övervintra med husbil i Spanien och Portugal: var det är tillåtet | Stillspot', desc: 'Var får man sova i husbil i Spanien och Portugal på vintern? Reglerna i klartext, övervintringsorterna från Algarve till Valencia och gratis platser kontrollerade av resenärer.',
+    h1: 'Övervintra med husbil i Spanien', intro: 'Från Algarve till Valencia är solkusten Europas populäraste vinterhem för husbilar. Här står var du får sova i husbilen och var det blir böter.', spain: 'Spanien', portugal: 'Portugal', hubs: 'Populära övervintringsorter', freeH: 'Gratis platser på solkusten', note: 'En enkel sammanfattning, inte juridisk rådgivning. Lokala skyltar gäller alltid.', map: 'Öppna kartan', rules: c => IB_RULES[c].sv}};
+const zone = spots.filter(s => SUN.has(s.cc) && s.lat >= 36 && s.lat <= 39.8 && s.lon >= -9.1 && s.lon <= 0.6), zoneFree = zone.filter(s => s.g.fee === 'no').sort((a, b) => b.q - a.q).slice(0, 60);
+for (const lang of ['en', 'de', 'nl', 'sv']) {
+  const T = GT[lang], hl = lang === 'sv' ? 'en' : lang, pre = o => (lang === 'de' || lang === 'nl') ? lang + '-' : '';
+  const body = `<p>${esc(T.intro)}</p><h2>${T.spain}</h2><ul>${T.rules('Spain').map(b => `<li>${esc(b)}</li>`).join('')}</ul><h2>${T.portugal}</h2><ul>${T.rules('Portugal').map(b => `<li>${esc(b)}</li>`).join('')}</ul><p>${T.note}</p>${cta(lang === 'en' ? 0 : 1).replace(lang === 'en' ? 'Open the map' : 'Öppna kartan', T.map)}
+<h2>${T.hubs}</h2><ul>${hubLists.map(([n, , list, alts]) => `<li><a href="${alts[hl]}">${esc(n)}</a> · ${list.length}</li>`).join('')}</ul>
+<h2>${T.freeH} (${zoneFree.length})</h2><ul>${zoneFree.map(o => `<li><a href="${pre(o)}${o.file}">${esc(o.n)}</a> · ${esc((CNAME[lang] || {})[o.cc] || o.cc)}</li>`).join('')}</ul>`;
+  guide(GUIDE[lang], lang, T.title, T.desc, T.h1, body, GUIDE);
+}
+
 fs.writeFileSync(path.join(dir, 'index.html'), page('Campsites and overnight parking across Europe | Stillspot', 'Find a fresh place to sleep tonight: campsites and motorhome parkings across Europe, checked by travellers.', BASE + 's/',
   `<h1>Overnight spots by country</h1><h2>Towns</h2><p>${townPages.map(([f, n]) => `<a href="${f}">${esc(n)}</a>`).join(' · ')}</p><h2>Guides</h2><ul>${guides.map(([f, h]) => `<li><a href="${f}">${esc(h)}</a></li>`).join('')}</ul><h2>Countries</h2><ul>${countries.map(cc => `<li><a href="${slug(cc)}.html">${esc(cc)}</a> · ${byCountry.get(cc).length}</li>`).join('')}</ul>`));
 
-const urls = [BASE, BASE + 's/', ...townPages.map(([f]) => BASE + 's/' + f), ...guides.map(([f]) => BASE + 's/' + f), ...countries.map(cc => BASE + 's/' + slug(cc) + '.html'), ...spots.map(s => BASE + 's/' + s.file)];
+const urls = [BASE, BASE + 's/', ...townPages.map(([f]) => BASE + 's/' + f), ...guides.map(([f]) => BASE + 's/' + f), ...countries.map(cc => BASE + 's/' + slug(cc) + '.html'), ...spots.map(s => BASE + 's/' + s.file), ...sunPages.map(f => BASE + 's/' + f)];
 const maps = [];
 for (let i = 0; i < urls.length; i += 45000) { const f = `sitemap-${maps.length + 1}.xml`; maps.push(f); fs.writeFileSync(path.join(OUT, f), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.slice(i, i + 45000).map(u => `<url><loc>${esc(u)}</loc></url>`).join('')}</urlset>`); }
 fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${maps.map(f => `<sitemap><loc>${BASE}${f}</loc></sitemap>`).join('')}</sitemapindex>`);
 fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${BASE}sitemap.xml\n`);
-console.log(`${spots.length} spot pages, ${countries.length} countries`);
+console.log(`${spots.length} spot pages, ${sunPages.length} German and Dutch pages, ${countries.length} countries`);

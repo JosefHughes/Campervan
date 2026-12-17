@@ -1,0 +1,7 @@
+{
+  "appId": "app.stillspot",
+  "appName": "Stillspot",
+  "webDir": "www",
+  "server": {"url": "https://stillspot.app/?src=ios", "errorPath": "index.html"},
+  "ios": {"limitsNavigationsToAppBoundDomains": true, "contentInset": "never", "backgroundColor": "#0a2126"}
+}

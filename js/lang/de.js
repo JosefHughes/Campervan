@@ -4,6 +4,10 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österreich","Bosnia and Herz.":"Bosnien und Herzegowina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Zypern","Czechia":"Tschechien","Germany":"Deutschland","Denmark":"Dänemark","Estonia":"Estland","Spain":"Spanien","Finland":"Finnland","France":"Frankreich","United Kingdom":"Vereinigtes Königreich","Greece":"Griechenland","Croatia":"Kroatien","Hungary":"Ungarn","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Republik Moldau","Macedonia":"Nordmazedonien","Netherlands":"Niederlande","Norway":"Norwegen","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Russland","Sweden":"Schweden","Slovenia":"Slowenien","Slovakia":"Slowakei","Turkey":"Türkei","Morocco":"Marokko"},
   dict: {
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Gut und legal schlafen, heute Nacht: tippe auf \"Schlafplätze in der Nähe\". Kostenlos, ohne Anmeldung.",
+    "Shared mission: help reach # checked spots on the sun coast": "Gemeinsame Mission: Hilf mit, # geprüfte Plätze an der Sonnenküste zu erreichen",
+    "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Jede Prüfung zwischen Algarve und Valencia zählt. Du überwinterst dort? Tippe bei den Plätzen, an denen du vorbeikommst, auf Noch gut oder Etwas hat sich geändert.",
+    "Show the sun coast": "Sonnenküste zeigen",
     'Good signal': "Guter Empfang",
     'Families': "Familien",
     'Signal: none': "Empfang: keiner",
@@ -285,6 +289,10 @@ StillI18n({
     "Thanks, you answered:": "Danke, deine Antwort:",
     "Nothing is charged, Plus isn't on sale yet.": "Es wird nichts berechnet, Plus gibt es noch nicht zu kaufen.",
     "Plus is not on sale yet and nothing is charged. This helps us decide what to build.": "Plus gibt es noch nicht und es wird nichts berechnet. Das hilft uns zu entscheiden, was wir bauen.",
+    "Test the Android app": "Teste die Android-App",
+    "Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.": "Stillspot kommt in den Google Play Store. Tritt der Testgruppe bei, installiere die App und behalte sie zwei Wochen: so kommt sie für alle in den Store.",
+    "1. Join the test group": "1. Der Testgruppe beitreten",
+    "2. Install from Google Play": "2. Aus Google Play installieren",
     "No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.": "Keine Werbung, kein Tracking. Deine Reise bleibt auf diesem Handy, außer du legst ein Konto an: dann liegt eine Kopie auf unserem Server in der EU, damit du sie zurückbekommst. Geteilte Checks, Plätze und Pins sind öffentlich unter einem Spitznamen deiner Wahl.",
     "Your account": "Dein Konto",
     "Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.": "Behalte Reisen, XP und Abzeichen, auch wenn du dein Handy verlierst oder wechselst. Kostenlos, ohne E-Mail und ohne Passwort: du bestätigst mit Fingerabdruck, Gesicht oder Displaysperre.",
