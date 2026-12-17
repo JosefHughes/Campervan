@@ -144,6 +144,9 @@ def check_host(host, urls):
     return out
 
 
+OUT = os.environ.get('WEB_OUT', '/tmp/web_answers.json')
+
+
 def main(limit):
     files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); tiles, where = {}, defaultdict(list)
     for f in files:
@@ -164,16 +167,27 @@ def main(limit):
             except Exception as e: print('host failed', e)
             if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
     got = {a: 0 for a in ('yes', 'leashed', 'no', '', None)}
-    for u, v in res.items():
-        got[v[0] if v else None] += 1
-        if v is None: continue  # unreadable now: keep what we knew
-        for f, i in where[u]:
-            g = tiles[f][i][4]
-            if v[0]: g['_web'] = {'t': today, 'dog': v[0], 'q': v[1]}
-            else: g.pop('_web', None)  # the site no longer says
-    for f, recs in tiles.items():
-        json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
+    for v in res.values(): got[v[0] if v else None] += 1
     print('done', got, round(time.time() - t0), 's')
+    # Kept apart from the tiles, so a push that clashes with other data changes can re-apply them to fresh tiles.
+    json.dump({'t': today, 'res': res}, open(OUT, 'w'))
+    apply(OUT)
+
+
+def apply(path):
+    """Write saved website answers into the map tiles, matching spots by their website address."""
+    saved = json.load(open(path)); today, res, n = saved['t'], saved['res'], 0
+    for f in sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))):
+        recs, hit = json.load(open(f)), False
+        for r in recs:
+            if r[0] not in ('camp', 'mh') or not isinstance(r[4], dict) or not r[4].get('website'): continue
+            w = r[4]['website'].split(';')[0].strip(); v = res.get(w if re.match(r'https?://', w) else 'https://' + w)
+            if v is None: continue  # not checked, or unreadable now: keep what we knew
+            if v[0]: r[4]['_web'] = {'t': today, 'dog': v[0], 'q': v[1]}; n += 1
+            else: r[4].pop('_web', None)  # the site no longer says
+            hit = True
+        if hit: json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
+    print('applied', n, 'answers')
 
 
 def selftest():
@@ -192,4 +206,5 @@ def selftest():
 
 
 if __name__ == '__main__':
-    selftest() if sys.argv[1:] == ['--selftest'] else main(int(sys.argv[1]) if len(sys.argv) > 1 else 10 ** 9)
+    a = sys.argv[1:]
+    selftest() if a == ['--selftest'] else apply(OUT) if a == ['--apply'] else main(int(a[0]) if a else 10 ** 9)
