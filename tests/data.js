@@ -29,7 +29,8 @@ ok(out.filter(r => r[0] === 'camp' || r[0] === 'mh').length === 3, 'duplicates a
 // Truth tiers on the pages: a recent OSM survey is Verified, a recent read of its own website is Likely, map data only is Unchecked.
 const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
 fs.writeFileSync(path.join(T, 'data/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent}, 'osm', 70],
-  ['camp', -8.66, 37.1, 'Website camp', {_web: {t: recent}}, 'osm', 60], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50]]));
+  ['camp', -8.66, 37.1, 'Website camp', {_web: {t: recent}}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50]]));
+fs.writeFileSync(path.join(T, 'data/community.json'), JSON.stringify({reports: [{spot_key: 'camp:-8.6400:37.1000', overnight: 'yes', quiet: 4, device: 'd1', created_at: new Date(Date.now() - 5 * 864e5).toISOString()}]}));
 execFileSync('node', [path.join(T, 'tools/spot_pages.js'), path.join(T, '_site'), 'https://stillspot.app/'], {stdio: 'ignore'});
 const pages = fs.readdirSync(path.join(T, '_site/s'), {recursive: true}).filter(f => /\.html$/.test(f)).map(f => fs.readFileSync(path.join(T, '_site/s', f), 'utf8'));
 const page = n => pages.find(p => p.includes(`<h1>${n}`)) || '';
@@ -43,6 +44,9 @@ ok(sp('Surveyed camp', 'de').includes('>Bestätigt</b>') && sp('Old aire', 'nl')
 ok(/Website camp<\/a> · [\d.]+ km · <span class="t-likely">Likely/.test(sp('Surveyed camp')), 'nearby rows carry the tier');
 ok(page('Overture camp').includes('class="t-unchecked">Okontrollerad: bara kartdata</b>'), 'Swedish spot page carries the tier');
 ok(!pages.some(p => /spots checked by travellers|platser kontrollerade av resenärer|(Plätze|Übernachtungsplätze), von Reisenden geprüft|(plekken|overnachtingsplekken), gecontroleerd door reizigers|place is checked by travellers/.test(p)), 'no page claims every spot is checked by travellers');
+// Top spot only when cross-checked (as in the app): never from the facilities score alone.
+ok(sp('Cross camp').includes('Stillspot top spot: 3 independent sources agree'), 'cross-checked spot is a top spot');
+ok(!sp('Pretty camp').includes('top spot') && !/Pretty camp<\/a>[^<]*★/.test(pages.join('')), 'a high score alone is no top spot');
 // Every app language carries every phrase, with the same # @ % {t} placeholders, so no stray English slips in.
 // Every country too: a name left out (even one spelled the same, like Portugal) stops "% and around" sentences from translating.
 const langs = {}, lands = {};
