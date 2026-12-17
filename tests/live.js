@@ -32,7 +32,7 @@ const get = async (path, type) => { try { const r = await fetch(new URL(path, BA
   await ctx.route(/\/api\/(m|post)(\?|$)|ntfy\.sh/, r => r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 204 }));
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => /Content Security Policy/.test(m.text()) && !/cloudflareinsights/.test(m.text()) && errors.push(m.text())); // Cloudflare injects its analytics beacon; our CSP blocking it is intended (no third-party trackers)
+  page.on('console', m => /Content Security Policy/.test(m.text()) && errors.push(m.text())); // includes Cloudflare's analytics beacon: _headers (no-transform) must keep it out of our pages
   page.on('response', r => r.url().startsWith(BASE) && r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
   const t0 = Date.now();
   try {
