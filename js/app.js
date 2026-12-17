@@ -396,23 +396,8 @@ async function morningAfter() {
   S.nudged = [...S.nudged.slice(-20), c.id]; save();
   map.once('moveend', () => openPoi(c.key)); flyTo(c.lon, c.lat, 13); toast(`How was the night at ${esc(c.name)}?<small>Two taps below help the next van.</small>`);
 }
-async function openLink() {
-  const q = new URLSearchParams(location.search);
-  try { const src = (q.get('src') || (q.get('partner') ? 'p-' + q.get('partner') : '')).slice(0, 30); if (src && !localStorage.getItem('stillspot.src')) localStorage.setItem('stillspot.src', src); } catch (e) {}
-  const partner = (q.get('partner') || '').trim().slice(0, 40); if (partner) toast(`Welcome, ${esc(partner)} guest<small>Tap "Sleep spots near here" to find tonight's spot. Free, no sign-up.</small>`);
-  const ref = (q.get('ref') || '').slice(0, 24); if (ref && !S.ref && ref !== window.StillSync?.device && !ST.verifies) { S.ref = ref; save(); toast('Welcome to the convoy<small>Check your first spot and you and your friend both get 100 coins.</small>'); }
-  if (q.has('ref') || q.has('src') || q.has('partner')) history.replaceState(null, '', location.pathname + location.hash);
-  // home-screen shortcuts (long-press the app icon): ?go=tonight | checkin | trip
-  const go = q.get('go'); if (go) { history.replaceState(null, '', location.pathname + '#map'); setView('map'); if (!S.profile) return true; closeModal(); ({tonight: () => $('tonightBtn').click(), checkin: () => $('checkBtn').click(), trip: () => $('routeBtn').click()})[go]?.(); return true; }
-  if (q.get('trip')) { const raw = q.get('trip'); history.replaceState(null, '', location.pathname); if (!mapReady) await new Promise(r => map.once('load', r)); openTrip(raw); return true; }
-  const at = (q.get('at') || '').split(',').map(Number); if (at.length === 2 && at.every(isFinite)) { history.replaceState(null, '', location.pathname); closeModal(); flyTo(at[1], at[0], 10); openTonight({lat: at[0], lon: at[1]}); return true; }
-  const [t, lat, lon] = (q.get('s') || '').split(','); if (!C.TYPES[t] || !isFinite(+lat) || !isFinite(+lon)) return;
-  history.replaceState(null, '', location.pathname + location.hash);
-  const waitMap = () => new Promise(r => mapReady ? r() : map.once('load', r));
-  await Promise.all([loadAround(+lat, +lon, 0), waitMap()]); const k = keyOf(t, +lon, +lat);
-  if (!getPoi(k)) { flyTo(+lon, +lat, 13); return true; }
-  setView('map'); closeModal(); map.once('moveend', () => openPoi(k)); flyTo(+lon, +lat, 13); return true;
-}
+// Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
+function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
   if (!window.StillSync?.on) return;
@@ -629,7 +614,8 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 const LAZY = {};
-const need = f => LAZY[f] ||= new Promise(ok => { const s = document.createElement('script'); s.src = 'js/' + f + '.js'; s.onload = () => ok(true); s.onerror = () => { delete LAZY[f]; s.remove(); toast('Could not open this screen<small>Check your connection and try again.</small>'); ok(false); }; document.head.append(s); });
+const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
+const need = f => LAZY[f] ||= script('js/' + f + '.js').then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
 function shareTrip() { return need('trip').then(ok => ok && shareTrip()); }
 function tripCard() { return need('trip').then(ok => ok && tripCard()); }
 function openTrip(raw) { return need('trip').then(ok => ok && openTrip(raw)); }
@@ -663,44 +649,6 @@ const loadStateFrom = o => { const f = fresh(); const st = Object.assign(f, o); 
 
 // ================= account (js/account.js) =================
 const AC = window.StillAccount;
-function accountCard() {
-  if (!AC?.on) return '';
-  if (!AC.signedIn) return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small muted" style="margin-top:0">Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.</p>
-  <div class="row"><button class="btn" id="acNew">Keep my journey safe</button><button class="btn alt" id="acIn">I have an account</button></div></div>`;
-  const when = AC.lastSync && new Date(AC.lastSync), state = AC.pending ? (navigator.onLine ? 'Saving…' : 'Saved on this phone. It goes to your account when you have signal.') : when ? `Last saved ${ymd(when) === today() ? 'today' : fmtDate(ymd(when))} at ${pad(when.getHours())}:${pad(when.getMinutes())}.` : 'Saving…';
-  return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small" style="margin-top:0"><b>Your journey is safe.</b> It saves itself to your account, and comes back when you sign in on a new phone.</p><p class="small muted" id="acState">${state}</p>
-  <details><summary class="small">Account settings</summary><div class="row" style="margin-top:8px">${AC.canPasskey() ? '<button class="btn small alt" id="acKey">Add a passkey on this phone</button>' : ''}<button class="btn small alt" id="acCode">New recovery code</button><button class="btn small alt" id="acDl">Download my data</button><button class="btn small alt" id="acOut">Sign out</button><button class="btn small ghost" id="acDel">Delete account</button></div></details></div>`;
-}
-const acErr = e => toast(e?.name === 'NotAllowedError' || e?.name === 'AbortError' ? 'Cancelled' : /unknown passkey/.test(e?.message) ? 'That passkey has no account<small>It may belong to an account that was deleted.</small>' : /unknown code/.test(e?.message) ? "That code doesn't match an account<small>Check the letters and try again.</small>" : navigator.onLine ? 'That did not work<small>Please try again in a minute.</small>' : 'You are offline<small>Try again when you have signal.</small>');
-function showCode(code, first) {
-  openModal(`<h2>${first ? 'Your journey is safe' : 'Your new recovery code'}</h2>${first ? `<p class="muted">From now on it saves itself whenever you have signal. On a new phone, open Me, tap <b>I have an account</b> and ${AC.canPasskey() ? 'use your passkey' : 'enter this code'}.</p>` : '<p class="muted">Your old code no longer works.</p>'}
-  <p class="muted">Keep this recovery code somewhere safe: a photo, your password manager or paper. It is the only way back in ${AC.canPasskey() ? 'if you lose your passkey' : 'on a new phone'}, and we can't show it again.</p>
-  <p id="acShow" style="font:700 22px/1.4 ui-monospace,monospace;letter-spacing:1px;text-align:center;user-select:all;overflow-wrap:anywhere">${esc(code)}</p>
-  <div class="row"><button class="btn alt" id="acCopy">Copy code</button><button class="btn" id="acDone">Done</button></div>`);
-  $('acCopy').onclick = () => navigator.clipboard.writeText(code).then(() => toast('Code copied'), () => toast('Copy is blocked here. Write the code down.'));
-  $('acDone').onclick = closeModal;
-}
-function signInBox() {
-  openModal(`<h2>Sign in</h2><p class="muted">Your journey comes back, and anything new on this phone is kept too.</p>
-  ${window.PublicKeyCredential ? '<button class="btn" id="acPk" style="width:100%">Use my passkey</button><p class="small muted" style="text-align:center">or</p>' : ''}
-  <label for="acIn2">Recovery code</label><input id="acIn2" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
-  <div class="row" style="margin-top:10px"><button class="btn alt" id="acGo">Sign in with code</button><button class="btn ghost" id="acNo">Cancel</button></div>`);
-  const done = () => { closeModal(); toast('Signed in<small>Your journey is back on this phone.</small>'); renderMe(); };
-  if ($('acPk')) $('acPk').onclick = () => AC.signIn().then(done, acErr);
-  $('acGo').onclick = () => AC.recover($('acIn2').value).then(() => { done(); if (AC.canPasskey()) setTimeout(() => toast('Tip<small>Add a passkey in Account settings, then you won’t need the code next time.</small>'), 800); }, acErr);
-  $('acNo').onclick = closeModal;
-}
-function wireAccount() {
-  if (!AC?.on) return;
-  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
-  on('acNew', () => AC.create(S.profile?.name).then(code => { showCode(code, true); renderMe(); }, acErr));
-  on('acIn', signInBox);
-  on('acKey', () => AC.addPasskey().then(() => toast('Passkey added<small>Sign in with your fingerprint, face or screen lock next time.</small>'), acErr));
-  on('acCode', () => AC.newCode().then(code => showCode(code), acErr));
-  on('acDl', () => AC.exportAll().then(d => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'})); a.download = `stillspot-account-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, acErr));
-  on('acOut', () => confirmBox('Sign out on this phone?', 'Your journey stays on this phone and in your account. Changes made while signed out are not saved to your account.', 'Sign out', () => AC.signOut().then(renderMe)));
-  on('acDel', () => confirmBox('Delete your account?', 'Your account and the copy of your journey on our server are deleted at once, and your passkey stops working. The journey on this phone stays. Things you shared on the map are separate: use Delete what I shared for those.', 'Delete', () => AC.remove().then(() => { toast('Account deleted'); renderMe(); }, acErr)));
-}
 
 // ================= modal & onboarding =================
 const modal = $('modal'), mcard = $('modalCard');
@@ -789,7 +737,7 @@ async function boot(hot) {
   // The small index comes first; the map starts while the big files (sleep spots 420 kB, countries 230 kB) stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
   const pIdx = get('data/index.json'), pOv = get('data/sleep.json');
-  countriesReady = get('data/countries.json').then(topo => {
+  countriesReady = Promise.all([get('data/countries.json'), window.topojson || script('vendor/topojson-client.min.js')]).then(([topo]) => {
     countryFeats = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');
     // Drop polygons that wrap the antimeridian (eastern Russia), or they swallow all of northern Finland.
     countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
