@@ -1,4 +1,3 @@
-{
 // ================= basics =================
 const C = window.StillContent, $ = id => document.getElementById(id), API = window.STILL_CONFIG?.api || '';
 const KEY = 'stillspot.v2';
@@ -415,51 +414,6 @@ async function morningAfter() {
   S.nudged = [...S.nudged.slice(-20), c.id]; save();
   map.once('moveend', () => openPoi(c.key)); flyTo(c.lon, c.lat, 13); toast(`How was the night at ${esc(c.name)}?<small>Two taps below help the next van.</small>`);
 }
-// Family follow-along: the whole trip travels inside the link (no server), read-only for whoever opens it.
-const b64 = s => { const u = new TextEncoder().encode(s); let b = ''; for (const x of u) b += String.fromCharCode(x); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
-async function shareTrip() {
-  const cs = [...S.checkins].sort((a, b) => a.date < b.date ? -1 : 1).slice(-150);
-  const url = location.origin + location.pathname + '?trip=' + b64(JSON.stringify({n: S.profile?.name || 'Traveller', v: S.profile?.van || '', c: cs.map(c => [+c.lat.toFixed(3), +c.lon.toFixed(3), c.date, c.nights, (c.name || '').slice(0, 40)])}));
-  const txt = `Follow our trip on Stillspot:\n${url}`;
-  try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Trip link copied<small>Anyone with the link sees your nights on a map. It updates when you share a new link.</small>'); } } catch (e) {}
-}
-// A 1080x1350 image of the trip (map, route, stats) for Instagram and family chats.
-async function tripCard() {
-  const cs = [...S.checkins].sort((a, b) => a.date < b.date ? -1 : 1); if (!cs.length) return;
-  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  g.fillStyle = '#0a2126'; g.fillRect(0, 0, W, H);
-  let [x0, y0, x1, y1] = [Math.min(...cs.map(c => c.lon)), Math.min(...cs.map(c => c.lat)), Math.max(...cs.map(c => c.lon)), Math.max(...cs.map(c => c.lat))];
-  const k = Math.cos((y0 + y1) / 2 * rad), pad = Math.max(.6, (x1 - x0) * .15, (y1 - y0) * .15); x0 -= pad / k; x1 += pad / k; y0 -= pad; y1 += pad;
-  const box = [60, 260, W - 120, 820], s = Math.min(box[2] / ((x1 - x0) * k), box[3] / (y1 - y0));
-  const ox = box[0] + (box[2] - (x1 - x0) * k * s) / 2, oy = box[1] + (box[3] - (y1 - y0) * s) / 2, P = (lon, lat) => [ox + (lon - x0) * k * s, oy + (y1 - lat) * s];
-  g.save(); g.beginPath(); g.rect(0, box[1], W, box[3]); g.clip(); g.fillStyle = '#1f4a52'; g.strokeStyle = '#2f6670'; g.lineWidth = 2;
-  for (const f of countryFeats) { const b = f.bbox; if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue; const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
-    for (const p of polys) { g.beginPath(); for (const r of p) r.forEach(([lon, lat], i) => { const [x, y] = P(lon, lat); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill('evenodd'); g.stroke(); } }
-  g.strokeStyle = '#ffb020'; g.lineWidth = 7; g.lineJoin = g.lineCap = 'round'; g.setLineDash([18, 14]); g.beginPath(); cs.forEach((c, i) => { const [x, y] = P(c.lon, c.lat); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
-  cs.forEach((c, i) => { const [x, y] = P(c.lon, c.lat); g.fillStyle = i === cs.length - 1 ? '#ff5d3a' : '#fff'; g.beginPath(); g.arc(x, y, i === cs.length - 1 ? 16 : 9, 0, 7); g.fill(); });
-  g.restore();
-  g.fillStyle = '#ffb020'; g.font = '700 64px Fredoka, system-ui, sans-serif'; g.fillText(S.profile?.van || 'Our trip', 60, 120);
-  g.fillStyle = '#f3efe6'; g.font = '500 38px Inter, system-ui, sans-serif'; g.fillText(`${fmtDate(cs[0].date)} to ${fmtDate(cs.at(-1).date)}`, 60, 185);
-  const stats = [[fmt(ST.km), 'km'], [ST.nights, 'nights'], [ST.countries.size, ST.countries.size === 1 ? 'country' : 'countries'], [ST.verifies, 'spots checked']];
-  stats.forEach(([v, l], i) => { const x = 60 + i * 250; g.fillStyle = '#fff'; g.font = '700 64px Fredoka, system-ui, sans-serif'; g.fillText(v, x, 1180); g.fillStyle = '#9fc3c3'; g.font = '500 30px Inter, system-ui, sans-serif'; g.fillText(l, x, 1225); });
-  g.fillStyle = '#ffb020'; g.font = '700 36px Fredoka, system-ui, sans-serif'; g.fillText('Stillspot', 60, 1300); g.fillStyle = '#9fc3c3'; g.font = '500 26px Inter, system-ui, sans-serif'; g.fillText('Free campervan map · stillspot.app', 260, 1298);
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'stillspot-trip.png', {type: 'image/png'});
-  try { if (navigator.canShare?.({files: [file]})) return await navigator.share({files: [file], text: 'Our trip on Stillspot'}); } catch (e) { return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'stillspot-trip.png'; a.click(); toast('Trip card saved');
-}
-function openTrip(raw) {
-  let tr; try { tr = JSON.parse(unb64(raw)); } catch (e) { toast('This trip link is broken'); return; }
-  const cs = (tr.c || []).filter(c => isFinite(c[0]) && isFinite(c[1])); if (!cs.length) return;
-  closeModal(); setView('map');
-  map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: cs.map(c => [c[1], c[0]])}}]});
-  const lo = cs.map(c => c[1]), la = cs.map(c => c[0]); map.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], {padding: 60, maxZoom: 11, duration: 0});
-  let km = 0; for (let i = 1; i < cs.length; i++) km += road({lat: cs[i - 1][0], lon: cs[i - 1][1]}, {lat: cs[i][0], lon: cs[i][1]});
-  openSheet(`<h2>${esc(tr.n || 'Traveller')}'s trip</h2><p class="small muted" style="margin:4px 0 8px">${cs.length} stops · about ${fmt(km)} km${tr.v ? ' · in ' + esc(tr.v) : ''}. Latest stop first.</p>
-    <ul class="list">${cs.map((c, i) => [c, i]).reverse().map(([c, i]) => `<li><button data-i="${i}"><i style="background:var(--acc)"></i><span><b>${esc(c[4] || 'Night ' + (i + 1))}</b><small>${esc(fmtDate(c[2]))} · ${c[3]} night${c[3] == 1 ? '' : 's'}</small></span></button></li>`).join('')}</ul>
-    <p class="small muted">Shared from Stillspot, the free campervan app. <a href="${location.pathname}">Start your own trip</a></p>`);
-  sheet.querySelector('.list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { const c = cs[+b.dataset.i]; flyTo(c[1], c[0], 11); } };
-}
 async function openLink() {
   const q = new URLSearchParams(location.search);
   try { const src = (q.get('src') || (q.get('partner') ? 'p-' + q.get('partner') : '')).slice(0, 30); if (src && !localStorage.getItem('stillspot.src')) localStorage.setItem('stillspot.src', src); } catch (e) {}
@@ -695,57 +649,6 @@ function openHelp() {
 }
 
 
-// ----- chase the sun: sunshine forecast on a grid, best places and a 5-day sun trail -----
-const sunState = {day: 0, radius: 400, grid: null, center: null};
-async function sunGrid(c, radius) {
-  const n = 9, pts = [], dLat = radius / 111, dLon = radius / (111 * Math.cos(c.lat * rad));
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const lat = c.lat - dLat + 2 * dLat * i / (n - 1), lon = c.lon - dLon + 2 * dLon * j / (n - 1); if (hav(c, {lat, lon}) <= radius * 1.05 && lat < 72 && lat > 34) pts.push({lat: +lat.toFixed(3), lon: +lon.toFixed(3)}); }
-  const ds = await StillWx.daily(pts, 7), out = pts.map((p, i) => ({...p, d: ds[i]})).filter(p => p.d);
-  if (!out.length) throw new Error('weather'); return out;
-}
-const sunOf = (p, d) => ({sun: (p.d.sunshine_duration[d] || 0) / 3600, rain: p.d.precipitation_sum[d] || 0, temp: p.d.temperature_2m_max[d], wind: p.d.wind_speed_10m_max[d]});
-const sunScore = s => s.sun * 2 - s.rain * 1.5 - Math.max(0, s.wind - 10) + Math.min(s.temp, 24) * .15;
-function drawSun() {
-  if (!mapReady || !map.getSource('sun')) return; const g = sunState.grid || [];
-  map.getSource('sun').setData({type: 'FeatureCollection', features: g.map(p => { const s = sunOf(p, sunState.day); return {type: 'Feature', properties: {h: Math.round(s.sun), r: s.rain}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}; })});
-}
-async function openSun() {
-  draft = null; setSel();
-  const c = sunState.center || here(), st = sunState;
-  const dayName = d => d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : new Date(Date.now() + d * 864e5).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric'});
-  const head = `<h2>Chase the sun</h2><p class="small muted" style="margin:4px 0 8px">Hours of sunshine forecast around ${me && c === me ? 'you' : 'the map centre'}. Yellow is sunny, grey is cloudy.</p>
-    <div class="seg" id="sday">${[0, 1, 2, 3, 4, 5, 6].map(d => `<button data-v="${d}" class="${st.day === d ? 'on' : ''}">${dayName(d)}</button>`).join('')}</div>
-    <label>Search within</label><div class="seg" id="srad">${[200, 400, 800].map(k => `<button data-v="${k}" class="${st.radius === k ? 'on' : ''}">${k} km</button>`).join('')}</div>`;
-  openSheet(head + '<p class="muted">Fetching the forecast…</p>');
-  if (!st.grid || !st.center || hav(st.center, c) > 30 || st.r0 !== st.radius) {
-    try { st.grid = await sunGrid(c, st.radius); st.center = c; st.r0 = st.radius; } catch (e) { openSheet(head + '<p class="muted">The forecast could not be loaded right now. Check your connection and try again.</p>'); bindSun(); return; }
-  }
-  drawSun();
-  const ranked = st.grid.map(p => [p, sunOf(p, st.day)]).sort((a, b) => sunScore(b[1]) - sunScore(a[1]));
-  const hereS = ranked.slice().sort((a, b) => hav(c, a[0]) - hav(c, b[0]))[0];
-  openSheet(head + `${hereS ? `<p class="small" style="margin:12px 0 0">Where you are: <b>${hereS[1].sun.toFixed(1)} h sun</b>, ${Math.round(hereS[1].temp)}°, ${hereS[1].rain ? hereS[1].rain.toFixed(1) + ' mm rain' : 'dry'}.</p>` : ''}
-    <h3 style="margin:14px 0 4px">Sunniest places ${dayName(st.day).toLowerCase()}</h3>
-    <ul class="list">${ranked.slice(0, 6).map(([p, s], i) => `<li><button data-sun="${i}"><i style="background:#ffd166"></i><span><b>${s.sun.toFixed(1)} h sun · ${Math.round(s.temp)}°</b><small>${esc(countryAt(p.lat, p.lon) || 'Sea or border')} · ${s.rain ? s.rain.toFixed(1) + ' mm rain' : 'dry'} · wind ${Math.round(s.wind)} m/s</small></span><span class="km">${kmTxt(hav(c, p))}</span></button></li>`).join('')}</ul>
-    <div class="row" style="margin-top:12px"><button class="btn" id="strail">Plan a 5-day sun trail</button></div><div id="sout"></div>`);
-  bindSun();
-  sheet.querySelectorAll('[data-sun]').forEach(b => b.onclick = () => { const p = ranked[+b.dataset.sun][0]; flyTo(p.lon, p.lat, 8.5); openTonight({lat: p.lat, lon: p.lon}); });
-  $('strail').onclick = () => {
-    // greedy: each day move to the sunniest grid point within a comfortable day's drive
-    let cur = c; const steps = [];
-    for (let d = st.day; d < Math.min(7, st.day + 5); d++) {
-      const opts = st.grid.filter(p => hav(cur, p) <= 300).map(p => [p, sunOf(p, d)]).sort((a, b) => (sunScore(b[1]) - hav(cur, b[0]) / 60) - (sunScore(a[1]) - hav(cur, a[0]) / 60));
-      if (!opts.length) break; const [p, s] = opts[0]; steps.push({d, p, s, km: road(cur, p)}); cur = p;
-    }
-    if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: [[c.lon, c.lat], ...steps.map(x => [x.p.lon, x.p.lat])]}}]});
-    $('sout').innerHTML = `<h3 style="margin:14px 0 4px">Your sun trail</h3><ul class="list">${steps.map((x, i) => `<li><button data-trail="${i}"><i style="background:#ffd166"></i><span><b>${dayName(x.d)}: ${x.s.sun.toFixed(1)} h sun, ${Math.round(x.s.temp)}°</b><small>${esc(countryAt(x.p.lat, x.p.lon) || '')} · drive about ${fmt(x.km)} km</small></span><span class="km">Sleep spots</span></button></li>`).join('')}</ul><p class="small muted">Forecasts beyond three days change often. Check again each morning.</p>`;
-    $('sout').querySelectorAll('[data-trail]').forEach(b => b.onclick = () => { const p = steps[+b.dataset.trail].p; flyTo(p.lon, p.lat, 8.5); openTonight({lat: p.lat, lon: p.lon}); });
-  };
-}
-function bindSun() {
-  $('sday').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.day = +b.dataset.v; openSun(); };
-  $('srad').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.radius = +b.dataset.v; sunState.grid = null; openSun(); };
-}
-
 // ----- weather (MET Norway via js/wx.js) -----
 const wxCache = new Map();
 async function weather(lat, lon) {
@@ -781,143 +684,6 @@ async function sky(lat, lon) {
 
 // ----- route planner -----
 let route = null; // {from,to,coords,km}
-const DAYKM = [150, 250, 350, 450];
-async function fetchRoute(...ps) {
-  try {
-    const ac = new AbortController(); setTimeout(() => ac.abort(), 12000);
-    const pts = ps.map(p => (+p.lon).toFixed(3) + ',' + (+p.lat).toFixed(3)).join(';');
-    const r = await fetch(API ? `${API}/route/${pts}` : `https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`, {signal: ac.signal});
-    const j = await r.json(); const rt = j.routes?.[0]; if (!rt) throw 0;
-    return {coords: rt.geometry.coordinates, km: rt.distance / 1000, hours: rt.duration / 3600, exact: true};
-  } catch (e) {
-    const coords = [], n = 40; let km = 0;
-    for (let k = 1; k < ps.length; k++) { const a = ps[k - 1], b = ps[k]; km += hav(a, b) * 1.3; for (let i = k > 1 ? 1 : 0; i <= n; i++) coords.push([a.lon + (b.lon - a.lon) * i / n, a.lat + (b.lat - a.lat) * i / n]); }
-    return {coords, km, hours: km / 70, exact: false};
-  }
-}
-// Saved trips: several trips, stops on the way and a start date, kept on this device.
-const newTrip = () => ({id: uid(), from: null, via: [], to: null, day: 250, start: today()});
-function tripName(st) { return st.to ? (st.from ? st.from.name.replace(/^My location$/, 'Here') + ' to ' : 'To ') + st.to.name : 'New trip'; }
-function saveTrip(st) {
-  const {plan, stops, ahead, ...keep} = st; S.trips = (S.trips || []).filter(x => x.id !== st.id);
-  if (st.from || st.to) S.trips.unshift(keep); S.trips = S.trips.slice(0, 12); S.tripId = st.id; save();
-}
-function placeSearch(q) {
-  const ql = q.trim().toLowerCase(); if (ql.length < 2) return [];
-  const out = Object.values(C.LM).filter(L => L.name.toLowerCase().includes(ql)).map(L => ({name: L.name, lat: L.lat, lon: L.lon, kind: 'Quest landmark'}));
-  for (const p of POI.values()) { if (out.length > 25) break; if (p.n && C.TYPES[p.t]?.group === 'sleep' && p.n.toLowerCase().includes(ql)) out.push({name: p.n, lat: p.lat, lon: p.lon, kind: C.TYPES[p.t].label}); }
-  return out.slice(0, 25);
-}
-function openRoute() {
-  draft = null; setSel();
-  const st = route || (S.trips || []).find(x => x.id === S.tripId) || newTrip();
-  st.via ||= []; st.start ||= today(); st.id ||= uid(); route = st;
-  const loc = x => x ? `<b>${esc(x.name)}</b>` : '<span class="muted">Not set</span>';
-  const trips = (S.trips || []).filter(x => x.id !== st.id);
-  openSheet(`<h2>Plan a trip</h2>${trips.length || st.from || st.to ? `<div class="row" style="margin:6px 0"><select id="rtrip" aria-label="Saved trips" style="flex:1"><option value="${esc(st.id)}">${esc(tripName(st))}</option>${trips.map(x => `<option value="${esc(x.id)}">${esc(tripName(x))}</option>`).join('')}</select><button class="btn small alt" id="rnew">New trip</button></div>` : ''}<p class="small muted" style="margin:4px 0 8px">The best place to sleep each night, sights and water stops on the way, and the weather for every night.</p>
-    <label>From</label><div class="row" style="justify-content:space-between"><span>${loc(st.from)}</span><span class="row"><button class="btn small alt" data-set="from" data-how="me">My location</button><button class="btn small ghost" data-set="from" data-how="pick">Pick on map</button></span></div>
-    ${st.via.length ? `<label>Stops on the way</label>${st.via.map((v, i) => `<div class="row" style="justify-content:space-between"><span>${i + 1}. ${esc(v.name)}</span><button class="btn small ghost" data-unvia="${i}" aria-label="Remove ${esc(v.name)}">Remove</button></div>`).join('')}` : ''}
-    <label for="rq">To</label><div class="row" style="justify-content:space-between"><span>${loc(st.to)}</span><button class="btn small ghost" data-set="to" data-how="pick">Pick on map</button></div>
-    ${st.to ? `<div class="seg" id="rmode"><button data-v="to" class="${st.mode !== 'via' ? 'on' : ''}">Search sets destination</button><button data-v="via" class="${st.mode === 'via' ? 'on' : ''}">Add a stop on the way</button></div>` : ''}
-    <input id="rq" placeholder="Where to? e.g. Provence, Lofoten, Montpellier" autocomplete="off" style="margin-top:8px"><div class="results" id="rres"></div>
-    <label for="rstart">Start date</label><input id="rstart" type="date" value="${esc(st.start)}" min="${today()}">
-    <label>Driving per day</label><div class="seg" id="rday">${DAYKM.map(k => `<button data-v="${k}" class="${st.day === k ? 'on' : ''}">${k} km</button>`).join('')}</div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="rgo" ${st.from && st.to ? '' : 'disabled'}>Plan my trip</button>${st.plan ? '<button class="btn ghost" id="rclr">Clear route</button>' : ''}</div>
-    <div id="rout">${st.plan ? st.plan : ''}</div>`);
-  sheet.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
-    const which = b.dataset.set;
-    if (b.dataset.how === 'me') return locate(m => { st[which] = {name: 'My location', lat: m.lat, lon: m.lon}; st.plan = null; saveTrip(st); openRoute(); });
-    startPick(which === 'from' ? 'Tap where you start' : 'Tap where you are going', (lat, lon) => { st[which] = {name: `${lat.toFixed(3)}, ${lon.toFixed(3)}`, lat, lon}; const cc = countryAt(lat, lon); if (cc) st[which].name = 'Point in ' + cc; st.plan = null; saveTrip(st); openRoute(); });
-  });
-  let rqT; const pick = r => { $('rres').innerHTML = r.map((x, i) => `<button data-i="${i}"><span>${esc(x.name)}</span><span class="small muted">${esc(x.kind)}</span></button>`).join(''); $('rres').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; const x = r[+b.dataset.i], pt = {name: x.name, lat: x.lat, lon: x.lon}; if (st.mode === 'via' && st.to) (st.via = st.via || []).push(pt); else st.to = pt; if (!st.from) st.from = me ? {name: 'My location', lat: me.lat, lon: me.lon} : (ST.last ? {name: ST.last.name, lat: ST.last.lat, lon: ST.last.lon} : null); st.plan = null; saveTrip(st); openRoute(); }; };
-  // Any town, region or address in the world via Photon (free OpenStreetMap geocoder, through our server), after our own landmarks and spots.
-  $('rq').oninput = e => { const q = e.target.value.trim(), local = placeSearch(q); pick(local); clearTimeout(rqT); if (q.length < 3) return; rqT = setTimeout(() => fetch(API ? `${API}/geo?q=${encodeURIComponent(q)}` : `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6`).then(r => r.json()).then(j => { if ($('rq')?.value.trim() !== q) return; pick([...j.features.map(f => ({name: [f.properties.name, f.properties.state, f.properties.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], kind: f.properties.type || 'Place'})), ...local].slice(0, 25)); }).catch(() => {}), 350); };
-  $('rday').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.day = +b.dataset.v; st.plan = null; saveTrip(st); openRoute(); };
-  $('rstart').onchange = e => { st.start = e.target.value || today(); st.plan = null; saveTrip(st); openRoute(); };
-  if ($('rmode')) $('rmode').onclick = e => { const b = e.target.closest('button'); if (b) { st.mode = b.dataset.v; openRoute(); } };
-  sheet.querySelectorAll('[data-unvia]').forEach(b => b.onclick = () => { st.via.splice(+b.dataset.unvia, 1); st.plan = null; saveTrip(st); openRoute(); });
-  if ($('rtrip')) $('rtrip').onchange = e => { const x = S.trips.find(y => y.id === e.target.value); if (x) { route = {...x}; S.tripId = x.id; save(); if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: []}); openRoute(); } };
-  if ($('rnew')) $('rnew').onclick = () => { route = newTrip(); if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: []}); openRoute(); };
-  if ($('rclr')) $('rclr').onclick = () => { route = null; if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: []}); openRoute(); };
-  $('rgo').onclick = () => planRoute(st);
-  bindPlanList();
-}
-function bindPlanList() { sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 12); openPoi(p.k); } }); if ($('rahead')) $('rahead').onclick = () => locate(openAhead, () => openAhead(null)); if ($('rre')) $('rre').onclick = () => locate(m => { route.from = {name: 'My location', lat: m.lat, lon: m.lon}; openRoute(); planRoute(route); }); }
-// Along-route finder: the next services ahead of you on the planned route, by road distance.
-const AHEAD = [['Drinking water', p => p.t === 'water' || YES.has(p.g?.drinking_water) && p.t !== 'camp', 3], ['Dump station', p => p.t === 'dump' || YES.has(p.g?.sanitary_dump_station), 5], ['LPG', p => p.t === 'lpg', 4], ['Fuel', p => p.t === 'fuel', 2], ['Toilet', p => p.t === 'wc', 2]];
-function openAhead(pos) {
-  const r5 = route?.ahead; if (!r5?.length) return;
-  const d2 = (a, b) => { const x = (b.lon - a.lon) * Math.cos(a.lat * rad), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111; };
-  let i0 = 0; if (pos) { let best = 1e9; r5.forEach((q, i) => { const d = d2(q, pos); if (d < best) { best = d; i0 = i; } }); if (best > 30) i0 = 0; }
-  const myKm = r5[i0].km, rest = r5.slice(i0), all = [...POI.values(), ...userPois()];
-  const rows = AHEAD.map(([label, test, maxOff]) => {
-    const hits = [];
-    for (const p of all) { if (!test(p) || closedNow(p)) continue; let b = null; for (const q of rest) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = d2(q, p); if (d <= maxOff && (!b || d < b.off)) b = {off: d, km: q.km - myKm}; } if (b) hits.push({p, ...b}); }
-    hits.sort((a, b) => a.km - b.km);
-    return `<h3 style="margin:14px 0 4px">${label}</h3>` + (hits.length ? `<ul class="list">${hits.slice(0, 2).map(h => `<li><button data-k="${esc(h.p.k)}"><i style="background:${C.TYPES[h.p.t].color}"></i><span><b>${esc(h.p.n || C.TYPES[h.p.t].label)}</b><small>${kmTxt(h.off)} off the road${h.p.t === 'wc' && stepFree(h.p.g || {}, h.p) ? ' · step-free' : ''}</small></span><span class="km">${kmTxt(h.km)} ahead</span></button></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">None found near the route.</p>');
-  });
-  openSheet(`<h2>Ahead on your route</h2><p class="small muted" style="margin:4px 0 0">${pos && i0 ? 'From where you are now' : 'From the start of the trip'}, ${kmTxt(r5.at(-1).km - myKm)} to go. Distances are along the road.</p>${rows.join('')}<div class="row" style="margin-top:14px"><button class="btn alt" id="aBack">Back to the trip</button></div>`);
-  sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 13); openPoi(p.k); } });
-  $('aBack').onclick = openRoute;
-}
-async function planRoute(st) {
-    $('rout').innerHTML = '<p class="muted">Routing and searching for spots…</p>';
-  const rt = await fetchRoute(st.from, ...(st.via || []), st.to); saveTrip(st);
-  if (mapReady) { map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: rt.coords}}]}); const b = rt.coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(rt.coords[0], rt.coords[0])); map.fitBounds(b, {padding: 60, duration: reduced() ? 0 : 900}); }
-  // cumulative distance along the line
-  const pts = rt.coords.map(([lon, lat]) => ({lon, lat})); const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
-  const total = cum.at(-1) || 1, scale = rt.km / total;
-  const tilesNeeded = new Set(); pts.forEach((p, i) => { if (i % 3 === 0 || i === pts.length - 1) tilesNeeded.add(Math.floor(p.lat) + '_' + Math.floor(p.lon)); });
-  await Promise.all([...tilesNeeded].slice(0, 60).map(id => { const [a, o] = id.split('_').map(Number); return loadTile(a, o); })); refreshDetail();
-  const at = km => { const t = km / scale; let i = cum.findIndex(c => c >= t); if (i < 0) i = pts.length - 1; return pts[i]; };
-  // Trip autopilot: each night is the best-rated spot in a window around the day's target, not the nearest one.
-  const route5 = []; for (let i = 0, last = -9; i < pts.length; i++) if (cum[i] * scale - last >= 4 || i === pts.length - 1) { last = cum[i] * scale; route5.push({...pts[i], km: last}); }
-  st.ahead = route5;
-  const fast = (a, b) => { const x = (b.lon - a.lon) * Math.cos(a.lat * rad), y = b.lat - a.lat; return Math.sqrt(x * x + y * y) * 111; };
-  const onRoute = (p, maxOff) => { let best = null; for (const q of route5) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = fast(q, p); if (d <= maxOff && (!best || d < best.off)) best = {km: q.km, off: d}; } return best; };
-  const mon = new Date(st.start || Date.now()).getMonth();
-  const near = (grp, maxOff) => [...POI.values(), ...userPois()].filter(p => grp(p)).map(p => ({p, ...onRoute(p, maxOff)})).filter(x => x.km != null);
-  const sleepers = near(p => C.TYPES[p.t]?.group === 'sleep', 12), sights = near(p => p.t === 'view' && p.n, 4), dumps = near(p => (p.t === 'dump' || YES.has(p.g?.sanitary_dump_station)) && !closedNow(p, mon), 4);
-  const score = x => { const p = x.p, g = p.g || {}, ov = overnightOf(p); let s = (p.q || 0) * .6 + communityOk(p.k) * 10 + freshOf(p)[2] - x.off * 1.5; if (ov === 'yes') s += 25; if (ov === 'day') s -= 80; if (noFit(p)) s -= 200; const o = openIn(p, mon); if (o === 0 && !communityOk(p.k)) s -= 150; else if (o === -1) s -= 20; else if (allYear(p) && (mon >= 10 || mon <= 2)) s += 6; if (g.fee === 'no') s += 5; if (YES.has(g.sanitary_dump_station)) s += 4; if (YES.has(g.drinking_water)) s += 3; if (g._scenic) s += 8; if (S.favs.includes(p.k) || p.mine) s += 15; return s; };
-  const stops = []; let pos = 0, sinceDump = 0;
-  while (pos < rt.km - st.day * .35 && stops.length < 30) {
-    const last = rt.km - pos <= st.day * 1.15, lo = last ? rt.km - 15 : pos + st.day * .75, hi = last ? rt.km + 1 : pos + st.day * 1.1, target = last ? rt.km : pos + st.day;
-    const opts = sleepers.filter(x => x.km >= lo && x.km <= hi).map(x => [x, score(x) - Math.abs(x.km - target) * .08]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    const end = opts[0]?.km ?? Math.min(rt.km, target), seg = x => x.km > pos && x.km <= end;
-    const sight = sights.filter(seg).sort((a, b) => (b.p.q || 0) + (b.p.n ? 20 : 0) - a.off * 5 - ((a.p.q || 0) + (a.p.n ? 20 : 0) - b.off * 5))[0];
-    const stopDump = opts[0] && YES.has(opts[0].p.g?.sanitary_dump_station); sinceDump = stopDump ? 0 : sinceDump + 1;
-    const dump = sinceDump >= 2 ? dumps.filter(seg).sort((a, b) => a.off - b.off)[0] : null; if (dump) sinceDump = 0;
-    stops.push({from: pos, km: end, opts: opts.slice(0, 3), sight, dump, pt: opts[0]?.p || at(end), hrs: rt.hours * (end - pos) / rt.km}); pos = end;
-  }
-  if (!stops.length || stops.at(-1).km < rt.km - 20) stops.push({from: pos, km: rt.km, opts: [], pt: st.to, hrs: rt.hours * (rt.km - pos) / rt.km});
-  const days = stops.length;
-  // Weather and sunset for every night, in one free call.
-  const off = Math.max(0, Math.round((Date.parse(st.start || today()) - Date.parse(today())) / 864e5));
-  let wx = null; if (off + 1 <= 16) wx = (await StillWx.daily(stops.map(x => x.pt), Math.min(16, off + days))).map(d => d && {daily: d});
-  const item = (p, sub, off) => `<li><button data-k="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || 'Unnamed ' + C.TYPES[p.t].label.toLowerCase())}</b><small>${sub}</small></span><span class="km">${kmTxt(off)} off</span></button></li>`;
-  const rows = stops.map((x, i) => {
-    const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j], set: d.sunset[j]?.slice(11, 16), date: d.time[j]} : null;
-    const arrive = 9 + x.hrs * 1.15 + Math.floor(x.hrs / 2) * .5, [sh, sm] = (w?.set || '23:59').split(':').map(Number), dark = arrive > sh + sm / 60;
-    const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
-    return `<h3 style="margin:16px 0 4px">${i === days - 1 ? 'Arrive' : 'Night ' + (i + 1)} · ${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</h3>
-      ${x.opts.length ? `<ul class="list">${x.opts.map((o, j) => item(o.p, `${j ? 'Alternative' : 'Best pick'} · ${esc(C.TYPES[o.p.t].label)}${overnightOf(o.p) === 'yes' ? ' · overnight OK' : ''}${o.p.g?.fee === 'no' ? ' · free' : ''}${o.p.q ? ' · score ' + o.p.q : ''}`, o.off)).join('')}</ul>` : i === days - 1 ? '' : '<p class="small muted">No sleep spot found near this stretch. Add one when you find it.</p>'}
-      ${x.sight ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${esc(x.sight.p.n || 'Viewpoint')}</button>, ${kmTxt(x.sight.off)} off the road</p>` : ''}
-      ${(sg => sg ? `<p class="small" style="margin:6px 0 0"><span>${SIGTXT[sg.sig]}</span>${sg.op ? ` (${esc(sg.op)})` : ''}</p>` : '')(x.opts[0] && sigOf(x.opts[0].p))}
-      ${x.dump ? `<p class="small" style="margin:6px 0 0">Water and dump: <button class="linkbtn" data-k="${esc(x.dump.p.k)}">${esc(x.dump.p.n || 'Dump station')}</button></p>` : ''}
-      ${w ? `<p class="small muted" style="margin:6px 0 0">${w.sun.toFixed(0)} h sun, ${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}, night ${Math.round(w.tmin)}°${w.gust >= 17 ? `, <b style="color:var(--bad)">gusts ${Math.round(w.gust)} m/s</b>` : ''} · sunset ${w.set}${dark ? ` · <b style="color:var(--bad)">you'd arrive after dark if you leave at 9</b>` : ''}</p>` : ''}`;
-  });
-  st.stops = stops.map(x => x.opts[0]?.p.k).filter(Boolean);
-  st.plan = `<div class="card" style="margin-top:14px;padding:12px"><b>${fmt(rt.km)} km · about ${rt.hours.toFixed(1)} h driving · ${days} day${days > 1 ? 's' : ''}</b><br><span class="small muted">Fuel about ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} at ${S.settings.l100} L/100 km.${rt.exact ? ' Road route by OSRM.' : ' Road routing was unavailable, so this is a straight-line estimate.'}</span></div>` + rows.join('');
-  // Stickers, vignettes and tolls for every country the route crosses.
-  const crossed = [...new Set(route5.filter((q, i) => i % 6 === 0 || i === route5.length - 1).map(q => countryAt(q.lat, q.lon)).filter(c => C.ROAD[c]))];
-  if (crossed.length) st.plan += `<div class="card" style="margin-top:14px;padding:12px"><b>Stickers, vignettes and tolls</b>${crossed.map(c => `<p class="small" style="margin:6px 0 0"><b>${esc(c)}:</b> ${esc(C.ROAD[c][0])} <a href="${C.ROAD[c][1]}" target="_blank" rel="noopener">Official site</a></p>`).join('')}</div>`;
-  // Mountain passes on the way that are usually closed in the month you start.
-  const m = mon + 1, shut = Object.keys(C.WINTER).filter(id => closedIn(C.WINTER[id], m) && pts.some((q, i) => i % 5 === 0 && hav(q, C.LM[id]) < 8));
-  if (shut.length) st.plan = `<p style="color:var(--bad);font-weight:600;margin:12px 0 0">This route may cross ${shut.map(id => esc(C.LM[id].name)).join(', ')}, usually closed in ${MON[m - 1]}. Check road status before you go; the road planner does not know about winter closures.</p>` + st.plan;
-  st.plan += `<div class="row" style="margin-top:14px"><button class="btn" id="rahead">Next water, dump, LPG and fuel ahead</button><button class="btn alt" id="rre">Replan from where I am now</button></div><p class="small muted">Plans use spot scores, traveller checks, your van size and the forecast. Replan each morning: it adapts to weather and new checks.</p>`;
-  $('rout').innerHTML = st.plan; bindPlanList();
-}
-
 function quickReport(p, v) {
   const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today(), sparse: sparseAt(p)};
   (S.reports[p.k] ||= []).push(rec); save();
@@ -1102,169 +868,23 @@ function renderFilters() {
 }
 $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); refreshDetail(); if (b.dataset.g === 'sleep' || b.dataset.g === 'top') refreshOverview(); if (b.dataset.g === 'top' && S.filters.top) toast('Top spots only<small>Campsites and parkings scoring 85+ (the best 15%) or with several recent traveller OKs.</small>'); };
 
-// ================= quests =================
-function renderQuests() {
-  const w = ST.thisWeek;
-  $('questsOut').innerHTML = `<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.</p></div></div>
-  <h3 style="margin:0 0 10px">This week's missions</h3>
-  <div class="cards" style="margin-bottom:22px">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)); const done = v >= m.n; return `<div class="card" style="${done ? 'border-color:var(--good)' : ''}"><div class="qhead"><b>${esc(m.t)}</b><span class="tag" style="${done ? 'background:var(--good);color:#0b2228' : ''}">${done ? 'Done' : v + '/' + m.n}</span></div><div class="qbar"><i style="width:${v / m.n * 100}%;background:var(--good)"></i></div><span class="small" style="color:var(--gold)">+150 XP, +80 coins</span></div>`; }).join('')}</div>
-  <h3 style="margin:0 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
-  <div class="cards">${ST.quests.map(({q, got, done}) => `<div class="card" style="${done ? 'border-color:' + q.color : ''}">
-    <div class="qhead"><h3 style="color:${q.color}">${esc(q.name)}</h3><span class="tag" style="${done ? `background:${q.color};color:#0b2228` : ''}">${done ? 'Complete' : `${Math.min(got.length, q.need)}/${q.need}`}</span></div>
-    <p class="small muted" style="margin:6px 0 0">${esc(q.blurb)} Sleep within 15 km of any ${q.need} of ${q.ids.length}.</p>
-    <div class="qbar"><i style="width:${Math.min(100, got.length / q.need * 100)}%;background:${q.color}"></i></div>
-    <div class="small"><b style="color:var(--gold)">+${q.xp} XP</b> and <b style="color:var(--gold)">${q.coins} coins</b></div>
-    <div class="stops">${q.ids.map(id => `<button class="stop ${ST.lmSeen.has(id) ? 'done' : ''}" data-lm="${id}">${esc(C.LM[id].name)}</button>`).join('')}</div></div>`).join('')}</div>`;
-}
-$('questsOut').addEventListener('click', e => { const s = e.target.closest('[data-lm]'); if (!s) return; const L = C.LM[s.dataset.lm]; setView('map'); flyTo(L.lon, L.lat, 9); openLandmark(L.id); });
-
-// ================= journal =================
-function renderJournal() {
-  const es = [...ST.per].reverse(), cur = S.settings.cur;
-  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2><p class="muted" style="margin:4px 0 0">${ST.count} check-ins · ${fmt(ST.km)} km · ${ST.nights} nights · ${fmt(ST.spend)} ${esc(cur)} spent · ${ST.verifies} spots verified</p></div><button class="btn" id="jNew">${ICON.pin} Check in</button>${ST.count ? '<button class="btn alt" id="jShare">Share with family</button><button class="btn alt" id="jCard">Trip card</button>' : ''}</div>
-  ${es.length ? es.map(({c, parts, gained}) => `<div class="entry"><span class="dot"></span><div>
-    <div class="row" style="justify-content:space-between"><div><b style="font-size:17px">${esc(c.name)}</b> <span class="muted small">${esc(c.cc || '')}</span></div><span class="small muted">${fmtDate(c.date)}</span></div>
-    <div class="small muted">${c.nights} night${c.nights == 1 ? '' : 's'} · ${(STAYS.find(s => s[0] === c.stay) || ['', 'Other'])[1]}${c.km !== '' ? ' · ' + fmt(c.km) + ' km' : ''}${c.spend !== '' ? ' · ' + fmt(c.spend) + ' ' + esc(cur) : ''}</div>
-    ${c.note ? `<p style="margin:6px 0;white-space:pre-wrap">${esc(c.note)}</p>` : ''}${c.photo ? `<img data-photo="${esc(c.photo)}" alt="Photo from ${esc(c.name)}">` : ''}
-    <div class="xpchips"><span style="background:var(--gold);color:#1a1a1a;font-weight:700">+${gained} XP</span>${parts.map(p => `<span>${esc(p[0])} +${p[1]}</span>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn small ghost" data-edit="${c.id}">Edit</button><button class="btn small ghost" data-del="${c.id}">Delete</button><button class="btn small ghost" data-show="${c.id}">Show on map</button></div></div></div>`).join('')
-  : '<div class="card"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Stillspot turns it into a journal, a travel map and XP.</p></div>'}`;
-  fillPhotos($('journalOut'));
-}
-$('journalOut').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'jNew') { draft = null; openCheckin(); return; }
-  if (b.id === 'jShare') { shareTrip(); return; }
-  if (b.id === 'jCard') { tripCard(); return; }
-  const c = S.checkins.find(x => x.id === (b.dataset.edit || b.dataset.del || b.dataset.show)); if (!c) return;
-  if (b.dataset.edit) openCheckin(c);
-  if (b.dataset.show) { setView('map'); flyTo(c.lon, c.lat, 11); }
-  if (b.dataset.del) confirmBox(`Delete the check-in at ${esc(c.name)}?`, 'The XP it earned goes with it.', 'Delete', () => { S.checkins = S.checkins.filter(x => x !== c); if (c.photo) idb.del(c.photo); save(); refresh(); renderAll(); });
-});
-
-// ================= garage =================
-let slot = 'paint';
-function vanSVG(eq) {
-  const P = COS[eq.paint] || COS['p-sand'], body = P.hex2 ? 'url(#vp)' : P.hex, roof = eq.roof, gear = eq.gear, wh = eq.wheels, dc = eq.decal;
-  const wheel = cx => `<g><circle cx="${cx}" cy="172" r="${wh === 'w-at' ? 29 : 26}" fill="#1d1f22"/>${wh === 'w-at' ? Array.from({length: 12}, (_, i) => `<rect x="${cx - 2}" y="141" width="4" height="7" fill="#1d1f22" transform="rotate(${i * 30} ${cx} 172)"/>`).join('') : ''}<circle cx="${cx}" cy="172" r="13" fill="${wh === 'w-gold' ? '#e8c060' : '#b9c0c6'}"/><circle cx="${cx}" cy="172" r="4" fill="#1d1f22"/></g>`;
-  const decal = {'d-stripes': '<g><rect x="42" y="128" width="300" height="6" fill="#ff5d3a"/><rect x="42" y="136" width="304" height="6" fill="#ffd166"/><rect x="42" y="144" width="308" height="6" fill="#2ec4b6"/></g>', 'd-mtn': '<path d="M60 150 L95 112 L118 134 L148 98 L190 150 Z" fill="#0b2228" opacity=".55"/><path d="M148 98 L158 110 L140 110 Z" fill="#fff" opacity=".8"/>', 'd-waves': '<path d="M44 140 q15 -14 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V152 H44 Z" fill="#2b7bb9" opacity=".8"/>', 'd-aurora': '<path d="M50 130 C100 95 150 150 200 110 S300 120 330 100 L330 118 C300 138 250 130 200 128 S100 150 50 146 Z" fill="url(#au)" opacity=".85"/>'}[dc] || '';
-  const roofs = {'r-box': '<rect x="120" y="50" width="140" height="24" rx="12" fill="#2a2d31"/>', 'r-solar': '<g fill="#1f3d7a" stroke="#9cb4e8" stroke-width="1.5"><path d="M78 70 L84 60 H170 L164 70 Z"/><path d="M180 70 L186 60 H272 L266 70 Z"/></g>', 'r-poptop': '<path d="M62 74 L92 34 H282 L292 74 Z" fill="#f6efe2" stroke="#0b2228" stroke-width="2"/><rect x="130" y="44" width="50" height="18" rx="4" fill="#23414a"/>', 'r-tent': '<rect x="88" y="42" width="180" height="32" rx="8" fill="#6e7d45"/><path d="M96 58 H260" stroke="#e9d3a8" stroke-width="2" stroke-dasharray="5 4"/>'}[roof] || '';
-  const hi = ['r-box', 'r-poptop', 'r-tent'].includes(roof), gy = hi ? (roof === 'r-poptop' ? 26 : 36) : 60;
-  const gears = {'g-surf': `<ellipse cx="190" cy="${gy}" rx="120" ry="7" fill="#ffd166" stroke="#0b2228" stroke-width="2"/><path d="M80 ${gy} H300" stroke="#ff5d3a" stroke-width="2"/>`, 'g-kayak': `<path d="M70 ${gy} Q190 ${gy - 18} 315 ${gy} Q190 ${gy + 12} 70 ${gy} Z" fill="#ff5d3a" stroke="#0b2228" stroke-width="2"/><ellipse cx="190" cy="${gy - 3}" rx="20" ry="4" fill="#0b2228"/>`, 'g-bikes': '<g fill="none" stroke="#0b2228" stroke-width="3"><circle cx="18" cy="128" r="15"/><circle cx="12" cy="134" r="15" opacity=".6"/><path d="M18 128 L30 104 H44 M30 104 L40 128"/></g>', 'g-ladder': '<g stroke="#2a2d31" stroke-width="3"><path d="M34 76 V160 M44 76 V160"/><path d="M34 90 H44 M34 106 H44 M34 122 H44 M34 138 H44"/></g><rect x="10" y="132" width="20" height="28" rx="3" fill="#c0392b"/>'}[gear] || '';
-  return `<svg viewBox="0 0 400 210" role="img" aria-label="Your van"><defs><linearGradient id="vp" x1="0" x2="1"><stop offset="0" stop-color="${P.hex}"/><stop offset="1" stop-color="${P.hex2 || P.hex}"/></linearGradient><linearGradient id="au" x1="0" x2="1"><stop offset="0" stop-color="#7cffcb"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#d58cff"/></linearGradient></defs>
-  <ellipse cx="200" cy="198" rx="190" ry="9" fill="#00000040"/>${roofs}${gears}
-  <path d="M40 170 V94 Q40 72 62 72 H292 Q306 72 316 84 L354 128 Q362 136 362 150 V170 Z" fill="${body}" stroke="#0b2228" stroke-width="3"/>${decal}
-  <path d="M40 152 H362 V170 H40 Z" fill="#0b2228" opacity=".18"/><path d="M302 88 L342 132 H302 Z" fill="#23414a" stroke="#0b2228" stroke-width="2"/>
-  <rect x="64" y="88" width="72" height="34" rx="7" fill="#23414a"/><rect x="152" y="88" width="94" height="34" rx="7" fill="#23414a"/>
-  <path d="M70 94 L86 94 L74 112 Z" fill="#ffffff30"/><path d="M160 94 L182 94 L166 116 Z" fill="#ffffff30"/><path d="M258 80 V166 M290 80 V166" stroke="#0b2228" stroke-width="2" opacity=".45"/>
-  <rect x="350" y="140" width="14" height="8" rx="3" fill="#ffd166"/><rect x="36" y="128" width="8" height="12" rx="2" fill="#ff5d3a"/>${wheel(105)}${wheel(300)}</svg>`;
-}
-const SLOTS = [['paint', 'Paint'], ['roof', 'Roof'], ['gear', 'Gear'], ['wheels', 'Wheels'], ['decal', 'Decals']];
-function renderGarage() {
-  const items = C.COSMETICS.filter(c => c.slot === slot);
-  $('garageOut').innerHTML = `<div class="sectionhead"><div><h2>${esc(S.profile?.van || 'Your van')}</h2><p class="muted" style="margin:4px 0 0">Coins come from nights on the road, verifying spots and quests.</p></div><span class="chip" style="font-size:16px">${fmt(ST.coins)} coins</span></div>
-  <div class="garage"><div class="stage"><svg viewBox="0 0 400 120" style="position:absolute;left:0;right:0;bottom:0;width:100%" aria-hidden="true"><circle cx="300" cy="40" r="28" fill="#ffe3a3"/><path d="M0 120 L60 60 L110 95 L170 40 L240 100 L300 70 L400 115 V120 Z" fill="#5a2f5e"/><path d="M0 120 L80 90 L140 110 L220 80 L300 104 L400 92 V120 Z" fill="#3e2147"/></svg><div style="position:relative;width:100%">${vanSVG(S.equipped)}</div></div>
-  <div><div class="slots" role="tablist">${SLOTS.map(([k, l]) => `<button role="tab" aria-selected="${k === slot}" class="${k === slot ? 'on' : ''}" data-slot="${k}">${l}</button>`).join('')}</div>
-  <div class="items">${items.map(c => { const own = S.unlocked.includes(c.id) || (c.season && ST.tier >= c.season), eq = S.equipped[c.slot] === c.id, lockedLv = !own && ST.level < c.lvl, sl = c.season && ST.tier < c.season;
-    const sub = eq ? 'Equipped' : own ? 'Tap to equip' : sl ? `Season tier ${c.season}` : lockedLv ? `Level ${c.lvl}` : `${fmt(c.price)} coins`;
-    return `<button class="item ${eq ? 'eq' : ''}" data-item="${c.id}">${c.hex ? `<div class="sw" style="background:${c.hex2 ? `linear-gradient(90deg,${c.hex},${c.hex2})` : c.hex}"></div>` : ''}<b>${esc(c.name)}</b><small>${(!own && (lockedLv || sl)) ? ICON.lock + ' ' : ''}${sub}</small></button>`; }).join('')}</div></div></div>`;
-}
-$('garageOut').addEventListener('click', e => {
-  const s = e.target.closest('[data-slot]'); if (s) { slot = s.dataset.slot; renderGarage(); return; }
-  const b = e.target.closest('[data-item]'); if (!b) return; const c = COS[b.dataset.item];
-  const own = S.unlocked.includes(c.id) || (c.season && ST.tier >= c.season);
-  if (own) { S.equipped[c.slot] = c.id; save(); renderGarage(); return; }
-  if (c.season) return toast(`Reach season tier ${c.season} to unlock`);
-  if (ST.level < c.lvl) return toast(`Reach level ${c.lvl} to unlock`);
-  if (ST.coins < c.price) return toast(`You need ${fmt(c.price - ST.coins)} more coins`);
-  S.unlocked.push(c.id); S.equipped[c.slot] = c.id; save(); refresh(); renderHeader(); renderGarage(); beep([523, 784]); toast(`Unlocked ${esc(c.name)}`);
-});
+// ----- screens loaded on first use (js/trip.js, js/play.js) -----
+// Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
+const LAZY = {};
+const need = f => LAZY[f] ||= new Promise(ok => { const s = document.createElement('script'); s.src = 'js/' + f + '.js'; s.onload = () => ok(true); s.onerror = () => { delete LAZY[f]; s.remove(); toast('Could not open this screen<small>Check your connection and try again.</small>'); ok(false); }; document.head.append(s); });
+function shareTrip() { return need('trip').then(ok => ok && shareTrip()); }
+function tripCard() { return need('trip').then(ok => ok && tripCard()); }
+function openTrip(raw) { return need('trip').then(ok => ok && openTrip(raw)); }
+function openSun() { return need('trip').then(ok => ok && openSun()); }
+function openRoute(...a) { return need('trip').then(ok => ok && openRoute(...a)); }
+function renderQuests() { return need('play').then(ok => ok && renderQuests()); }
+function renderJournal() { return need('play').then(ok => ok && renderJournal()); }
+function renderGarage() { return need('play').then(ok => ok && renderGarage()); }
+function renderMe() { return need('play').then(ok => ok && renderMe()); }
 
 // ================= me =================
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (view === 'me') renderMe(); });
-const badgeSVG = (b, got) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L42 13 V35 L24 45 L6 35 V13 Z" fill="hsl(${b.hue} 70% ${got ? 60 : 40}%)" stroke="#0b2228" stroke-width="2.5"/><path d="M24 13 L27 21 L35 21 L29 26 L31 34 L24 29 L17 34 L19 26 L13 21 L21 21 Z" fill="#fff" opacity=".9"/></svg>`;
-// Demand test for Plus (business plan prices): taps are counted anonymously by id, nothing is sold.
-const PLUS = {plusM: '€1.99 a month', plusY: '€12.99 a year', plusL: '€39 once', plusN: 'Not for me'};
-function renderMe() {
-  const s = S.settings, se = ST.season, avg = ST.budgetDays ? ST.spend / ST.budgetDays : 0;
-  const favs = S.favs.map(getPoi).filter(Boolean);
-  $('meOut').innerHTML = `<div class="hero" style="margin:0 0 16px"><div class="row" style="justify-content:space-between"><div><h1 style="font-size:34px">${esc(S.profile?.name || 'Traveller')}</h1><p style="margin:4px 0 0;font-weight:600">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p></div><button class="btn small" style="background:#0b2228" id="editProf">Edit profile</button></div></div>
-  ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Stillspot</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
-  <div class="stats">${[[ST.countries.size, 'countries'], [fmt(ST.km), 'km driven'], [ST.nights, 'nights on the road'], [ST.verifies, 'spots verified'], [ST.adds, 'spots added'], [ST.tiles.size, 'map tiles found'], [ST.bestStreak, 'best streak (days)'], [fmt(avg) + ' ' + s.cur, 'average per day']].map(([b, l]) => `<div class="stat"><b>${b}</b><span>${l}</span></div>`).join('')}</div>
-  ${favs.length ? `<h3 style="margin:22px 0 4px">Saved places</h3><ul class="list">${favs.map(p => `<li><button data-fav="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || C.TYPES[p.t].label)}</b><small>${esc(C.TYPES[p.t].label)}</small></span><span class="km">${kmTxt(hav(here(), p))}</span></button></li>`).join('')}</ul>` : ''}
-  <h3 style="margin:22px 0 4px">Season: ${esc(se.name)}</h3><p class="small muted" style="margin:0 0 10px">${fmtDate(se.start)} to ${fmtDate(se.end)}. ${fmt(ST.seasonXp)} season XP, tier ${ST.tier} of ${C.SEASON_TIERS.length}. Every ${TIER_XP} XP this season unlocks a tier.</p>
-  <div class="season" tabindex="0" aria-label="Season tiers">${C.SEASON_TIERS.map((r, i) => `<div class="tier ${ST.tier > i ? 'got' : ''}"><b>${i + 1}</b>${typeof r === 'number' ? r + ' coins' : esc(COS[r].name.replace(' (season)', ''))}</div>`).join('')}</div>
-  <h3 style="margin:22px 0 10px">Badges · ${ST.badges.length} of ${BADGES.length}</h3>
-  <div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>
-  <h3 style="margin:22px 0 8px">Overnight rules</h3>${Object.keys(C.RULES).map(ruleBox).join('')}
-  ${COMM.helped ? `<div class="card" style="margin-top:16px"><b>${COMM.helped} traveller${COMM.helped > 1 ? 's' : ''} followed your checks</b><p class="small muted" style="margin:4px 0 0">They used and checked spots after you did.</p></div>` : ''}
-  <h3 style="margin:22px 0 8px">Invite a friend</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">When a friend joins through your link and checks their first spot, you both get 100 coins and the Convoy badge.${COMM.convoy ? ` ${COMM.convoy} friend${COMM.convoy > 1 ? 's' : ''} joined so far.` : ''}</p><button class="btn alt" id="inv">Share invite link</button></div>
-  <h3 style="margin:22px 0 8px">Settings</h3>
-  <div class="card"><div class="grid2"><div><label for="sCur">Currency</label><select id="sCur">${['kr', '€', '£', '$', 'CHF'].map(c => `<option ${c === s.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-  <div><label for="sBud">Daily budget</label><input id="sBud" type="number" min="0" value="${s.budget}"></div>
-  <div><label for="sL">Fuel use (L/100 km)</label><input id="sL" type="number" min="1" step="0.1" value="${s.l100}"></div>
-  <div><label for="sF">Fuel price per litre</label><input id="sF" type="number" min="0" step="0.01" value="${s.fuel}"></div></div>
-  <label for="sLang">Language</label><select id="sLang">${[['auto', 'Phone language'], ['en', 'English'], ['sv', 'Svenska'], ['de', 'Deutsch'], ['fr', 'Français'], ['nl', 'Nederlands']].map(([v, l]) => `<option value="${v}" ${v === (s.lang || 'auto') ? 'selected' : ''}>${l}</option>`).join('')}</select>
-  <div class="grid2"><div><label for="sVL">Vehicle length (m)</label><input id="sVL" type="number" min="0" step="0.1" placeholder="Not set" value="${s.vLen || ''}"></div>
-  <div><label for="sVH">Vehicle height (m)</label><input id="sVH" type="number" min="0" step="0.1" placeholder="Not set" value="${s.vHt || ''}"></div></div>
-  <p class="small muted" style="margin:4px 0 8px">Places with a lower height or length limit are left out of your sleep list.</p>
-  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>
-  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label></div>
-  <h3 style="margin:22px 0 8px">Offline</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.</p>
-  <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p></div>
-  ${accountCard()}
-  <h3 style="margin:22px 0 8px">Backup</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
-  <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
-  <div class="row"><button class="btn" id="bFile">Save backup file</button><label class="btn alt" for="bOpen" style="cursor:pointer">Restore from file</label><input type="file" id="bOpen" accept=".json,application/json" hidden></div>
-  <details style="margin-top:12px"><summary class="small">Copy and paste instead</summary><div class="row" style="margin-top:8px"><button class="btn small alt" id="bCopy">Copy backup</button></div>
-  <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></details>
-  <div class="row" style="margin-top:12px"><button class="btn small ghost" id="bReset">Reset everything</button></div></div>
-  <h3 style="margin:22px 0 8px">Stillspot Plus</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: offline map backgrounds, more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
-  ${S.plusVote ? `<p class="small" style="margin:0">Thanks, you answered: <b>${esc(PLUS[S.plusVote])}</b>. Nothing is charged, Plus isn't on sale yet.</p>` : `<div class="row" id="plusR">${Object.entries(PLUS).map(([id, l]) => `<button class="btn small ${id === 'plusN' ? 'ghost' : 'alt'}" id="${id}">${l}</button>`).join('')}</div>`}</div>
-  <h3 style="margin:22px 0 8px">Feedback</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button></div>
-  <h3 style="margin:22px 0 8px">Privacy</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
-  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.StillMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a href="metrics.html">See the numbers</a></label>
-  <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div></div>
-  <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by ${StillWx.credit} (CC BY 4.0). Stillspot is in early access.</p>`;
-  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); renderHeader(); };
-  ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
-  $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
-  $('editProf').onclick = () => onboarding(true);
-  $('fbOpen').onclick = () => feedback('me');
-  if ($('plusR')) $('plusR').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.plusVote = b.id; save(); renderMe(); toast('Thank you<small>Plus is not on sale yet and nothing is charged. This helps us decide what to build.</small>'); };
-  $('sStats').onchange = () => window.StillMetrics?.optOut(!$('sStats').checked);
-  $('inv').onclick = async () => { const txt = `Join me on Stillspot, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
-  $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
-  if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
-  $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
-  $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Backup copied'); } catch (e) { $('bIn').value = JSON.stringify(S); $('bIn').select(); toast('Copy is blocked here. The backup is in the box below.'); } };
-  const restore = txt => { try { const o = JSON.parse(txt); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); route = null; save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Stillspot backup'); } };
-  $('bLoad').onclick = () => restore($('bIn').value);
-  $('bForget').onclick = () => confirmBox('Delete what you shared?', "Your checks, added spots and help pins leave the shared map, usually within an hour, and your invite link stops working. Your journal on this phone stays. Open-data copies others already downloaded carry no name but can't be recalled.", 'Delete', async () => { toast(await window.StillSync?.forget() ? 'Deleted<small>Your shared posts leave the map, usually within an hour.</small>' : 'You are offline<small>Try again when you have signal.</small>'); });
-  $('bOpen').onchange = e => e.target.files[0]?.text().then(restore);
-  $('bFile').onclick = async () => {
-    S.lastBackup = Date.now(); save(); const name = `stillspot-backup-${today()}.json`, file = new File([JSON.stringify(S)], name, {type: 'application/json'});
-    try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: name}); toast('Backup saved'); return renderMe(); } } catch (e) { if (e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Backup saved'); renderMe();
-  };
-  wireAccount();
-  $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { S = fresh(); save(); refresh(); renderAll(); onboarding(); });
-}
-async function saveOffline(cc) {
-  const f = countryFeats.find(x => x.properties.name === cc); if (!f) return;
-  const [w, so, e, n] = f.bbox, ids = Object.keys(tileIndex).filter(id => { const [la, lo] = id.split('_').map(Number); return la + 1 > so && la < n && lo + 1 > w && lo < e && countryAt(la + .5, lo + .5) === cc || (la + 1 > so && la < n && lo + 1 > w && lo < e && inFeature(f, [lo + .5, la + .5])); });
-  let done = 0; const out = $('offOut'); out.textContent = `Saving ${cc}: 0 of ${ids.length} areas`;
-  for (const id of ids) { try { await fetch('data/t/' + id + '.json'); } catch (e) {} done++; if (out.isConnected) out.textContent = `Saving ${cc}: ${done} of ${ids.length} areas`; }
-  if (out.isConnected) out.textContent = `${cc} is saved for offline use.`;
-  toast(`${esc(cc)} saved for offline`);
-}
 function applyEasy() { document.documentElement.classList.toggle('easy', !!S.settings.easy); }
 const loadStateFrom = o => { const f = fresh(); const st = Object.assign(f, o); for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]); return st; };
 
@@ -1463,4 +1083,3 @@ async function boot(hot) {
   window.StillSync?.flush();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-}
