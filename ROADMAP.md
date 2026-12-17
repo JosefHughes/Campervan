@@ -53,6 +53,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Wheelchair access: shown on every spot and toilet, Step-free filter for sleep spots, step-free toilets flagged on the route, travellers can tick Step-free in a check
 - [ ] Accounts (email magic link), public traveller profiles, friends and leaderboards per region
 - [x] Trust: reports from higher-level travellers weigh more; Report button on notes and pins; 3 reports from different devices remove a post
+- [x] Traveller notes on every spot: dated, newest first, "Write a note" in two taps (+10 XP once a month per spot); a note alone never counts as a fresh check; up to 5 notes on each public spot page
 - [ ] Photos on spots
 - [ ] Vehicle weight limits (maxweight) in the data rebuild, filtered like length and height
 - [ ] Accessible toilets as their own map filter and an "Accessible toilet ahead" row on the route

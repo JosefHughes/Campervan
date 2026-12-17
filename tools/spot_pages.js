@@ -49,12 +49,15 @@ const SV_RULES = {
 const ago = (ms, sv) => { const d = Math.max(0, Math.round((Date.now() - ms) / 864e5)); return sv ? (d < 1 ? 'i dag' : d < 2 ? 'i går' : d < 60 ? `för ${d} dagar sedan` : d < 730 ? `för ${Math.round(d / 30)} månader sedan` : `för ${Math.round(d / 365)} år sedan`) : (d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? `${d} days ago` : d < 730 ? `${Math.round(d / 30)} months ago` : `${Math.round(d / 365)} years ago`); };
 // Same logic as the app: traveller reports first, then OSM tags.
 function status(s) {
-  const rs = (reports.get(`${s.t}:${s.lon.toFixed(4)}:${s.lat.toFixed(4)}`) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
+  const all = (reports.get(`${s.t}:${s.lon.toFixed(4)}:${s.lat.toFixed(4)}`) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
+  // A note on its own (overnight "unsure", nothing else) is shown but is not a check.
+  const rs = all.filter(r => !(r.overnight === 'unsure' && !r.price && !r.quiet && !r.has?.length && r.sig == null && r.tilt == null && r.db == null));
+  const notes = all.filter(r => r.note).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5);
   const yes = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length, g = s.g;
   const last = Math.max(0, ...rs.map(r => Date.parse(r.created_at)));
   const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : g.amenity === 'parking' && g.overnight !== 'yes' ? 'unk' : 'yes';
   const survey = Date.parse(g.check_date || g['survey:date'] || '') || 0;
-  return {ov, last, survey, ed: Date.parse(g._ed || '') || 0, n: rs.length};
+  return {ov, last, survey, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes};
 }
 
 // Load every named sleep spot.
@@ -90,6 +93,7 @@ for (const s of spots) {
 <p class="${st.ov === 'yes' ? 'ok' : st.ov === 'day' ? 'bad' : ''}">${L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
 ${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${s.q >= 85 ? `<p>${L.top(s.q)}</p>` : ''}
+${st.notes.length ? `<h2>${sv ? 'Anteckningar från resenärer' : 'Traveller notes'}</h2><ul>${st.notes.map(r => `<li>${esc(r.note)} <small>(${ago(Date.parse(r.created_at), sv)})</small></li>`).join('')}</ul>` : ''}
 <p><a class="btn" href="${app}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>
 <p>${L.pitch}</p>
 ${near(s).length ? `<h2>${L.near}</h2><ul>${near(s).map(([o, d]) => `<li><a href="${o.file}">${esc(o.n)}</a> · ${d.toFixed(1)} km</li>`).join('')}</ul>` : ''}
