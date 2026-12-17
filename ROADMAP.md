@@ -73,6 +73,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Plus demand test in Me (business-plan prices, nothing sold), shown on metrics.html
 - [x] Anonymous usage counts (no cookies, no ID), in-app feedback and a public numbers page (metrics.html)
 - [x] Metrics on our own Worker + D1, daily health check with an alert near the 100k requests/day cap
+- [x] Live health: real-site phone journey after every deploy and every 3 h, issue for any workflow failing on main
 - [x] Route planner with a sleep spot for each driving day
 - [x] Winter closures for mountain passes (typical months, link to official road status) on landmarks and in the route planner
 - [ ] Live road status feed for passes (needs a free open source; vegvesen DATEX needs an account)
