@@ -39,7 +39,7 @@ function openHelp() {
   let kind = 'help', hrs = 24;
   $('pk').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.v; $('pk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('pd').onclick = e => { const b = e.target.closest('button'); if (!b) return; hrs = +b.dataset.v; $('pd').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
-  sheet.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => { const p = livePins().find(x => x.id === b.dataset.pin); flyTo(p.lon, p.lat, 12); openPin(p.id); });
+  sheet.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => { const p = livePins().find(x => x.id === b.dataset.pin); flyTo(p.lon, p.lat, 12); drill(); openPin(p.id); });
   const drop = (lat, lon) => {
     const title = $('pt')?.value.trim() || pinDraft.title; if (title.length < 3) { toast('Write a short title first'); return; }
     const pin = {id: 'p' + uid(), kind: pinDraft.kind || kind, title: title.slice(0, 80), body: ($('pb')?.value.trim() || pinDraft.body || '').slice(0, 300), lat: +lat.toFixed(5), lon: +lon.toFixed(5), author: S.profile?.name || 'Traveller', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + (pinDraft.hrs || hrs) * 36e5).toISOString()};

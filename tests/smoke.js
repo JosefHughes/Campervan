@@ -107,6 +107,35 @@ for (const [name, device] of Object.entries(PHONES)) {
   await ctx.close();
 }
 
+console.log('Finding your way like a native app');
+{
+  const { ctx, page } = await open(browser, PHONES['Pixel 5']);
+  await page.locator('#oNear').click();
+  const rows = page.locator('#sheet .list [data-k]'); await rows.first().waitFor({ timeout: 10000 });
+  await page.locator('#tfil [data-f=power]').click(); await page.waitForTimeout(300);
+  const before = await page.locator('#sheet .list').innerText();
+  await page.locator('#sheet .list [data-k]').nth(1).click(); await page.waitForTimeout(600);
+  check(await page.locator('#sheet [data-back]').count() === 1 && /Navigate/.test(await page.locator('#sheet').innerText()), 'a spot opened from the list has a Back button');
+  await page.locator('#sheet [data-back]').click(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet .list').innerText() === before && await page.locator('#tfil [data-f=power][aria-pressed=true]').count() === 1, 'Back returns to the same list with its filters');
+  await page.locator('#sheet .list [data-k]').nth(1).click(); await page.waitForTimeout(600);
+  await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet.on .list').count() === 1, "the phone's back button also returns from a spot to the list");
+  await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet.on').count() === 0 && page.url().startsWith(BASE), 'the next back closes the list and stays in the app');
+  await page.locator('nav button[data-v=journal]').click(); await page.waitForTimeout(300);
+  await page.goBack(); await page.waitForTimeout(400);
+  check(page.url().startsWith(BASE) && await page.locator('#v-map.on').count() === 1, "back from a tab returns to the map instead of closing the app");
+  // Search any town: Photon through our server, faked here.
+  await ctx.route(/\/api\/geo\?/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [{ properties: { name: 'Albufeira', state: 'Faro', country: 'Portugal', type: 'city' }, geometry: { coordinates: [-8.25, 37.09] } }] }) }));
+  await page.locator('#q').fill('Albuf'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
+  check(/Albufeira, Faro, Portugal/.test(await page.locator('#qres').innerText()), 'searching a town lists it');
+  await page.locator('#qres button').first().click();
+  await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 });
+  check(/Sleep spots near Albufeira/.test(await page.locator('#sheet h2').innerText()) && await page.locator('#qres').isHidden() && !page.errors.length, 'picking it lists sleep spots near that town ' + page.errors.join(' '));
+  await ctx.close();
+}
+
 console.log('Simple mode and Swedish');
 {
   const { ctx, page } = await open(browser, PHONES['Small Android 320px'], { locale: 'sv-SE' });
