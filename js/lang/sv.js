@@ -408,6 +408,7 @@ StillI18n({
     "Likely": "Trolig",
     "Unchecked: map data only": "Okontrollerad: bara kartdata",
     "Campsite on the map": "Camping på kartan",
+    "On the official register": "I det officiella registret",
     "Overnight likely, not confirmed yet": "Övernattning trolig, inte bekräftad än",
   },
 });

@@ -370,6 +370,7 @@ StillI18n({
     "Likely": "Wahrscheinlich",
     "Unchecked: map data only": "Ungeprüft: nur Kartendaten",
     "Campsite on the map": "Campingplatz laut Karte",
+    "On the official register": "Im amtlichen Register",
     "Overnight likely, not confirmed yet": "Übernachtung wahrscheinlich, noch nicht bestätigt",
   },
 });

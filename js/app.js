@@ -94,6 +94,8 @@ function overnightInfo(p) {
   if (g.overnight === 'yes') return ['yes', edTxt(g)];
   // Map data alone never says "allowed": a campsite or motorhome area is likely fine, but nobody has confirmed it.
   if (p.mine && (p.t === 'camp' || p.t === 'mh')) return ['yes', ['You added it']];
+  // On a government tourism register: licensed and open to visitors, still not a confirmed pitch for tonight.
+  if (g._reg && (p.t === 'camp' || p.t === 'mh')) return ['likely', ['On the official register', REG[g._reg.s] || '', monTxt(g._reg.t)]];
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
   if (p.t === 'mh' && g.amenity !== 'parking') return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
   return ['unknown', ['Not known yet']];
@@ -102,14 +104,16 @@ const overnightOf = p => overnightInfo(p)[0];
 const NOGO = new Set(['day', 'tent', 'private']);
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], unknown: ['Overnight unknown', 'var(--mute)']};
 // Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey); Likely = the place's
-// own website within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
+// own website or an official tourism register within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
 function tierOf(p) {
   const yr = Date.now() - 365 * 864e5, g = p.g || {}, rs = [...(S.reports[p.k] || []).filter(r => !isTip(r)).map(r => r.t), ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r) && !flagged(r.id)).map(r => Date.parse(r.created_at))];
   const d = Math.max(0, ...rs, Date.parse(g.check_date || g['survey:date'] || '') || 0);
   if (d > yr) return ['verified', d];
-  if (Date.parse(g._web?.t || '') > yr) return ['likely', Date.parse(g._web.t)];
+  const lk = Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0);
+  if (lk > yr) return ['likely', lk];
   return ['unchecked', 0];
 }
+const REG = {'es-an': '(Junta de Andalucía),', 'es-vc': '(Generalitat Valenciana),', pt: '(Turismo de Portugal),'};
 const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
 const DOG = {yes: ['Dogs allowed', 'var(--good)'], leashed: ['Dogs allowed on a lead', 'var(--good)'], no: ['No dogs', 'var(--bad)']};
 const dogNorm = v => ({yes: 'yes', permissive: 'yes', unleashed: 'yes', designated: 'yes', leashed: 'leashed', no: 'no'})[v];

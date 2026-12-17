@@ -85,6 +85,8 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
   const ovn = await page.evaluate(() => [overnightOf({k: 'x1', t: 'mh', g: {amenity: 'parking', motorhome: 'yes'}}), overnightOf({k: 'x2', t: 'mh', g: {amenity: 'parking', overnight: 'yes'}}), overnightOf({k: 'x3', t: 'mh', g: {}}), overnightOf({k: 'x4', t: 'camp', g: {backcountry: 'yes'}})].join());
   check(ovn === 'unknown,yes,likely,tent', 'a car park open to motorhomes is not promised, map data alone is only likely: ' + ovn);
+  const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
+  check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
   const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });
   check(!clash, 'map buttons sit below the filter chips, in thumb reach');
   // phone feel: Android back closes the sheet, a swipe down closes it too
