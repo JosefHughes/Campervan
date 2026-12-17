@@ -173,7 +173,7 @@ nav button.on{color:var(--gold)}
 .steps li::before{counter-increment:s;content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--accb);display:grid;place-items:center;font-weight:700;font-size:13px}
 @media(max-height:700px){.modal .card{padding:16px}.hero{padding:14px}.hero h1{font-size:32px}.steps li{margin:4px 0}}
 @media(max-width:560px){.logo{display:none}.tonight span{font-size:14px;white-space:nowrap}.fab{padding:13px 16px;font-size:17px;white-space:normal;line-height:1.1;text-align:left;flex-shrink:0;max-width:58%}}
-@media(max-width:360px){.tonight{padding:10px 12px;gap:6px}.fab{padding:12px 14px;gap:6px}}
+@media(max-width:360px){.tonight{padding:10px 12px;gap:6px}.tonight span{white-space:normal;line-height:1.15}.fab{padding:12px 14px;gap:6px}}
 
 /* Simple mode: bigger, calmer, no game layer */
 .easy body{font-size:18px}
@@ -182,7 +182,7 @@ nav button.on{color:var(--gold)}
 .easy nav button{font-size:16px;min-height:64px}
 .easy .btn{min-height:52px;font-size:17px}
 .easy .list b{font-size:18px;white-space:normal}
-.easy .tonight{font-size:18px;padding:16px 20px}.easy .tonight span{font-size:18px}
+.easy .tonight{font-size:18px;padding:16px 20px}.easy .tonight span{font-size:18px;white-space:normal;line-height:1.15}
 .easy .seg button{font-size:17px;min-height:48px}
 .easy .small,.easy .list small,.easy .pk small{font-size:16px}.easy .pk b{font-size:20px}
 .easy .muted{color:#d5e4e2}
