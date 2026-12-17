@@ -4,7 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra":"Andorre","Albania":"Albanie","Austria":"Autriche","Bosnia and Herz.":"Bosnie-Herzégovine","Belgium":"Belgique","Bulgaria":"Bulgarie","Belarus":"Biélorussie","Switzerland":"Suisse","Cyprus":"Chypre","Czechia":"Tchéquie","Germany":"Allemagne","Denmark":"Danemark","Estonia":"Estonie","Spain":"Espagne","Finland":"Finlande","United Kingdom":"Royaume-Uni","Greece":"Grèce","Croatia":"Croatie","Hungary":"Hongrie","Ireland":"Irlande","Iceland":"Islande","Italy":"Italie","Lithuania":"Lituanie","Latvia":"Lettonie","Moldova":"Moldavie","Montenegro":"Monténégro","Macedonia":"Macédoine du Nord","Malta":"Malte","Netherlands":"Pays-Bas","Norway":"Norvège","Poland":"Pologne","Romania":"Roumanie","Serbia":"Serbie","Russia":"Russie","Sweden":"Suède","Slovenia":"Slovénie","Slovakia":"Slovaquie","San Marino":"Saint-Marin","Turkey":"Turquie","Morocco":"Maroc", "France": "France", "Luxembourg": "Luxembourg", "Ukraine": "Ukraine", "Portugal": "Portugal", "Algeria": "Algérie", "Tunisia": "Tunisie"},
   dict: {
-    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Bien dormir, en règle, ce soir : touchez « Où dormir près d’ici ». Gratuit, sans inscription.",
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Bien dormir, en règle, ce soir : touchez « Dormir près d’ici ». Gratuit, sans inscription.",
     "Shared mission: help reach # checked spots on the sun coast": "Mission commune : aidez à atteindre # lieux vérifiés sur la côte du soleil",
     "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Chaque vérification entre l’Algarve et Valence compte. Vous y passez l’hiver ? Touchez Toujours bien ou Quelque chose a changé sur les lieux où vous passez.",
     "Show the sun coast": "Voir la côte du soleil",
@@ -27,7 +27,7 @@ StillI18n({
     // navigation and header
     'Map': "Carte", 'Quests': "Quêtes", 'Journal': "Carnet", 'Van': "Fourgon", 'Me': "Moi", 'Stillspot': "Stillspot",
     'Level #': "Niveau #", 'Coins': "Pièces", '# coins': "# pièces", 'Your level and XP': "Votre niveau et vos XP",
-    'Sleep spots near here': "Où dormir près d’ici", 'Check in': "Enregistrer ma nuit", 'More': "Plus", 'Route': "Itinéraire", 'Location': "Position", 'Show my location': "Afficher ma position",
+    'Sleep spots near here': "Dormir près d’ici", 'Check in': "Ma nuit ici", 'More': "Plus", 'Route': "Itinéraire", 'Location': "Position", 'Show my location': "Afficher ma position",
     'Chase the sun': "Suivre le soleil", 'Plan a route': "Préparer un itinéraire", 'Help on the road': "Entraide sur la route", 'Add a spot that is missing from the map': "Ajouter un lieu absent de la carte",
     'Explorer view: fog of war': "Mode explorateur : brouillard", 'Top spots only': "Meilleurs lieux uniquement", 'Sleep': "Dormir", 'Water and dump': "Eau et vidange",
     'Toilets': "Toilettes", 'Fuel and EV': "Carburant et recharge", 'Views': "Points de vue", 'Sauna and laundry': "Sauna et laverie", 'What to show': "Afficher",
@@ -48,7 +48,7 @@ StillI18n({
     'One of the first # travellers to check a spot': "Parmi les # premiers voyageurs à vérifier un lieu", 'Convoy': "Convoi", 'Bring a friend who checks a spot, or join through a friend': "Amenez un ami qui vérifie un lieu, ou rejoignez-nous via un ami",
     'Few fresh checks around here, so this one earns double: +# XP.': "Peu de vérifications récentes par ici, celle-ci rapporte donc le double : +# XP.", 'Earns +# XP.': "Rapporte +# XP.",
     'You verified it recently, so this one earns +# XP.': "Vous l’avez vérifié récemment, celle-ci rapporte donc +# XP.", 'Two taps below help the next van.': "Deux touches ci-dessous aident le prochain camping-car.",
-    'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': "Touchez « Où dormir près d’ici » pour trouver votre étape de ce soir. Gratuit, sans inscription.",
+    'Tap "Sleep spots near here" to find tonight\'s spot. Free, no sign-up.': "Touchez « Dormir près d’ici » pour trouver votre étape de ce soir. Gratuit, sans inscription.",
     'Storm warning: gusts up to # m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.': "Alerte tempête : rafales jusqu’à # m/s dans les deux prochains jours. Choisissez un endroit abrité, garez-vous face au vent et gardez le store et le toit fermés.",
     'LPG refill': "Recharge GPL", 'Dump station': "Borne de vidange", 'Drinking water': "Eau potable", 'Toilet': "Toilettes", 'Fuel': "Carburant", 'EV charging': "Recharge électrique", 'Viewpoint': "Point de vue", 'Rest stop': "Aire de repos", 'Laundry': "Laverie",
     'Share with family': "Partager avec la famille", 'Anyone with the link sees your nights on a map. It updates when you share a new link.': "Toute personne ayant le lien voit vos nuits sur une carte. Elle se met à jour quand vous partagez un nouveau lien.",
@@ -383,7 +383,7 @@ StillI18n({
     "Local rule:": "Règle locale :",
     "Local rule,": "Règle locale,",
     "Source": "Source",
-    "Search a town, region or spot": "Chercher une ville, une région ou un lieu",
+    "Search a town, region or spot": "Ville, région ou lieu",
     "Search results": "Résultats",
     "Back": "Retour",
     "Sleep spots near": "Où dormir près de",

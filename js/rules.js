@@ -45,3 +45,11 @@ window.StillContent.RULES = {
     'Most municipalities ban sleeping in a vehicle on public roads and parking areas, and wild camping is not allowed.',
     'Camperplaatsen (motorhome spots) and small farm campsites are the way to go, and are plentiful.']},
 };
+
+// Also loaded with the trip planner (DEPS in app.js).
+// Mountain roads that usually close for winter: [first closed month, last closed month] (1-12), plus the official road-status page.
+// Typical seasons only; dates move with snow every year.
+window.StillContent.WINTER = {
+  trollstigen: [10, 5, 'https://www.vegvesen.no/trafikk/'], strynefjell: [10, 6, 'https://www.vegvesen.no/trafikk/'], sognefjell: [11, 5, 'https://www.vegvesen.no/trafikk/'],
+  aurland: [11, 6, 'https://www.vegvesen.no/trafikk/'], valdresflye: [12, 4, 'https://www.vegvesen.no/trafikk/'], vildmark: [10, 6, 'https://www.trafikverket.se/trafikinformation/'],
+};
