@@ -4,5 +4,6 @@ node_modules/
 .DS_Store
 data/community.json
 data/open/community.geojson
+store/out/
 _cf/
 .wrangler/

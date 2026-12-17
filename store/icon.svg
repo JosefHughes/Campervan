@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Full-bleed store icon. Sun and van sit inside the central 80% circle so Android masks and iOS corners never clip them. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8c5a"/>
+      <stop offset="1" stop-color="#d4508f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <circle cx="680" cy="350" r="104" fill="#ffe08f"/>
+  <path d="M0 700 L240 470 L400 600 L600 390 L840 640 L1024 540 L1024 1024 L0 1024Z" fill="#5b2d5e"/>
+  <path d="M0 830 L380 712 L560 730 L1024 640 L1024 1024 L0 1024Z" fill="#0e2a30"/>
+  <g transform="translate(322 618) scale(0.75)" stroke="#0e2a30" stroke-width="14" stroke-linejoin="round">
+    <path d="M16 30 Q16 10 36 10 L392 10 Q410 10 422 26 L494 120 Q506 136 506 156 L506 200 Q506 214 492 214 L30 214 Q16 214 16 200Z" fill="#e9d5a6"/>
+    <rect x="70" y="44" width="110" height="56" rx="10" fill="#24474f" stroke="none"/>
+    <rect x="206" y="44" width="180" height="56" rx="10" fill="#24474f" stroke="none"/>
+    <path d="M412 44 L460 108 L412 108Z" fill="#24474f" stroke="none"/>
+    <circle cx="110" cy="214" r="38" fill="#c8d0d4"/>
+    <circle cx="410" cy="214" r="38" fill="#c8d0d4"/>
+  </g>
+</svg>

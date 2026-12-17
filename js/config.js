@@ -10,5 +10,6 @@ window.STILL_CONFIG = {
   ntfy: 'https://ntfy.sh',
   topic: 'stillspot-eu-community-v1',
   metrics: 'stillspot-eu-metrics-v1', // anonymous usage counts and feedback, see js/metrics.js
+  androidTest: '', // Google Group for the Play closed test; when set, Android web users see a "Test the Android app" card in Me
   feed: STILL_API ? STILL_API + '/community' : 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json',
 };
