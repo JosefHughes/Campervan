@@ -90,7 +90,9 @@ window.StillSync = (() => {
       const a = await all(), rows = [...a.reports, ...a.spots, ...a.pins];
       // Travellers who checked a spot after you did: the "you helped" count.
       const after = new Set(a.reports.filter(r => device && r.device !== device && mine?.[r.spot_key] && Date.parse(r.created_at) > mine[r.spot_key]).map(r => r.device));
-      return {devices: a.ok ? new Set(rows.map(x => x.device)).size : Infinity, convoy: device ? new Set(rows.filter(x => x.ref === device).map(x => x.device)).size : 0, helped: after.size};
+      // Shared launch mission: distinct spots checked on the Iberian winter sun coast (Algarve to Valencia) in the last year.
+      const sun = new Set(a.reports.filter(r => r.lat >= 36 && r.lat <= 39.8 && r.lon >= -9.1 && r.lon <= .6 && r.overnight !== 'unsure' && Date.now() - Date.parse(r.created_at) < 365 * 864e5).map(r => r.spot_key)).size;
+      return {sun: a.ok ? sun : null, devices: a.ok ? new Set(rows.map(x => x.device)).size : Infinity, convoy: device ? new Set(rows.filter(x => x.ref === device).map(x => x.device)).size : 0, helped: after.size};
     },
     owner: async k => (await all()).owners?.find(o => o.spot_key === k),
     addOwner: o => send('o', o),

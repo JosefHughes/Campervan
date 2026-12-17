@@ -5,7 +5,7 @@
 function renderQuests() {
   const w = ST.thisWeek;
   $('questsOut').innerHTML = `<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.</p></div></div>
-  <h3 style="margin:0 0 10px">This week's missions</h3>
+  ${sunMission() ? `<div style="margin-bottom:22px">${sunMission()}</div>` : ''}<h3 style="margin:0 0 10px">This week's missions</h3>
   <div class="cards" style="margin-bottom:22px">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)); const done = v >= m.n; return `<div class="card" style="${done ? 'border-color:var(--good)' : ''}"><div class="qhead"><b>${esc(m.t)}</b><span class="tag" style="${done ? 'background:var(--good);color:#0b2228' : ''}">${done ? 'Done' : v + '/' + m.n}</span></div><div class="qbar"><i style="width:${v / m.n * 100}%;background:var(--good)"></i></div><span class="small" style="color:var(--gold)">+150 XP, +80 coins</span></div>`; }).join('')}</div>
   <h3 style="margin:0 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
   <div class="cards">${ST.quests.map(({q, got, done}) => `<div class="card" style="${done ? 'border-color:' + q.color : ''}">
@@ -119,6 +119,8 @@ function renderMe() {
   <details style="margin-top:12px"><summary class="small">Copy and paste instead</summary><div class="row" style="margin-top:8px"><button class="btn small alt" id="bCopy">Copy backup</button></div>
   <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></details>
   <div class="row" style="margin-top:12px"><button class="btn small ghost" id="bReset">Reset everything</button></div></div>
+  ${window.STILL_CONFIG?.androidTest && /Android/.test(navigator.userAgent) && !/src=android/.test(location.search) && !document.referrer.startsWith('android-app://') ? `<h3 style="margin:22px 0 8px">Test the Android app</h3>
+  <div class="card"><p class="small muted" style="margin-top:0">Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.</p><div class="row"><a class="btn alt" id="atJoin" href="${esc(window.STILL_CONFIG.androidTest)}" target="_blank" rel="noopener">1. Join the test group</a><a class="btn alt" id="atPlay" href="https://play.google.com/apps/testing/app.stillspot" target="_blank" rel="noopener">2. Install from Google Play</a></div></div>` : ''}
   <h3 style="margin:22px 0 8px">Stillspot Plus</h3>
   <div class="card"><p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: offline map backgrounds, more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
   ${S.plusVote ? `<p class="small" style="margin:0">Thanks, you answered: <b>${esc(PLUS[S.plusVote])}</b>. Nothing is charged, Plus isn't on sale yet.</p>` : `<div class="row" id="plusR">${Object.entries(PLUS).map(([id, l]) => `<button class="btn small ${id === 'plusN' ? 'ghost' : 'alt'}" id="${id}">${l}</button>`).join('')}</div>`}</div>

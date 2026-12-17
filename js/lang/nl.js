@@ -4,6 +4,10 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanië","Austria":"Oostenrijk","Bosnia and Herz.":"Bosnië en Herzegovina","Belgium":"België","Bulgaria":"Bulgarije","Switzerland":"Zwitserland","Czechia":"Tsjechië","Germany":"Duitsland","Denmark":"Denemarken","Estonia":"Estland","Spain":"Spanje","France":"Frankrijk","United Kingdom":"Verenigd Koninkrijk","Greece":"Griekenland","Croatia":"Kroatië","Hungary":"Hongarije","Ireland":"Ierland","Iceland":"IJsland","Italy":"Italië","Lithuania":"Litouwen","Luxembourg":"Luxemburg","Latvia":"Letland","Moldova":"Moldavië","Macedonia":"Noord-Macedonië","Netherlands":"Nederland","Norway":"Noorwegen","Poland":"Polen","Romania":"Roemenië","Serbia":"Servië","Russia":"Rusland","Sweden":"Zweden","Slovenia":"Slovenië","Slovakia":"Slowakije","Turkey":"Turkije","Ukraine":"Oekraïne","Morocco":"Marokko"},
   dict: {
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Goed en legaal slapen, vannacht: tik op \"Slaapplekken in de buurt\". Gratis, zonder account.",
+    "Shared mission: help reach # checked spots on the sun coast": "Gezamenlijke missie: help mee naar # gecontroleerde plekken aan de zonkust",
+    "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Elke controle tussen de Algarve en Valencia telt. Overwinter je daar? Tik op Nog goed of Er is iets veranderd bij de plekken waar je langskomt.",
+    "Show the sun coast": "Toon de zonkust",
     'Good signal': "Goed bereik",
     'Families': "Gezinnen",
     'Signal: none': "Bereik: geen",
@@ -285,6 +289,10 @@ StillI18n({
     "Thanks, you answered:": "Bedankt, je antwoordde:",
     "Nothing is charged, Plus isn't on sale yet.": "Er wordt niets in rekening gebracht, Plus is nog niet te koop.",
     "Plus is not on sale yet and nothing is charged. This helps us decide what to build.": "Plus is nog niet te koop en er wordt niets berekend. Dit helpt ons kiezen wat we bouwen.",
+    "Test the Android app": "Test de Android-app",
+    "Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.": "Stillspot komt naar Google Play. Word lid van de testgroep, installeer de app en houd hem twee weken: zo komt hij voor iedereen in de store.",
+    "1. Join the test group": "1. Word lid van de testgroep",
+    "2. Install from Google Play": "2. Installeer via Google Play",
     "No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.": "Geen advertenties, geen tracking. Je reis blijft op deze telefoon, tenzij je een account maakt: dan staat er een kopie op onze server in de EU zodat je hem terugkrijgt. Controles, plekken en pins die je deelt zijn openbaar onder een bijnaam die je kiest.",
     "Your account": "Je account",
     "Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.": "Bewaar je reizen, XP en badges als je je telefoon verliest of wisselt. Gratis, zonder e-mail en zonder wachtwoord: je bevestigt met vingerafdruk, gezicht of schermvergrendeling.",
@@ -372,5 +380,8 @@ StillI18n({
     "Campsite on the map": "Camping op de kaart",
     "On the official register": "In het officiële register",
     "Overnight likely, not confirmed yet": "Overnachten waarschijnlijk, nog niet bevestigd",
+    "Local rule:": "Lokale regel:",
+    "Local rule,": "Lokale regel,",
+    "Source": "Bron",
   },
 });

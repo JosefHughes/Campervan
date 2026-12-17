@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.stillspot",
+    "sha256_cert_fingerprints": ["38:14:15:9C:8A:28:AE:49:4D:F6:E5:79:90:A7:89:3E:1D:BA:8D:D8:FE:24:98:52:D0:95:92:D5:88:9C:7B:48"]
+  }
+}]

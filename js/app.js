@@ -98,8 +98,14 @@ function overnightInfo(p) {
   if (g._reg && (p.t === 'camp' || p.t === 'mh')) return ['likely', ['On the official register', REG[g._reg.s] || '', monTxt(g._reg.t)]];
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
   if (p.t === 'mh' && g.amenity !== 'parking') return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
+  // A plain car park inside a town or park that bans nights outside motorhome areas and campsites is day only.
+  const tw = townAt(p); if (tw && tw[4] !== 'cap') return ['day', ['Local rule:', tw[0]]];
   return ['unknown', ['Not known yet']];
 }
+// Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked].
+// kind "night": no nights on streets outside motorhome areas; "park": none outside campsites; "cap": allowed with limits.
+let TOWNS = []; fetch('data/towns.json').then(r => r.json()).then(t => { TOWNS = t; }).catch(() => {});
+const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3]).sort((a, b) => a[3] - b[3])[0];
 const overnightOf = p => overnightInfo(p)[0];
 const NOGO = new Set(['day', 'tent', 'private']);
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], unknown: ['Overnight unknown', 'var(--mute)']};
@@ -453,11 +459,17 @@ function openLink() { return location.search.length > 1 ? need('link').then(ok =
 async function communityStats(afterPost) {
   if (!window.StillSync?.on) return;
   const mine = Object.fromEntries(Object.entries(S.reports).map(([k, rs]) => [k, rs[0]?.t || 0]));
-  const st = await StillSync.stats(mine); COMM.convoy = st.convoy; COMM.helped = st.helped;
+  const st = await StillSync.stats(mine); COMM.convoy = st.convoy; COMM.helped = st.helped; if (st.sun != null) COMM.sun = st.sun;
   if (st.helped > (S.helped || 0)) { if (S.helped != null) toast(`${st.helped} traveller${st.helped > 1 ? 's' : ''} followed your checks<small>They checked spots after you did. That is how the map stays honest.</small>`); S.helped = st.helped; save(); }
   if (afterPost && !S.founder && st.devices <= 1000) { S.founder = today(); save(); toast('Founding Roamer<small>You are one of the first 1,000 travellers keeping this map honest.</small>'); }
   refresh(); renderHeader();
 }
+// Shared mission for the winter sun coast launch: 300 checked spots between the Algarve and Valencia.
+const SUNGOAL = 300, inSunCoast = c => c.lat >= 36 && c.lat <= 39.8 && c.lon >= -9.1 && c.lon <= .6;
+const sunMission = () => COMM.sun == null ? '' : `<div class="card" id="sunm" style="border-color:var(--gold)"><div class="qhead"><b>Shared mission: help reach ${SUNGOAL} checked spots on the sun coast</b><span class="tag">${Math.min(COMM.sun, SUNGOAL)}/${SUNGOAL}</span></div>
+  <p class="small muted" style="margin:6px 0 0">Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.</p><div class="qbar"><i style="width:${Math.min(100, COMM.sun / SUNGOAL * 100)}%;background:var(--gold)"></i></div>
+  <button class="btn small alt" data-suncoast>Show the sun coast</button></div>`;
+document.addEventListener('click', e => { if (!e.target.closest('[data-suncoast]')) return; setView('map'); flyTo(-1.2, 37.6, 7); openTonight({lat: 37.6, lon: -1.0}); });
 const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 4000); };
 const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '');
 const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;

@@ -4,6 +4,10 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra":"Andorre","Albania":"Albanie","Austria":"Autriche","Bosnia and Herz.":"Bosnie-Herzégovine","Belgium":"Belgique","Bulgaria":"Bulgarie","Belarus":"Biélorussie","Switzerland":"Suisse","Cyprus":"Chypre","Czechia":"Tchéquie","Germany":"Allemagne","Denmark":"Danemark","Estonia":"Estonie","Spain":"Espagne","Finland":"Finlande","United Kingdom":"Royaume-Uni","Greece":"Grèce","Croatia":"Croatie","Hungary":"Hongrie","Ireland":"Irlande","Iceland":"Islande","Italy":"Italie","Lithuania":"Lituanie","Latvia":"Lettonie","Moldova":"Moldavie","Montenegro":"Monténégro","Macedonia":"Macédoine du Nord","Malta":"Malte","Netherlands":"Pays-Bas","Norway":"Norvège","Poland":"Pologne","Romania":"Roumanie","Serbia":"Serbie","Russia":"Russie","Sweden":"Suède","Slovenia":"Slovénie","Slovakia":"Slovaquie","San Marino":"Saint-Marin","Turkey":"Turquie","Morocco":"Maroc"},
   dict: {
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Bien dormir, en règle, ce soir : touchez « Où dormir près d’ici ». Gratuit, sans inscription.",
+    "Shared mission: help reach # checked spots on the sun coast": "Mission commune : aidez à atteindre # lieux vérifiés sur la côte du soleil",
+    "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Chaque vérification entre l’Algarve et Valence compte. Vous y passez l’hiver ? Touchez Toujours bien ou Quelque chose a changé sur les lieux où vous passez.",
+    "Show the sun coast": "Voir la côte du soleil",
     'Good signal': "Bon réseau",
     'Families': "Familles",
     'Signal: none': "Réseau : aucun",
@@ -285,6 +289,10 @@ StillI18n({
     "Thanks, you answered:": "Merci, votre réponse :",
     "Nothing is charged, Plus isn't on sale yet.": "Rien n’est facturé, Plus n’est pas encore en vente.",
     "Plus is not on sale yet and nothing is charged. This helps us decide what to build.": "Plus n’est pas encore en vente et rien n’est facturé. Cela nous aide à choisir quoi construire.",
+    "Test the Android app": "Testez l'appli Android",
+    "Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.": "Stillspot arrive sur Google Play. Rejoignez le groupe de test, installez l'appli et gardez-la deux semaines : c'est ce qui la fera entrer dans le store pour tous.",
+    "1. Join the test group": "1. Rejoindre le groupe de test",
+    "2. Install from Google Play": "2. Installer depuis Google Play",
     "No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.": "Pas de pub, pas de pistage. Ton voyage reste sur ce téléphone, sauf si tu crées un compte : une copie est alors gardée sur notre serveur dans l'UE pour que tu puisses la récupérer. Les vérifications, lieux et épingles que tu partages sont publics sous un pseudo de ton choix.",
     "Your account": "Ton compte",
     "Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.": "Garde tes voyages, XP et badges si tu perds ou changes de téléphone. Gratuit, sans e-mail ni mot de passe : tu confirmes avec ton empreinte, ton visage ou ton verrouillage d'écran.",
@@ -372,5 +380,8 @@ StillI18n({
     "Campsite on the map": "Camping sur la carte",
     "On the official register": "Au registre officiel",
     "Overnight likely, not confirmed yet": "Nuit probablement possible, pas encore confirmé",
+    "Local rule:": "Règle locale :",
+    "Local rule,": "Règle locale,",
+    "Source": "Source",
   },
 });

@@ -1,0 +1,137 @@
+name: Store apps
+# Builds the Android and iPhone apps (thin shells around stillspot.app) plus every store image and text.
+# Signs and publishes only when the secrets exist, see store/README.md. Without them it still proves both apps build.
+on:
+  push:
+    branches: [main]
+    paths: [store/**, icons/**, .github/workflows/store.yml]
+  pull_request:
+    paths: [store/**, icons/**, .github/workflows/store.yml]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload the apps and store listings to Google Play and App Store Connect
+        type: boolean
+        default: false
+      track:
+        description: Google Play track (alpha = closed testing, production)
+        default: alpha
+permissions:
+  contents: write
+env:
+  VERSION_CODE: ${{ github.run_number }}
+  VERSION_NAME: 1.0.${{ github.run_number }}
+  PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Texts, icons and captioned screenshots in five languages
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          node store/assets.js --shots
+      - uses: actions/upload-artifact@v4
+        with: {name: store-assets, path: store/out}
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - name: Generate the Trusted Web Activity project
+        run: |
+          npm i --no-save --no-package-lock @bubblewrap/core@1.28.1
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          node store/android.js build/android
+      - name: Build
+        working-directory: build/android
+        run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease assembleRelease
+      - name: Sign
+        env: {STORE_KEY: '${{ secrets.STORE_KEY }}'}
+        run: |
+          mkdir -p dist; O=build/android/app/build/outputs
+          if [ -z "$STORE_KEY" ]; then echo "::notice::No STORE_KEY secret, so the app is built but not signed"; cp $O/bundle/release/app-release.aab dist/stillspot-unsigned.aab; exit 0; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in store/upload.jks.enc -out upload.jks -pass env:STORE_KEY
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          cp $O/bundle/release/app-release.aab dist/stillspot.aab
+          jarsigner -keystore upload.jks -storepass:env STORE_KEY dist/stillspot.aab upload
+          $BT/zipalign -p -f 4 $O/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks upload.jks --ks-pass env:STORE_KEY --out dist/stillspot.apk aligned.apk
+          $BT/apksigner verify --print-certs dist/stillspot.apk | grep -i sha-256
+          rm upload.jks
+      - uses: actions/upload-artifact@v4
+        with: {name: android, path: dist}
+      - name: Attach to the "store-latest" release, so the first upload to Play is one download
+        if: github.ref == 'refs/heads/main' && hashFiles('dist/stillspot.aab') != ''
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release view store-latest >/dev/null 2>&1 || gh release create store-latest --prerelease --title "Store apps (latest build)" --notes "Signed Android app bundle for Google Play, built by .github/workflows/store.yml."
+          gh release upload store-latest dist/stillspot.aab dist/stillspot.apk --clobber
+
+  ios:
+    # iPhone store waits for first revenue or 1,000 weekly users, and Mac runners are scarce, so this runs on request only.
+    if: github.event_name == 'workflow_dispatch'
+    needs: assets
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/download-artifact@v4
+        with: {name: store-assets, path: store/out}
+      - name: Create the Xcode project
+        working-directory: store/ios
+        run: ./setup.sh
+      - name: Build for the simulator (proves the app compiles, no Apple account needed)
+        working-directory: store/ios/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -5
+      - name: Sign and upload to App Store Connect
+        if: env.PUBLISH == 'true'
+        working-directory: store/ios/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$ASC_KEY" ]; then echo "::notice::No App Store Connect key yet, skipping iPhone upload"; exit 0; fi
+          printf '%s' "$ASC_KEY" > $RUNNER_TEMP/key.p8
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $RUNNER_TEMP/key.p8 -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination generic/platform=iOS -archivePath $RUNNER_TEMP/App.xcarchive $AUTH \
+            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic CODE_SIGN_ENTITLEMENTS=App/App.entitlements CURRENT_PROJECT_VERSION=$VERSION_CODE MARKETING_VERSION=1.0.0 | tail -5
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" -c "Add :destination string upload" -c "Add :teamID string $APPLE_TEAM_ID" $RUNNER_TEMP/export.plist
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/App.xcarchive -exportOptionsPlist $RUNNER_TEMP/export.plist -exportPath $RUNNER_TEMP/export $AUTH | tail -5
+          printf '{"key_id":"%s","issuer_id":"%s","key":%s}' "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$(jq -Rs . $RUNNER_TEMP/key.p8)" > $RUNNER_TEMP/asc.json
+          command -v fastlane >/dev/null || brew install fastlane >/dev/null
+          fastlane deliver --api_key_path $RUNNER_TEMP/asc.json --app_identifier app.stillspot --metadata_path ../../../out/ios --screenshots_path ../../../out/ios/screenshots \
+            --skip_binary_upload --overwrite_screenshots --force --submit_for_review false --precheck_include_in_app_purchases false
+
+  play:
+    needs: [assets, android]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: store-assets, path: out}
+      - uses: actions/download-artifact@v4
+        with: {name: android, path: dist}
+      - name: Upload app and listings to Google Play
+        env: {PLAY_JSON: '${{ secrets.PLAY_JSON }}'}
+        run: |
+          if [ -z "$PLAY_JSON" ] || [ ! -f dist/stillspot.aab ]; then echo "::notice::Needs the PLAY_JSON and STORE_KEY secrets"; exit 0; fi
+          printf '%s' "$PLAY_JSON" > $RUNNER_TEMP/play.json
+          gem install fastlane --no-document >/dev/null
+          fastlane supply --json_key $RUNNER_TEMP/play.json --package_name app.stillspot --aab dist/stillspot.aab --track ${{ inputs.track }} \
+            --metadata_path out/android --release_status draft

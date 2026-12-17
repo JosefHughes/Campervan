@@ -4,6 +4,10 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österrike","Bosnia and Herz.":"Bosnien och Hercegovina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Cypern","Czechia":"Tjeckien","Germany":"Tyskland","Denmark":"Danmark","Estonia":"Estland","Spain":"Spanien","France":"Frankrike","United Kingdom":"Storbritannien","Greece":"Grekland","Croatia":"Kroatien","Hungary":"Ungern","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Moldavien","Macedonia":"Nordmakedonien","Netherlands":"Nederländerna","Norway":"Norge","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Ryssland","Sweden":"Sverige","Slovenia":"Slovenien","Slovakia":"Slovakien","Turkey":"Turkiet","Ukraine":"Ukraina","Morocco":"Marocko"},
   dict: {
+    "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Sov gott, lagligt, i natt: tryck på \"Sovplatser i närheten\". Gratis, utan konto.",
+    "Shared mission: help reach # checked spots on the sun coast": "Gemensamt uppdrag: hjälp till att nå # kontrollerade platser på solkusten",
+    "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Varje resenärs kontroll mellan Algarve och Valencia räknas. Övervintrar du där? Tryck Fortfarande bra eller Något har ändrats på platserna du passerar.",
+    "Show the sun coast": "Visa solkusten",
     'Good signal': "Bra täckning",
     'Families': "Familjer",
     'Signal: none': "Täckning: ingen",
@@ -285,6 +289,10 @@ StillI18n({
     "Thanks, you answered:": "Tack, du svarade:",
     "Nothing is charged, Plus isn't on sale yet.": "Inget debiteras, Plus säljs inte än.",
     "Plus is not on sale yet and nothing is charged. This helps us decide what to build.": "Plus säljs inte än och inget debiteras. Det här hjälper oss att välja vad vi bygger.",
+    "Test the Android app": "Testa Android-appen",
+    "Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.": "Stillspot kommer till Google Play. Gå med i testgruppen, installera appen och behåll den i två veckor: det är så den kommer ut i butiken för alla.",
+    "1. Join the test group": "1. Gå med i testgruppen",
+    "2. Install from Google Play": "2. Installera från Google Play",
     "No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.": "Inga annonser, ingen spårning. Din resa stannar i telefonen, om du inte skapar ett konto: då sparas en kopia på vår server i EU så att du kan få tillbaka den. Kontroller, platser och nålar du delar är offentliga under ett smeknamn du väljer.",
     "Your account": "Ditt konto",
     "Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.": "Behåll dina resor, XP och märken om du tappar bort eller byter telefon. Gratis, utan e-post och utan lösenord: du bekräftar med fingeravtryck, ansikte eller skärmlås.",
@@ -410,5 +418,8 @@ StillI18n({
     "Campsite on the map": "Camping på kartan",
     "On the official register": "I det officiella registret",
     "Overnight likely, not confirmed yet": "Övernattning trolig, inte bekräftad än",
+    "Local rule:": "Lokal regel:",
+    "Local rule,": "Lokal regel,",
+    "Source": "Källa",
   },
 });
