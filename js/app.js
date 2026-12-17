@@ -27,7 +27,9 @@ const ICON = {
 };
 
 // ================= state =================
-const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur:'kr', budget:400, l100:10, fuel:20, sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
+// Money in the traveller's own currency from the start: kronor in Scandinavia, pounds in the UK, francs in Switzerland, else euros. [symbol, daily budget, fuel per litre]
+const LOCAL_CUR = (l => /^(sv|nb|nn|no|da)\b|-(se|no|dk)$/.test(l) ? ['kr', 400, 20] : /-gb$/.test(l) ? ['£', 35, 1.5] : /-ch$/.test(l) ? ['CHF', 45, 1.9] : ['€', 40, 1.7])((navigator.language || '').toLowerCase());
+const fresh = () => ({v:2, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur: LOCAL_CUR[0], budget: LOCAL_CUR[1], l100:10, fuel: LOCAL_CUR[2], sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
 let S = fresh(), draft = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.StillAccount?.saved(); };
 function loadState(hot) {
@@ -362,7 +364,9 @@ async function initMap() {
   if (!window.maplibregl) await new Promise(r => $('mlJs').addEventListener('load', r, {once: true}));
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
-  map = new maplibregl.Map({container: 'map', style, center: [15, 62.5], zoom: 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
+  // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer.
+  const winterView = [10, 11, 0, 1, 2].includes(new Date().getMonth());
+  map = new maplibregl.Map({container: 'map', style, center: winterView ? [-3.5, 38.6] : [15, 62.5], zoom: winterView ? 5 : 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
   map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (StillWx.credit === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms, credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
@@ -637,11 +641,11 @@ const ownerBox = o => `<div class="card" style="margin-top:14px;padding:12px"><b
 // First run goes straight to value: one tap finds sleep spots nearby. Name and van can wait.
 function onboarding(edit) {
   const p = S.profile || {name: '', van: ''};
-  openModal(`<div class="hero"><h1>Stillspot</h1><p style="margin:6px 0 0;font-weight:600">Find a good place to sleep tonight, and turn every road into a level.</p></div>
+  openModal(`<div class="hero"><h1>Stillspot</h1><p style="margin:6px 0 0;font-weight:600">Sleep somewhere good tonight. Know if it is allowed before you park.</p></div>
     ${edit ? `<label for="oName">Your traveller name</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="Roaming Jo"><p class="small muted" style="margin:4px 0 0">Shown next to what you share. A nickname is best.</p>
     <label for="oVan">Your van's name</label><input id="oVan" maxlength="30" value="${esc(p.van)}" placeholder="The Biscuit Tin">
     <div class="row" style="margin-top:16px"><button class="btn" id="oGo">Save</button></div>`
-    : `<ol class="steps"><li><span><b>${fmt(C_COUNT.sleep)} places to sleep</b>, ${fmt(C_COUNT.water)} water points and ${fmt(C_COUNT.wc)} toilets across Europe.</span></li><li><span><b>Verify spots</b> you visit to keep the map fresh and earn XP.</span></li><li><span><b>Check in each night</b> to build your journal, clear the fog and finish quests.</span></li></ol>
+    : `<ol class="steps"><li><span><b>Can I sleep here?</b> Every place says yes, no or unsure, with where that comes from and when.</span></li><li><span><b>Checked by travellers.</b> Two taps after your night keep it right for the next van.</span></li><li><span><b>Made for the road.</b> Water, toilets and dump stations too, and places you have opened work without signal.</span></li></ol>
     <button class="btn" id="oNear" style="width:100%;justify-content:center;font-size:18px;padding:14px">${ICON.pin}Find sleep spots near me</button>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="oEasy" style="width:22px;height:22px" ${S.settings.easy ? 'checked' : ''}> Large text, no game</label>
     <div class="row" style="margin-top:10px"><button class="btn alt" id="oGo">Just browse the map</button><button class="btn ghost" id="oDemo">See a sample trip</button></div>
@@ -676,6 +680,11 @@ $('checkBtn').onclick = () => { draft = null; openCheckin(); };
 // Until the traveller moves the map, "near here" means near them: a first tap should not list spots around the map's default view.
 $('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
+// More: the map's less frequent tools open as labelled buttons, so nothing is a guess. Any choice, or a tap elsewhere, folds them away.
+const dial = open => { $('mapbtns').classList.toggle('open', open); $('moreBtn').setAttribute('aria-expanded', open); };
+$('moreBtn').onclick = () => dial(!$('mapbtns').classList.contains('open'));
+$('dial').addEventListener('click', () => dial(false));
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#mapbtns')) dial(false); });
 $('routeBtn').onclick = openRoute;
 $('helpBtn').onclick = openHelp;
 $('sunBtn').onclick = openSun;
