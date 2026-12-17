@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
-const SCRIPT_KB = 116; // lower this as app.js is split further (ROADMAP: under 100 KB)
+const SCRIPT_KB = 114; // lower this as app.js is split further (ROADMAP: under 100 KB)
 const fs = require('fs');
 const HOME = { latitude: 59.33, longitude: 18.06 };
 let failed = 0;
