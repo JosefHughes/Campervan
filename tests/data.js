@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'stillspot-data-'));
 const cp = f => { fs.mkdirSync(path.dirname(path.join(T, f)), {recursive: true}); fs.copyFileSync(path.join(ROOT, f), path.join(T, f)); };
-['tools/merge_osm.py', 'tools/clean_places.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'data/countries.json'].forEach(cp);
+['tools/merge_osm.py', 'tools/clean_places.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
 const tile = [
   ['camp', 18.1, 59.3, 'Overture camp', {}, 'ov', 50],          // gets the caravan site's date
   ['mh', 18.2, 59.3, 'Quiet aire', {}, 'ov', 40],               // only a car park nearby: stays undated

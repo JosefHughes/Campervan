@@ -422,5 +422,8 @@ StillI18n({
     "an OpenStreetMap survey": "un relevé OpenStreetMap sur place",
     "you": "vous",
     "No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.": "Pas encore de lieu au top ici. Un lieu au top demande trois sources concordantes, dont un voyageur qui y a dormi. Faites un check-in là où vous dormez pour en créer un.",
+    "Season:": "Saison :",
+    "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# XP de saison, palier # sur #. Chaque tranche de # XP cette saison débloque un palier.",
+    "Frostline": "Ligne de givre",
   },
 });

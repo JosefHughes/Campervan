@@ -422,5 +422,8 @@ StillI18n({
     "an OpenStreetMap survey": "een OpenStreetMap-controle ter plaatse",
     "you": "jij",
     "No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.": "Hier nog geen topplek. Een topplek heeft drie bronnen nodig die het eens zijn, waarvan één reiziger die er sliep. Check in waar je slaapt om er een te maken.",
+    "Season:": "Seizoen:",
+    "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# seizoens-XP, niveau # van #. Elke # XP dit seizoen ontgrendelt een niveau.",
+    "Frostline": "Vorstgrens",
   },
 });

@@ -1,4 +1,4 @@
-// Four real travellers take Stillspot through a whole trip on their own phones.
+// Real travellers take Stillspot through a whole trip on their own phones.
 // Run: python3 -m http.server 8765 & node tests/personas.js   (SHOTS=dir saves a screenshot per step)
 // Outside services are answered with realistic fakes, so a run is repeatable and needs no network.
 // A FAIL is a traveller who cannot finish their task; a NOTE is friction worth fixing.
@@ -219,6 +219,26 @@ const browser = await chromium.launch();
     check(/€12.99/.test(await page.locator('#meOut').innerText()), 'she can say what she would pay for Plus, and nothing is charged');
     await done(who, page, ctx);
   }
+}
+
+// 6. Lucía (38): Spanish, works from her van on the Almería coast in winter, phone in Spanish. Needs a legal night by the sea and to say thanks with one tap.
+{ const who = 'Lucía, 38, Spanish';
+  console.log(who);
+  const { ctx, page } = await phone(browser, devices['Galaxy S9+'], { at: [36.84, -2.46], locale: 'es-ES' });
+  check(await page.evaluate(() => document.documentElement.lang) === 'es', 'interface is in Spanish');
+  const en0 = await english(page); if (en0.length) note(who, 'English left on the Spanish welcome: ' + en0.join(' | '));
+  await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  check(/Dónde dormir|Lugares para dormir/.test(await sheetText(page)), 'the sleep list speaks Spanish');
+  check(!(await english(page)).length, 'no English left in the Spanish sleep list ' + (await english(page)).join(' | '));
+  await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
+  check(/112/.test(await sheetText(page)), 'emergency number 112 is on the spot page');
+  check(!(await english(page)).length, 'no English left on the Spanish spot page, overnight rules included ' + (await english(page)).join(' | '));
+  await tap(page, '[data-quick="yes"]');
+  check(page.posts.some(p => p.k === 'r' && p.d?.overnight === 'yes'), 'her "sigue bien" check is shared with other travellers');
+  await tap(page, 'nav button[data-v="me"]');
+  check(await page.locator('#sLang option[value="es"]').count() === 1, 'Español can be picked in Settings');
+  const en3 = await english(page); if (en3.length) note(who, 'English left on the Spanish Me screen: ' + en3.join(' | '));
+  await done(who, page, ctx);
 }
 
 await browser.close();

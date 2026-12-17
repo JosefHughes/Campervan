@@ -460,5 +460,8 @@ StillI18n({
     "an OpenStreetMap survey": "en OpenStreetMap-kontroll på plats",
     "you": "du",
     "No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.": "Ingen toppplats här än. En toppplats behöver tre källor som är överens, varav en resenär som sovit där. Checka in där du sover för att skapa en.",
+    "Season:": "Säsong:",
+    "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# säsongs-XP, nivå # av #. Varje # XP den här säsongen låser upp en nivå.",
+    "Frostline": "Frostgräns",
   },
 });
