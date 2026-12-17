@@ -34,7 +34,8 @@ Usage is measured without cookies or identifiers: `js/metrics.js` counts taps on
 
 ```
 index.html, css/, js/app.js (map, spots, check-ins), js/content.js (quests, rules, cosmetics)
-js/trip.js, js/play.js  route planner, sun, trip card / quests, journal, garage, Me:
+js/trip.js, js/play.js, js/act.js  route planner, sun, trip card / quests, journal, garage, Me /
+                       verify, notes, add spot, check-in, help pins, owner form, feedback:
                        fetched on first use; plain scripts sharing app.js's top-level names,
                        their functions replace the stubs in app.js (no build step)
 data/index.json        tile index and counts
