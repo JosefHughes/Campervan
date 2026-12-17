@@ -37,7 +37,9 @@ YES = [r"\b(dogs|pets) (are |is )?(very |most |always |also )?(welcome|allowed|p
        r"\b(cani|animali)( domestici)? (sono )?(ammessi|benvenuti|accettati)", r"\b(koirat|lemmikit) (ovat )?(tervetulleita|sallittu)", r"\b(cães|animais) (são )?(bem-vindos|permitidos|aceites)"]
 LEASH = r"(\blead\b|leash|leine|anzuleinen|angeleint|en laisse|kopplad|koppel|\bbånd|\bsnor\b|aangelijnd|guinzaglio|correa|kytke)"
 # A "no dogs" about one part of a site (cabins, beach, pool) is not a no for the pitches.
-PART = r"(cabin|holiday ?home|house|ferienhaus|vakantie|mökki|chalet|lodge|mobile ?home|bungalow|room|apartment|stug|hytt|hütte|ferienwohnung|mietunterk|appartement|gîte|locatif|hébergement|huisje|accommodat|beach|strand|plage|playa|spiaggia|pool|piscin|zwembad|sanit|restaurant|shop|butik|playground|lekplats|spielplatz|aire de jeux|bad\b|badplats|swim)"
+PART = r"(cabin|holiday ?home|house|ferienh[aä]us|ferienunterk|unterkünft|kleinzelt|holiday caravan|static caravan|glamping|patio|decking|pub\b|inn\b|caf[eé]\b|bar\b|vakantie|mökki|chalet|lodge|mobile ?home|bungalow|room|apartment|stug|hytt|hütte|ferienwohnung|mietunterk|appartement|gîte|locatif|hébergement|huisje|accommodat|beach|strand|plage|playa|spiaggia|pool|piscin|zwembad|sanit|restaurant|shop|butik|playground|lekplats|spielplatz|aire de jeux|bad\b|badplats|swim)"
+# Sentences about assistance dogs say nothing about pets.
+ASSIST = r"(assistance dog|guide dog|service (dog|animal)|blindenhund|assistenzhund|chiens? guides?|chiens? d'assistance|hulphond|geleidehond|perros? gu[ií]a|perros? de asistencia|ledarhund|servicehund)"
 BREED = r"(breed|raza|rasse|race|ras\b|rassen|peligros|dangerous|listenhund|kampfhund|catégorie|categorie)"
 NO_RE, YES_RE = [re.compile(x) for x in NO], [re.compile(x) for x in YES]
 
@@ -55,7 +57,7 @@ def verdict(text):
     for s in sentences(text):
         lo = re.sub(r'\s+', ' ', s.lower().replace('’', "'")).strip()
         # A question (an FAQ heading) or a sentence about one part of the site (cabins, beach) answers nothing.
-        if lo.endswith('?') or lo.startswith('¿') or re.search(PART, lo): continue
+        if lo.endswith('?') or lo.startswith('¿') or re.search(PART, lo) or re.search(ASSIST, lo): continue
         if any(r.search(lo) for r in NO_RE):
             if not re.search(BREED, lo): no.append(s)  # "no dangerous breeds" is not "no dogs"
         elif any(r.search(lo) for r in YES_RE):
@@ -197,7 +199,9 @@ def selftest():
              ('Dogs welcome. No dogs allowed.', None), ('Hund 30 kr/natt', 'yes'), ('Animaux interdits sur le camping', 'no'), ('Opening hours 8-20', None),
              ('Hunde er velkomne, men skal holdes i snor.', 'leashed'), ('We do not accept pets.', 'no'), ('Koirat tervetulleita', 'yes'),
              ('Are pets allowed?', None), ('¿Se admiten mascotas?', None), ('Dog-Friendly Beaches', None), ('Los bungalow son muy bonitos y aceptan perros!!!!', None),
-             ('No se admiten perros de razas consideradas potencialmente peligrosas.', None), ('No se admiten mascotas.', 'no'), ('Se admiten mascotas en parcelas', 'yes')]
+             ('No se admiten perros de razas consideradas potencialmente peligrosas.', None), ('No se admiten mascotas.', 'no'), ('Se admiten mascotas en parcelas', 'yes'),
+             ('Assistance dogs are welcome', None), ('In unseren Ferienhäusern sind Haustiere nicht gestattet.', None), ('The nearest dog friendly pub is The White Heart Inn.', None),
+             ('Als Badegäste und Camper auf dem Kleinzeltplatz dürfen Sie keine Hunde mitbringen.', None), ('In den Ferienunterkünften sind bis zu 2 Hunde gestattet.', None)]
     bad = [(t, want, verdict(t)[0]) for t, want in cases if verdict(t)[0] != want]
     for b in bad: print('FAIL', b)
     assert not bad
