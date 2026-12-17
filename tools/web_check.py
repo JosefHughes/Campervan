@@ -38,6 +38,7 @@ YES = [r"\b(dogs|pets) (are |is )?(very |most |always |also )?(welcome|allowed|p
 LEASH = r"(\blead\b|leash|leine|anzuleinen|angeleint|en laisse|kopplad|koppel|\bbånd|\bsnor\b|aangelijnd|guinzaglio|correa|kytke)"
 # A "no dogs" about one part of a site (cabins, beach, pool) is not a no for the pitches.
 PART = r"(cabin|holiday ?home|house|ferienhaus|vakantie|mökki|chalet|lodge|mobile ?home|bungalow|room|apartment|stug|hytt|hütte|ferienwohnung|mietunterk|appartement|gîte|locatif|hébergement|huisje|accommodat|beach|strand|plage|playa|spiaggia|pool|piscin|zwembad|sanit|restaurant|shop|butik|playground|lekplats|spielplatz|aire de jeux|bad\b|badplats|swim)"
+BREED = r"(breed|raza|rasse|race|ras\b|rassen|peligros|dangerous|listenhund|kampfhund|catégorie|categorie)"
 NO_RE, YES_RE = [re.compile(x) for x in NO], [re.compile(x) for x in YES]
 
 
@@ -52,9 +53,11 @@ def verdict(text):
     """(answer or None, quote) from a page's visible text."""
     yes, no = [], []
     for s in sentences(text):
-        lo = re.sub(r'\s+', ' ', s.lower().replace('’', "'"))
+        lo = re.sub(r'\s+', ' ', s.lower().replace('’', "'")).strip()
+        # A question (an FAQ heading) or a sentence about one part of the site (cabins, beach) answers nothing.
+        if lo.endswith('?') or lo.startswith('¿') or re.search(PART, lo): continue
         if any(r.search(lo) for r in NO_RE):
-            if not re.search(PART, lo): no.append(s)
+            if not re.search(BREED, lo): no.append(s)  # "no dangerous breeds" is not "no dogs"
         elif any(r.search(lo) for r in YES_RE):
             yes.append((s, bool(re.search(LEASH, lo))))
     if no and not yes:
@@ -178,7 +181,9 @@ def selftest():
              ('Keine Hunde erlaubt.', 'no'), ('Hunde sind herzlich willkommen', 'yes'), ('Les chiens sont acceptés tenus en laisse.', 'leashed'),
              ('Honden zijn welkom', 'yes'), ('Pets are welcome. No dogs in the cabins.', 'yes'), ('No dogs allowed in our holiday homes.', None),
              ('Dogs welcome. No dogs allowed.', None), ('Hund 30 kr/natt', 'yes'), ('Animaux interdits sur le camping', 'no'), ('Opening hours 8-20', None),
-             ('Hunde er velkomne, men skal holdes i snor.', 'leashed'), ('We do not accept pets.', 'no'), ('Koirat tervetulleita', 'yes')]
+             ('Hunde er velkomne, men skal holdes i snor.', 'leashed'), ('We do not accept pets.', 'no'), ('Koirat tervetulleita', 'yes'),
+             ('Are pets allowed?', None), ('¿Se admiten mascotas?', None), ('Dog-Friendly Beaches', None), ('Los bungalow son muy bonitos y aceptan perros!!!!', None),
+             ('No se admiten perros de razas consideradas potencialmente peligrosas.', None), ('No se admiten mascotas.', 'no'), ('Se admiten mascotas en parcelas', 'yes')]
     bad = [(t, want, verdict(t)[0]) for t, want in cases if verdict(t)[0] != want]
     for b in bad: print('FAIL', b)
     assert not bad
