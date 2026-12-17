@@ -2,6 +2,7 @@
 # dump stations, motorhome water points, LPG, and sleep spots: caravan sites (aires, ställplatser) and
 # car parks tagged for motorhomes or overnight stays, mapped as points or as areas (ways).
 # Runs in .github/workflows/osm.yml; writes a JSON list of [lon, lat, tags] for Europe.
+# Each find carries _ed, the date its OSM entry was last edited, so the app can say how old the map info is.
 # Pass 1 reads tags of every node and way stripe; pass 2 looks up two corner nodes per matching way.
 # Usage: python3 tools/osm_scan.py [workers] [out.json] [max_stripes_for_testing]
 import pyarrow.fs as pf, pyarrow.orc as orc, pyarrow as pa, pyarrow.compute as pc, numpy as np, json, sys, time, bisect
@@ -44,13 +45,14 @@ def work(i):
     idx = np.nonzero(np.asarray(m.fill_null(False)))[0]
     if not len(idx): return i, rng, [], []
     rows = np.unique(np.searchsorted(off, idx, side='right') - 1)
-    s2 = stripe(i, ['type', 'tags', 'lat', 'lon', 'nds'])
+    s2 = stripe(i, ['type', 'tags', 'lat', 'lon', 'nds', 'timestamp'])
     if s2 is None: return i, None, None, None
     nodes, ways = [], []
     for r in s2.take(pa.array(rows)).to_pylist():
         t = dict(r['tags'])
         if not wanted(t): continue
         t = {k: v for k, v in t.items() if k in KEEP and v}
+        if r['timestamp'] is not None: t['_ed'] = str(r['timestamp'])[:10]
         if r['type'] == 'node' and r['lat'] is not None:
             lat, lon = float(r['lat']), float(r['lon'])
             if inbb(lon, lat): nodes.append([round(lon, 5), round(lat, 5), t])

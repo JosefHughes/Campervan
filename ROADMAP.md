@@ -23,6 +23,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Along-route finder: next water, dump, LPG, fuel and toilet ahead, by distance along the road
 - [x] German, French and Dutch interface (phone language or Settings), phrase tables in js/lang/
 - [x] Honest freshness: spots never checked show when OSM last edited them (tools/osm_dates.py via dates.yml)
+- [x] More spots with an honest date: the monthly OSM scan stamps every dump station, water point, LPG refill and new sleep spot with its last OSM edit; a campsite mapped in OSM lends its date to the same place from Overture; spot pages say "Map details last edited in OpenStreetMap ..." when no traveller has checked yet
 
 - [x] Families filter (playground or swimming nearby, tools/family.py) and Good signal filter; trip nights show mobile signal from traveller checks
 - [x] Lighter first screen: trip planner, sun, trip card and the quests, journal, garage and Me screens load on first use (js/trip.js, js/play.js); first screen 232 to 172 KB of script, a phone test holds the budget

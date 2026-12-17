@@ -27,6 +27,7 @@ jobs:
           node tests/smoke.js
           node tests/personas.js
           node tests/legacy.js
+          node tests/data.js
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
