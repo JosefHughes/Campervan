@@ -8,11 +8,11 @@ const LABEL = {camp: 'Campsite', mh: 'Motorhome parking'};
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 const FAC = [['sanitary_dump_station', 'Dump station', 'Tömningsstation'], ['drinking_water', 'Drinking water', 'Dricksvatten'], ['toilets', 'Toilets', 'Toaletter'], ['shower', 'Showers', 'Duschar'], ['power_supply', 'Electricity', 'El'], ['internet_access', 'Wi-Fi', 'Wi-Fi'], ['dog', 'Dogs allowed', 'Hundar tillåtna'], ['wheelchair', 'Wheelchair accessible', 'Tillgänglig för rullstol']];
 const LEN = {type: LABEL, free: 'Free', paid: 'Paid', ok: 'Overnight stays allowed', day: 'Day parking only, no overnight stays', unk: 'Motorhome parking. Overnight stays not confirmed yet: check the signs.', maxstay: 'max stay', fac: 'Facilities', open: 'Open', web: 'Website',
-  checked: (a, n) => `Last checked by a traveller ${a} (${n} report${n === 1 ? '' : 's'} this year).`, surveyed: a => `Last surveyed by OpenStreetMap mappers ${a}. Not checked by a Stillspot traveller yet.`, unchecked: 'Not checked by a traveller yet. Been here? Check it in the app.',
+  checked: (a, n) => `Last checked by a traveller ${a} (${n} report${n === 1 ? '' : 's'} this year).`, surveyed: a => `Last surveyed by OpenStreetMap mappers ${a}. Not checked by a Stillspot traveller yet.`, edited: a => `Map details last edited in OpenStreetMap ${a}. Not checked by a traveller yet. Been here? Check it in the app.`, unchecked: 'Not checked by a traveller yet. Been here? Check it in the app.',
   top: q => `Stillspot top spot: better than ${q}% of spots for facilities and scenery.`, openApp: 'Open in Stillspot', dir: 'Directions', near: 'Nearby places to sleep', all: c => `All overnight spots in ${c}`,
   pitch: 'Stillspot shows when travellers last confirmed this place, plus weather, water, dump stations and toilets nearby. Free, no sign-up.'};
 const LSV = {type: {camp: 'Camping', mh: 'Ställplats'}, free: 'Gratis', paid: 'Betald', ok: 'Övernattning tillåten', day: 'Bara dagparkering, ingen övernattning', unk: 'Parkering för husbil. Övernattning är inte bekräftad än: kolla skyltarna.', maxstay: 'max', fac: 'Faciliteter', open: 'Öppet', web: 'Webbplats',
-  checked: (a, n) => `Senast kontrollerad av en resenär ${a} (${n} ${n === 1 ? 'rapport' : 'rapporter'} i år).`, surveyed: a => `Senast inventerad av OpenStreetMap-kartläggare ${a}. Ingen Stillspot-resenär har kontrollerat den än.`, unchecked: 'Inte kontrollerad av en resenär än. Varit här? Kontrollera den i appen.',
+  checked: (a, n) => `Senast kontrollerad av en resenär ${a} (${n} ${n === 1 ? 'rapport' : 'rapporter'} i år).`, surveyed: a => `Senast inventerad av OpenStreetMap-kartläggare ${a}. Ingen Stillspot-resenär har kontrollerat den än.`, edited: a => `Kartuppgifterna ändrades senast i OpenStreetMap ${a}. Ingen resenär har kontrollerat den än. Varit här? Kontrollera den i appen.`, unchecked: 'Inte kontrollerad av en resenär än. Varit här? Kontrollera den i appen.',
   top: q => `Stillspot-toppställe: bättre än ${q}% av platserna för faciliteter och natur.`, openApp: 'Öppna i Stillspot', dir: 'Vägbeskrivning', near: 'Sovplatser i närheten', all: c => `Alla övernattningsplatser i ${c}`,
   pitch: 'Stillspot visar när resenärer senast bekräftade platsen, plus väder, vatten, tömning och toaletter i närheten. Gratis, utan konto.'};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -46,7 +46,7 @@ const SV_RULES = {
     'Terrängkörning på barmark är förbjuden, så håll dig på vägar och riktiga parkeringsytor.',
     'Många kustorter förbjuder övernattning på sommaren. Håll utkik efter "Förbud mot camping" eller tidsgränser på parkeringsskyltar.',
     'Töm grå- och svartvatten vid tömningsstationer. Att tömma i naturen eller på rastplatser är olagligt och ger böter.']};
-const ago = (ms, sv) => { const d = Math.max(0, Math.round((Date.now() - ms) / 864e5)); return sv ? (d < 1 ? 'i dag' : d < 2 ? 'i går' : d < 60 ? `för ${d} dagar sedan` : `för ${Math.round(d / 30)} månader sedan`) : (d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? `${d} days ago` : `${Math.round(d / 30)} months ago`); };
+const ago = (ms, sv) => { const d = Math.max(0, Math.round((Date.now() - ms) / 864e5)); return sv ? (d < 1 ? 'i dag' : d < 2 ? 'i går' : d < 60 ? `för ${d} dagar sedan` : d < 730 ? `för ${Math.round(d / 30)} månader sedan` : `för ${Math.round(d / 365)} år sedan`) : (d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? `${d} days ago` : d < 730 ? `${Math.round(d / 30)} months ago` : `${Math.round(d / 365)} years ago`); };
 // Same logic as the app: traveller reports first, then OSM tags.
 function status(s) {
   const rs = (reports.get(`${s.t}:${s.lon.toFixed(4)}:${s.lat.toFixed(4)}`) || []).filter(r => Date.now() - Date.parse(r.created_at) < 365 * 864e5);
@@ -54,7 +54,7 @@ function status(s) {
   const last = Math.max(0, ...rs.map(r => Date.parse(r.created_at)));
   const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : g.amenity === 'parking' && g.overnight !== 'yes' ? 'unk' : 'yes';
   const survey = Date.parse(g.check_date || g['survey:date'] || '') || 0;
-  return {ov, last, survey, n: rs.length};
+  return {ov, last, survey, ed: Date.parse(g._ed || '') || 0, n: rs.length};
 }
 
 // Load every named sleep spot.
@@ -85,7 +85,7 @@ for (const s of spots) {
   const title = sv ? `${s.n}: ${s.t === 'mh' ? 'ställplats för husbil' : 'camping'} i Sverige | Stillspot` : `${s.n}: ${s.t === 'mh' ? 'motorhome overnight parking' : 'campsite'} in ${s.cc} | Stillspot`;
   const desc = sv ? `${s.n} är en ${label.toLowerCase()} i Sverige.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} Se om övernattning är tillåten, färska kontroller från resenärer, väder och platser i närheten.`
     : `${s.n} is a ${label.toLowerCase()} in ${s.cc}.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} See if overnight stays are allowed, recent traveller checks, weather and nearby spots.`;
-  const fresh = st.last ? L.checked(ago(st.last, sv), st.n) : st.survey ? L.surveyed(ago(st.survey, sv)) : L.unchecked;
+  const fresh = st.last ? L.checked(ago(st.last, sv), st.n) : st.survey ? L.surveyed(ago(st.survey, sv)) : st.ed ? L.edited(ago(st.ed, sv)) : L.unchecked;
   const body = `<p>${label} · ${esc(cc)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
 <p class="${st.ov === 'yes' ? 'ok' : st.ov === 'day' ? 'bad' : ''}">${L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${fresh}</p>
 ${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
