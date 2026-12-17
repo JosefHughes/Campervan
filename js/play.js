@@ -214,3 +214,18 @@ function wireAccount() {
   on('acOut', () => confirmBox('Sign out on this phone?', 'Your journey stays on this phone and in your account. Changes made while signed out are not saved to your account.', 'Sign out', () => AC.signOut().then(renderMe)));
   on('acDel', () => confirmBox('Delete your account?', 'Your account and the copy of your journey on our server are deleted at once, and your passkey stops working. The journey on this phone stays. Things you shared on the map are separate: use Delete what I shared for those.', 'Delete', () => AC.remove().then(() => { toast('Account deleted'); renderMe(); }, acErr)));
 }
+// ----- explorer view: fog of war over the map, cleared along your check-ins -----
+function drawFog() {
+  const r = fogCv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (fogCv.width !== Math.round(r.width * dpr) || fogCv.height !== Math.round(r.height * dpr)) { fogCv.width = Math.round(r.width * dpr); fogCv.height = Math.round(r.height * dpr); }
+  fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, fogCv.width, fogCv.height);
+  if (!fogOn || !mapReady) return;
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  fctx.globalCompositeOperation = 'source-over'; fctx.fillStyle = 'rgba(8,22,27,.72)'; fctx.fillRect(0, 0, r.width, r.height);
+  fctx.globalCompositeOperation = 'destination-out'; fctx.lineCap = fctx.lineJoin = 'round'; fctx.strokeStyle = '#000';
+  const cs = ST.ordered, P = c => { const p = map.project([c.lon, c.lat]); return [p.x, p.y]; };
+  const kmPx = (km, lat) => { const a = map.project([0, lat]), b = map.project([0, lat + km / 111.2]); return Math.abs(a.y - b.y); };
+  for (let i = 1; i < cs.length; i++) { const a = cs[i - 1], b = cs[i]; if (hav(a, b) > 1500) continue; fctx.lineWidth = Math.max(10, kmPx(60, a.lat)); fctx.beginPath(); fctx.moveTo(...P(a)); fctx.lineTo(...P(b)); fctx.stroke(); }
+  for (const c of cs) { const [x, y] = P(c), rr = Math.max(16, kmPx(80, c.lat)); const g = fctx.createRadialGradient(x, y, rr * .35, x, y, rr); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = g; fctx.beginPath(); fctx.arc(x, y, rr, 0, 7); fctx.fill(); }
+  fctx.globalCompositeOperation = 'source-over';
+}

@@ -338,7 +338,7 @@ async function initMap() {
     for (const l of ['pois', 'ov-pts', 'clusters', 'lm', 'checkins', 'pins']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
     map.on('click', onMapClick);
     map.on('moveend', onMoveEnd);
-    map.on('render', drawFog);
+    map.on('render', () => drawFog()); // late-bound: js/play.js replaces drawFog
     refreshOverview(); refreshDetail(); refreshRoute(); refreshPins();
     if (ST.last) map.jumpTo({center: [ST.last.lon, ST.last.lat], zoom: 8});
     onMoveEnd();
@@ -417,20 +417,7 @@ const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 40
 const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '');
 const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
 function flyTo(lon, lat, z) { if (!mapReady) return; map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
-function drawFog() {
-  const r = fogCv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-  if (fogCv.width !== Math.round(r.width * dpr) || fogCv.height !== Math.round(r.height * dpr)) { fogCv.width = Math.round(r.width * dpr); fogCv.height = Math.round(r.height * dpr); }
-  fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, fogCv.width, fogCv.height);
-  if (!fogOn || !mapReady) return;
-  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  fctx.globalCompositeOperation = 'source-over'; fctx.fillStyle = 'rgba(8,22,27,.72)'; fctx.fillRect(0, 0, r.width, r.height);
-  fctx.globalCompositeOperation = 'destination-out'; fctx.lineCap = fctx.lineJoin = 'round'; fctx.strokeStyle = '#000';
-  const cs = ST.ordered, P = c => { const p = map.project([c.lon, c.lat]); return [p.x, p.y]; };
-  const kmPx = (km, lat) => { const a = map.project([0, lat]), b = map.project([0, lat + km / 111.2]); return Math.abs(a.y - b.y); };
-  for (let i = 1; i < cs.length; i++) { const a = cs[i - 1], b = cs[i]; if (hav(a, b) > 1500) continue; fctx.lineWidth = Math.max(10, kmPx(60, a.lat)); fctx.beginPath(); fctx.moveTo(...P(a)); fctx.lineTo(...P(b)); fctx.stroke(); }
-  for (const c of cs) { const [x, y] = P(c), rr = Math.max(16, kmPx(80, c.lat)); const g = fctx.createRadialGradient(x, y, rr * .35, x, y, rr); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = g; fctx.beginPath(); fctx.arc(x, y, rr, 0, 7); fctx.fill(); }
-  fctx.globalCompositeOperation = 'source-over';
-}
+function drawFog() { if (fogOn) need('play').then(ok => ok && drawFog()); } // explorer view (fog of war) draws in js/play.js
 function startPick(label, fn) { pickMode = fn; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
 function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
 $('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
@@ -564,7 +551,11 @@ function refreshPins() { if (!mapReady || !map.getSource('pins')) return; map.ge
 const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60e3); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 
 
-// ----- weather (MET Norway via js/wx.js) -----
+// ----- weather (MET Norway via js/wx.js, loaded on the first forecast; this stand-in answers until then) -----
+let wxJs;
+const wxStub = window.StillWx = {credit: window.STILL_CONFIG?.api ? 'MET Norway' : 'Open-Meteo',
+  daily: (pts, days) => wxMod().then(w => w ? w.daily(pts, days) : pts.map(() => null)), hourly: (lat, lon) => wxMod().then(w => w && w.hourly(lat, lon))};
+const wxMod = () => wxJs ||= script('js/wx.js').then(() => StillWx !== wxStub && StillWx, () => { wxJs = null; return null; });
 const wxCache = new Map();
 async function weather(lat, lon) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
