@@ -19,6 +19,7 @@ jobs:
       - run: pip install pyarrow
       - run: python3 tools/osm_dates.py
       - run: python3 tools/family.py
+      - run: python3 tools/near_names.py
       - name: Commit
         run: |
           [ -z "$(git status --porcelain data)" ] && exit 0

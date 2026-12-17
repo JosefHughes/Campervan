@@ -1,6 +1,6 @@
 """Match the official tourism registers of Andalucía (OpenRTA), the Comunitat Valenciana (campings list) and
 Portugal (RNT, empreendimentos turísticos) to our campsites and motorhome areas, and store
-{"t": date, "s": source, "id": register number, "c": category} as tag "_reg" on each matched spot in data/t.
+{"t": date, "s": source, "w": who keeps the register, "id": register number, "c": category} as tag "_reg" on each matched spot in data/t.
 The app then shows the spot as "Likely" with "Official register (<who>), checked <month>".
 A registered campsite is licensed and open to visitors; it is not a promise of a pitch tonight, so never "Verified".
 Readers are tolerant of field names (the portals rename columns now and then); the match is one register entry to
@@ -15,6 +15,7 @@ from difflib import SequenceMatcher
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # lat/lon boxes: a register entry only matches spots inside its own region
 REGION = {'es-an': (35.9, 38.8, -7.6, -1.6), 'es-vc': (37.8, 40.8, -1.6, 0.6), 'pt': (36.9, 42.2, -9.6, -6.1)}
+WHO = {'es-an': 'Junta de Andalucía', 'es-vc': 'Generalitat Valenciana', 'pt': 'Turismo de Portugal'}  # shown in the app
 KIND = re.compile(r'camp|caravan|autocaravan|pernocta|acampada', re.I)
 GONE = re.compile(r'\b(baja|cancelad|extingu|caducad|revogad|cancelado|encerrad|inactiv|suspens)', re.I)
 STOP = set('camping campings campamento campamentos turismo parque parc parques campismo caravanismo area areas autocaravanas autocaravana caravanas '
@@ -233,7 +234,7 @@ def main(d):
         s = spots[i]; r = files[s['f']][s['k']]
         while len(r) < 5: r.append('')
         if not isinstance(r[4], dict): r[4] = {}
-        r[4]['_reg'] = {'t': today, 's': e['s'], 'id': e['id'][:24], 'c': e['c']}
+        r[4]['_reg'] = {'t': today, 's': e['s'], 'w': WHO[e['s']], 'id': e['id'][:24], 'c': e['c']}
     for f, recs in files.items():
         json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
     for src in sorted(srcs):
