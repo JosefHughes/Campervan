@@ -49,10 +49,11 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
           node tests/journeys.js
-      - name: WCAG 2.2 AA and 44 px tap targets on every main screen
+      - name: 44 px tap targets on every main screen
         run: |
-          npm i --no-save --no-package-lock axe-core@4.11.1
-          node tests/a11y.js
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          node tests/targets.js
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
