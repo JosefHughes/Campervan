@@ -46,7 +46,7 @@ main{position:relative;overflow:hidden}
 .maplibregl-ctrl-attrib{font-size:11px}
 .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .easy .maplibregl-ctrl-bottom-right,.easy .maplibregl-ctrl-bottom-left{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#0a2126;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#0a2126;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{display:grid;justify-items:center;gap:2px;padding:8px 0 9px;font-size:12px;color:var(--mute);min-height:56px}
 nav button svg{width:24px;height:24px}
 nav button.on{color:var(--gold)}
@@ -184,8 +184,7 @@ nav button.on{color:var(--gold)}
 
 /* Simple mode: bigger, calmer, no game layer */
 .easy body{font-size:18px}
-.easy #lvlBtn,.easy .chip,.easy #fogBtn,.easy #dial #fogBtn,.easy nav [data-v=quests],.easy nav [data-v=garage],.easy .xpchips,.easy .xpb,.easy .game{display:none}
-.easy nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+.easy #lvlBtn,.easy .chip,.easy #fogBtn,.easy #dial #fogBtn,.easy .xpchips,.easy .xpb,.easy .game{display:none}
 .easy nav button{font-size:16px;min-height:64px}
 .easy .btn{min-height:52px;font-size:17px}
 .easy .list b{font-size:18px;white-space:normal}

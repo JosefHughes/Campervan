@@ -26,7 +26,7 @@ StillI18n({
     'Map info updated # years ago': 'Karteninfo aktualisiert vor # Jahren',
     'Level # · {t} · # XP to level #': 'Stufe # · {t} · # XP bis Stufe #',
     // navigation and header
-    'Map': 'Karte', 'Quests': 'Aufgaben', 'Journal': 'Tagebuch', 'Van': 'Wohnmobil', 'Me': 'Ich', 'Stillspot': 'Stillspot',
+    'Map': 'Karte', 'Quests': 'Aufgaben', 'Trip': 'Reise', 'Journal': 'Tagebuch', 'Van': 'Wohnmobil', 'Me': 'Ich', 'Stillspot': 'Stillspot',
     'Level #': 'Stufe #', 'Coins': 'Münzen', '# coins': '# Münzen', 'Your level and XP': 'Deine Stufe und XP',
     'Sleep spots near here': "Schlafplätze hier", 'Check in': 'Einchecken', 'More': "Mehr", 'Route': "Route", 'Location': "Standort", 'Show my location': 'Meinen Standort zeigen',
     'Chase the sun': 'Der Sonne nach', 'Plan a route': 'Route planen', 'Help on the road': 'Hilfe unterwegs', 'Add a spot that is missing from the map': 'Einen fehlenden Platz zur Karte hinzufügen',
@@ -673,5 +673,8 @@ StillI18n({
     "Madrid, Barcelona and over 50 cities have low-emission zones (ZBE) that use the DGT label. Some motorways are tolled.": "Madrid, Barcelona und über 50 Städte haben Umweltzonen (ZBE), die die DGT-Plakette nutzen. Manche Autobahnen sind mautpflichtig.",
     "Some motorways only have electronic tolls with no booths. Register your card or buy a toll pass before you drive them.": "Manche Autobahnen haben nur elektronische Maut ohne Mautstellen. Registriere deine Karte oder kaufe einen Mautpass, bevor du sie fährst.",
     "Over 3.5 t you need e-TOLL for motorways and main roads. Warsaw and Kraków have clean transport zones.": "Über 3,5 t brauchst du e-TOLL für Autobahnen und Hauptstraßen. Warschau und Krakau haben Umweltzonen.",
+    "All places": "Alle Plätze",
+    "# of them verified.": "# davon verifiziert.",
+    "No place here is verified yet. Check in where you sleep and it will be.": "Hier ist noch kein Platz verifiziert. Tippe dort, wo du schläfst, auf Einchecken, dann ist er es.",
   },
 });

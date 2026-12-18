@@ -26,7 +26,7 @@ StillI18n({
     'Map info updated # years ago': 'Kartinfo uppdaterad för # år sedan',
     'Level # · {t} · # XP to level #': 'Nivå # · {t} · # XP till nivå #',
     // navigation and header
-    'Map': 'Karta', 'Quests': 'Uppdrag', 'Journal': 'Dagbok', 'Van': 'Bilen', 'Me': 'Jag', 'Stillspot': 'Stillspot',
+    'Map': 'Karta', 'Quests': 'Uppdrag', 'Trip': 'Resa', 'Journal': 'Dagbok', 'Van': 'Bilen', 'Me': 'Jag', 'Stillspot': 'Stillspot',
     'Level #': 'Nivå #', 'Coins': 'Mynt', '# coins': '# mynt', 'Your level and XP': 'Din nivå och XP',
     'Sleep spots near here': "Sovplatser nära", 'Check in': 'Checka in', 'More': "Mer", 'Route': "Rutt", 'Location': "Position", 'Show my location': 'Visa min position',
     'Chase the sun': 'Jaga solen', 'Plan a route': 'Planera rutt', 'Help on the road': 'Hjälp på vägen', 'Add a spot that is missing from the map': 'Lägg till en plats som saknas på kartan',
@@ -675,5 +675,8 @@ StillI18n({
     "Madrid, Barcelona and over 50 cities have low-emission zones (ZBE) that use the DGT label. Some motorways are tolled.": "Madrid, Barcelona och över 50 städer har miljözoner (ZBE) som använder DGT-märket. Vissa motorvägar har vägtull.",
     "Some motorways only have electronic tolls with no booths. Register your card or buy a toll pass before you drive them.": "Vissa motorvägar har bara elektronisk tull utan tullstationer. Registrera ditt kort eller köp ett tullpass innan du kör på dem.",
     "Over 3.5 t you need e-TOLL for motorways and main roads. Warsaw and Kraków have clean transport zones.": "Över 3,5 t behöver du e-TOLL för motorvägar och huvudvägar. Warszawa och Kraków har miljözoner.",
+    "All places": "Alla platser",
+    "# of them verified.": "# av dem verifierade.",
+    "No place here is verified yet. Check in where you sleep and it will be.": "Ingen plats här är verifierad än. Checka in där du sover så blir den det.",
   },
 });

@@ -12,11 +12,11 @@ const FARO = [37.09, -8.25], ONLY = process.env.ONLY || '';
 let failed = 0, passed = 0;
 const fail = what => { console.log('  FAIL ' + what); failed++; };
 
-// on screen, above the tab bar, and the topmost thing at its centre (nothing covers it)
+// on screen, above the tab bar (or in it), and the topmost thing at its centre (nothing covers it)
 const reachable = (page, sel) => page.locator(sel).first().evaluate(async e => {
   await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))); // sheets slide in
   const r = e.getBoundingClientRect(), nav = document.querySelector('nav').getBoundingClientRect().top, x = r.left + r.width / 2, y = r.top + r.height / 2;
-  return r.width > 0 && r.top >= 0 && r.bottom <= nav && r.left >= 0 && r.right <= innerWidth && (e === document.elementFromPoint(x, y) || e.contains(document.elementFromPoint(x, y)));
+  return r.width > 0 && r.top >= 0 && (r.bottom <= nav || !!e.closest('nav')) && r.left >= 0 && r.right <= innerWidth && (e === document.elementFromPoint(x, y) || e.contains(document.elementFromPoint(x, y)));
 }).catch(() => false);
 
 (async () => {

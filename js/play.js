@@ -16,9 +16,12 @@ const QB = {
   'dk': 'Where two seas meet, a moving dune and white chalk cliffs.',
 };
 const qNear = q => Math.min(...q.ids.map(id => hav(here(), C.LM[id]))); // quest lines closest to the traveller come first
+// Quests and the van sit one step past Me: Back (on screen or the phone's) returns there.
+const BACK_ME = `<button class="back" data-me>${ICON.back}Back</button>`;
+for (const id of ['questsOut', 'garageOut']) $(id).addEventListener('click', e => { if (e.target.closest('[data-me]')) history.state?.tab > 1 ? history.back() : setView('me'); });
 function renderQuests() {
   const w = ST.thisWeek;
-  $('questsOut').innerHTML = `<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.</p></div></div>
+  $('questsOut').innerHTML = `${BACK_ME}<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.</p></div></div>
   ${sunMission() ? `<div style="margin-bottom:22px">${sunMission()}</div>` : ''}<h3 style="margin:0 0 10px">This week's missions</h3>
   <div class="cards" style="margin-bottom:22px">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)); const done = v >= m.n; return `<div class="card" style="${done ? 'border-color:var(--good)' : ''}"><div class="qhead"><b>${esc(m.t)}</b><span class="tag" style="${done ? 'background:var(--good);color:#0b2228' : ''}">${done ? 'Done' : v + '/' + m.n}</span></div><div class="qbar"><i style="width:${v / m.n * 100}%;background:var(--good)"></i></div><span class="small" style="color:var(--gold)">+150 XP, +80 coins</span></div>`; }).join('')}</div>
   <h3 style="margin:0 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
@@ -34,7 +37,7 @@ $('questsOut').addEventListener('click', e => { const s = e.target.closest('[dat
 // ================= journal =================
 function renderJournal() {
   const es = [...ST.per].reverse(), cur = S.settings.cur;
-  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2><p class="muted" style="margin:4px 0 0"><span>${ST.count} check-ins</span> · ${fmt(ST.km)} km · <span>${ST.nights} nights</span> · ${fmt(ST.spend)} ${esc(cur)} <span>spent</span> · <span>${ST.verifies} spots verified</span></p></div><button class="btn" id="jNew">${ICON.pin} Check in</button>${ST.count ? '<button class="btn alt" id="jShare">Share with family</button><button class="btn alt" id="jCard">Trip card</button>' : ''}</div>
+  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2>${ST.count ? `<p class="muted" style="margin:4px 0 0"><span>${ST.count} check-ins</span> · ${fmt(ST.km)} km · <span>${ST.nights} nights</span> · ${fmt(ST.spend)} ${esc(cur)} <span>spent</span> · <span>${ST.verifies} spots verified</span></p>` : ''}</div><button class="btn" id="jNew">${ICON.pin} Check in</button>${ST.count ? '<button class="btn alt" id="jShare">Share with family</button><button class="btn alt" id="jCard">Trip card</button>' : ''}</div>
   ${es.length ? es.map(({c, parts, gained}) => `<div class="entry"><span class="dot"></span><div>
     <div class="row" style="justify-content:space-between"><div><b style="font-size:17px">${esc(c.name)}</b> <span class="muted small">${esc(c.cc || '')}</span></div><span class="small muted">${fmtDate(c.date)}</span></div>
     <div class="small muted">${c.nights} night${c.nights == 1 ? '' : 's'} · ${(STAYS.find(s => s[0] === c.stay) || ['', 'Other'])[1]}${c.km !== '' ? ' · ' + fmt(c.km) + ' km' : ''}${c.spend !== '' ? ' · ' + fmt(c.spend) + ' ' + esc(cur) : ''}</div>
@@ -75,7 +78,7 @@ function vanSVG(eq) {
 const SLOTS = [['paint', 'Paint'], ['roof', 'Roof'], ['gear', 'Gear'], ['wheels', 'Wheels'], ['decal', 'Decals']];
 function renderGarage() {
   const items = C.COSMETICS.filter(c => c.slot === slot);
-  $('garageOut').innerHTML = `<div class="sectionhead"><div><h2>${esc(S.profile?.van || 'Your van')}</h2><p class="muted" style="margin:4px 0 0">Coins come from nights on the road, verifying spots and quests.</p></div><span class="chip" style="font-size:16px">${fmt(ST.coins)} coins</span></div>
+  $('garageOut').innerHTML = `${BACK_ME}<div class="sectionhead"><div><h2>${esc(S.profile?.van || 'Your van')}</h2><p class="muted" style="margin:4px 0 0">Coins come from nights on the road, verifying spots and quests.</p></div><span class="chip" style="font-size:16px">${fmt(ST.coins)} coins</span></div>
   <div class="garage"><div class="stage"><svg viewBox="0 0 400 120" style="position:absolute;left:0;right:0;bottom:0;width:100%" aria-hidden="true"><circle cx="300" cy="40" r="28" fill="#ffe3a3"/><path d="M0 120 L60 60 L110 95 L170 40 L240 100 L300 70 L400 115 V120 Z" fill="#5a2f5e"/><path d="M0 120 L80 90 L140 110 L220 80 L300 104 L400 92 V120 Z" fill="#3e2147"/></svg><div style="position:relative;width:100%">${vanSVG(S.equipped)}</div></div>
   <div><div class="slots" role="tablist">${SLOTS.map(([k, l]) => `<button role="tab" aria-selected="${k === slot}" class="${k === slot ? 'on' : ''}" data-slot="${k}">${l}</button>`).join('')}</div>
   <div class="items">${items.map(c => { const own = S.unlocked.includes(c.id) || (c.season && ST.tier >= c.season), eq = S.equipped[c.slot] === c.id, lockedLv = !own && ST.level < c.lvl, sl = c.season && ST.tier < c.season;
@@ -109,7 +112,7 @@ function renderMe() {
   const stats = [[ST.countries.size, 'countries'], [ST.km, 'km driven'], [ST.nights, 'nights on the road'], [ST.verifies, 'spots verified'], [ST.adds, 'spots added'], [ST.tiles.size, 'map tiles found'], [ST.bestStreak, 'best streak (days)'], [avg, 'average per day']].filter(([b]) => b > 0);
   $('meOut').innerHTML = `<div class="hero" style="margin:0 0 12px"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><h1 style="font-size:34px">${esc(S.profile?.name || 'Traveller')}</h1><p class="xpb" style="margin:4px 0 0;font-weight:600">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p></div><button class="btn small" style="background:#0b2228;flex:none" id="editProf">Edit profile</button></div>
   <div class="impact">${impact}</div></div>
-  <div class="seg jump" role="navigation" aria-label="Parts of this screen">${jump.map(([id, l]) => `<button data-j="${id}">${l}</button>`).join('')}</div>
+  <div class="seg jump" role="navigation" aria-label="Parts of this screen">${jump.map(([id, l]) => `<button data-j="${id}">${l}</button>`).join('')}<button class="game" data-view="quests">Quests</button><button class="game" data-view="garage">Van</button></div>
   ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Stillspot</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
   ${stats.length ? `<div class="stats">${stats.map(([b, l]) => `<div class="stat"><b>${l === 'average per day' ? fmt(b) + ' ' + s.cur : fmt(b)}</b><span>${l}</span></div>`).join('')}</div>` : ''}
   ${favs.length ? `<h3 style="margin:22px 0 4px" id="meFav">Saved places</h3><ul class="list">${favs.map(p => `<li><button data-fav="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${esc(p.n || C.TYPES[p.t].label)}</b><small>${esc(C.TYPES[p.t].label)}</small></span><span class="km">${kmTxt(hav(here(), p))}</span></button></li>`).join('')}</ul>` : ''}
@@ -160,7 +163,7 @@ function renderMe() {
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
   $('editProf').onclick = () => onboarding(true);
-  $('meOut').querySelector('.jump').onclick = e => { const b = e.target.closest('button'); if (b) $(b.dataset.j).scrollIntoView({behavior: 'smooth', block: 'start'}); };
+  $('meOut').querySelector('.jump').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.view ? setView(b.dataset.view) : $(b.dataset.j).scrollIntoView({behavior: 'smooth', block: 'start'}); };
   $('meOut').querySelector('.game').ontoggle = e => gameOpen = e.target.open;
   if ($('meCheck')) $('meCheck').onclick = () => { setView('map'); $('tonightBtn').click(); };
   $('fbOpen').onclick = () => feedback('me');

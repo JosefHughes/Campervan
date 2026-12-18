@@ -26,7 +26,7 @@ StillI18n({
     'Map info updated # years ago': 'Kaartinfo bijgewerkt # jaar geleden',
     'Level # · {t} · # XP to level #': 'Level # · {t} · # XP tot level #',
     // navigation and header
-    'Map': 'Kaart', 'Quests': 'Quests', 'Journal': 'Dagboek', 'Van': 'Camper', 'Me': 'Ik', 'Stillspot': 'Stillspot',
+    'Map': 'Kaart', 'Quests': 'Quests', 'Trip': 'Reis', 'Journal': 'Dagboek', 'Van': 'Camper', 'Me': 'Ik', 'Stillspot': 'Stillspot',
     'Level #': 'Level #', 'Coins': 'Munten', '# coins': '# munten', 'Your level and XP': 'Je level en XP',
     'Sleep spots near here': "Slaapplekken hier", 'Check in': 'Inchecken', 'More': "Meer", 'Route': "Route", 'Location': "Locatie", 'Show my location': 'Toon mijn locatie',
     'Chase the sun': 'Achter de zon aan', 'Plan a route': 'Route plannen', 'Help on the road': 'Hulp onderweg', 'Add a spot that is missing from the map': 'Voeg een plek toe die nog niet op de kaart staat',
@@ -422,7 +422,7 @@ StillI18n({
     "its own website": "de eigen website",
     "an OpenStreetMap survey": "een OpenStreetMap-controle ter plaatse",
     "you": "jij",
-    "No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.": "Hier nog geen topplek. Een topplek heeft drie bronnen nodig die het eens zijn, waarvan één reiziger die er sliep. Check in waar je slaapt om er een te maken.", "Three sources agree on each, one of them a traveller who stayed.": "Bij elk zijn drie bronnen het eens, waaronder een reiziger die er sliep.", "From the map:": "Volgens de kaart:",
+    "No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.": "Hier nog geen topplek. Een topplek heeft drie bronnen nodig die het eens zijn, waarvan één reiziger die er sliep. Tik op Inchecken waar je slaapt om er een te maken.", "Three sources agree on each, one of them a traveller who stayed.": "Bij elk zijn drie bronnen het eens, waaronder een reiziger die er sliep.", "From the map:": "Volgens de kaart:",
     "Season:": "Seizoen:",
     "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# seizoens-XP, niveau # van #. Elke # XP dit seizoen ontgrendelt een niveau.",
     "Frostline": "Vorstgrens",
@@ -673,5 +673,8 @@ StillI18n({
     "Madrid, Barcelona and over 50 cities have low-emission zones (ZBE) that use the DGT label. Some motorways are tolled.": "Madrid, Barcelona en meer dan 50 steden hebben milieuzones (ZBE) die het DGT-label gebruiken. Sommige snelwegen hebben tol.",
     "Some motorways only have electronic tolls with no booths. Register your card or buy a toll pass before you drive them.": "Sommige snelwegen hebben alleen elektronische tol zonder tolhuisjes. Registreer je kaart of koop een tolpas voor je erop rijdt.",
     "Over 3.5 t you need e-TOLL for motorways and main roads. Warsaw and Kraków have clean transport zones.": "Boven 3,5 t heb je e-TOLL nodig voor snelwegen en hoofdwegen. Warschau en Krakau hebben schone-vervoerzones.",
+    "All places": "Alle plekken",
+    "# of them verified.": "Daarvan # geverifieerd.",
+    "No place here is verified yet. Check in where you sleep and it will be.": "Hier is nog geen plek geverifieerd. Tik op Inchecken waar je slaapt, dan is hij het.",
   },
 });

@@ -116,7 +116,6 @@ const overnightOf = p => overnightInfo(p)[0];
 // A place's name as HTML: its own name, else "Campsite near Albufeira" (tag _near, nearest town), else "Unnamed campsite".
 const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? esc(p.n) : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
 const NOGO = new Set(['day', 'tent', 'private']);
-const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], unknown: ['Overnight unknown', 'var(--mute)']};
 // Top spot = cross-checked: 3+ independent sources agree a van can sleep here, one a traveller who stayed in the last
 // year, nobody said no in 90 days and stayers found it quiet. Sources: each traveller (device), you, the official
 // register, the place's own website, a dated OpenStreetMap survey. Returns the agreeing sources.
@@ -500,7 +499,6 @@ let sunKeep = false;
 sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); else if (e.target.closest('[data-back]')) sheetBack(); });
 
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
-function ruleBox(cc) { const r = C.RULES[cc]; return r ? `<details class="card rules" style="margin-top:12px;padding:12px"><summary><b>Overnight rules in ${esc(cc)}</b><br><span class="small muted">${esc(r.short)}</span></summary>${r.body.map(p => `<p class="small">${esc(p)}</p>`).join('')}<p class="small muted">A plain summary, not legal advice. Local signs always win.</p></details>` : ''; }
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // Is this road usually closed in the given month (1-12)?
 const closedIn = (w, m) => w[0] <= w[1] ? m >= w[0] && m <= w[1] : m >= w[0] || m <= w[1];
@@ -531,7 +529,6 @@ function sigOf(p) {
   return r || null;
 }
 const SIGTXT = ['Signal: none', 'Signal: weak', 'Signal: good'];
-const KIDTXT = {p: 'playground nearby', s: 'swimming nearby', ps: 'playground and swimming nearby'};
 // Step-free: OpenStreetMap says wheelchair yes/limited, or a traveller ticked Step-free in a check.
 function stepFree(g, p) { return YES.has(g.wheelchair) || g.wheelchair === 'limited' || !!p && [...(COMM.reports.get(p.k) || []), ...(S.reports[p.k] || [])].some(r => r.has?.includes('Step-free')); }
 
@@ -625,18 +622,20 @@ let C_COUNT = {sleep: 11000, water: 6000, wc: 24000};
 
 // ================= navigation =================
 let view = 'map', panned = false;
-const VIEWS = ['map', 'quests', 'journal', 'garage', 'me'];
+const VIEWS = ['map', 'quests', 'journal', 'garage', 'me'], GAME = ['quests', 'garage'];
 function setView(v) {
   if (!VIEWS.includes(v)) v = 'map'; view = v;
   VIEWS.forEach(k => $('v-' + k).classList.toggle('on', k === v));
-  $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  // Like a native app: from the map, a tab is one step forward, so the phone's back button returns to the map instead of closing the app.
-  if (location.hash.slice(1) !== v) { if (v !== 'map' && (location.hash || '#map') === '#map' && !layers) history.pushState({tab: 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
+  const tab = GAME.includes(v) ? 'me' : v; // quests and the van live under Me
+  $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
+  // Like a native app: from the map, a tab is one step forward, so the phone's back button returns to the map instead of closing the app; quests and the van are one step past Me.
+  const from = location.hash.slice(1) || 'map';
+  if (from !== v) { if (v !== 'map' && (from === 'map' && !layers || from === 'me' && GAME.includes(v) && history.state?.tab)) history.pushState({tab: (history.state?.tab || 0) + 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
   renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
 }
 function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
 function renderAll() { renderHeader(); renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
-$('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'map' && view !== 'map' && history.state?.tab) return history.back(); setView(b.dataset.v); };
+$('nav').onclick = e => { const b = e.target.closest('button'); if (!b?.dataset.v) return; if (b.dataset.v === 'map' && view !== 'map' && history.state?.tab) return history.go(-history.state.tab); setView(b.dataset.v); };
 // Starting something new from the map buttons or the bottom bar clears the way back through earlier sheets.
 for (const el of [document.querySelector('.mapbtns'), document.querySelector('.bottom')]) el.addEventListener('click', () => { if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } }, true);
 $('q').addEventListener('focus', () => need('search'), {once: true});
@@ -651,7 +650,11 @@ const dial = open => { $('mapbtns').classList.toggle('open', open); $('moreBtn')
 $('moreBtn').onclick = () => dial(!$('mapbtns').classList.contains('open'));
 $('dial').addEventListener('click', () => dial(false));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#mapbtns')) dial(false); });
-$('routeBtn').onclick = openRoute;
+// Trip in the bottom bar opens the planner over the map, from any screen.
+$('routeBtn').onclick = () => {
+  const go = () => { if (view !== 'map') setView('map'); if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } openRoute(); };
+  if (view !== 'map' && history.state?.tab) { addEventListener('popstate', () => setTimeout(go, 60), {once: true}); history.go(-history.state.tab); } else go();
+};
 $('helpBtn').onclick = openHelp;
 $('sunBtn').onclick = openSun;
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });

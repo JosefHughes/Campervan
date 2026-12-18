@@ -26,7 +26,7 @@ StillI18n({
     'Map info updated # years ago': 'Infos carte mises à jour il y a # ans',
     'Level # · {t} · # XP to level #': "Niveau # · {t} · # XP avant le niveau #",
     // navigation and header
-    'Map': "Carte", 'Quests': "Quêtes", 'Journal': "Carnet", 'Van': "Fourgon", 'Me': "Moi", 'Stillspot': "Stillspot",
+    'Map': "Carte", 'Quests': "Quêtes", 'Trip': 'Voyage', 'Journal': "Carnet", 'Van': "Fourgon", 'Me': "Moi", 'Stillspot': "Stillspot",
     'Level #': "Niveau #", 'Coins': "Pièces", '# coins': "# pièces", 'Your level and XP': "Votre niveau et vos XP",
     'Sleep spots near here': "Dormir près d’ici", 'Check in': "Ma nuit ici", 'More': "Plus", 'Route': "Itinéraire", 'Location': "Position", 'Show my location': "Afficher ma position",
     'Chase the sun': "Suivre le soleil", 'Plan a route': "Préparer un itinéraire", 'Help on the road': "Entraide sur la route", 'Add a spot that is missing from the map': "Ajouter un lieu absent de la carte",
@@ -673,5 +673,8 @@ StillI18n({
     "Madrid, Barcelona and over 50 cities have low-emission zones (ZBE) that use the DGT label. Some motorways are tolled.": "Madrid, Barcelone et plus de 50 villes ont des zones à faibles émissions (ZBE) qui utilisent l'étiquette DGT. Certaines autoroutes sont payantes.",
     "Some motorways only have electronic tolls with no booths. Register your card or buy a toll pass before you drive them.": "Certaines autoroutes n'ont qu'un péage électronique, sans guichet. Enregistrez votre carte ou achetez un pass péage avant de les emprunter.",
     "Over 3.5 t you need e-TOLL for motorways and main roads. Warsaw and Kraków have clean transport zones.": "Au-delà de 3,5 t, il faut e-TOLL pour les autoroutes et les routes principales. Varsovie et Cracovie ont des zones de transport propre.",
+    "All places": "Tous les lieux",
+    "# of them verified.": "Dont # vérifiés.",
+    "No place here is verified yet. Check in where you sleep and it will be.": "Aucun lieu n'est encore vérifié ici. Touchez « Ma nuit ici » là où vous dormez et il le sera.",
   },
 });
