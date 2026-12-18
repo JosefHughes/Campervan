@@ -59,6 +59,17 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.locator('#tfil [data-f=acc]').click();
   await page.waitForTimeout(300);
   for (const f of ['kids', 'sig']) { await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); }
+  // Trust: the Verified chip keeps only places checked in the last 12 months; with none here it says so and offers every place.
+  const vk = await page.locator('#sheet [data-k]').nth(1).getAttribute('data-k');
+  await page.evaluate(k => { S.reports[k] = [{ t: Date.now(), date: today(), overnight: 'yes' }]; }, vk);
+  await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300);
+  const vrows = await page.evaluate(() => [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))].map(k => tierOf(getPoi(k))[0]));
+  check(vrows.length >= 1 && vrows.every(t => t === 'verified') && (await page.locator('#sheet').innerText()).includes(`${vrows.length} of them verified`) && !page.errors.length, `Verified filter keeps only verified places and the count says how many (${vrows.length})`);
+  await page.evaluate(k => { delete S.reports[k]; window.realTier = tierOf; tierOf = () => ['unchecked', 0]; }, vk); // as if nothing near here were checked
+  await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300); await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300);
+  check(/No place here is verified yet/.test(await page.locator('#sheet .list').innerText()) && await page.locator('#relax [data-f=all]').count() === 1, 'no verified place here: the list says so and offers every place');
+  await page.locator('#relax [data-f=all]').click(); await page.waitForTimeout(300); await page.evaluate(() => { tierOf = realTier; });
+  check(await page.locator('#tfil button.on').count() === 0 && await page.locator('#sheet [data-k]').count() > 1, 'All places turns the Verified filter off');
   // Wake-up views (tools/views.py): the Great view chip keeps only spots whose view scores 50+, best view first.
   await page.locator('#tfil [data-f=view]').click(); await page.waitForTimeout(300);
   const vs = await page.evaluate(() => [...document.querySelectorAll('#sheet [data-k]')].map(b => viewS(getPoi(b.dataset.k))));
@@ -196,6 +207,8 @@ console.log('Finding your way like a native app');
   check(on.join() === 'Free,Water,Dogs OK' && /within 30 km/.test(sub) && /near Albufeira/.test(await page.locator('#sheet h2').innerText()), 'picking it opens that town with Free, Water and Dogs OK on, within 30 km ' + on + ' / ' + sub);
   await page.locator('#sheet [data-close]').first().click(); await page.locator('#q').fill('dogs, showers'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
   check(/Sleep spots near (you|here)/.test(await page.locator('#qres button').first().innerText()), 'an ask with no place answers around you at once, no network needed');
+  await page.locator('#q').fill('verificados'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
+  check(/Verified/.test(await page.locator('#qres button').first().innerText()), 'asking for verified places (in any app language) turns the Verified filter on');
   // Rows never move under the finger: our own town shows first when the place lookup is slow, places only join below it.
   await ctx.route(/\/api\/geo\?/, async r => { await new Promise(s => setTimeout(s, 2200)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [
     { properties: { name: 'Roquetas de Mar', state: 'Andalusia', country: 'Spain', type: 'town' }, geometry: { coordinates: [-2.614, 36.765] } },

@@ -831,7 +831,7 @@ StillI18n({
     "its own website": "su propia web",
     "an OpenStreetMap survey": "una revisión de OpenStreetMap sobre el terreno",
     "you": "tú",
-    "No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.": "Aún no hay ningún lugar top aquí. Un lugar top necesita tres fuentes que coincidan, una de ellas un viajero que durmió allí. Haz check-in donde duermas para crear uno.", "Three sources agree on each, one of them a traveller who stayed.": "Tres fuentes coinciden en cada uno, una de ellas un viajero que durmió allí.", "From the map:": "Según el mapa:",
+    "No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.": "Aún no hay ningún lugar top aquí. Un lugar top necesita tres fuentes que coincidan, una de ellas un viajero que durmió allí. Pulsa «Registrar noche» donde duermas para crear uno.", "Three sources agree on each, one of them a traveller who stayed.": "Tres fuentes coinciden en cada uno, una de ellas un viajero que durmió allí.", "From the map:": "Según el mapa:",
     "Tourist Routes: Arctic Norway": "Rutas turísticas: Noruega ártica",
     "Drive Norway's official National Tourist Routes above the Arctic Circle and along the northern coast.": "Recorre las rutas turísticas nacionales oficiales de Noruega por encima del círculo polar ártico y a lo largo de la costa norte.",
     "Tourist Routes: Fjord Norway": "Rutas turísticas: Noruega de los fiordos",
@@ -969,5 +969,8 @@ StillI18n({
     "Madrid, Barcelona and over 50 cities have low-emission zones (ZBE) that use the DGT label. Some motorways are tolled.": "Madrid, Barcelona y más de 50 ciudades tienen zonas de bajas emisiones (ZBE) que usan la etiqueta de la DGT. Algunas autopistas son de peaje.",
     "Some motorways only have electronic tolls with no booths. Register your card or buy a toll pass before you drive them.": "Algunas autopistas solo tienen peaje electrónico, sin cabinas. Registra tu tarjeta o compra un pase de peaje antes de circular por ellas.",
     "Over 3.5 t you need e-TOLL for motorways and main roads. Warsaw and Kraków have clean transport zones.": "Por encima de 3,5 t necesitas e-TOLL para autopistas y carreteras principales. Varsovia y Cracovia tienen zonas de transporte limpio.",
+    "All places": "Todos los lugares",
+    "# of them verified.": "# de ellos verificados.",
+    "No place here is verified yet. Check in where you sleep and it will be.": "Aquí aún no hay ningún lugar verificado. Pulsa «Registrar noche» donde duermas y lo estará.",
   },
 });

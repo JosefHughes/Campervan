@@ -674,5 +674,8 @@ StillI18n({
     "Madrid, Barcelona and over 50 cities have low-emission zones (ZBE) that use the DGT label. Some motorways are tolled.": "Madrid, Barcelona och över 50 städer har miljözoner (ZBE) som använder DGT-märket. Vissa motorvägar har vägtull.",
     "Some motorways only have electronic tolls with no booths. Register your card or buy a toll pass before you drive them.": "Vissa motorvägar har bara elektronisk tull utan tullstationer. Registrera ditt kort eller köp ett tullpass innan du kör på dem.",
     "Over 3.5 t you need e-TOLL for motorways and main roads. Warsaw and Kraków have clean transport zones.": "Över 3,5 t behöver du e-TOLL för motorvägar och huvudvägar. Warszawa och Kraków har miljözoner.",
+    "All places": "Alla platser",
+    "# of them verified.": "# av dem verifierade.",
+    "No place here is verified yet. Check in where you sleep and it will be.": "Ingen plats här är verifierad än. Checka in där du sover så blir den det.",
   },
 });
