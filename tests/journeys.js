@@ -1,0 +1,103 @@
+// The 8 core traveller journeys, on 3 phone sizes, in every app language, near Faro on the winter sun coast:
+// find tonight, open a spot, navigate, verify, check in, plan a trip, search a town, offline.
+// Each journey must finish with zero script errors, no sideways scrolling, its main button on screen (not under the tab bar)
+// and, outside English, no English left on screen. Run: python3 -m http.server 8765 & node tests/journeys.js
+// ONLY=pt or ONLY=iPhone narrows a run while fixing.
+const { chromium, devices } = require('playwright');
+const { phone, englishIn } = require('./phone');
+
+const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], '320px Android': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
+const LANGS = { en: 'en-GB', sv: 'sv-SE', de: 'de-DE', fr: 'fr-FR', nl: 'nl-NL', es: 'es-ES', pt: 'pt-PT' };
+const FARO = [37.09, -8.25], ONLY = process.env.ONLY || '';
+let failed = 0, passed = 0;
+const fail = what => { console.log('  FAIL ' + what); failed++; };
+
+// on screen, above the tab bar, and the topmost thing at its centre (nothing covers it)
+const reachable = (page, sel) => page.locator(sel).first().evaluate(async e => {
+  await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))); // sheets slide in
+  const r = e.getBoundingClientRect(), nav = document.querySelector('nav').getBoundingClientRect().top, x = r.left + r.width / 2, y = r.top + r.height / 2;
+  return r.width > 0 && r.top >= 0 && r.bottom <= nav && r.left >= 0 && r.right <= innerWidth && (e === document.elementFromPoint(x, y) || e.contains(document.elementFromPoint(x, y)));
+}).catch(() => false);
+
+(async () => {
+const browser = await chromium.launch();
+for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of Object.entries(LANGS)) {
+  if (ONLY && !name.includes(ONLY) && l !== ONLY) continue;
+  const { ctx, page } = await phone(browser, device, { at: FARO, locale });
+  const english = l === 'en' ? async () => [] : englishIn(l), bad = [];
+  const journey = async (what, fn) => {
+    const before = page.errors.length;
+    try { await fn(); } catch (e) { bad.push(`${what}: ${e.message.split('\n')[0]}`); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${l}-${what}.png` }); }
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 0);
+    if (wide > 0) bad.push(`${what}: scrolls sideways by ${wide} px`);
+    if (page.errors.length > before) bad.push(`${what}: script error ${page.errors.slice(before).join(' | ')}`);
+    const left = await english(page).catch(() => []); if (left.length) bad.push(`${what}: English left ${left.slice(0, 4).join(' | ')}`);
+  };
+  const must = async (ok, why) => { if (!await ok) throw new Error(why); };
+  const close = async () => { for (let i = 0; i < 3 && await page.locator('#sheet.on, #modal.on').count(); i++) await page.goBack().then(() => page.waitForTimeout(300)); };
+  await page.evaluate(() => navigator.serviceWorker.ready);
+
+  await journey('find tonight', async () => {
+    await page.locator('#oNear').click();
+    await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+    await must(reachable(page, '#sheet [data-k]'), 'first sleep spot is not on screen');
+  });
+  await journey('open a spot', async () => {
+    await page.locator('#sheet .list [data-k], #sheet [data-k]').first().click(); await page.waitForTimeout(700);
+    await must(page.locator('#pVerify').count().then(n => n === 1), 'spot page did not open');
+  });
+  await journey('navigate', async () => {
+    await must(reachable(page, '#sheet a[href*="maps/dir"]'), 'Navigate is not on screen without scrolling');
+    await must(page.locator('#sheet a[href*="maps/dir"]').first().getAttribute('href').then(h => /destination=-?\d+\.\d+,-?\d+\.\d+/.test(h)), 'Navigate has no destination');
+  });
+  await journey('verify', async () => {
+    await page.locator('#pVerify').click(); await page.waitForTimeout(500);
+    await page.locator('#sheet [data-q=overnight] [data-v=yes]').click();
+    await page.locator('#vSave').scrollIntoViewIfNeeded(); await must(reachable(page, '#vSave'), 'Send is covered');
+    await page.locator('#vSave').click(); await page.waitForTimeout(600);
+    await must(page.posts.some(p => p.k === 'r' && p.d?.overnight === 'yes'), 'the check was not shared');
+  });
+  await close();
+  await journey('check in', async () => {
+    await must(reachable(page, '#checkBtn'), 'Check in button is not on screen');
+    await page.locator('#checkBtn').click();
+    await page.locator('#fsave:enabled').waitFor({ timeout: 15000 });
+    await must(reachable(page, '#fsave'), 'Check in (second tap) is not on screen without scrolling');
+    await page.locator('#fsave').click(); await page.waitForTimeout(600);
+    await must(page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length === 1), 'the night was not saved');
+  });
+  await close();
+  await journey('plan a trip', async () => {
+    if (!await page.locator('#routeBtn').isVisible()) await page.locator('#moreBtn').click();
+    await must(reachable(page, '#routeBtn'), 'Plan a trip button is not on screen');
+    await page.locator('#routeBtn').click();
+    await page.locator('[data-set="from"][data-how="me"]').click();
+    await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 });
+    await page.locator('#rgo').scrollIntoViewIfNeeded(); await must(reachable(page, '#rgo'), 'Plan button is covered');
+    await page.locator('#rgo').click();
+    await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
+    await must(page.locator('#rout [data-k]').count().then(n => n >= 3), 'the trip has no sleep spot for each night');
+  });
+  await close();
+  await journey('search a town', async () => {
+    await page.fill('#q', 'Montpellier'); const town = page.locator('#qres button', { hasText: 'Occitania' }).first(); await town.waitFor({ timeout: 5000 });
+    await must(reachable(page, '#qres button:has-text("Occitania")'), 'the town is not on screen');
+    await town.click();
+    await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 });
+    await must(page.locator('#sheet h2').innerText().then(t => /Montpellier/.test(t)), 'the list is not about the town');
+  });
+  await close();
+  await journey('offline', async () => {
+    await ctx.setOffline(true); await page.reload();
+    await page.locator('#tonightBtn').click({ timeout: 10000 });
+    await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+    await must(page.locator('#sheet [data-k]').count().then(n => n > 3), 'no sleep spots offline');
+    await ctx.setOffline(false);
+  });
+  if (bad.length) bad.forEach(b => fail(`${name} ${l}: ${b}`)); else { passed++; console.log(`  ok   ${name} ${l}: all 8 journeys`); }
+  await ctx.close();
+}
+await browser.close();
+console.log(failed ? `${failed} journey(s) failed, ${passed} phone and language pairs passed` : `All 8 journeys pass on ${passed} phone and language pairs`);
+process.exit(failed ? 1 : 0);
+})();

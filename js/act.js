@@ -175,7 +175,7 @@ function openCheckin(c) {
     <label>Where did you sleep?</label><div class="seg" id="fstay">${STAYS.map(([k, l]) => `<button type="button" data-k="${k}" class="${d.stay === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <label for="fnote">Journal note</label><textarea id="fnote" rows="3" placeholder="What happened today?">${esc(d.note)}</textarea>
     <label for="fphoto">Photo</label><input type="file" id="fphoto" accept="image/*">${d.photo ? '<p class="small muted" style="margin:4px 0">Photo attached</p>' : ''}</details>
-    <div class="row" style="margin-top:16px"><button class="btn" id="fsave" ${L ? '' : 'disabled'}>${d.editId ? 'Save changes' : 'Check in'}</button><button class="btn alt" data-close>Cancel</button></div>`);
+    <div class="row stick"><button class="btn" id="fsave" ${L ? '' : 'disabled'}>${d.editId ? 'Save changes' : 'Check in'}</button><button class="btn alt" data-close>Cancel</button></div>`);
   const sync = () => { for (const k of ['date', 'nights', 'km', 'spend', 'note']) { const el = $('f' + k); if (el) d[k] = el.value; } if ($('cname') && d.loc) d.loc.label = $('cname').value.trim(); };
   sheet.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', sync));
   $('fstay').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.stay = b.dataset.k; d.stayPicked = true; $('fstay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
@@ -270,11 +270,11 @@ function celebrate(before, after, line) {
   if (S.settings.easy) { toast('Saved<small>' + esc(line) + '</small>'); return; }
   toast(`+${fmt(after.xp - before.xp)} XP · +${fmt(after.coins - before.coins)} coins<small>${esc(line)}</small>`);
   let big = false;
-  if (after.level > before.level) { toast(`Level ${after.level}: ${esc(after.title)}`, 'lv'); big = true; }
-  for (const b of after.badges) if (!before.badges.includes(b)) { const B = BADGES.find(x => x.id === b); toast(`Badge unlocked: ${esc(B.name)}<small>${esc(B.desc)}</small>`); big = true; }
-  after.quests.forEach((x, i) => { if (x.done && !before.quests[i].done) { toast(`Quest complete: ${esc(x.q.name)}<small>+${x.q.xp} XP, +${x.q.coins} coins</small>`, 'lv'); big = true; } });
+  if (after.level > before.level) { toast(`<span>Level ${after.level}</span>: <span>${esc(after.title)}</span>`, 'lv'); big = true; }
+  for (const b of after.badges) if (!before.badges.includes(b)) { const B = BADGES.find(x => x.id === b); toast(`<span>Badge unlocked:</span> <span>${esc(B.name)}</span><small>${esc(B.desc)}</small>`); big = true; }
+  after.quests.forEach((x, i) => { if (x.done && !before.quests[i].done) { toast(`<span>Quest complete:</span> <span>${esc(x.q.name)}</span><small>+${x.q.xp} XP, +${x.q.coins} coins</small>`, 'lv'); big = true; } });
   if (after.missionsDone > before.missionsDone) toast('Weekly mission complete<small>+150 XP, +80 coins</small>');
-  if (after.countries.size > before.countries.size) toast(`New country: ${esc([...after.countries].find(c => !before.countries.has(c)))}`);
+  if (after.countries.size > before.countries.size) toast(`<span>New country:</span> <span>${esc([...after.countries].find(c => !before.countries.has(c)))}</span>`);
   if (after.tier > before.tier) toast(`Season tier ${after.tier} reached`);
   beep(big ? [523, 659, 784, 1047] : [660, 880]); if (big) confetti();
 }
