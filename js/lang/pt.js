@@ -25,6 +25,7 @@ StillI18n({
     "Map info updated # years ago": "Dados do mapa atualizados há # anos",
     "Level # · {t} · # XP to level #": "Nível # · {t} · # XP para o nível #",
     "Map": "Mapa",
+    "Trip": "Viagem",
     "Quests": "Missões",
     "Journal": "Diário",
     "Van": "Carrinha",
@@ -968,5 +969,8 @@ StillI18n({
     "Madrid, Barcelona and over 50 cities have low-emission zones (ZBE) that use the DGT label. Some motorways are tolled.": "Madrid, Barcelona e mais de 50 cidades têm zonas de baixas emissões (ZBE) que usam o dístico da DGT. Algumas autoestradas têm portagem.",
     "Some motorways only have electronic tolls with no booths. Register your card or buy a toll pass before you drive them.": "Algumas autoestradas só têm portagem eletrónica, sem cabines. Regista o teu cartão ou compra um passe de portagens antes de circular nelas.",
     "Over 3.5 t you need e-TOLL for motorways and main roads. Warsaw and Kraków have clean transport zones.": "Acima de 3,5 t precisas de e-TOLL para autoestradas e estradas principais. Varsóvia e Cracóvia têm zonas de transporte limpo.",
+    "All places": "Todos os lugares",
+    "# of them verified.": "# deles verificados.",
+    "No place here is verified yet. Check in where you sleep and it will be.": "Ainda nenhum lugar aqui está verificado. Faz check-in onde dormes e ficará.",
   },
 });
