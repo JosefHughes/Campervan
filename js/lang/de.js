@@ -25,7 +25,7 @@ StillI18n({
     'Map info updated # years ago': 'Karteninfo aktualisiert vor # Jahren',
     'Level # · {t} · # XP to level #': 'Stufe # · {t} · # XP bis Stufe #',
     // navigation and header
-    'Map': 'Karte', 'Quests': 'Aufgaben', 'Journal': 'Tagebuch', 'Van': 'Wohnmobil', 'Me': 'Ich', 'Stillspot': 'Stillspot',
+    'Map': 'Karte', 'Quests': 'Aufgaben', 'Trip': 'Reise', 'Journal': 'Tagebuch', 'Van': 'Wohnmobil', 'Me': 'Ich', 'Stillspot': 'Stillspot',
     'Level #': 'Stufe #', 'Coins': 'Münzen', '# coins': '# Münzen', 'Your level and XP': 'Deine Stufe und XP',
     'Sleep spots near here': "Schlafplätze hier", 'Check in': 'Einchecken', 'More': "Mehr", 'Route': "Route", 'Location': "Standort", 'Show my location': 'Meinen Standort zeigen',
     'Chase the sun': 'Der Sonne nach', 'Plan a route': 'Route planen', 'Help on the road': 'Hilfe unterwegs', 'Add a spot that is missing from the map': 'Einen fehlenden Platz zur Karte hinzufügen',

@@ -89,11 +89,25 @@ for (const [name, device] of Object.entries(PHONES)) {
     check(!/Checked today/.test(await page.locator('#sheet').innerText()), 'a note on its own does not mark the spot as freshly checked');
   }
   for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
-    await page.locator(`nav button[data-v=${v}]`).click();
+    if (['quests', 'garage'].includes(v)) { await page.locator('nav button[data-v=me]').click(); await page.locator(`#meOut [data-view=${v}]`).click(); } // quests and the van live under Me
+    else await page.locator(`nav button[data-v=${v}]`).click();
     if (v !== 'map') await page.locator(`#${v}Out > *`).first().waitFor({ timeout: 5000 }).catch(() => {});
     if (v === 'quests') check(/1\/300/.test(await page.locator('#sunm').innerText().catch(() => '')), 'sun coast shared mission shows the live count');
     check(await page.locator(`#v-${v}.on`).count() === 1 && (v === 'map' || await page.locator(`#${v}Out > *`).count() > 0) && await overflow(page) <= 0, `${v} tab opens, shows its content and fits the screen`);
   }
+  // The bottom bar says what the app is for: the map, a trip, your journal, you. The game waits one tap past Me, with its own way back.
+  check((await page.locator('nav button').allInnerTexts()).map(t => t.trim()).join(',') === 'Map,Trip,Journal,Me', 'bottom bar is Map, Trip, Journal, Me');
+  await page.locator('nav button[data-v=journal]').click(); await page.locator('#routeBtn').click(); await page.locator('#rgo, #rq').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet.on #rq').count() === 1, 'Trip in the bottom bar opens the trip planner over the map from another screen');
+  await page.goBack(); await page.waitForTimeout(400);
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#meOut [data-view=quests]').click(); await page.waitForTimeout(300);
+  const meOn = await page.locator('nav button.on').innerText();
+  await page.locator('#questsOut [data-me]').click(); await page.waitForTimeout(400);
+  const backMe = await page.locator('#v-me.on').count() === 1;
+  await page.locator('#meOut [data-view=garage]').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
+  check(meOn.trim() === 'Me' && backMe && await page.locator('#v-me.on').count() === 1, 'Quests and Van open from Me, keep Me lit, and Back (on screen or the phone) returns to Me');
+  await page.locator('nav button[data-v=map]').click(); await page.waitForTimeout(400);
+  check(await page.locator('#v-map.on').count() === 1 && /#map$|\/$/.test(page.url()), 'Map in the bottom bar returns to the map after going Me > Quests > Me');
   await page.locator('[data-close]').first().click().catch(() => {});
   await page.waitForTimeout(300);
   const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
@@ -218,7 +232,7 @@ console.log('Simple mode and Swedish');
   check(await page.evaluate(() => document.documentElement.classList.contains('easy')), 'simple mode turns on from the welcome screen');
   for (const v of ['me', 'map']) { await page.locator(`nav button[data-v=${v}]`).click(); check(await overflow(page) <= 0, `big text fits at 320 px on ${v}`); }
   await page.locator('nav button[data-v=me]').click();
-  check(await page.locator('#meOut .xpb').isHidden() && await page.locator('#meOut .game').isHidden(), 'simple mode hides levels, badges and season on Me');
+  check(await page.locator('#meOut .xpb').isHidden() && await page.locator('#meOut .game').evaluateAll(es => es.every(e => !e.offsetParent)), 'simple mode hides levels, badges, season, quests and the van on Me');
   await page.locator('nav button[data-v=map]').click();
   check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
   await ctx.close();
@@ -251,7 +265,7 @@ console.log('Me: impact first, every part one tap away');
   await page.locator('#meCheck').waitFor({ timeout: 5000 });
   const vh = page.viewportSize().height, top = sel => page.locator(sel).evaluate(e => e.getBoundingClientRect().top);
   check(await top('#meCheck') < vh - 140 && await top('.jump') < vh - 140, 'a new traveller sees how their first check helps, and every part of Me, without scrolling');
-  check(!(await page.locator('#meOut .stat').count()) && !(await page.locator('#meOut .game').evaluate(e => e.open)), 'no wall of zero stats, badges fold away until opened');
+  check(!(await page.locator('#meOut .stat').count()) && !(await page.locator('#meOut details.game').evaluate(e => e.open)), 'no wall of zero stats, badges fold away until opened');
   check(/Portugal/.test(await page.locator('#meOut .rules summary').first().innerText()), 'in the Algarve the Portuguese overnight rules come first');
   await page.locator('.jump button', { hasText: 'Backup' }).click(); await page.waitForTimeout(900);
   const y = await top('#meBak');

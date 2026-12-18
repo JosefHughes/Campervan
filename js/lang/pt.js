@@ -25,6 +25,7 @@ StillI18n({
     "Map info updated # years ago": "Dados do mapa atualizados há # anos",
     "Level # · {t} · # XP to level #": "Nível # · {t} · # XP para o nível #",
     "Map": "Mapa",
+    "Trip": "Viagem",
     "Quests": "Missões",
     "Journal": "Diário",
     "Van": "Carrinha",
