@@ -33,7 +33,7 @@ Package and bundle id: `app.stillspot` (cannot change once published). Version c
 4. Service account for uploads: Google Cloud console > IAM > Service accounts > create, then Keys > add JSON key.
    In Play Console > Users and permissions > invite its email with "Release" and "Store presence" rights. Paste the JSON as `PLAY_JSON`.
 5. Closed testing > create a Google Group (e.g. stillspot-testers) as the tester list. New personal accounts need
-   12 testers opted in for 14 days before production access. The group is https://groups.google.com/g/stillspot-testers (`androidTest` in `js/config.js`: Android web users see a "Test the Android app" card in Me; set `androidTestLive: true` once the closed test is in Play to add the install step):
+   12 testers opted in for 14 days before production access. Share https://stillspot.app/test.html (7 languages, steps for testers). The group is https://groups.google.com/g/stillspot-testers (`androidTest` in `js/config.js`: Android web users see a "Test the Android app" card in Me; set `androidTestLive: true` once the closed test is in Play to add the install step):
    Android web users then see a "Test the Android app" card in Me (in all five languages).
 6. Fill App content with the answers below, then run the workflow with "publish".
 
