@@ -112,6 +112,16 @@ for (const [name, device] of Object.entries(PHONES)) {
     const cases = [['c1', {_reg: {t: y}, _web: {t: y}}, [r('a')]], ['c2', {_reg: {t: y}, _web: {t: y}}, []], ['c3', {}, [r('a'), r('b'), r('c')]], ['c4', {_reg: {t: y}}, [r('a'), r('b'), r('c', 'no')]], ['c5', {}, [r('a', 'yes', 2), r('b', 'yes', 2), r('c', 'yes', 2)]], ['c6', {}, [r('a'), r('a'), r('a')]]];
     const out = cases.map(([k, g, rs]) => { COMM.reports.set(k, rs); const v = isTop({k, t: 'camp', g}) ? 1 : 0; COMM.reports.delete(k); return v; }); return out.join(); });
   check(top === '1,0,1,0,0,0', `top spots need three agreeing sources incl. a traveller (got ${top})`);
+  // Trust: an unchecked place is never scored "better than N% of spots"; the map's facts are labelled as map data, and
+  // a Top spots filter left on from the old score rule (which would now empty the map) is turned off once.
+  const honest = await page.evaluate(() => [scoreBox({k: 'x6', t: 'camp', q: 97, g: {toilets: 'yes', shower: 'yes', drinking_water: 'yes', website: 'x'}}), scoreBox({k: 'x7', t: 'camp', q: 90, g: {}}), loadStateFrom({v: 2, filters: {top: true}}).filters.top, loadStateFrom({v: 3, filters: {top: true}}).filters.top].join('|'));
+  check(/^<p[^>]*><b>From the map:<\/b> <span>good facilities<\/span>, <span>website or phone listed<\/span><\/p>\|\|false\|true$/.test(honest) && !/better than|score/i.test(await page.locator('#sheet').innerText()), 'no spot is scored against others, map facts are labelled, an old Top spots filter is reset once: ' + honest);
+  if (name === 'Pixel 5') {
+    await page.locator('#filters [data-g=top]').click(); await page.waitForTimeout(500);
+    const tt = await page.locator('#toasts').innerText();
+    check(/No top spot here yet/.test(tt) && !/85|15%/.test(tt), 'the Top spots chip says honestly that no place here is cross-checked yet');
+    await page.locator('#filters [data-g=top]').click(); await page.waitForTimeout(200);
+  }
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
   check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
   const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });
@@ -177,7 +187,16 @@ console.log('Finding your way like a native app');
   await page.locator('#qres button').first().click();
   await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 });
   check(/Sleep spots near Albufeira/.test(await page.locator('#sheet h2').innerText()) && await page.locator('#qres').isHidden() && !page.errors.length, 'picking it lists sleep spots near that town ' + page.errors.join(' '));
-  await ctx.close();
+  // Ask in plain words: filters, a radius and a town from one sentence; the town found by its name too.
+  await page.goBack(); await page.waitForTimeout(400);
+  await page.locator('#q').fill('free spot near Albufeira with water, dogs ok, 30 km'); await page.locator('#qres button:has-text("30 km")').first().waitFor({ timeout: 5000 });
+  check(/Albufeira[\s\S]*Free · Dogs OK · Water · 30 km/.test(await page.locator('#qres').innerText()), 'a plain-words ask shows the town with the filters it understood');
+  await page.locator('#qres button').first().click(); await page.locator('#sheet #tfil').waitFor({ timeout: 10000 }); await page.waitForTimeout(300);
+  const on = await page.locator('#tfil button.on').allInnerTexts(), sub = await page.locator('#sheet p.small.muted').first().innerText();
+  check(on.join() === 'Free,Water,Dogs OK' && /within 30 km/.test(sub) && /near Albufeira/.test(await page.locator('#sheet h2').innerText()), 'picking it opens that town with Free, Water and Dogs OK on, within 30 km ' + on + ' / ' + sub);
+  await page.locator('#sheet [data-close]').first().click(); await page.locator('#q').fill('dogs, showers'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
+  check(/Sleep spots near (you|here)/.test(await page.locator('#qres button').first().innerText()), 'an ask with no place answers around you at once, no network needed');
+  await page.locator('#q').fill(''); await ctx.close();
 }
 
 console.log('Simple mode and Swedish');
