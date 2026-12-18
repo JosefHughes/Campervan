@@ -1,6 +1,9 @@
 // Stillspot spot sheet: everything shown when a place is opened (Can I stay here?, facts, score, traveller checks
 // and notes, photos). Loaded on first use, like js/act.js: a plain script sharing app.js's top-level names; its
 // openPoi replaces the stub in app.js. communityBox/notesBox are only called while a spot sheet is open.
+// Overnight answers and family notes shown on a spot.
+const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], unknown: ['Overnight unknown', 'var(--mute)']};
+const KIDTXT = {p: 'playground nearby', s: 'swimming nearby', ps: 'playground and swimming nearby'};
 // Truth tiers and the dog and price answers: used by the spot sheet, the sleep list (js/tonight.js) and verify (js/act.js), which load this file first.
 const TIERCHIP = p => { const t = TIER[tierOf(p)[0]]; return `<span class="small" style="color:${t[1]};font-weight:600">${t[0].split(':')[0]}</span>`; };
 // Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey); Likely = the place's
