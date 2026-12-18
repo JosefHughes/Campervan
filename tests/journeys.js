@@ -19,6 +19,18 @@ const reachable = (page, sel) => page.locator(sel).first().evaluate(async e => {
   return r.width > 0 && r.top >= 0 && r.bottom <= nav && r.left >= 0 && r.right <= innerWidth && (e === document.elementFromPoint(x, y) || e.contains(document.elementFromPoint(x, y)));
 }).catch(() => false);
 
+// Words squeezed on top of each other: a button, link or label narrower than its text ("Navega4.2 km"). The app sets
+// min-width:0 on everything, so a nowrap label shrinks under its text instead of growing; ellipsis and scrolling rows are fine.
+const clipped = page => page.evaluate(() => {
+  const nav = document.querySelector('nav').getBoundingClientRect().top, out = [];
+  for (const e of document.querySelectorAll('button, a, button *, a *, label, .chip, .tier')) {
+    const cs = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (cs.display === 'inline' || e instanceof SVGElement || !r.width || r.bottom < 0 || r.top > nav || cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis' || e.closest('[translate=no] svg')) continue;
+    if (e.scrollWidth > e.clientWidth + 1 && e.textContent.trim()) out.push(e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30));
+  }
+  return [...new Set(out)];
+});
+
 (async () => {
 const browser = await chromium.launch();
 for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of Object.entries(LANGS)) {
@@ -30,6 +42,7 @@ for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of O
     try { await fn(); } catch (e) { bad.push(`${what}: ${e.message.split('\n')[0]}`); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${l}-${what}.png` }); }
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 0);
     if (wide > 0) bad.push(`${what}: scrolls sideways by ${wide} px`);
+    const squeezed = await clipped(page).catch(() => []); if (squeezed.length) bad.push(`${what}: text squeezed in ${squeezed.slice(0, 4).join(' | ')}`);
     if (page.errors.length > before) bad.push(`${what}: script error ${page.errors.slice(before).join(' | ')}`);
     const left = await english(page).catch(() => []); if (left.length) bad.push(`${what}: English left ${left.slice(0, 4).join(' | ')}`);
   };

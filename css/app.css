@@ -55,7 +55,7 @@ nav button.on{color:var(--gold)}
 .filters::-webkit-scrollbar{display:none}
 .filters button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;background:#0a2126e6;border:1px solid var(--line);font-size:14px;font-weight:600;min-height:40px;box-shadow:0 2px 8px #0004}
 .filters button i{width:11px;height:11px;border-radius:50%;display:block}
-.filters button[aria-pressed=false]{opacity:.55}
+.filters button[aria-pressed=false]{color:var(--mute);background:#0a2126}
 .filters button[aria-pressed=false] i{background:transparent!important;border:2px solid var(--mute)}
 .mapbtns{position:absolute;right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
 .mbtn{background:#0a2126e6;border:1px solid var(--line);border-radius:12px;width:64px;height:52px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 2px 8px #0004}
@@ -137,7 +137,7 @@ nav button.on{color:var(--gold)}
 .list b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list small{display:block;color:var(--mute);font-size:13px}
 .list .km{font-weight:600;color:var(--gold);white-space:nowrap}
-.pick{margin-top:12px;padding:12px 14px;border-color:var(--gold)}.pick>p{margin:0;color:var(--gold)}.pk{display:block;width:100%;text-align:left;padding:6px 0 10px}.pk b{display:block;font-size:18px;font-weight:600}.pk small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.pick .row{margin:0;flex-wrap:nowrap}.pick .km{opacity:.85;font-weight:600}.pick .btn{white-space:nowrap}
+.pick{margin-top:12px;padding:12px 14px;border-color:var(--gold)}.pick>p{margin:0;color:var(--gold)}.pk{display:block;width:100%;text-align:left;padding:6px 0 10px}.pk b{display:block;font-size:18px;font-weight:600}.pk small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.pick .row{margin:0;flex-wrap:nowrap}.pick .km{color:var(--gold);font-weight:600}.pick .btn{white-space:nowrap;padding-inline:12px;min-width:max-content}.pick .btn:first-child{flex:1}
 .stay{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;background:#0b2228}
 .stay li{padding:8px 12px;line-height:1.35}
 .stay li+li{border-top:1px solid var(--line)}
