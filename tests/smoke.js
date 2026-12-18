@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
-const SCRIPT_KB = 110; // lower this as app.js is split further (ROADMAP: under 100 KB)
+const SCRIPT_KB = 105; // lower this as app.js is split further (ROADMAP: under 100 KB)
 const fs = require('fs');
 const HOME = { latitude: 59.33, longitude: 18.06 };
 let failed = 0;
@@ -40,7 +40,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   const { ctx, page } = await open(browser, device);
   if (name === 'Pixel 5') { // the first screen must stay light on slow mobile networks; the map library loads async and is not counted
     const own = page.scripts.filter(u => !u.includes('maplibre')), kb = Math.round(own.reduce((n, u) => n + fs.statSync(u).size, 0) / 1024);
-    check(!own.some(u => /js\/(trip|play|act|tonight|link|spot|wx|rules)\.js/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip, tonight, game, account, link and spot screens and weather wait until opened`);
+    check(!own.some(u => /js\/(trip|play|act|tonight|link|spot|wx|rules)\.js|topojson/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip, tonight, game, account, link and spot screens and weather wait until opened, country outlines decode without a library`);
   }
   check(await page.evaluate(() => document.fonts.check('600 20px Fredoka') && document.fonts.check('16px Inter')), 'own fonts load without Google');
   check(await overflow(page) <= 0, 'no sideways scrolling on first screen');

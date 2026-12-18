@@ -223,6 +223,14 @@ function countryAt(lat, lon) {
   return '';
 }
 function inRing(r, [x, y]) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+// Country outlines arrive as TopoJSON (quantised, delta-coded arcs shared by neighbours); this is all of topojson.feature the app needs.
+function topoFeats(t) {
+  const [kx, ky] = t.transform.scale, [dx, dy] = t.transform.translate;
+  const arcs = t.arcs.map(a => { let x = 0, y = 0; return a.map(([u, v]) => [(x += u) * kx + dx, (y += v) * ky + dy]); });
+  const ring = ids => { const r = []; for (const i of ids) { r.pop(); for (const p of i < 0 ? arcs[~i].slice().reverse() : arcs[i]) r.push(p); } while (r.length < 4) r.push(r[0]); return r; };
+  const poly = p => p.map(ring);
+  return t.objects.countries.geometries.map(g => ({type: 'Feature', properties: g.properties || {}, geometry: g.type === 'Polygon' ? {type: g.type, coordinates: poly(g.arcs)} : g.type === 'MultiPolygon' ? {type: g.type, coordinates: g.arcs.map(poly)} : null}));
+}
 function inFeature(f, pt) { const g = f.geometry; if (!g) return false; const b = f.bbox; if (b && (pt[0] < b[0] || pt[0] > b[2] || pt[1] < b[1] || pt[1] > b[3])) return false; const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []; return polys.some(p => inRing(p[0], pt) && !p.slice(1).some(h => inRing(h, pt))); }
 const fbbox = f => { let a = 180, b = 90, c = -180, d = -90; const walk = x => { if (typeof x[0] === 'number') { a = Math.min(a, x[0]); c = Math.max(c, x[0]); b = Math.min(b, x[1]); d = Math.max(d, x[1]); } else x.forEach(walk); }; walk(f.geometry.coordinates); return [a, b, c, d]; };
 
@@ -688,8 +696,8 @@ async function boot(hot) {
   // The small index comes first; the map starts while the big files (sleep spots 420 kB, countries 230 kB) stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
   const pIdx = get('data/index.json'), pOv = get('data/sleep.json');
-  countriesReady = Promise.all([get('data/countries.json'), window.topojson || script('vendor/topojson-client.min.js')]).then(([topo]) => {
-    countryFeats = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');
+  countriesReady = get('data/countries.json').then(topo => {
+    countryFeats = topoFeats(topo).filter(f => f.properties.name !== 'Antarctica');
     // Drop polygons that wrap the antimeridian (eastern Russia), or they swallow all of northern Finland.
     countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
   });

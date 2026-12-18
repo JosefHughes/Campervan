@@ -2,7 +2,7 @@
 Inputs: /tmp/ov/eu_infra.parquet and /tmp/ov/eu_places.parquet from tools/fetch_europe.py.
 Output: data/index.json, data/sleep.json, data/t/{lat}_{lon}.json, data/countries.json"""
 import pyarrow.parquet as pq, json, math, os, collections, shutil, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk, repeats
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data')
 COUNTRIES = sys.argv[1] if len(sys.argv) > 1 else '/tmp/dl/package/countries-50m.json'
@@ -97,6 +97,7 @@ for r in recs:
     if r[4].get('sanitary_dump_station') in ('yes','customers','public') and r[0] in ('camp','mh','wc','water'):
         extra.append(['dump', r[1], r[2], (r[3] + ' dump station').strip() if r[3] else 'Dump station', {'at': r[3] or r[0], **({'fee': r[4]['fee']} if 'fee' in r[4] else {})}, 'osm', 0])
 recs += extra
+rep = repeats(recs); recs = [r for i, r in enumerate(recs) if i not in rep]; print('repeats dropped', len(rep))
 cnt = collections.Counter(r[0] for r in recs); print(cnt, nplace)
 qs = sorted(r[6] for r in recs if r[0] in ('camp','mh')); print('score p50', qs[len(qs)//2], 'p85', qs[int(len(qs)*.85)], 'p95', qs[int(len(qs)*.95)], '>=60', sum(q >= 60 for q in qs), 'of', len(qs))
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT + '/t', exist_ok=True)
