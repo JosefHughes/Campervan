@@ -255,7 +255,7 @@ function loadSample() {
   const stays = ['wild', 'aire', 'campsite', 'wild', 'wild'];
   S.checkins = route.map((id, i) => { const L = C.LM[id], lat = L.lat + .02, lon = L.lon + .02; const r = {id: 'demo' + i, t: i, key: null, lat, lon, name: 'Near ' + L.name, cc: countryAt(lat, lon), date, nights: nights[i], km: prev ? road(prev, {lat, lon}) : 0, spend: Math.round(150 + rnd() * 350) * nights[i], stay: stays[Math.floor(rnd() * stays.length)], note: notes[id] || '', photo: null}; prev = {lat, lon}; date = addDays(date, nights[i]); return r; });
   S.sample = true; save(); refresh(); renderAll();
-  if (mapReady) { fogOn = true; $('fogBtn').classList.add('on'); map.flyTo({center: [16, 64], zoom: 4.2, duration: reduced() ? 0 : 1200}); }
+  if (mapReady) { fogOn = true; $('fogBtn').classList.add('on'); $('fogBtn').setAttribute('aria-checked', true); map.flyTo({center: [16, 64], zoom: 4.2, duration: reduced() ? 0 : 1200}); }
   toast('Sample trip loaded<small>Fog of war is on. Clear it any time in Me > Reset, or open the Journal.</small>');
 }
 
