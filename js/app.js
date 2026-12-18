@@ -129,7 +129,7 @@ function crossOf(p) {
 const isTop = p => { const s = crossOf(p); return s.length >= 3 && s.some(x => x === 'traveller' || x === 'you') && !NOGO.has(overnightOf(p)) && !closedNow(p); };
 // Wake-up view 0-100 (GEM+ is great): travellers, else terrain
 const GEM = 50, VIEWW = {wow: 90, nice: 60, none: 20};
-const viewVotes = p => [...(S.reports[p.k] || []), ...recentRs(p, 1095).filter(r => !flagged(r.id))].map(r => r.view).filter(x => VIEWW[x]);
+const viewVotes = p => [p.g || {}, ...(S.reports[p.k] || []), ...recentRs(p, 1095).filter(r => !flagged(r.id))].map(r => r.view).filter(x => VIEWW[x]);
 const viewS = p => { const v = viewVotes(p); return v.length ? v.reduce((a, x) => a + VIEWW[x], 0) / v.length : p.g?._view?.s || 0; };
 // Freshness: when anyone last confirmed this place (you, the community, or an OSM survey date).
 // A note on its own is not a check: it must not make a spot look freshly checked.

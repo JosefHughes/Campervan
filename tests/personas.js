@@ -257,7 +257,12 @@ const browser = await chromium.launch();
   await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   check(/Locais para dormir|Onde dormir/.test(await sheetText(page)), 'the sleep list speaks Portuguese');
   check(!(await english(page)).length, 'no English left in the Portuguese sleep list ' + (await english(page)).join(' | '));
+  // He wants to wake up to the sea: the Great view chip keeps spots whose terrain view scores 50+ and says what he will see.
+  await tap(page, '#tfil [data-f="view"]'); await page.waitForTimeout(300);
+  check(await page.locator('#sheet .list [data-k], #pick [data-k]').count() >= 3 && /pôr do sol sobre o mar|nascer do sol sobre o mar|vista de mar|pérola escondida/.test(await sheetText(page)), 'Great view lists Algarve spots with sea views, in Portuguese');
+  check(!(await english(page)).length, 'no English left in the Great view list ' + (await english(page)).join(' | '));
   await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
+  check(await page.locator('#viewBox svg').count() === 1 && /Vista ao acordar/.test(await sheetText(page)), 'the spot page draws the wake-up view skyline');
   check(/112/.test(await sheetText(page)), 'emergency number 112 is on the spot page');
   check(!(await english(page)).length, 'no English left on the Portuguese spot page, overnight rules included ' + (await english(page)).join(' | '));
   await tap(page, '[data-quick="yes"]');
