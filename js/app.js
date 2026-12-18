@@ -102,6 +102,7 @@ function overnightInfo(p) {
   // Map data alone never says "allowed": a campsite or motorhome area is likely fine, but nobody has confirmed it.
   if (p.mine && (p.t === 'camp' || p.t === 'mh')) return ['yes', ['You added it']];
   if (g._reg) return ['likely', ['On the official register', `(${g._reg.w}),`, MON[+g._reg.t.slice(5, 7) - 1] + ' ' + g._reg.t.slice(0, 4)]]; // licensed, still not a pitch tonight
+  if (g._dir) return ['unknown', ['Only in a business directory, not yet confirmed']]; // no map, register or word saying camping
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
   if (p.t === 'mh' && g.amenity !== 'parking') return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
   // A plain car park inside a town or park that bans nights outside motorhome areas and campsites is day only.
@@ -223,7 +224,7 @@ function countryAt(lat, lon) {
   return '';
 }
 function inRing(r, [x, y]) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
-// Country outlines arrive as TopoJSON (quantised, delta-coded arcs shared by neighbours); this is all of topojson.feature the app needs.
+// Country outlines (Europe and its neighbours, tools/countries.py) arrive as TopoJSON (quantised, delta-coded arcs shared by neighbours); this is all of topojson.feature the app needs.
 function topoFeats(t) {
   const [kx, ky] = t.transform.scale, [dx, dy] = t.transform.translate;
   const arcs = t.arcs.map(a => { let x = 0, y = 0; return a.map(([u, v]) => [(x += u) * kx + dx, (y += v) * ky + dy]); });
@@ -450,13 +451,13 @@ function refreshRoute() {
   map.setPaintProperty('lm', 'circle-color', ['case', ['in', ['get', 'id'], ['literal', [...ST.lmSeen]]], '#ffd166', '#0a2126']);
 }
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
-// The morning after a check-in at a known spot, ask how it was: two taps help the next van.
+// The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 async function morningAfter() {
   const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1);
   if (!c || (S.reports[c.key] || []).some(r => r.t > c.t) || (S.nudged ||= []).includes(c.id)) return;
   await loadAround(c.lat, c.lon, 0); if (!getPoi(c.key)) return;
   S.nudged = [...S.nudged.slice(-20), c.id]; save();
-  map.once('moveend', () => openPoi(c.key)); flyTo(c.lon, c.lat, 13); toast(`How was the night at ${esc(c.name)}?<small>Two taps below help the next van.</small>`);
+  map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13);
 }
 // Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
@@ -581,6 +582,7 @@ function openVerify(...a) { return need('act').then(ok => ok && openVerify(...a)
 function quickReport(...a) { return need('act').then(ok => ok && quickReport(...a)); }
 function writeNote(...a) { return need('act').then(ok => ok && writeNote(...a)); }
 function startAdd() { return need('act').then(ok => ok && startAdd()); }
+function morningAsk(...a) { return need('act').then(ok => ok && morningAsk(...a)); }
 function openCheckin(...a) { return need('act').then(ok => ok && openCheckin(...a)); }
 function openHelp() { return need('act').then(ok => ok && openHelp()); }
 function openPin(...a) { return need('act').then(ok => ok && openPin(...a)); }
@@ -688,15 +690,15 @@ modal.addEventListener('click', e => { if (e.target === modal && S.profile) clos
 // ================= boot =================
 window.claude?.hot?.snapshot?.(() => ({S}));
 async function boot(hot) {
-  // register first, so a slow or failed map load still leaves the app installable and offline-ready
-  if ('serviceWorker' in navigator && isSecureContext && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // after load: its install fetches the whole shell (~3 MB), which must not slow the first screen
+  if ('serviceWorker' in navigator && isSecureContext && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), {once: true});
   await AC?.ready; // a one-time move from the old address lands in local storage first
   S = loadState(hot || {}); refresh(); renderFilters(); applyEasy();
   AC?.bind({get: () => S, set: o => { S = loadStateFrom(o); route = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refresh(); renderAll(); }, changed: () => { if ($('v-me').classList.contains('on') && !modal.classList.contains('on')) renderMe(); }});
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
-  // The small index comes first; the map starts while the big files (sleep spots 420 kB, countries 230 kB) stream in.
+  // The small index comes first; the map starts while the big files (sleep spots 430 kB, country outlines 70 kB, gzipped) stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
   const pIdx = get('data/index.json'), pOv = get('data/sleep.json');
   countriesReady = get('data/countries.json').then(topo => {

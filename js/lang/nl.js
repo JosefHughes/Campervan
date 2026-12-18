@@ -4,6 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanië","Austria":"Oostenrijk","Bosnia and Herz.":"Bosnië en Herzegovina","Belgium":"België","Bulgaria":"Bulgarije","Switzerland":"Zwitserland","Czechia":"Tsjechië","Germany":"Duitsland","Denmark":"Denemarken","Estonia":"Estland","Spain":"Spanje","France":"Frankrijk","United Kingdom":"Verenigd Koninkrijk","Greece":"Griekenland","Croatia":"Kroatië","Hungary":"Hongarije","Ireland":"Ierland","Iceland":"IJsland","Italy":"Italië","Lithuania":"Litouwen","Luxembourg":"Luxemburg","Latvia":"Letland","Moldova":"Moldavië","Macedonia":"Noord-Macedonië","Netherlands":"Nederland","Norway":"Noorwegen","Poland":"Polen","Romania":"Roemenië","Serbia":"Servië","Russia":"Rusland","Sweden":"Zweden","Slovenia":"Slovenië","Slovakia":"Slowakije","Turkey":"Turkije","Ukraine":"Oekraïne","Morocco":"Marokko", "Cyprus": "Cyprus", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerije", "Tunisia": "Tunesië"},
   dict: {
+    "How was the night?": "Hoe was de nacht?", "One tap helps the next van.": "Eén tik helpt de volgende bus.", "Slept well": "Goed geslapen", "Noisy night": "Lawaaierige nacht", "Moved on or not allowed": "Weggestuurd of niet toegestaan", "More details": "Meer details", "Not now": "Niet nu", "Thank you. The next van will know.": "Bedankt. De volgende bus weet het nu.",
     "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Goed en legaal slapen, vannacht: tik op \"Slaapplekken hier\". Gratis, zonder account.",
     "Shared mission: help reach # checked spots on the sun coast": "Gezamenlijke missie: help mee naar # gecontroleerde plekken aan de zonkust",
     "Every traveller's check between the Algarve and Valencia counts. Wintering there? Tap Still good or Something changed on the spots you pass.": "Elke controle tussen de Algarve en Valencia telt. Overwinter je daar? Tik op Nog goed of Er is iets veranderd bij de plekken waar je langskomt.",
@@ -377,6 +378,7 @@ StillI18n({
     "Likely": "Waarschijnlijk",
     "Unchecked: map data only": "Niet gecontroleerd: alleen kaartgegevens",
     "Campsite on the map": "Camping op de kaart",
+    "Only in a business directory, not yet confirmed": "Alleen in een bedrijvengids, nog niet bevestigd",
     "On the official register": "In het officiële register",
     "Overnight likely, not confirmed yet": "Overnachten waarschijnlijk, nog niet bevestigd",
     "Local rule:": "Lokale regel:",

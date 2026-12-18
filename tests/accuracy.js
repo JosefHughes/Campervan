@@ -1,0 +1,76 @@
+// Accuracy gate for the two things travellers rely on most: spot data and quests. No browser; runs on the real data.
+// Fails CI when a record sits outside its tile, a date is impossible, a town rule has no official source, a quest
+// landmark has nowhere to sleep within check-in distance, or the data holds anything tools/clean_places.py would drop
+// (closed places, non-camp directory listings, places listed twice). Prints the accuracy scorecard either way.
+const fs = require('fs'), path = require('path'), {execFileSync} = require('child_process');
+const ROOT = path.join(__dirname, '..'), D = path.join(ROOT, 'data');
+global.window = {}; require(path.join(ROOT, 'js/content.js')); require(path.join(ROOT, 'js/rules.js'));
+const C = window.StillContent, errs = [], fail = (m) => errs.push(m);
+const hav = (a, b) => { const R = 6371, r = Math.PI / 180, x = (b.lat - a.lat) * r, y = (b.lon - a.lon) * r; return 2 * R * Math.asin(Math.sqrt(Math.sin(x / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(y / 2) ** 2)); };
+const TODAY = new Date(Date.now() + 864e5).toISOString().slice(0, 10), DATE = /^\d{4}-\d\d(-\d\d)?/;
+const YES = new Set(['yes', 'designated', 'customers', 'public']);
+
+// ---- spot data ----
+const sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, dated: 0, reg: 0, web: 0, survey: 0};
+for (const f of fs.readdirSync(path.join(D, 't'))) {
+  const [la, lo] = f.slice(0, -5).split('_').map(Number);
+  for (const r of JSON.parse(fs.readFileSync(path.join(D, 't', f)))) {
+    const [t, lon, lat, name, g = {}, src = 'osm'] = r; n.all++;
+    if (!C.TYPES[t]) fail(`${f}: unknown type ${t}`);
+    if (!(lat >= la - 1e-4 && lat < la + 1 + 1e-4 && lon >= lo - 1e-4 && lon < lo + 1 + 1e-4)) fail(`${f}: ${name || t} at ${lat},${lon} is outside its tile`);
+    if (typeof name !== 'string' || /^https?:|^-?\d+\.\d+,\s*-?\d+\.\d+/.test(name)) fail(`${f}: bad name ${JSON.stringify(name)}`);
+    for (const k of ['_ed', 'check_date', 'survey:date']) if (g[k] && (!DATE.test(g[k]) || g[k] > TODAY)) fail(`${f}: ${name} ${k}=${g[k]}`);
+    if (g._web && !(DATE.test(g._web.t) && g._web.t <= TODAY)) fail(`${f}: ${name} website check date ${g._web.t}`);
+    if (g._reg && !(DATE.test(g._reg.t) && g._reg.t <= TODAY && g._reg.w && g._reg.s)) fail(`${f}: ${name} register match incomplete`);
+    if (t !== 'camp' && t !== 'mh') continue;
+    n.sleep++; n[src === 'ov' ? 'ov' : 'osm']++; if (g._dir) n.dir++; if (g._ed) n.dated++; if (g._reg) n.reg++; if (g._web) n.web++; if (g.check_date || g['survey:date']) n.survey++;
+    sleep.push({t, lon, lat, g});
+  }
+}
+// Closed, non-camp, twin and repeat listings, and sleep.json/index.json in step with the tiles.
+try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/clean_places.py'), '--check']).toString().trim()); }
+catch (e) { fail('tools/clean_places.py --check: ' + (e.stdout || e.message).toString().trim() + '\n  Run python3 tools/clean_places.py and commit data/.'); }
+
+// ---- local town rules: each needs an official source and a check date ----
+const towns = JSON.parse(fs.readFileSync(path.join(D, 'towns.json')));
+for (const t of towns) {
+  const [name, lat, lon, r, kind, rule, src, checked] = t;
+  if (t.length !== 8 || !name || !rule) fail(`towns.json: ${name} is incomplete`);
+  if (!['night', 'park', 'cap'].includes(kind)) fail(`towns.json: ${name} kind ${kind}`);
+  if (!(r > 0 && r <= 30) || !(lat > 34 && lat < 72 && lon > -25 && lon < 45)) fail(`towns.json: ${name} position or radius`);
+  if (!/^https:\/\/[^/]+\.[a-z]{2,}\//.test(src || '')) fail(`towns.json: ${name} has no official https source`);
+  if (!DATE.test(checked || '') || checked > TODAY || Date.now() - Date.parse(checked) > 548 * 864e5) fail(`towns.json: ${name} checked ${checked} (must be within 18 months)`);
+}
+// ---- country rules shown to an officer: an official source each ----
+for (const [cc, o] of Object.entries(C.OFFICER || {})) if (!/^https:\/\//.test(o.src || '')) fail(`rules.js: officer card for ${cc} has no https source`);
+
+// ---- quests: every landmark is a real stop a van can reach and sleep near ----
+const tentOnly = g => (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans);
+const canSleep = s => !s.g._dir && !['private', 'no', 'members'].includes(s.g.access) && s.g.overnight !== 'no' && !(s.t === 'camp' && tentOnly(s.g)) && s.g.amenity !== 'parking';
+const ok = sleep.filter(canSleep), lmRows = [];
+for (const L of Object.values(C.LM)) {
+  if (!(L.lat > 34 && L.lat < 72 && L.lon > -25 && L.lon < 45)) fail(`quest landmark ${L.id}: position ${L.lat},${L.lon}`);
+  const near = ok.filter(s => Math.abs(s.lat - L.lat) < .2 && hav(L, s) <= 15).length;
+  lmRows.push([L.id, near]);
+  // Norway, Sweden and Finland allow a night on lay-bys and public parking, so a check-in there needs no campsite nearby.
+  if (!near && !(L.lat >= 58.5 && L.lon >= 4)) fail(`quest landmark ${L.id} (${L.name}): no campsite or motorhome area within the 15 km check-in distance`);
+}
+const ids = new Set(Object.keys(C.LM));
+for (const q of C.QUESTS) {
+  for (const id of q.ids) if (!ids.has(id)) fail(`quest ${q.id}: unknown landmark ${id}`);
+  if (!(q.need >= 1 && q.need <= q.ids.length)) fail(`quest ${q.id}: needs ${q.need} of ${q.ids.length}`);
+}
+for (const [id, w] of Object.entries(C.WINTER || {})) {
+  if (!ids.has(id)) fail(`winter closure for unknown landmark ${id}`);
+  if (!(w[0] >= 1 && w[0] <= 12 && w[1] >= 1 && w[1] <= 12) || !/^https:\/\//.test(w[2] || '')) fail(`winter closure ${id}: months or road-status link`);
+}
+
+// ---- scorecard ----
+const pct = x => (100 * x / n.sleep).toFixed(1) + '%';
+const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)})`,
+  `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; own website read: ${n.web}`,
+  `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];
+console.log(card.join('\n'));
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Accuracy\n' + card.map(l => '- ' + l).join('\n') + '\n');
+if (errs.length) { console.error(`\n${errs.length} accuracy problems:\n` + errs.slice(0, 40).join('\n')); process.exit(1); }
+console.log('accuracy: all checks pass');
