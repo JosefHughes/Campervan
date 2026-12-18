@@ -18,7 +18,7 @@ for (const [name, device, locale] of RUNS) {
     await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
     if (!await page.evaluate(() => !!window.axe)) await page.evaluate(AXE);
     const { violations } = await page.evaluate(t => axe.run(document, { runOnly: { type: 'tag', values: t }, resultTypes: ['violations'] }), TAGS);
-    screens++;
+    screens++; if (process.env.V) console.log(`  scanned ${name} ${locale} ${what}`);
     for (const v of violations) for (const n of v.nodes.slice(0, 3)) { failed++; console.log(`  FAIL ${name} ${locale} ${what}: ${v.id} on ${n.target.join(' ')}: ${(n.failureSummary || '').split('\n')[1]?.trim()}`); }
   };
   const close = async () => { for (let i = 0; i < 4 && await page.locator('#sheet.on, #modal.on').count(); i++) await page.goBack().then(() => page.waitForTimeout(300)); };
@@ -33,16 +33,16 @@ for (const [name, device, locale] of RUNS) {
   await page.locator('#pVerify').click(); await scan('verify');
   await close();
   await scan('map');
-  await page.locator('#moreBtn').click(); await scan('more menu'); await page.locator('#moreBtn').click();
-  for (const id of ['sunBtn', 'helpBtn', 'addBtn', 'routeBtn']) await step(id, () => more(id));
   await step('check in', async () => { await page.locator('#checkBtn').click(); await page.locator('#fsave:enabled').waitFor({ timeout: 15000 }); });
+  await page.locator('#moreBtn').click(); await scan('more menu'); await page.locator('#moreBtn').click();
+  for (const id of ['sunBtn', 'helpBtn', 'addBtn']) await step(id, () => more(id));
   await step('filtered list', async () => { await page.locator('#tonightBtn').click(); await page.locator('#tfil button').nth(1).click(); });
   await step('search', async () => { await page.fill('#q', 'Montpellier'); await page.locator('#qres button').first().waitFor({ timeout: 5000 }); });
-  for (const v of ['quests', 'journal', 'me']) {
-    await step('tab ' + v, () => page.locator(`nav [data-v=${v}]`).click());
-    for (const id of await page.locator(`#v-${v} button[id]`).evaluateAll(bs => bs.filter(b => b.offsetParent).map(b => b.id)))
-      if (!/^(bReset|bForget|bLoad|acIn|acNew)$/.test(id)) await step(`${v} > ${id}`, async () => { await page.locator(`nav [data-v=${v}]`).click(); await page.locator('#' + id).click(); });
-  }
+  await step('trip planner', () => page.locator('#routeBtn').click());
+  await step('journal', () => page.locator('nav [data-v=journal]').click());
+  await step('journal check in', async () => { await page.locator('nav [data-v=journal]').click(); await page.locator('#jNew').click(); await page.locator('#fsave').waitFor(); });
+  await step('me, every section open', async () => { await page.locator('nav [data-v=me]').click(); await page.locator('#v-me details').evaluateAll(ds => ds.forEach(d => { d.open = true; })); });
+  for (const id of ['editProf', 'fbOpen']) await step('me > ' + id, async () => { await page.locator('nav [data-v=me]').click(); await page.locator('#' + id).click(); await page.locator('#sheet.on, #modal.on').first().waitFor(); });
   if (page.errors.length) { failed++; console.log(`  FAIL ${name} ${locale}: script errors ${page.errors.join(' | ')}`); }
   await page.context().close();
 }

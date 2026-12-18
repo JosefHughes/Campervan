@@ -36,19 +36,24 @@ jobs:
           node tests/data.js
   journeys:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install browser
-        run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+        run: npm i --no-save --no-package-lock playwright@1.63.0 axe-core@4.14.1 && npx playwright install --with-deps chromium
       - name: 8 core journeys on 3 phones in 7 languages
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
           node tests/journeys.js
+      - name: Zero WCAG 2.2 AA violations on every screen
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          node tests/a11y.js
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
