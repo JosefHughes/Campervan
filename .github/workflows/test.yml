@@ -36,6 +36,8 @@ jobs:
           node tests/personas.js
           node tests/legacy.js
           node tests/data.js
+      - name: Native speed on a slow phone (slow 4G, 4x slower CPU)
+        run: node tests/speed.js
   journeys:
     runs-on: ubuntu-latest
     timeout-minutes: 15

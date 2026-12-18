@@ -41,6 +41,9 @@ for (const [name, device] of Object.entries(PHONES)) {
   if (name === 'Pixel 5') { // the first screen must stay light on slow mobile networks; the map library loads async and is not counted
     const own = page.scripts.filter(u => !u.includes('maplibre')), kb = Math.round(own.reduce((n, u) => n + fs.statSync(u).size, 0) / 1024);
     check(!own.some(u => /js\/(trip|play|act|tonight|link|spot|wx|rules)\.js|topojson/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip, tonight, game, account, link and spot screens and weather wait until opened, country outlines decode without a library`);
+    // country outlines: Europe and its neighbours only (tools/countries.py); the sleep list waits for them on first open
+    const cc = await page.waitForFunction(() => countryFeats.length && [countryAt(59.33, 18.06), countryAt(37.09, -8.25), countryAt(36.85, -2.3), countryAt(43.3, 5.4)].join(), null, { timeout: 10000 }).then(h => h.jsonValue()).catch(() => '');
+    check(cc === 'Sweden,Portugal,Spain,France' && fs.statSync('data/countries.json').size < 250e3, `country outlines (${Math.round(fs.statSync('data/countries.json').size / 1024)} KB) name the country a spot is in: ${cc}`);
   }
   check(await page.evaluate(() => document.fonts.check('600 20px Fredoka') && document.fonts.check('16px Inter')), 'own fonts load without Google');
   check(await overflow(page) <= 0, 'no sideways scrolling on first screen');
@@ -286,6 +289,26 @@ console.log('Me: impact first, every part one tap away');
   await page.locator('#meCheck').click();
   await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
   check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet .list [data-k]').count() > 0 && !page.errors.length, 'Find a spot to check opens the sleep list on the map ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
+console.log('Morning after');
+{
+  // The morning after a check-in at a known spot, one tap says how the night went and counts as a check of that spot.
+  const { ctx, page } = await open(browser, PHONES['iPhone SE']);
+  await page.locator('#oNear').click();
+  await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  const k = await page.evaluate(() => { const k = document.querySelector('#sheet [data-k]').dataset.k, p = getPoi(k); S.checkins.push({ id: 'mx', key: k, lat: p.lat, lon: p.lon, name: p.n || 'Spot', t: Date.now() - 10 * 36e5, date: today() }); save(); return k; });
+  await page.reload();
+  const ask = page.locator('#sheet.on h2', { hasText: 'How was the night?' });
+  check(await ask.waitFor({ timeout: 10000 }).then(() => true, () => false), 'the morning after a check-in the app asks how the night was');
+  const well = page.locator('#sheet [data-night=well]');
+  check(await well.evaluate(b => b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top) && await overflow(page) <= 0, 'Slept well is on screen without scrolling');
+  await well.click(); await page.waitForTimeout(800);
+  const st = await page.evaluate(k => [S.reports[k]?.at(-1), JSON.parse(localStorage.getItem('stillspot.outbox') || '[]').find(q => q.k === 'r' && q.d.spot_key === k)], k);
+  check(st[0]?.overnight === 'yes' && st[0].quiet === 5 && st[1]?.d.quiet === 5 && !page.errors.length, 'one tap saves the night as a check of that spot: ' + page.errors.join(' '));
+  await page.reload(); await page.waitForTimeout(1500);
+  check(!await ask.count(), 'the question is not asked twice');
   await ctx.close();
 }
 
