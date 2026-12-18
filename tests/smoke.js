@@ -62,6 +62,17 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.locator('#tfil [data-f=acc]').click();
   await page.waitForTimeout(300);
   for (const f of ['kids', 'sig']) { await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); }
+  // Trust: the Verified chip keeps only places checked in the last 12 months; with none here it says so and offers every place.
+  const vk = await page.locator('#sheet [data-k]').nth(1).getAttribute('data-k');
+  await page.evaluate(k => { S.reports[k] = [{ t: Date.now(), date: today(), overnight: 'yes' }]; }, vk);
+  await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300);
+  const vrows = await page.evaluate(() => [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))].map(k => tierOf(getPoi(k))[0]));
+  check(vrows.length >= 1 && vrows.every(t => t === 'verified') && (await page.locator('#sheet').innerText()).includes(`${vrows.length} of them verified`) && !page.errors.length, `Verified filter keeps only verified places and the count says how many (${vrows.length})`);
+  await page.evaluate(k => { delete S.reports[k]; window.realTier = tierOf; tierOf = () => ['unchecked', 0]; }, vk); // as if nothing near here were checked
+  await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300); await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300);
+  check(/No place here is verified yet/.test(await page.locator('#sheet .list').innerText()) && await page.locator('#relax [data-f=all]').count() === 1, 'no verified place here: the list says so and offers every place');
+  await page.locator('#relax [data-f=all]').click(); await page.waitForTimeout(300); await page.evaluate(() => { tierOf = realTier; });
+  check(await page.locator('#tfil button.on').count() === 0 && await page.locator('#sheet [data-k]').count() > 1, 'All places turns the Verified filter off');
   // Wake-up views (tools/views.py): the Great view chip keeps only spots whose view scores 50+, best view first.
   await page.locator('#tfil [data-f=view]').click(); await page.waitForTimeout(300);
   const vs = await page.evaluate(() => [...document.querySelectorAll('#sheet [data-k]')].map(b => viewS(getPoi(b.dataset.k))));
@@ -92,11 +103,25 @@ for (const [name, device] of Object.entries(PHONES)) {
     check(!/Checked today/.test(await page.locator('#sheet').innerText()), 'a note on its own does not mark the spot as freshly checked');
   }
   for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
-    await page.locator(`nav button[data-v=${v}]`).click();
+    if (['quests', 'garage'].includes(v)) { await page.locator('nav button[data-v=me]').click(); await page.locator(`#meOut [data-view=${v}]`).click(); } // quests and the van live under Me
+    else await page.locator(`nav button[data-v=${v}]`).click();
     if (v !== 'map') await page.locator(`#${v}Out > *`).first().waitFor({ timeout: 5000 }).catch(() => {});
     if (v === 'quests') check(/1\/300/.test(await page.locator('#sunm').innerText().catch(() => '')), 'sun coast shared mission shows the live count');
     check(await page.locator(`#v-${v}.on`).count() === 1 && (v === 'map' || await page.locator(`#${v}Out > *`).count() > 0) && await overflow(page) <= 0, `${v} tab opens, shows its content and fits the screen`);
   }
+  // The bottom bar says what the app is for: the map, a trip, your journal, you. The game waits one tap past Me, with its own way back.
+  check((await page.locator('nav button').allInnerTexts()).map(t => t.trim()).join(',') === 'Map,Trip,Journal,Me', 'bottom bar is Map, Trip, Journal, Me');
+  await page.locator('nav button[data-v=journal]').click(); await page.locator('#routeBtn').click(); await page.locator('#rgo, #rq').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet.on #rq').count() === 1, 'Trip in the bottom bar opens the trip planner over the map from another screen');
+  await page.goBack(); await page.waitForTimeout(400);
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#meOut [data-view=quests]').click(); await page.waitForTimeout(300);
+  const meOn = await page.locator('nav button.on').innerText();
+  await page.locator('#questsOut [data-me]').click(); await page.waitForTimeout(400);
+  const backMe = await page.locator('#v-me.on').count() === 1;
+  await page.locator('#meOut [data-view=garage]').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
+  check(meOn.trim() === 'Me' && backMe && await page.locator('#v-me.on').count() === 1, 'Quests and Van open from Me, keep Me lit, and Back (on screen or the phone) returns to Me');
+  await page.locator('nav button[data-v=map]').click(); await page.waitForTimeout(400);
+  check(await page.locator('#v-map.on').count() === 1 && /#map$|\/$/.test(page.url()), 'Map in the bottom bar returns to the map after going Me > Quests > Me');
   await page.locator('[data-close]').first().click().catch(() => {});
   await page.waitForTimeout(300);
   const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
@@ -199,6 +224,8 @@ console.log('Finding your way like a native app');
   check(on.join() === 'Free,Water,Dogs OK' && /within 30 km/.test(sub) && /near Albufeira/.test(await page.locator('#sheet h2').innerText()), 'picking it opens that town with Free, Water and Dogs OK on, within 30 km ' + on + ' / ' + sub);
   await page.locator('#sheet [data-close]').first().click(); await page.locator('#q').fill('dogs, showers'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
   check(/Sleep spots near (you|here)/.test(await page.locator('#qres button').first().innerText()), 'an ask with no place answers around you at once, no network needed');
+  await page.locator('#q').fill('verificados'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
+  check(/Verified/.test(await page.locator('#qres button').first().innerText()), 'asking for verified places (in any app language) turns the Verified filter on');
   // Rows never move under the finger: our own town shows first when the place lookup is slow, places only join below it.
   await ctx.route(/\/api\/geo\?/, async r => { await new Promise(s => setTimeout(s, 2200)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [
     { properties: { name: 'Roquetas de Mar', state: 'Andalusia', country: 'Spain', type: 'town' }, geometry: { coordinates: [-2.614, 36.765] } },
@@ -221,7 +248,7 @@ console.log('Simple mode and Swedish');
   check(await page.evaluate(() => document.documentElement.classList.contains('easy')), 'simple mode turns on from the welcome screen');
   for (const v of ['me', 'map']) { await page.locator(`nav button[data-v=${v}]`).click(); check(await overflow(page) <= 0, `big text fits at 320 px on ${v}`); }
   await page.locator('nav button[data-v=me]').click();
-  check(await page.locator('#meOut .xpb').isHidden() && await page.locator('#meOut .game').isHidden(), 'simple mode hides levels, badges and season on Me');
+  check(await page.locator('#meOut .xpb').isHidden() && await page.locator('#meOut .game').evaluateAll(es => es.every(e => !e.offsetParent)), 'simple mode hides levels, badges, season, quests and the van on Me');
   await page.locator('nav button[data-v=map]').click();
   check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
   await ctx.close();
@@ -254,7 +281,7 @@ console.log('Me: impact first, every part one tap away');
   await page.locator('#meCheck').waitFor({ timeout: 5000 });
   const vh = page.viewportSize().height, top = sel => page.locator(sel).evaluate(e => e.getBoundingClientRect().top);
   check(await top('#meCheck') < vh - 140 && await top('.jump') < vh - 140, 'a new traveller sees how their first check helps, and every part of Me, without scrolling');
-  check(!(await page.locator('#meOut .stat').count()) && !(await page.locator('#meOut .game').evaluate(e => e.open)), 'no wall of zero stats, badges fold away until opened');
+  check(!(await page.locator('#meOut .stat').count()) && !(await page.locator('#meOut details.game').evaluate(e => e.open)), 'no wall of zero stats, badges fold away until opened');
   check(/Portugal/.test(await page.locator('#meOut .rules summary').first().innerText()), 'in the Algarve the Portuguese overnight rules come first');
   await page.locator('.jump button', { hasText: 'Backup' }).click(); await page.waitForTimeout(900);
   const y = await top('#meBak');
