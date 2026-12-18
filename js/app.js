@@ -459,17 +459,6 @@ async function morningAfter() {
   S.nudged = [...S.nudged.slice(-20), c.id]; save();
   map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13); return true;
 }
-// The answer, not an app: a returning traveller opens straight onto tonight's best places near them, with Navigate one tap away.
-// Never a location prompt: a fresh fix only when location is already allowed, else this phone's last fix from the past 3 hours.
-// Not after a check-in in the last 14 hours (that night is settled), and never over a screen, sheet or map the traveller already touched.
-async function tonightOnOpen() {
-  if (!S.profile || S.checkins.some(c => Date.now() - c.t < 14 * 36e5)) return;
-  const free = () => view === 'map' && !panned && !sheet.classList.contains('on') && !modal.classList.contains('on') && !found();
-  const go = c => { if (!free()) return; flyTo(c.lon, c.lat, 11); openTonight({lat: c.lat, lon: c.lon, self: true}); };
-  const last = () => { let c = null; try { c = JSON.parse(localStorage.getItem(HERE)); } catch (e) {} if (c && Date.now() - c.t < 3 * 36e5) go(c); };
-  const st = await navigator.permissions?.query({name: 'geolocation'}).then(r => r.state, () => '');
-  if (st === 'granted' && free()) locate(go, last, true); else last();
-}
 // Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
@@ -589,6 +578,7 @@ function openLandmark(id) { return need('play').then(ok => ok && openLandmark(id
 // Tonight screens (js/tonight.js): sleep spots near you, sky tonight.
 function openPoi(k) { return need('spot').then(ok => ok && openPoi(k)); }
 function openTonight(at) { return need('tonight').then(ok => ok && openTonight(at)); }
+function tonightOnOpen() { return S.profile && need('tonight').then(ok => ok && tonightOnOpen()); }
 function sky(lat, lon) { return need('tonight').then(ok => ok && sky(lat, lon)); }
 // Contributing screens (js/act.js): verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback, sample trip.
 function openVerify(...a) { return need('act').then(ok => ok && openVerify(...a)); }

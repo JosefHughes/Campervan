@@ -50,6 +50,18 @@ async function openTonight(at) {
   sheet.querySelectorAll('.list, #pick').forEach(el => el.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); flyTo(p.lon, p.lat, 13); drill(); openPoi(p.k); });
 }
 
+// The answer, not an app: a returning traveller opens straight onto tonight's best places near them, with Navigate one tap away.
+// Never a location prompt: a fresh fix only when location is already allowed, else this phone's last fix from the past 3 hours.
+// Not after a check-in in the last 14 hours (that night is settled), and never over a screen, sheet or map the traveller already touched.
+async function tonightOnOpen() {
+  if (!S.profile || S.checkins.some(c => Date.now() - c.t < 14 * 36e5)) return;
+  const free = () => view === 'map' && !panned && !sheet.classList.contains('on') && !modal.classList.contains('on') && !found();
+  const go = c => { if (!free()) return; flyTo(c.lon, c.lat, 11); openTonight({lat: c.lat, lon: c.lon, self: true}); };
+  const last = () => { let c = null; try { c = JSON.parse(localStorage.getItem(HERE)); } catch (e) {} if (c && Date.now() - c.t < 3 * 36e5) go(c); };
+  const st = await navigator.permissions?.query({name: 'geolocation'}).then(r => r.state, () => '');
+  if (st === 'granted' && free()) locate(go, last, true); else last();
+}
+
 // ----- sky tonight: darkness, cloud, moon and aurora chance (MET Norway + NOAA Kp, both free) -----
 let kpP = null;
 const kpForecast = () => kpP ||= fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : []).then(rows => rows.map(r => Array.isArray(r) ? {t: r[0], kp: +r[1]} : {t: r.time_tag, kp: +r.kp}).filter(r => r.t && !isNaN(r.kp)).map(r => ({t: Date.parse(r.t.replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(r.t) ? '' : 'Z')), kp: r.kp}))).catch(() => []);
