@@ -25,7 +25,7 @@ async function openTonight(at) {
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
   const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
-  const winter = mon >= 10 || mon <= 2, sea = p => closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0;
+  const winter = mon >= 10 || mon <= 2, sea = p => (closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0) + (p.g?._dir ? 12 : 0); // unconfirmed listings after confirmed ones
   // Places that more sources agree on come first: each agreeing source is worth 4 km, a top spot 15 km more.
   // A great view is worth 6 km; with the view filter on, the view itself leads (best view = 25 km closer).
   const xm = new Map(all.map(([p]) => [p, crossOf(p).length * 4 + (isTop(p) ? 15 : 0) + (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0)])), xc = p => xm.get(p);

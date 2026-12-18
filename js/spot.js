@@ -105,7 +105,7 @@ function openPoi(k) {
     ${site || g.phone || g.opening_hours ? `<p class="small" style="margin:14px 0 0">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}
     ${isSleep ? ruleBox(cc) : ''}
     <div id="ownBox"></div>
-    <p class="small" style="margin:14px 0 0">Emergency: <b>112</b> anywhere in Europe. <button class="btn small ghost" id="pShare">Share this spot</button></p>
+    <p class="small" style="margin:14px 0 8px">Emergency: <b>112</b> anywhere in Europe.</p><button class="btn small ghost" id="pShare">Share this spot</button>
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin-top:14px">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>`);
   if ($('pGap')) $('pGap').onclick = () => { drill(k); openVerify(k); };

@@ -19,6 +19,7 @@ jobs:
       - run: pip install pyarrow numpy
       - run: python3 tools/osm_scan.py 16 /tmp/osm_found.json
       - run: python3 tools/merge_osm.py /tmp/osm_found.json
+      - run: python3 tools/clean_places.py
       - name: Commit
         run: |
           [ -z "$(git status --porcelain data)" ] && exit 0
