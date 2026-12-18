@@ -53,11 +53,21 @@ function openHelp() {
   $('pPick').onclick = () => { if ($('pt').value.trim().length < 3) return toast('Write a short title first'); pinDraft = {kind, hrs, title: $('pt').value.trim(), body: $('pb').value.trim()}; startPick('Tap where the pin goes', (lat, lon) => drop(lat, lon)); };
 }
 
-function quickReport(p, v) {
-  const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', t: Date.now(), date: today(), sparse: sparseAt(p)};
+function quickReport(p, v, x = {}, line) {
+  const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', ...x, t: Date.now(), date: today(), sparse: sparseAt(p)};
   (S.reports[p.k] ||= []).push(rec); save();
-  posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: 0, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
-  refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers'); openPoi(p.k);
+  posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: rec.quiet, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
+  refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, line || (v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers')); openPoi(p.k);
+}
+// The morning after a check-in: one tap says how the night went, and it counts as a check of the spot.
+const NIGHTS = {well: ['yes', {quiet: 5}], noisy: ['yes', {quiet: 2}], moved: ['no', {note: ''}]};
+function morningAsk(k) {
+  const p = getPoi(k); if (!p) return;
+  openSheet(`<h2 style="margin-bottom:4px">How was the night?</h2><p style="margin:0 0 4px">${p.n ? `<b translate="no">${esc(p.n)}</b>` : `<b>${esc(C.TYPES[p.t]?.label || '')}</b>`}</p><p class="small muted" style="margin:0 0 12px">One tap helps the next van.</p>
+    <div class="morning"><button class="btn" data-night="well">Slept well</button><button class="btn alt" data-night="noisy">Noisy night</button><button class="btn alt" data-night="moved">Moved on or not allowed</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost small" data-more>More details</button><button class="btn ghost small" data-close>Not now</button></div>`);
+  sheet.querySelectorAll('[data-night]').forEach(b => b.onclick = () => { const [v, x] = NIGHTS[b.dataset.night]; quickReport(p, v, x, 'Thank you. The next van will know.'); });
+  sheet.querySelector('[data-more]').onclick = () => openVerify(k);
 }
 
 // ----- verify -----
