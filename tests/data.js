@@ -60,6 +60,20 @@ for (const [f, d] of Object.entries(langs)) {
   const bad = Object.keys(d).filter(k => marks(k) !== marks(d[k]));
   ok(!bad.length, `${f} placeholders differ in ${JSON.stringify(bad.slice(0, 3))}`);
 }
+// A campsite listed twice by Overture a few km apart shows once (the better record, with the other's register match);
+// chains and generic names ('Camping-Car Park', 'Camping Municipal') and a club's sites on one host stay separate places.
+const rep = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import repeats
+rows = json.load(sys.stdin); d = repeats(rows); print(json.dumps([sorted(d), rows[0]]))`], {input: JSON.stringify([
+  ['camp', -2.4863, 36.8343, 'Camping La Garrofa', {website: 'http://www.lagarrofa.com/'}, 'ov', 91],
+  ['camp', -2.5164, 36.8262, 'Camping La Garrofa', {website: 'http://www.lagarrofa.com', _reg: {id: 'AL-1'}, _view: {s: 1}}, 'ov', 35],
+  ['mh', 2.1, 45.1, 'Camping-Car Park', {website: 'https://campingcarpark.com/'}, 'ov', 50],
+  ['mh', 2.15, 45.1, 'Camping-Car Park', {website: 'https://campingcarpark.com/'}, 'ov', 50],
+  ['camp', 3.1, 46.1, 'Camping GCU', {website: 'http://gcu.asso.fr/'}, 'ov', 50],
+  ['camp', 3.15, 46.1, 'Camping GCU', {website: 'http://gcu.asso.fr/terrains'}, 'ov', 50],
+  ['camp', 9, 50, 'Place under tents', {}, 'osm'], ['camp', 9.01, 50, 'Place under tents', {}, 'osm'],
+])}));
+ok(JSON.stringify(rep[0]) === '[1]', `only the repeated campsite is dropped, got ${JSON.stringify(rep[0])}`);
+ok(rep[1][4]._reg?.id === 'AL-1' && !rep[1][4]._view, 'the kept campsite takes the register match, not the terrain view');
 fs.rmSync(T, {recursive: true, force: true});
 if (fails.length) { console.error('FAIL\n' + fails.join('\n')); process.exit(1); }
 console.log('data: ok');
