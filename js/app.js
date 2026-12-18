@@ -102,6 +102,7 @@ function overnightInfo(p) {
   // Map data alone never says "allowed": a campsite or motorhome area is likely fine, but nobody has confirmed it.
   if (p.mine && (p.t === 'camp' || p.t === 'mh')) return ['yes', ['You added it']];
   if (g._reg) return ['likely', ['On the official register', `(${g._reg.w}),`, MON[+g._reg.t.slice(5, 7) - 1] + ' ' + g._reg.t.slice(0, 4)]]; // licensed, still not a pitch tonight
+  if (g._dir) return ['unknown', ['Only in a business directory, not yet confirmed']]; // no map, register or word saying camping
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
   if (p.t === 'mh' && g.amenity !== 'parking') return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
   // A plain car park inside a town or park that bans nights outside motorhome areas and campsites is day only.
@@ -223,7 +224,7 @@ function countryAt(lat, lon) {
   return '';
 }
 function inRing(r, [x, y]) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
-// Country outlines arrive as TopoJSON (quantised, delta-coded arcs shared by neighbours); this is all of topojson.feature the app needs.
+// Country outlines (Europe and its neighbours, tools/countries.py) arrive as TopoJSON (quantised, delta-coded arcs shared by neighbours); this is all of topojson.feature the app needs.
 function topoFeats(t) {
   const [kx, ky] = t.transform.scale, [dx, dy] = t.transform.translate;
   const arcs = t.arcs.map(a => { let x = 0, y = 0; return a.map(([u, v]) => [(x += u) * kx + dx, (y += v) * ky + dy]); });
@@ -707,7 +708,7 @@ async function boot(hot) {
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
-  // The small index comes first; the map starts while the big files (sleep spots 420 kB, countries 230 kB) stream in.
+  // The small index comes first; the map starts while the big files (sleep spots 430 kB, country outlines 70 kB, gzipped) stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
   const pIdx = get('data/index.json'), pOv = get('data/sleep.json');
   countriesReady = get('data/countries.json').then(topo => {
