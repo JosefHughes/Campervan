@@ -115,6 +115,7 @@ for (la, lo), rs in tiles.items():
     with open(f'{OUT}/t/{la}_{lo}.json', 'w') as f: json.dump(rs, f, ensure_ascii=False, separators=(',', ':'))
     idx[f'{la}_{lo}'] = collections.Counter(r[0] for r in rs)
 json.dump({'tiles': idx, 'source': 'Overture Maps 2026-11-18 (OpenStreetMap contributors, ODbL; Overture places CDLA-Permissive-2.0)', 'bbox': [-25, 34, 45, 72]}, open(OUT + '/index.json', 'w'), separators=(',', ':'))
-json.dump([[r[0], round(r[1], 3), round(r[2], 3), r[6]] for r in recs if r[0] in ('camp','mh')], open(OUT + '/sleep.json', 'w'), separators=(',', ':'))
+with open(OUT + '/sleep.json', 'w') as f: json.dump([[r[0], round(r[1], 3), round(r[2], 3), r[6]] for r in recs if r[0] in ('camp','mh')], f, separators=(',', ':'))
+__import__('overview').write(OUT)
 shutil.copy(COUNTRIES, OUT + '/countries.json')
 print(len(tiles), 'tiles')

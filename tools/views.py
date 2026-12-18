@@ -189,6 +189,7 @@ def main(a):
         del r[4:]
         if v is not None and v >= 50: r.append(v)
     with open(sp, 'w') as o: json.dump(sl, o, ensure_ascii=False, separators=(',', ':'))
+    __import__('overview').write(os.path.join(ROOT, 'data'))
     vals = sorted(scores.values())
     if vals: print(f'{done} new, {len(vals)} spots with a view score; median {vals[len(vals) // 2]}, 60+: {sum(v >= 60 for v in vals)}, 75+: {sum(v >= 75 for v in vals)}')
 

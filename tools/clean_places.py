@@ -61,6 +61,7 @@ if __name__ == '__main__':
     for t, lo, la in gone:  # sleep.json has 3 decimals and no names: take the closest same-type point
         near = [i for i, s in enumerate(sleep) if s[0] == t and abs(s[1] - lo) < .002 and abs(s[2] - la) < .002 and i not in drop]
         if near: drop.add(min(near, key=lambda i: abs(sleep[i][1] - lo) + abs(sleep[i][2] - la)))
-    json.dump([s for i, s in enumerate(sleep) if i not in drop], open(D + '/sleep.json', 'w'), separators=(',', ':'))
+    with open(D + '/sleep.json', 'w') as f: json.dump([s for i, s in enumerate(sleep) if i not in drop], f, separators=(',', ':'))
+    __import__('overview').write(D)
     json.dump(idx, open(D + '/index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print(n, 'removed')
