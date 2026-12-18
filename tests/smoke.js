@@ -292,6 +292,26 @@ console.log('Me: impact first, every part one tap away');
   await ctx.close();
 }
 
+console.log('Morning after');
+{
+  // The morning after a check-in at a known spot, one tap says how the night went and counts as a check of that spot.
+  const { ctx, page } = await open(browser, PHONES['iPhone SE']);
+  await page.locator('#oNear').click();
+  await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  const k = await page.evaluate(() => { const k = document.querySelector('#sheet [data-k]').dataset.k, p = getPoi(k); S.checkins.push({ id: 'mx', key: k, lat: p.lat, lon: p.lon, name: p.n || 'Spot', t: Date.now() - 10 * 36e5, date: today() }); save(); return k; });
+  await page.reload();
+  const ask = page.locator('#sheet.on h2', { hasText: 'How was the night?' });
+  check(await ask.waitFor({ timeout: 10000 }).then(() => true, () => false), 'the morning after a check-in the app asks how the night was');
+  const well = page.locator('#sheet [data-night=well]');
+  check(await well.evaluate(b => b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top) && await overflow(page) <= 0, 'Slept well is on screen without scrolling');
+  await well.click(); await page.waitForTimeout(800);
+  const st = await page.evaluate(k => [S.reports[k]?.at(-1), JSON.parse(localStorage.getItem('stillspot.outbox') || '[]').find(q => q.k === 'r' && q.d.spot_key === k)], k);
+  check(st[0]?.overnight === 'yes' && st[0].quiet === 5 && st[1]?.d.quiet === 5 && !page.errors.length, 'one tap saves the night as a check of that spot: ' + page.errors.join(' '));
+  await page.reload(); await page.waitForTimeout(1500);
+  check(!await ask.count(), 'the question is not asked twice');
+  await ctx.close();
+}
+
 console.log('Offline');
 {
   const { ctx, page } = await open(browser, PHONES['Pixel 5']);
