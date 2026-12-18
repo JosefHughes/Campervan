@@ -450,13 +450,13 @@ function refreshRoute() {
   map.setPaintProperty('lm', 'circle-color', ['case', ['in', ['get', 'id'], ['literal', [...ST.lmSeen]]], '#ffd166', '#0a2126']);
 }
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
-// The morning after a check-in at a known spot, ask how it was: two taps help the next van.
+// The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 async function morningAfter() {
   const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1);
   if (!c || (S.reports[c.key] || []).some(r => r.t > c.t) || (S.nudged ||= []).includes(c.id)) return;
   await loadAround(c.lat, c.lon, 0); if (!getPoi(c.key)) return;
   S.nudged = [...S.nudged.slice(-20), c.id]; save();
-  map.once('moveend', () => openPoi(c.key)); flyTo(c.lon, c.lat, 13); toast(`How was the night at ${esc(c.name)}?<small>Two taps below help the next van.</small>`);
+  map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13);
 }
 // Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
@@ -581,6 +581,7 @@ function openVerify(...a) { return need('act').then(ok => ok && openVerify(...a)
 function quickReport(...a) { return need('act').then(ok => ok && quickReport(...a)); }
 function writeNote(...a) { return need('act').then(ok => ok && writeNote(...a)); }
 function startAdd() { return need('act').then(ok => ok && startAdd()); }
+function morningAsk(...a) { return need('act').then(ok => ok && morningAsk(...a)); }
 function openCheckin(...a) { return need('act').then(ok => ok && openCheckin(...a)); }
 function openHelp() { return need('act').then(ok => ok && openHelp()); }
 function openPin(...a) { return need('act').then(ok => ok && openPin(...a)); }
