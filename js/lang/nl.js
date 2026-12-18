@@ -393,6 +393,7 @@ StillI18n({
     "Region": "Regio",
     "Country": "Land",
     "Local rules": "Lokale regels",
+    "Looking up places…": "Plaatsen zoeken…",
     "No place found. Try a town name.": "Geen plaats gevonden. Probeer een plaatsnaam.",
     "Search needs a connection. Your own spots still show offline.": "Zoeken heeft internet nodig. Je eigen plekken blijven offline zichtbaar.",
     "Campsite near": "Camping bij",

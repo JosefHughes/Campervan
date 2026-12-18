@@ -196,6 +196,15 @@ console.log('Finding your way like a native app');
   check(on.join() === 'Free,Water,Dogs OK' && /within 30 km/.test(sub) && /near Albufeira/.test(await page.locator('#sheet h2').innerText()), 'picking it opens that town with Free, Water and Dogs OK on, within 30 km ' + on + ' / ' + sub);
   await page.locator('#sheet [data-close]').first().click(); await page.locator('#q').fill('dogs, showers'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
   check(/Sleep spots near (you|here)/.test(await page.locator('#qres button').first().innerText()), 'an ask with no place answers around you at once, no network needed');
+  // Rows never move under the finger: our own town shows first when the place lookup is slow, places only join below it.
+  await ctx.route(/\/api\/geo\?/, async r => { await new Promise(s => setTimeout(s, 2200)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [
+    { properties: { name: 'Roquetas de Mar', state: 'Andalusia', country: 'Spain', type: 'town' }, geometry: { coordinates: [-2.614, 36.765] } },
+    { properties: { name: 'Roquetes', state: 'Catalonia', country: 'Spain', type: 'town' }, geometry: { coordinates: [0.5, 40.82] } }] }) }); });
+  await page.evaluate(() => { window.qlog = []; new MutationObserver(() => qlog.push([...document.querySelectorAll('#qres button')].map(b => b.innerText))).observe(document.getElementById('qres'), { childList: true }); });
+  await page.locator('#q').fill('Roquet'); await page.waitForFunction(() => document.querySelectorAll('#qres button').length >= 2, null, { timeout: 8000 });
+  const qlog = (await page.evaluate(() => qlog)).filter(l => l.length);
+  check(qlog.length >= 2 && qlog.every((l, i) => !i || qlog[i - 1].every((x, j) => l[j] === x)) && qlog.at(-1).filter(x => /Roquetas de Mar/.test(x)).length === 1 && /Local rules/.test(qlog[0][0]),
+    'a slow place lookup never moves a row already on screen, and a town is listed once ' + JSON.stringify(qlog));
   await page.locator('#q').fill(''); await ctx.close();
 }
 
