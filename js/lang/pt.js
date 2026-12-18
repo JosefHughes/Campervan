@@ -713,6 +713,7 @@ StillI18n({
     "Likely": "Provável",
     "Unchecked: map data only": "Por verificar: só dados do mapa",
     "Campsite on the map": "Parque de campismo no mapa",
+    "Only in a business directory, not yet confirmed": "Só num diretório de empresas, ainda não confirmado",
     "Overnight likely, not confirmed yet": "Pernoita provável, ainda não confirmada",
     "Local rule:": "Regra local:",
     "Local rule,": "Regra local,",

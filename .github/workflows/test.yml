@@ -24,6 +24,8 @@ jobs:
         run: pip install -q numpy pillow && python3 tools/views.py --selftest
       - name: No old app name outside the migration code
         run: "! git grep -n -i 'roam[q]uest' -- . ':!js/legacy.js' ':!tests/legacy.js'"
+      - name: Spot data and quest accuracy
+        run: node tests/accuracy.js
       - name: Install browser
         run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Run phone tests

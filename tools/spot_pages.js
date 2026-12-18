@@ -99,7 +99,7 @@ function status(s) {
 const spots = [], dumps = [];
 for (const f of fs.readdirSync(path.join(ROOT, 'data/t'))) {
   for (const [t, lon, lat, n, g, , q] of JSON.parse(fs.readFileSync(path.join(ROOT, 'data/t', f)))) {
-    if ((t === 'camp' || t === 'mh') && n) spots.push({t, lon, lat, n, g: g || {}, q: q || 0});
+    if ((t === 'camp' || t === 'mh') && n && !g?._dir) spots.push({t, lon, lat, n, g: g || {}, q: q || 0}); // no public page for an unconfirmed directory listing
     if (t === 'dump' || ((t === 'camp' || t === 'mh') && YES.has((g || {}).sanitary_dump_station))) dumps.push({t, lon, lat, n: n || '', fee: (g || {}).fee});
   }
 }
