@@ -431,6 +431,7 @@ StillI18n({
     "Region": "Region",
     "Country": "Land",
     "Local rules": "Lokala regler",
+    "Looking up places…": "Söker platser…",
     "No place found. Try a town name.": "Ingen plats hittades. Prova ett ortnamn.",
     "Search needs a connection. Your own spots still show offline.": "Sökningen behöver internet. Dina egna platser syns även offline.",
     "Campsite near": "Camping nära",

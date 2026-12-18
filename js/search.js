@@ -25,24 +25,35 @@
     hits = r; box.hidden = !r.length && !empty;
     box.innerHTML = r.length ? r.map((x, i) => `<button data-i="${i}" role="option"><span>${esc(x.name)}</span><span class="small muted">${[x.kind].flat().map(k => `<span>${esc(k)}</span>`).join(' · ')}</span></button>`).join('') : empty ? `<p class="small muted">${empty}</p>` : '';
   };
-  const mine = s => {
-    const ql = s.toLowerCase(), out = TOWNS.filter(x => x[0].toLowerCase().includes(ql)).map(x => ({name: x[0], lat: x[1], lon: x[2], kind: 'Local rules'}));
-    for (const p of POI.values()) { if (out.length >= 8) break; if (p.n && C.TYPES[p.t]?.group === 'sleep' && p.n.toLowerCase().includes(ql)) out.push({name: p.n, lat: p.lat, lon: p.lon, kind: C.TYPES[p.t].label, k: p.k}); }
+  // Towns with local rules first, then our own sleep spots by name; in a plain-words ask a town carries the ask and spots stay out.
+  const mine = (s, a) => {
+    const ql = s.toLowerCase(), out = TOWNS.filter(x => x[0].toLowerCase().includes(ql)).slice(0, 6).map(x => ({name: x[0], lat: x[1], lon: x[2], kind: a ? askKind(a) : 'Local rules', ask: a}));
+    if (!a) for (const p of POI.values()) { if (out.length >= 6) break; if (p.n && C.TYPES[p.t]?.group === 'sleep' && p.n.toLowerCase().includes(ql)) out.push({name: p.n, lat: p.lat, lon: p.lon, kind: C.TYPES[p.t].label, k: p.k}); }
     return out;
   };
+  const same = (x, y) => x.name.split(',')[0].toLowerCase() === y.name.split(',')[0].toLowerCase() && Math.abs(x.lat - y.lat) + Math.abs(x.lon - y.lon) < .05;
+  // A row never moves once it is on screen, so a tap always lands on what the finger aimed at: while places are looked up the
+  // list shows one quiet line, then towns, places and spots appear at once. If the answer is slow (1.5 s) or the phone is
+  // offline, our own results show first (a list closed meanwhile by Back or a tap elsewhere stays closed) and places that arrive later only join below them. Enter while waiting picks the top answer.
+  let shown = null, enter = false, t2;
   const run = () => {
-    const raw = q.value.trim(), id = ++n; clearTimeout(t);
+    const raw = q.value.trim(), id = ++n; clearTimeout(t); clearTimeout(t2); shown = null; enter = false;
     if (raw.length < 2) return show([]);
     const a = ask(raw), s = a ? a.rest : raw, c = here();
     // A plain-words ask with no place in it answers around you at once, offline too.
-    const own = a && s.length < 2 ? [{name: me && c === me ? 'Sleep spots near you' : 'Sleep spots near here', lat: c.lat, lon: c.lon, kind: askKind(a), ask: a}] : mine(s); show(own);
-    if (s.length < 3) return;
+    const own = a && s.length < 2 ? [{name: me && c === me ? 'Sleep spots near you' : 'Sleep spots near here', lat: c.lat, lon: c.lon, kind: askKind(a), ask: a}] : mine(s, a);
+    if (s.length < 3) return show(own);
+    const early = () => { if (id === n && !box.hidden && own.length) { show(shown = own); if (enter) go(own[0]); } };
+    if (navigator.onLine === false) early(); else { show([], 'Looking up places…'); t2 = setTimeout(early, 1500); }
     // An ask also looks up the words as typed, so a town like Agua Amarga is still found by its name.
     const geo = (w, a2) => fetch(API ? `${API}/geo?q=${encodeURIComponent(w)}` : `https://photon.komoot.io/api/?q=${encodeURIComponent(w)}&limit=6`).then(r => r.json()).then(j => j.features.map(f => { const o = f.properties; return {name: [o.name, o.state, o.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], kind: a2 ? askKind(a2) : KIND[o.type] || 'Place', type: o.type, ask: a2}; }));
     t = setTimeout(() => Promise.all([geo(s, a), a ? geo(raw).catch(() => []) : []]).then(([far, plain]) => {
-      if (id !== n) return;
-      show([...far.slice(0, a ? 4 : 10), ...plain.slice(0, 3), ...(a ? mine(raw) : own)].slice(0, 10), 'No place found. Try a town name.');
-    }).catch(() => { if (id === n && !own.length) show([], 'Search needs a connection. Your own spots still show offline.'); }), 300);
+      if (id !== n || box.hidden) return; clearTimeout(t2);
+      const towns = own.filter(x => !x.k), places = [...far.slice(0, a ? 4 : 10), ...plain.slice(0, 3)], keep = shown || towns,
+        all = [...keep, ...places, ...(shown ? [] : own.filter(x => x.k))];
+      show(all.filter((x, i) => !all.slice(0, i).some(y => same(x, y))).slice(0, 10), 'No place found. Try a town name.');
+      if (enter && hits[0]) go(hits[0]);
+    }).catch(() => { if (id !== n || box.hidden) return; clearTimeout(t2); if (own.length) { if (!shown) show(shown = own); if (enter) go(own[0]); } else show([], 'Search needs a connection. Your own spots still show offline.'); }), 300);
   };
   const go = x => {
     show([]); q.blur(); q.value = x.ask ? '' : x.name.split(',')[0]; setView('map'); window.StillMetrics?.hit(x.ask ? 'ask' : 'search');
@@ -53,7 +64,7 @@
   };
   q.addEventListener('input', run);
   q.addEventListener('focus', run);
-  q.addEventListener('keydown', e => { if (e.key === 'Enter' && hits[0]) { e.preventDefault(); go(hits[0]); } else if (e.key === 'Escape') { q.value = ''; show([]); q.blur(); } });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && (hits[0] || box.querySelector('p'))) { e.preventDefault(); if (hits[0]) go(hits[0]); else enter = true; } else if (e.key === 'Escape') { q.value = ''; show([]); q.blur(); } });
   box.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) go(hits[+b.dataset.i]); });
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#qres, .search')) show([]); });
   run();

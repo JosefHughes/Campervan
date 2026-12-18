@@ -727,6 +727,7 @@ StillI18n({
     "Region": "Região",
     "Country": "País",
     "Local rules": "Regras locais",
+    "Looking up places…": "A procurar locais…",
     "No place found. Try a town name.": "Nenhum sítio encontrado. Experimenta o nome de uma cidade.",
     "Search needs a connection. Your own spots still show offline.": "A pesquisa precisa de ligação. Os teus próprios locais continuam a aparecer offline.",
     "Campsite near": "Parque de campismo perto de",
