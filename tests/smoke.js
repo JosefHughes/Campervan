@@ -316,14 +316,17 @@ console.log('Offline');
   await page.locator('#oNear').click(); // the welcome screen does not come back after this
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   await page.reload(); // now the worker controls the page and caches what it fetches
-  await page.locator('#tonightBtn').click();
-  await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  // The answer, not an app: a returning traveller sees tonight's best place and Navigate without a single tap.
+  check(await page.locator('#pick a.btn').waitFor({ timeout: 10000 }).then(() => true, () => false) && await page.locator('#pick a.btn').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), 'a returning traveller opens onto tonight\'s best place with Navigate on screen, zero taps');
   await page.waitForTimeout(1000);
   await ctx.setOffline(true);
   await page.reload();
-  await page.locator('#tonightBtn').click({ timeout: 10000 });
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
-  check(await page.locator('#sheet [data-k]').count() > 5, 'app opens offline and still lists nearby sleep spots');
+  check(await page.locator('#sheet [data-k]').count() > 5, 'app opens offline straight onto nearby sleep spots');
+  await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('#sheet.on').count() === 0 && page.url().startsWith(BASE), 'Back closes the list and stays in the app');
+  await page.locator('#tonightBtn').click({ timeout: 10000 });
+  await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   await page.keyboard.press('Escape');
   await page.locator('#routeBtn').click();
   check(await page.locator('#sheet.on h2', { hasText: 'Plan a trip' }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'route planner opens offline (its screen file is cached)');
