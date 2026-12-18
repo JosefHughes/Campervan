@@ -5,7 +5,7 @@ of an existing point of the same type (150 m for sleep spots, against campsites 
 earlier OSM-scan records (src 'osmx') are replaced. Every record keeps _ed (last OSM edit date); a caravan site
 that duplicates a sleep spot with no date (mostly Overture places) lends it its OSM date, since it is the same place."""
 import json, math, os, sys, glob
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk, CLOSED
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 found = json.load(open(sys.argv[1] if len(sys.argv) > 1 else '/tmp/osm_found.json'))
 KEEP = {'fee', 'charge', 'opening_hours', 'access', 'operator', 'drinking_water', 'water_point', 'toilets:disposal', 'check_date', 'survey:date', 'power_supply', 'motorhome', '_ed'}
@@ -25,7 +25,7 @@ for lon, lat, g in found:
     a = g.get('amenity')
     if g.get('access') in ('private', 'no'): continue
     if g.get('tourism') == 'caravan_site' or (a == 'parking' and (g.get('motorhome') in ('yes', 'designated') or g.get('overnight') == 'yes')):
-        if junk(g.get('name', '')) or g.get('overnight') == 'no' or g.get('access') == 'customers': continue
+        if junk(g.get('name', '')) or CLOSED.search(g.get('name', '')) or g.get('overnight') == 'no' or g.get('access') == 'customers': continue
         t = 'mh'; tags = {k: v for k, v in g.items() if k in SKEEP and v}
         if a == 'parking': tags['amenity'] = 'parking'   # app shows overnight as unknown unless overnight=yes
     elif a == 'sanitary_dump_station': t = 'dump'
