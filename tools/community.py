@@ -64,7 +64,7 @@ def clean(k, d, mid):
             return None
         return 'reports', {**base, 'spot_key': s(d['spot_key'], 40), 'overnight': ov, 'price': s(d.get('price'), 10), 'amount': s(d.get('amount'), 19),
                            'quiet': max(0, min(5, int(d.get('quiet') or 0))), 'has': [h for h in (d.get('has') or [])[:10] if h in HAS], 'note': s(d.get('note'), 280),
-                           **({'dog': d['dog']} if d.get('dog') in ('yes', 'leashed', 'no') else {}), **({'sig': int(d['sig'])} if str(d.get('sig')) in ('0', '1', '2') else {}), **({'op': s(d['op'], 20)} if d.get('op') else {}),
+                           **({'dog': d['dog']} if d.get('dog') in ('yes', 'leashed', 'no') else {}), **({'view': d['view']} if d.get('view') in ('wow', 'nice', 'none') else {}), **({'sig': int(d['sig'])} if str(d.get('sig')) in ('0', '1', '2') else {}), **({'op': s(d['op'], 20)} if d.get('op') else {}),
                            **({'tilt': round(min(30.0, abs(float(d['tilt']))), 1)} if type(d.get('tilt')) in (int, float) and abs(d['tilt']) < 1e6 else {}),
                            **({'db': max(20, min(100, int(d['db'])))} if type(d.get('db')) in (int, float) and abs(d['db']) < 1e6 else {})}
     if k == 's':
@@ -191,7 +191,7 @@ def main():
         db[k].sort(key=lambda x: x['created_at'])
     # Open data: traveller checks as GeoJSON under ODbL, without device ids.
     feats = [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [r['lon'], r['lat']]},
-              'properties': {k: r[k] for k in ('spot_key', 'overnight', 'dog', 'price', 'quiet', 'has', 'note', 'sig', 'op', 'tilt', 'db', 'created_at') if k in r}} for r in db['reports']]
+              'properties': {k: r[k] for k in ('spot_key', 'overnight', 'dog', 'view', 'price', 'quiet', 'has', 'note', 'sig', 'op', 'tilt', 'db', 'created_at') if k in r}} for r in db['reports']]
     feats += [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [x['lon'], x['lat']]},
                'properties': {'added_spot': x['key'], 'type': x['type'], 'name': x.get('name', ''), 'created_at': x['created_at']}} for x in db['spots']]
     gj = json.dumps({'type': 'FeatureCollection', 'license': 'ODbL-1.0', 'attribution': 'Stillspot travellers, OpenStreetMap contributors', 'features': feats}, separators=(',', ':'), ensure_ascii=False)

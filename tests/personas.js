@@ -137,9 +137,9 @@ const browser = await chromium.launch();
   if (await page.locator('#rahead').count()) { await tap(page, '#rahead'); check(/water|dump|LPG|Fuel/i.test(await sheetText(page)), 'along-route finder lists water, dump and fuel ahead'); await tap(page, '#aBack'); }
   await page.locator('#rout [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
   await tap(page, '#pVerify');
-  for (const s of ['[data-q="overnight"] [data-v="yes"]', '[data-q="price"] [data-v="free"]', '[data-q="quiet"] [data-v="4"]', '[data-q="sig"] [data-v="2"]']) await tap(page, s);
+  for (const s of ['[data-q="overnight"] [data-v="yes"]', '[data-q="price"] [data-v="free"]', '[data-q="quiet"] [data-v="4"]', '[data-q="view"] [data-v="wow"]', '[data-q="sig"] [data-v="2"]']) await tap(page, s);
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');
-  check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor'), 'her signal report (Telenor, good) is shared');
+  check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor' && p.d?.view === 'wow'), 'her signal report (Telenor, good) and her wake-up view rating are shared');
   // Nightly check-in in two taps: the sheet finds where she is by itself, the details stay folded away.
   await tap(page, '[data-close]'); const t0 = page.taps; await tap(page, '#checkBtn');
   await page.locator('#fsave:enabled').waitFor({ timeout: 15000 }).catch(() => {});
@@ -259,7 +259,12 @@ const browser = await chromium.launch();
   await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   check(/Locais para dormir|Onde dormir/.test(await sheetText(page)), 'the sleep list speaks Portuguese');
   check(!(await english(page)).length, 'no English left in the Portuguese sleep list ' + (await english(page)).join(' | '));
+  // He wants to wake up to the sea: the Great view chip keeps spots whose terrain view scores 50+ and says what he will see.
+  await tap(page, '#tfil [data-f="view"]'); await page.waitForTimeout(300);
+  check(await page.locator('#sheet .list [data-k], #pick [data-k]').count() >= 3 && /pôr do sol sobre o mar|nascer do sol sobre o mar|vista de mar|pérola escondida/.test(await sheetText(page)), 'Great view lists Algarve spots with sea views, in Portuguese');
+  check(!(await english(page)).length, 'no English left in the Great view list ' + (await english(page)).join(' | '));
   await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
+  check(await page.locator('#viewBox svg').count() === 1 && /Vista ao acordar/.test(await sheetText(page)), 'the spot page draws the wake-up view skyline');
   check(/112/.test(await sheetText(page)), 'emergency number 112 is on the spot page');
   check(!(await english(page)).length, 'no English left on the Portuguese spot page, overnight rules included ' + (await english(page)).join(' | '));
   await tap(page, '#pCop'); await snap(page, 'joao', 'officer'); const cop = await sheetText(page);
