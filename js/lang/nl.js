@@ -25,7 +25,7 @@ StillI18n({
     'Map info updated # years ago': 'Kaartinfo bijgewerkt # jaar geleden',
     'Level # · {t} · # XP to level #': 'Level # · {t} · # XP tot level #',
     // navigation and header
-    'Map': 'Kaart', 'Quests': 'Quests', 'Journal': 'Dagboek', 'Van': 'Camper', 'Me': 'Ik', 'Stillspot': 'Stillspot',
+    'Map': 'Kaart', 'Quests': 'Quests', 'Trip': 'Reis', 'Journal': 'Dagboek', 'Van': 'Camper', 'Me': 'Ik', 'Stillspot': 'Stillspot',
     'Level #': 'Level #', 'Coins': 'Munten', '# coins': '# munten', 'Your level and XP': 'Je level en XP',
     'Sleep spots near here': "Slaapplekken hier", 'Check in': 'Inchecken', 'More': "Meer", 'Route': "Route", 'Location': "Locatie", 'Show my location': 'Toon mijn locatie',
     'Chase the sun': 'Achter de zon aan', 'Plan a route': 'Route plannen', 'Help on the road': 'Hulp onderweg', 'Add a spot that is missing from the map': 'Voeg een plek toe die nog niet op de kaart staat',

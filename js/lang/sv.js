@@ -25,7 +25,7 @@ StillI18n({
     'Map info updated # years ago': 'Kartinfo uppdaterad för # år sedan',
     'Level # · {t} · # XP to level #': 'Nivå # · {t} · # XP till nivå #',
     // navigation and header
-    'Map': 'Karta', 'Quests': 'Uppdrag', 'Journal': 'Dagbok', 'Van': 'Bilen', 'Me': 'Jag', 'Stillspot': 'Stillspot',
+    'Map': 'Karta', 'Quests': 'Uppdrag', 'Trip': 'Resa', 'Journal': 'Dagbok', 'Van': 'Bilen', 'Me': 'Jag', 'Stillspot': 'Stillspot',
     'Level #': 'Nivå #', 'Coins': 'Mynt', '# coins': '# mynt', 'Your level and XP': 'Din nivå och XP',
     'Sleep spots near here': "Sovplatser nära", 'Check in': 'Checka in', 'More': "Mer", 'Route': "Rutt", 'Location': "Position", 'Show my location': 'Visa min position',
     'Chase the sun': 'Jaga solen', 'Plan a route': 'Planera rutt', 'Help on the road': 'Hjälp på vägen', 'Add a spot that is missing from the map': 'Lägg till en plats som saknas på kartan',
