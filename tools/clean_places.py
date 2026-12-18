@@ -1,12 +1,67 @@
-"""Drop Overture 'campground'/'rv_park' entries that are really dealers, rental firms, workshops or offices
-(e.g. 'Wohnmobilvermietung Nürnberg', 'Hayes Caravan Sales', 'Stadsbudskontoret'), and sleep spots listed twice
-(Overture often repeats one campsite a few km off: 'Camping La Garrofa' at 1 and 4 km from the real gate).
-build_data.py uses junk() and repeats(); run this file to clean data/ in place without a rebuild.
-OSM records are never dropped as junk, and only as a repeat when another OSM record has the same name and website."""
+"""Keep only real places to stay in the sleep layer. Drops:
+- Overture 'campground'/'rv_park' entries that are dealers, rental firms, workshops or offices ('Hayes Caravan Sales');
+- Overture entries that are something else: villages, picnic areas, fishing lakes, scout and school camps, cabins,
+  shops, town halls ('Aktepe Köyü', 'Baraj Piknik Alanı', 'Commune de Goumois'), or have no name, website or word saying
+  camping at all (hand check 2026-12-18: 1 in 58 of those was a campsite);
+- anything named as closed, on any source ('Lothe Camping - Closed');
+- sleep spots listed twice: Overture repeats ('Camping La Garrofa' at 1 and 4 km), and OpenStreetMap twins (a campsite
+  mapped as an area and as a point inside it).
+Overture entries with a website but nothing that says camping are kept and tagged _dir (half were campsites): the app says
+"only in a business directory" instead of "overnight likely". build_data.py and merge_osm.py use the same rules; run
+this file to clean data/ in place without a rebuild. It also rewrites sleep.json and index.json from the tiles."""
 import json, re, os, glob, math
 BIZ = re.compile(r"vermietung|verleih|rental|\bsales\b|dealer|händler|\bhandel|vertrieb|zubehör|tillbehör|accessor|autohaus|werkstatt|verkstad|reparat|ausbau|leasing|\bhire\b|uthyrning|utleie|udlejning|vuokra|flytt|stadsbud|kontor|trading|shopping|melamine|\bbygg\b|immobil|(reisemobile|wohnmobile|caravans|campers|motorhomes|husbilar|bobiler)\s*(gmbh|ltd|e\.?k\.?|ab|as)?\.?$", re.I)
 STAY = re.compile(r"camping|campsite|camp site|stellpl|ställplats|platz|parkering|holiday park|caravan park|touring|certifi?cated? location|\bCL\b|farm|resort|entsorg|leisure park|lodge|glamping|aire|area sosta|área|für wohnmobile|för husbilar|for motorhomes", re.I)
 def junk(name): return bool(name) and bool(BIZ.search(name)) and not STAY.search(name)
+
+# Words that say a place is somewhere a van or tent can stay (any language we cover).
+CAMPW = re.compile(r"camp|kamp|kemp|c[aàá]mping|zelt|tält|telt(?!e)|leir|caravan|karavan|wohnmobil|reisemobil|womo|stellpl|ställpl|husbil|bobil|matkailuauto|matkailuvaunu|leirintä|motorhome|camper|\baires?\b|aire d|sosta|autocarav|glamping|touring|naturis|fkk|bivouac|biwak|bivac|namiot|кемп|кэмп|къмпинг|палат|κάμπινγκ|κατασκ|táborhely|tabara|stovyklav|kempings|telkimis|lejrplads|teltplads|shelter|\bcl\b|\bc\.l\.|\bcs\b|certificated|pitches|tent|vanlife|\brv\b|minicamp|huttopia|siblu|orbitur|recreatiepark|glamp|glemp|ferme|farm|hoeve|boerderij|holiday park|caravan park|vakantiepark|parkering|rastplats|área de|area de", re.I)
+# Words that say it is something else: a village, picnic area, fishing lake, shop, firm, cabin or room let, scout or school camp.
+OTHER = re.compile(r"yayla|\btábor\b|colonie|groepsaccommodatie|gîte|köyü|\bköy\b|mahalle|piknik|picnic|\borman\w*\b|mesire|dinlenme|tesis|şelale|kulesi|alabalık|horgász|fishing|angel(see|teich)|pond\b|horgásztó|\bcommune de|\bstadt |\bgemeinde\b|ayuntamiento|comune di|kommune\b|municipality|scout|pfadfind|spejder|skaut|harcer|gilwell|jugendherberge|youth hostel|schullandheim|leirskole|kulcsosház|apartma|apartman|apartment|pokoje|\bvilla\b|cottage|bungalow\b|chalet|\bhotel\b(?!.*camp)|hostel|b&b|bed and breakfast|guest ?house|pension\b|sauna|pirts|ravintola|restaurant|pizzer|gmbh(?!.*camp)|\bsrl\b|\bltd\b(?!.*camp)|accessoir|zubehör|textile|technik|shop\b|myshopify|olx\.|airbnb|booking\.com|hot ?tub|retreat\b|academy|akademi|академ|activity cent|quads|paintball|golf|stadion|садов|dacha|дача|castle|fort\b|museum|church|kirche|cemetery|watchtower|gözetleme", re.I)
+# A listing that says it is closed (on the map or in a business directory). 'ex-Name' only means it was renamed.
+CLOSED = re.compile(r"\b(geschlossen|closed|fermée?|cerrado|chiuso|stängd|nedlagd?|lukket|suljettu)\b|\bex[ -](campeggio|camping|base)\b", re.I)
+def host(web): return (web or '').lower().split('//')[-1].removeprefix('www.')
+def verdict(r):
+    """'closed', 'other' (not a place to stay), 'unconfirmed' (directory listing with nothing that says camping) or ''."""
+    n, g = r[3] or '', r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
+    if CLOSED.search(n): return 'closed'
+    if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_reg'): return ''   # mapped by a person, or on an official register
+    w = host(g.get('website')); camp = bool(CAMPW.search(n) or CAMPW.search(w.split('/')[0]))
+    if re.search(r"scout|pfadfind|spejder|skaut|harcer|gilwell|picnic|piknik", n + ' ' + w, re.I): return 'other'   # group-only camps, day areas
+    if not camp and (OTHER.search(n) or OTHER.search(w.split('/')[0])): return 'other'
+    if camp: return ''
+    return 'unconfirmed' if w else 'other'
+
+def _n(s): return re.sub(r'\W', '', (s or '').lower())
+def twins(rows):
+    """Indexes of sleep records that are the same mapped place twice: OpenStreetMap often has a campsite as an area and as a
+    point inside it. Same type, and within 25 m with a matching or missing name, or within 100 m with the same name."""
+    cell = {}
+    for i, r in enumerate(rows):
+        if r[0] in ('camp', 'mh'): cell.setdefault((int(r[1] // .005), int(r[2] // .005)), []).append(i)
+    drop = set()
+    for i, r in enumerate(rows):
+        if r[0] not in ('camp', 'mh') or i in drop: continue
+        cx, cy = int(r[1] // .005), int(r[2] // .005)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for j in cell.get((cx + dx, cy + dy), ()):
+                    if j <= i or j in drop: continue
+                    o = rows[j]
+                    if o[0] != r[0]: continue
+                    d = math.hypot((r[1] - o[1]) * 111e3 * math.cos(math.radians(r[2])), (r[2] - o[2]) * 111e3)
+                    a, b = _n(r[3]), _n(o[3])
+                    if d < 25 and (not a or not b or a in b or b in a) or d < 100 and a and a == b:
+                        w = lambda x: (len(x[4]) if len(x) > 4 and isinstance(x[4], dict) else 0, bool(x[3]))
+                        k, x = (i, j) if w(r) >= w(o) else (j, i)
+                        drop.add(x); K, X = rows[k], rows[x]
+                        if len(X) > 4 and isinstance(X[4], dict) and len(K) > 4 and isinstance(K[4], dict):
+                            for t, v in X[4].items(): K[4].setdefault(t, v)
+                        if not K[3] and X[3]: K[3] = X[3]
+                        if x == i: break
+                if i in drop: break
+            if i in drop: break
+    return drop
 
 # Words that say what a place is, not which one it is: 'Camping Municipal' 2 km from another is another place.
 GENERIC = set('camping campsite camp site sites aire aires area areas de del la le les el los das der di du des the and och og i '
@@ -45,22 +100,65 @@ def repeats(rows):
             else: kept.append(i)
     return drop
 
+TODAY = __import__('datetime').date.today().isoformat()
+def iso(v):
+    """A mapper's check date as YYYY-MM(-DD), or None when it can't be read for sure. Apps parse '28/12/2024' as nothing
+    and '2025/12/18' or '23-10-06' as whatever they guess, so a wrong date could make a spot look verified."""
+    v = v.strip(); m = re.fullmatch(r'(\d{4})(?:[-/.](\d\d?)(?:[-/.](\d\d?))?)?', v) or re.fullmatch(r'(\d{4})(\d\d)(\d\d)', v)
+    if m: y, mo, d = m.group(1), m.group(2) or '01', m.group(3)
+    else:
+        m = re.fullmatch(r'(\d\d?)[./-](\d\d?)[./-](\d{4})', v)   # day first, as everywhere in Europe
+        if not m: return None
+        d, mo, y = m.groups()
+    if not (1 <= int(mo) <= 12 and (d is None or 1 <= int(d) <= 31) and '1990' <= y): return None
+    return f'{y}-{int(mo):02d}' + (f'-{int(d):02d}' if d else '')
+
+def tidy(r):
+    """Fix fields any record can carry: unreadable check dates go, a web address used as the name moves to website."""
+    g = r[4] if len(r) > 4 and isinstance(r[4], dict) else None
+    if g:
+        for k in ('check_date', 'survey:date'):
+            if k in g:
+                v = iso(g[k])
+                if v and v <= TODAY: g[k] = v
+                else: del g[k]
+    if re.match(r'https?://', r[3] or ''):
+        if g is not None and not g.get('website'): g['website'] = r[3]
+        r[3] = ''
+
+def clean(rows):
+    """Clean one tile in place: returns (kept rows, number dropped)."""
+    for r in rows: tidy(r)
+    drop = repeats(rows) | twins(rows); keep = []
+    for i, r in enumerate(rows):
+        if r[0] in ('camp', 'mh') and i not in drop:
+            v = 'other' if _src(r) == 'ov' and junk(r[3]) else verdict(r)
+            if v in ('other', 'closed'): drop.add(i)
+            elif v == 'unconfirmed': r[4]['_dir'] = 1
+            elif isinstance(r[4] if len(r) > 4 else None, dict): r[4].pop('_dir', None)
+        if i not in drop: keep.append(r)
+    return keep, len(drop)
+
 if __name__ == '__main__':
+    import sys
     D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
-    idx = json.load(open(D + '/index.json')); gone = []; n = 0
-    for f in glob.glob(D + '/t/*.json'):
-        rows = json.load(open(f)); rep = repeats(rows); keep = []
-        for i, r in enumerate(rows):
-            if i in rep or r[0] in ('camp', 'mh') and _src(r) == 'ov' and junk(r[3]):
-                gone.append(r[:3]); n += 1
-                c = idx['tiles'][os.path.basename(f)[:-5]]; c[r[0]] -= 1
-            else: keep.append(r)
-        if rep or len(keep) != len(rows): json.dump(keep, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
-    sleep = json.load(open(D + '/sleep.json'))
-    drop = set()
-    for t, lo, la in gone:  # sleep.json has 3 decimals and no names: take the closest same-type point
-        near = [i for i, s in enumerate(sleep) if s[0] == t and abs(s[1] - lo) < .002 and abs(s[2] - la) < .002 and i not in drop]
-        if near: drop.add(min(near, key=lambda i: abs(sleep[i][1] - lo) + abs(sleep[i][2] - la)))
-    json.dump([s for i, s in enumerate(sleep) if i not in drop], open(D + '/sleep.json', 'w'), separators=(',', ':'))
+    check = '--check' in sys.argv   # CI: fail if the data still holds anything clean() would change
+    idx = json.load(open(D + '/index.json')); n = 0; sleep = []; bad = []
+    for f in sorted(glob.glob(D + '/t/*.json')):
+        rows = json.load(open(f)); before = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
+        keep, d = clean(rows); n += d
+        out = json.dumps(keep, ensure_ascii=False, separators=(',', ':'))
+        if out != before:
+            if check: bad.append(f'{os.path.basename(f)}: {d} to drop or retag')
+            else: open(f, 'w').write(out)
+        c = {}
+        for r in keep: c[r[0]] = c.get(r[0], 0) + 1
+        idx['tiles'][os.path.basename(f)[:-5]] = c
+        sleep += [[r[0], round(r[1], 3), round(r[2], 3), r[6] if len(r) > 6 else 0] for r in keep if r[0] in ('camp', 'mh')]
+    if check:
+        if json.load(open(D + '/sleep.json')) != sleep: bad.append('sleep.json does not match the tiles')
+        if json.load(open(D + '/index.json')) != idx: bad.append('index.json counts do not match the tiles')
+        print('\n'.join(bad[:20]) or f'clean: {len(sleep)} sleep spots, nothing to drop'); sys.exit(1 if bad else 0)
+    json.dump(sleep, open(D + '/sleep.json', 'w'), separators=(',', ':'))
     json.dump(idx, open(D + '/index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(n, 'removed')
+    print(n, 'removed,', len(sleep), 'sleep spots')

@@ -196,6 +196,8 @@ nav button.on{color:var(--gold)}
 .easy .logo{display:block!important}
 .linkbtn{background:none;border:0;padding:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer}
 button.link{background:none;border:0;padding:0 4px;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer;min-height:44px}
+/* links inside a line of text keep a 44 px tap area without pushing the lines apart */
+p>.tap,p>button.link{min-height:0;padding-top:13px;padding-bottom:13px;margin-top:-13px;margin-bottom:-13px}
 .wph{display:flex;gap:8px;overflow-x:auto;margin:10px 0 0;flex-wrap:wrap}.wph a{flex:0 0 31%;color:var(--mute);text-decoration:none}.wph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:#0b2228}.wph small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wph p{flex-basis:100%;margin:2px 0 0}
 /* phone first: native feel, thumb reach, sheets instead of pop-ups */
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}

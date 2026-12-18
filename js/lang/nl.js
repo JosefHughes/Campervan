@@ -378,6 +378,7 @@ StillI18n({
     "Likely": "Waarschijnlijk",
     "Unchecked: map data only": "Niet gecontroleerd: alleen kaartgegevens",
     "Campsite on the map": "Camping op de kaart",
+    "Only in a business directory, not yet confirmed": "Alleen in een bedrijvengids, nog niet bevestigd",
     "On the official register": "In het officiële register",
     "Overnight likely, not confirmed yet": "Overnachten waarschijnlijk, nog niet bevestigd",
     "Local rule:": "Lokale regel:",
