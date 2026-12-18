@@ -1,7 +1,7 @@
 """Build app data tiles for Europe with a quality score per sleep spot.
 Inputs: /tmp/ov/eu_infra.parquet and /tmp/ov/eu_places.parquet from tools/fetch_europe.py.
 Output: data/index.json, data/sleep.json, data/t/{lat}_{lon}.json, data/countries.json"""
-import pyarrow.parquet as pq, json, math, os, collections, shutil, sys
+import pyarrow.parquet as pq, json, math, os, collections, shutil, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk, repeats
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data')
@@ -116,5 +116,5 @@ for (la, lo), rs in tiles.items():
     idx[f'{la}_{lo}'] = collections.Counter(r[0] for r in rs)
 json.dump({'tiles': idx, 'source': 'Overture Maps 2026-11-18 (OpenStreetMap contributors, ODbL; Overture places CDLA-Permissive-2.0)', 'bbox': [-25, 34, 45, 72]}, open(OUT + '/index.json', 'w'), separators=(',', ':'))
 json.dump([[r[0], round(r[1], 3), round(r[2], 3), r[6]] for r in recs if r[0] in ('camp','mh')], open(OUT + '/sleep.json', 'w'), separators=(',', ':'))
-shutil.copy(COUNTRIES, OUT + '/countries.json')
+subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'countries.py'), COUNTRIES, OUT + '/countries.json'], check=True)  # Europe and neighbours only
 print(len(tiles), 'tiles')
