@@ -1,7 +1,7 @@
 // Stillspot service worker. App shell: network first with a short timeout, so weak signal falls back to the cache fast.
 // Place tiles: served from cache at once and refreshed in the background, so they work offline but never go stale.
 // Map tiles: cache first (they rarely change).
-const V = 'still-v72', TILES = 'still-tiles', OLD_TILES = 'rq-tiles'; // OLD_TILES: cache name before the rename, copied over once
+const V = 'still-v74', TILES = 'still-tiles', OLD_TILES = 'rq-tiles'; // OLD_TILES: cache name before the rename, copied over once
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/legacy.js', 'js/app.js', 'js/trip.js', 'js/play.js', 'js/act.js', 'js/tonight.js', 'js/link.js', 'js/spot.js', 'js/search.js', 'js/content.js', 'js/rules.js', 'js/config.js', 'js/wx.js', 'js/sync.js', 'js/account.js', 'js/metrics.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'js/lang/es.js', 'js/lang/pt.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'data/index.json', 'data/towns.json', 'data/sleep.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 // Keep offline tiles saved under the old cache name, then drop every other old cache.
