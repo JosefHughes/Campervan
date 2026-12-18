@@ -66,7 +66,7 @@ function crossLine(p) {
 function reportSummary(k) {
   const rs = S.reports[k]; if (!rs?.length) return '';
   const r = rs.at(-1), ok = {yes: 'Overnight OK', no: 'No overnight', unsure: 'Overnight unclear'}[r.overnight] || '';
-  return `<div class="fresh"><i style="background:${r.overnight === 'no' ? 'var(--bad)' : 'var(--good)'}"></i><div><b>You checked this ${fmtDate(r.date)}</b><br>${[ok, r.price === 'free' ? 'free' : r.price === 'paid' ? 'paid' + (r.amount ? ' ' + esc(amountTxt(r.amount)) : '') : '', r.quiet ? 'quiet ' + r.quiet + '/5' : '', (r.has || []).join(', ')].filter(Boolean).join(' · ')}${r.note ? `<br><span class="muted">"${esc(r.note)}"</span>` : ''}</div></div>`;
+  return `<div class="fresh"><i style="background:${r.overnight === 'no' ? 'var(--bad)' : 'var(--good)'}"></i><div><b><span>You checked this</span> <span>${fmtDate(r.date)}</span></b><br>${[ok, r.price === 'free' ? 'free' : r.price === 'paid' ? 'paid' + (r.amount ? ' ' + esc(amountTxt(r.amount)) : '') : '', r.quiet ? 'quiet ' + r.quiet + '/5' : '', ...(r.has || []).map(esc)].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}${r.note ? `<br><span class="muted">"${esc(r.note)}"</span>` : ''}</div></div>`;
 }
 // Free, openly licensed photos taken within 250 m, from Wikimedia Commons (CORS-enabled API, no key).
 const PH = new Map();

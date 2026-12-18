@@ -34,6 +34,21 @@ jobs:
           node tests/personas.js
           node tests/legacy.js
           node tests/data.js
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser
+        run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: 8 core journeys on 3 phones in 7 languages
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          node tests/journeys.js
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 10

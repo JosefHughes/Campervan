@@ -1,0 +1,73 @@
+// A phone with every outside service answered by a realistic fake, shared by personas.js and journeys.js.
+const BASE = process.env.BASE || 'http://localhost:8765/';
+const days = n => Array.from({ length: n }, (_, i) => new Date(Date.now() + i * 864e5).toISOString().slice(0, 10));
+function meteo(u) {
+  const q = new URL(u).searchParams, lats = (q.get('latitude') || '0').split(','), n = +(q.get('forecast_days') || 3);
+  const one = (lat, i) => q.get('hourly')
+    ? { hourly: { time: Array.from({ length: 48 }, (_, h) => new Date(Date.now() + h * 36e5).toISOString().slice(0, 13) + ':00'), cloud_cover: Array(48).fill(20), is_day: Array.from({ length: 48 }, (_, h) => +(h % 24 > 7 && h % 24 < 16)) } }
+    : { daily: { time: days(n), temperature_2m_min: Array(n).fill(-2), temperature_2m_max: Array(n).fill(6), precipitation_sum: Array(n).fill(0.4), wind_speed_10m_max: Array(n).fill(6), wind_gusts_10m_max: Array(n).fill(11), sunrise: days(n).map(d => d + 'T08:30'), sunset: days(n).map(d => d + 'T15:10'), sunshine_duration: Array.from({ length: n }, (_, d) => 3600 * ((i * 7 + d * 3) % 9)) } };
+  return lats.length > 1 ? lats.map(one) : one(lats[0], 0);
+}
+// MET Norway as our Worker trims it (/api/wx): hourly for 60 h, then every 6 h to 9 days.
+function met() {
+  const t0 = Math.floor(Date.now() / 36e5) * 36e5, o = { t0, t: [], T: [], c: [], w: [], g: [], p: [] };
+  for (let h = 0; h <= 216; h += h < 60 ? 1 : 6) { o.t.push(h); o.T.push(h % 24 < 12 ? -2 : 6); o.c.push(20); o.w.push(6); o.g.push(11); o.p.push(0.1); }
+  return o;
+}
+function osrm(u) {
+  const pts = new URL(u).pathname.split('/').pop().split(';').map(s => s.split(',').map(Number)), coords = [];
+  for (let k = 1; k < pts.length; k++) for (let i = 0; i <= 60; i++) coords.push([pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * i / 60, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * i / 60 + Math.sin(i / 9) * .05]);
+  const km = coords.reduce((a, c, i) => i ? a + Math.hypot((c[0] - coords[i - 1][0]) * 55, (c[1] - coords[i - 1][1]) * 111) : 0, 0) * 1.15;
+  return { routes: [{ geometry: { type: 'LineString', coordinates: coords }, distance: km * 1000, duration: km / 75 * 3600 }] };
+}
+const PLACES = { montpellier: [43.61, 3.88, 'Montpellier', 'Occitania', 'France'], lofoten: [68.2, 13.6, 'Lofoten', 'Nordland', 'Norway'], 'gotland': [57.5, 18.5, 'Gotland', 'Gotland', 'Sweden'] };
+const photon = u => { const q = new URL(u).searchParams.get('q').toLowerCase(), hit = Object.entries(PLACES).filter(([k]) => k.startsWith(q.slice(0, 5))); return { features: hit.map(([, [lat, lon, name, state, country]]) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, state, country, type: 'city' } })) }; };
+
+async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
+  const ctx = await browser.newContext({ ...device, locale, geolocation: { latitude: at[0], longitude: at[1] }, permissions: ['geolocation'] });
+  const posts = [];
+  await ctx.route(/\/api\/wx\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(met()) }));
+  await ctx.route(u => !u.href.startsWith(BASE), r => {
+    const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
+    if (u.includes('ntfy.sh')) { if (r.request().method() === 'POST') posts.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' }); }
+    if (u.includes('open-meteo')) return json(meteo(u));
+    if (u.includes('project-osrm')) return json(osrm(u));
+    if (u.includes('photon')) return json(photon(u));
+    if (u.includes('swpc.noaa')) return json([{ time_tag: new Date().toISOString().slice(0, 16).replace('T', ' '), kp: 4 }]);
+    return r.abort();
+  });
+  // Our own server (worker/index.js) passes routing and search through and takes shared posts.
+  await ctx.route(BASE + 'api/**', r => {
+    const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
+    if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
+    if (u.includes('/api/route/')) return json(osrm(u));
+    if (u.includes('/api/geo')) return json(photon(u));
+    if (u.includes('/api/rev')) return json({ features: [{ properties: { osm_key: 'place', name: 'Svolvær' } }] });
+    if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
+    if (u.includes('/api/wx')) return r.fallback();
+    return r.fulfill({ status: 404, body: '{}' });
+  });
+  const page = await ctx.newPage(); page.errors = []; page.posts = posts; page.taps = 0;
+  page.on('pageerror', e => page.errors.push(e.message));
+  page.on('console', m => /Content Security Policy/.test(m.text()) && page.errors.push(m.text()));
+  await page.goto(BASE + url); await page.waitForSelector('#modal.on', { timeout: 10000 });
+  return { ctx, page };
+}
+// English left on screen for a traveller who picked language l: any phrase js/lang/l.js translates but the screen still shows
+// in English (numbers and country names swapped for # and %), and English words that language never uses.
+// Spot names, landmarks, credits and anything marked translate=no are skipped.
+function englishIn(l) {
+  const fs = require('fs'), vm = require('vm'), words = s => s.toLowerCase().match(/[a-z']{4,}/g) || [];
+  let t; vm.runInNewContext(fs.readFileSync(`js/lang/${l}.js`, 'utf8'), { window: {}, StillI18n: x => { t = x; } });
+  const { dict, countries } = t, en = new Set(), own = new Set();
+  for (const [k, v] of Object.entries(dict)) { words(k).forEach(w => en.add(w)); words(String(v)).forEach(w => own.add(w)); }
+  const arg = [[...en].filter(w => !own.has(w)), Object.keys(dict).filter(k => dict[k] !== k), Object.keys(countries), Object.keys(countries).filter(c => countries[c] !== c)];
+  return page => page.evaluate(([EN, KEYS, CN, CX]) => {
+    const S = new Set(EN), K = new Set(KEYS), out = [], bad = t => { const ws = t.toLowerCase().match(/[a-z']{4,}/g) || [], hit = ws.filter(w => S.has(w)).length;
+      return K.has(t.replace(/(?<!\w)-?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g, '#').replace(new RegExp(`\\b(${CN.join('|')})\\b`, 'g'), '%')) || hit >= 2 || (hit && ws.length === 1) || t === 'and' || CX.includes(t); };
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) { const t = n.nodeValue.trim(), el = n.parentElement; if (t && el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,[lang=en],[translate=no],[data-k] b,#sheet h2,.stop') && bad(t)) out.push(t.slice(0, 70)); }
+    for (const e of document.querySelectorAll('[placeholder],[aria-label]')) for (const a of ['placeholder', 'aria-label']) { const t = e.getAttribute(a); if (t && e.offsetParent && bad(t)) out.push(`${a}="${t.slice(0, 60)}"`); }
+    return out; }, arg);
+}
+module.exports = { phone, englishIn, BASE };
