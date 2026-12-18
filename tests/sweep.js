@@ -1,0 +1,103 @@
+// Every screen, on 5 screen sizes, in every app language, at normal and 200% text (standards 2 and 6 of the 10x bar).
+// Each screen must have: zero script errors, no sideways scrolling, no English left (outside English), no text cut off
+// or squeezed out of its box, every control named for screen readers, buttons at least 44 px, and zero WCAG 2.2 AA
+// violations from axe-core. Run: python3 -m http.server 8765 & node tests/sweep.js
+// ONLY is a pattern on "size language text" (ONLY=pt, ONLY='320px en 200%') to narrow a run while fixing; SHOTS=dir saves a screenshot of every failing screen.
+const { chromium, devices } = require('playwright');
+const fs = require('fs');
+const { phone, englishIn, BASE } = require('./phone');
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+const P5 = devices['Pixel 5'];
+const SIZES = { '320px': { ...P5, viewport: { width: 320, height: 568 } }, 'iPhone SE': devices['iPhone SE'], 'Pixel 5': P5,
+  'big phone': { ...P5, viewport: { width: 430, height: 932 } }, tablet: { ...P5, viewport: { width: 768, height: 1024 } } };
+const LANGS = Object.fromEntries(['en', ...fs.readdirSync('js/lang').map(f => f.replace('.js', ''))].map(l => [l, { en: 'en-GB', sv: 'sv-SE', pt: 'pt-PT' }[l] || `${l}-${l.toUpperCase()}`]));
+const TEXT = { '100%': 0, '200%': 1 };
+// Known problems, by kind, from the first sweep on 18 Dec 2026, each with a GitHub issue labelled 10x. Cut these, never raise them.
+const BUDGET = {};
+const FARO = [37.09, -8.25], ONLY = process.env.ONLY || '';
+// Full matrix on Pixel 5; the other sizes run English plus one other language each, so the sweep stays inside CI time.
+const want = (size, l, text) => (!ONLY || new RegExp(ONLY).test(`${size} ${l} ${text}`)) && (size === 'Pixel 5' || l === 'en' || l === Object.keys(LANGS)[1 + Object.keys(SIZES).indexOf(size) % (Object.keys(LANGS).length - 1)]);
+
+// Screens a traveller can reach, each opened from the map. Every nav tab and every More menu item is found from the page itself.
+async function screens(page) {
+  const more = async () => { if (!await page.locator('#dial.on').count()) await page.locator('#moreBtn').click(); await page.waitForTimeout(250); };
+  const list = [
+    ['tonight list', () => page.locator('#tonightBtn').click().then(() => page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }))],
+    ['spot page', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); }],
+    ['check a spot', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').click(); await page.locator('#vSave').waitFor(); }],
+    ['check in', () => page.locator('#checkBtn').click().then(() => page.locator('#fsave').waitFor({ timeout: 15000 }))],
+    ['search', async () => { await page.fill('#q', 'Montpellier'); await page.locator('#qres button').first().waitFor({ timeout: 5000 }); }],
+    ['More menu', more],
+  ];
+  for (const sel of await page.$$eval('#nav button', bs => bs.map((b, i) => `#nav button:nth-child(${i + 1})`)).then(a => a.slice(1)))
+    list.push([`tab ${await page.locator(sel).innerText()}`, () => page.locator(sel).click().then(() => page.waitForTimeout(800))]);
+  for (const id of await page.$$eval('#dial button[id]', bs => bs.map(b => b.id)))
+    list.push([`More: ${id}`, async () => { await more(); await page.locator('#' + id).click(); await page.waitForTimeout(800); }]);
+  return list;
+}
+
+// Problems a sighted or screen-reader traveller would meet on what is on screen now.
+const looks = page => page.evaluate(() => {
+  const out = [], seen = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && s.visibility !== 'hidden' && !el.closest('[aria-hidden=true],.maplibregl-map canvas'); };
+  const name = el => (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.value || el.getAttribute('placeholder') || (el.labels && [...el.labels].map(l => l.textContent).join('')) || el.querySelector('img[alt]')?.alt || '').trim();
+  for (const el of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button]')) {
+    if (!seen(el) || el.closest('.maplibregl-ctrl-attrib')) continue;
+    const r = el.getBoundingClientRect(), what = (el.id ? '#' + el.id : el.tagName.toLowerCase()) + ` "${name(el).slice(0, 30)}"`;
+    if (!name(el)) out.push(`unnamed control ${what}`);
+    const inline = el.tagName === 'A' && getComputedStyle(el).display === 'inline', box = el.type === 'checkbox' || el.type === 'radio';
+    if (!inline && !box && (r.width < 43.5 || r.height < 43.5)) out.push(`small target ${what} ${Math.round(r.width)}x${Math.round(r.height)}`);
+  }
+  for (const el of document.querySelectorAll('body *:not(.maplibregl-map *)')) {
+    if (!seen(el) || !el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) continue;
+    const s = getComputedStyle(el);
+    if (s.textOverflow === 'ellipsis' || s.overflow === 'visible' && s.overflowX === 'visible') continue;
+    if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2 && s.overflowY === 'hidden') out.push(`text cut off "${el.innerText.trim().slice(0, 40)}"`);
+  }
+  return [...new Set(out)];
+});
+const axe = async page => {
+  await page.evaluate(AXE);
+  const r = await page.evaluate(() => axe.run({ exclude: [['.maplibregl-canvas'], ['.maplibregl-ctrl-attrib']] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }));
+  return r.violations.map(v => `axe ${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);
+};
+
+(async () => {
+  const browser = await chromium.launch(), found = new Map();
+  let screensRun = 0;
+  for (const [size, device] of Object.entries(SIZES)) for (const [l, locale] of Object.entries(LANGS)) for (const [text, big] of Object.entries(TEXT)) {
+    if (!want(size, l, text)) continue;
+    const { ctx, page } = await phone(browser, device, { at: FARO, locale });
+    if (big) await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{-webkit-text-size-adjust:200%;text-size-adjust:200%}'; document.head.append(s); }));
+    if (big) { await page.reload(); await page.waitForSelector('#modal.on', { timeout: 10000 }); }
+    const english = l === 'en' ? async () => [] : englishIn(l);
+    const check = async what => {
+      const bad = [...await looks(page), ...await axe(page), ...(await english(page)).map(t => `English left "${t}"`)];
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) bad.push(`scrolls sideways by ${wide} px`);
+      for (const b of bad) { const k = `${what}: ${b}`; if (!found.has(k)) found.set(k, []); found.get(k).push(`${size} ${l} ${text}`); }
+      if (bad.length && process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${what}-${size}-${l}-${text}.png`.replace(/[: ]+/g, '_') });
+      screensRun++;
+    };
+    await check('welcome');
+    await page.locator('#modal #oGo').click(); // the welcome screen does not come back after this
+    for (const [what, open] of await screens(page)) {
+      const before = page.errors.length;
+      await page.goto(BASE); await page.locator('#tonightBtn').waitFor(); await page.waitForTimeout(300);
+      try { await open(); await check(what); } catch (e) { found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
+      if (page.errors.length > before) found.set(`${what}: script error ${page.errors.slice(before).join(' | ').slice(0, 120)}`, [`${size} ${l} ${text}`]);
+    }
+    await ctx.close();
+  }
+  await browser.close();
+  // Problems are counted by kind; a kind may not grow past its budget, and every budget only ever goes down to 0.
+  const kinds = {};
+  for (const [k, where] of found) { const kind = (k.match(/axe [\w-]+|script error|did not open|scrolls sideways|English left|unnamed control|small target|text cut off/) || [k])[0]; (kinds[kind] = kinds[kind] || []).push(`${k}  [${where.length}x, e.g. ${where[0]}]`); }
+  let over = 0;
+  for (const [kind, list] of Object.entries(kinds)) {
+    const max = BUDGET[kind] || 0, bad = list.length > max; over += bad;
+    console.log(`${bad ? 'FAIL' : 'known'} ${kind}: ${list.length} (budget ${max})`); if (bad || process.env.ALL) list.forEach(x => console.log('    ' + x));
+  }
+  for (const [kind, max] of Object.entries(BUDGET)) if ((kinds[kind] || []).length < max) console.log(`  lower the budget: ${kind} is now ${(kinds[kind] || []).length}, budget ${max}`);
+  console.log(over ? `${over} kind(s) of problem over budget on ${screensRun} screens` : `${screensRun} screens checked, nothing new`);
+  process.exit(over ? 1 : 0);
+})();
