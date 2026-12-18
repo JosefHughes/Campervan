@@ -674,8 +674,8 @@ modal.addEventListener('click', e => { if (e.target === modal && S.profile) clos
 // ================= boot =================
 window.claude?.hot?.snapshot?.(() => ({S}));
 async function boot(hot) {
-  // register first, so a slow or failed map load still leaves the app installable and offline-ready
-  if ('serviceWorker' in navigator && isSecureContext && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // after load, so caching the app for offline never competes with the first screen
+  if ('serviceWorker' in navigator && isSecureContext && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   await AC?.ready; // a one-time move from the old address lands in local storage first
   S = loadState(hot || {}); refresh(); renderFilters(); applyEasy();
   AC?.bind({get: () => S, set: o => { S = loadStateFrom(o); route = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refresh(); renderAll(); }, changed: () => { if ($('v-me').classList.contains('on') && !modal.classList.contains('on')) renderMe(); }});

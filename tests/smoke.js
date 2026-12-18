@@ -42,6 +42,10 @@ for (const [name, device] of Object.entries(PHONES)) {
     const own = page.scripts.filter(u => !u.includes('maplibre')), kb = Math.round(own.reduce((n, u) => n + fs.statSync(u).size, 0) / 1024);
     check(!own.some(u => /js\/(trip|play|act|tonight|link|spot|wx|rules)\.js/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip, tonight, game, account, link and spot screens and weather wait until opened`);
   }
+  if (name === 'Pixel 5') { // the app's own scripts sit deferred in <head>, so a phone fetches them side by side rather than one round trip each (about a second saved on slow 4G)
+    const t = await page.evaluate(() => performance.getEntriesByType('resource').filter(e => /\/js\/(config|sync|account|metrics|content|app)\.js$/.test(e.name)).map(e => [e.startTime, e.responseEnd]));
+    check(t.length === 6 && Math.max(...t.map(x => x[0])) < Math.min(...t.map(x => x[1])), 'first-screen scripts download side by side, not one after another');
+  }
   check(await page.evaluate(() => document.fonts.check('600 20px Fredoka') && document.fonts.check('16px Inter')), 'own fonts load without Google');
   check(await overflow(page) <= 0, 'no sideways scrolling on first screen');
   await page.locator('#oNear').click();
