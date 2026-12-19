@@ -22,6 +22,8 @@ async function openTonight(at) {
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
   await Promise.all([loadAround(c.lat, c.lon, 1), countriesReady.catch(() => {})]); // the country names its overnight rule
+  // Place tiles read before the service worker took over were never saved: save them now, so the next answer works offline too.
+  window.caches?.open('still-tiles').then(t => tiles.forEach((v, id) => Array.isArray(v) && t.match('data/t/' + id + '.json').then(h => h || t.add('data/t/' + id + '.json')))).catch(() => {});
   if (!sheet.classList.contains('on') || !$('tLoad')) return; // closed with Back, or another screen opened, while places loaded
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
   const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
