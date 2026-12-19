@@ -292,6 +292,20 @@ console.log('Me: impact first, every part one tap away');
   await ctx.close();
 }
 
+console.log('Google Play testers: anyone can send the tester page');
+for (const [name, locale, android] of [['iPhone SE', 'en-GB', false], ['Small Android 320px', 'sv-SE', true]]) {
+  const { ctx, page } = await open(browser, PHONES[name], { locale });
+  await page.addInitScript(() => { navigator.share = d => { window.shared = d; return Promise.resolve(); }; });
+  await page.reload(); await page.locator('#oGo').click();
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#atShare').scrollIntoViewIfNeeded();
+  check(await page.locator('#atJoin').count() === (android ? 1 : 0), `${name}: Join the test group only on an Android phone`);
+  await page.locator('#atShare').click(); await page.waitForFunction(() => window.shared, null, { timeout: 3000 }).catch(() => {});
+  const d = await page.evaluate(() => window.shared);
+  check(d?.url === 'https://stillspot.app/test.html' && (android ? /Hjälp Stillspot.*minst 12 personer/ : /Help Stillspot.*12 people/).test(d.text), `${name}: Send the tester page shares the page with a line in the traveller's language ` + JSON.stringify(d));
+  check(!page.errors.length, 'no script errors ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
 console.log('Morning after');
 {
   // The morning after a check-in at a known spot, one tap says how the night went and counts as a check of that spot.
