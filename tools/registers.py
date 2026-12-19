@@ -166,8 +166,13 @@ PT = 'https://webservices.turismodeportugal.pt/RNT_External/rest/RNT/list_RNET'
 
 
 def get(u, t=300):
-    import urllib.request
-    with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=t) as r: return r.read()
+    import time, urllib.request
+    for k in range(3):  # portals time out now and then: two more tries, a minute apart
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=t) as r: return r.read()
+        except OSError:
+            if k == 2: raise
+            time.sleep(60)
 
 
 def fetch(d):
