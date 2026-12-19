@@ -37,16 +37,16 @@ catch (e) { fail('tools/clean_places.py --check: ' + (e.stdout || e.message).toS
 
 // ---- local town rules: each needs an official source and a check date ----
 const towns = JSON.parse(fs.readFileSync(path.join(D, 'towns.json')));
-// A traveller reads the rule in their own language: every rule is a phrase in each js/lang file.
-const LANGS = ['sv', 'de', 'fr', 'nl', 'es', 'pt', 'it'], LANG_SRC = Object.fromEntries(LANGS.map(l => [l, fs.readFileSync(path.join(ROOT, 'js/lang', l + '.js'), 'utf8')]));
+// A traveller reads the rule in their own language: every rule has a line in each data/towns.<lang>.json.
+const LANGS = ['sv', 'de', 'fr', 'nl', 'es', 'pt', 'it'], TW_TR = Object.fromEntries(LANGS.map(l => [l, JSON.parse(fs.readFileSync(path.join(ROOT, 'data', `towns.${l}.json`), 'utf8'))]));
 for (const t of towns) {
   const [name, lat, lon, r, kind, rule, src, checked] = t;
   if (t.length !== 8 || !name || !rule) fail(`towns.json: ${name} is incomplete`);
   if (!['night', 'park', 'cap'].includes(kind)) fail(`towns.json: ${name} kind ${kind}`);
   if (!(r > 0 && r <= 30) || !(lat > 34 && lat < 72 && lon > -25 && lon < 45)) fail(`towns.json: ${name} position or radius`);
   if (!/^https:\/\/[^/]+\.[a-z]{2,}\//.test(src || '')) fail(`towns.json: ${name} has no official https source`);
-  if (rule.length > 400) fail(`towns.json: ${name} rule over 400 characters (js/i18n.js leaves longer text untranslated)`);
-  for (const l of LANGS) if (!LANG_SRC[l].includes(JSON.stringify(rule))) fail(`towns.json: ${name} rule has no ${l} translation in js/lang/${l}.js`);
+  if (rule.length > 400) fail(`towns.json: ${name} rule over 400 characters (too long to read on a phone)`);
+  for (const l of LANGS) if (!TW_TR[l][rule]) fail(`towns.json: ${name} rule has no ${l} translation in data/towns.${l}.json`);
   if (!DATE.test(checked || '') || checked > TODAY || Date.now() - Date.parse(checked) > 548 * 864e5) fail(`towns.json: ${name} checked ${checked} (must be within 18 months)`);
 }
 // ---- country rules shown to an officer: an official source each ----
