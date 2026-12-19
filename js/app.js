@@ -28,7 +28,7 @@ const ICON = {
 };
 
 // ================= state =================
-// Money in the traveller's own currency (kr, £, CHF, else €). [symbol, daily budget, fuel per litre]
+// Money in the traveller's own currency: [symbol, daily budget, fuel per litre]
 const LOCAL_CUR = (l => /^(sv|nb|nn|no|da)\b|-(se|no|dk)$/.test(l) ? ['kr', 400, 20] : /-gb$/.test(l) ? ['£', 35, 1.5] : /-ch$/.test(l) ? ['CHF', 45, 1.9] : ['€', 40, 1.7])((navigator.language || '').toLowerCase());
 const fresh = () => ({v:3, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur: LOCAL_CUR[0], budget: LOCAL_CUR[1], l100:10, fuel: LOCAL_CUR[2], sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
 let S = fresh(), draft = null;
@@ -342,6 +342,9 @@ function derive() {
   return st;
 }
 let ST = null;
+// Quest landmarks arrive with js/quests.js after the first screen; then stats and the map's landmark dots catch up.
+const lmGeo = () => ({type: 'FeatureCollection', features: Object.values(C.LM).map(L => ({type: 'Feature', properties: {id: L.id, name: L.name}, geometry: {type: 'Point', coordinates: [L.lon, L.lat]}}))});
+function questsLoaded() { refresh(); if (mapReady) { map.getSource('lm')?.setData(lmGeo()); refreshRoute(); } }
 const refresh = () => (ST = derive());
 
 // ================= feedback =================
@@ -378,7 +381,7 @@ async function initMap() {
     map.addSource('overview', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 42, clusterMaxZoom: 8});
     map.addSource('detail', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-    map.addSource('lm', {type: 'geojson', data: {type: 'FeatureCollection', features: Object.values(C.LM).map(L => ({type: 'Feature', properties: {id: L.id, name: L.name}, geometry: {type: 'Point', coordinates: [L.lon, L.lat]}}))}});
+    map.addSource('lm', {type: 'geojson', data: lmGeo()});
     map.addSource('me', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('sun', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('pins', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
@@ -456,7 +459,7 @@ function refreshRoute() {
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 const morningDue = () => { const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1); return c && !(S.reports[c.key] || []).some(r => r.t > c.t) && !(S.nudged || []).includes(c.id) ? c : null; };
-// Deep links (?s= ?at= ?trip= ?go= ?ref= ?src= ?partner=): js/link.js, fetched only when the address has one.
+// Links with a query (?s= ?at= ?trip= ?go= ?ref= ?src= ?partner=) are handled by js/link.js.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
@@ -470,8 +473,9 @@ async function communityStats(afterPost) {
 // Shared mission for the winter sun coast launch: 300 checked spots between the Algarve and Valencia.
 const SUNGOAL = 300, inSunCoast = c => c.lat >= 36 && c.lat <= 39.8 && c.lon >= -9.1 && c.lon <= .6;
 const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 4000); };
-const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '');
-const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
+const lq = (l = window.StillLang?.lang) => l && l != 'en' ? '&l=' + l : ''; // preview language, worker/preview.js
+const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '') + lq();
+const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon + lq();
 // Asked before the map has loaded (tonight's answer comes first), the map opens there instead.
 let flyPend = null;
 function flyTo(lon, lat, z) { if (!mapReady) { flyPend = [lon, lat, z]; return; } map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
@@ -560,7 +564,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'rules'], tonight: ['wx', 'spot', 'rules'], act: ['spot', 'rules'], spot: ['rules'], play: ['rules']};
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'rules', 'quests'], tonight: ['wx', 'spot', 'rules'], act: ['spot', 'rules', 'quests'], spot: ['rules'], play: ['rules', 'quests']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
@@ -718,6 +722,7 @@ async function boot(hot) {
   const mapUp = initMap();
   try { overviewData = await pOv; refreshOverview(); await countriesReady; refresh(); renderAll(); } catch (e) { console.error(e); toast('Could not load place data'); }
   await mapUp;
+  load('quests').catch(() => {});
   if (!soon && !(await openLink()) && !(await morningAfter()) && back) tonightOnOpen(); communityStats();
   window.StillSync?.flush();
 }

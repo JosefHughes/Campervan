@@ -4,6 +4,7 @@
 // No email, name or password is stored. The journey is one JSON document per account with a revision number;
 // the app merges when two phones changed it while offline (js/account.js).
 import * as metrics from './metrics.js';
+import {preview} from './preview.js';
 const PAGES = 'https://josefhughes.github.io/Campervan';
 const MAX_DATA = 1 << 20; // 1 MB of journey per account; photos stay on the phone
 const SESSION_DAYS = 400, DAY = 864e5;
@@ -249,6 +250,8 @@ export default {
     }
     // App links and passkey sharing for the store apps; Apple's file has no extension but must be JSON.
     if (p.startsWith('/.well-known/')) { const r = await env.ASSETS.fetch(req); return r.ok ? new Response(r.body, {headers: {'content-type': 'application/json', 'cache-control': 'public, max-age=3600'}}) : r; }
+    // Shared spot, invite and trip links get their own preview card (worker/preview.js); the bare address is plain static.
+    if (p === '/' && url.search.length > 1 && req.method === 'GET') { const r = await preview(req, env, url).catch(e => (console.error(e), null)); if (r) return r; }
     return env.ASSETS.fetch(req);
   },
 };

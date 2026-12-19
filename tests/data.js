@@ -47,6 +47,7 @@ ok(sp('Surveyed camp').includes('class="t-verified">Verified</b>'), 'surveyed sp
 ok(sp('Website camp').includes('class="t-likely">Likely</b>'), 'website-checked spot page says Likely');
 ok(sp('Old aire').includes('class="t-unchecked">Unchecked: map data only</b>'), 'a survey older than a year is Unchecked');
 ok(sp('Surveyed camp', 'de').includes('>Bestätigt</b>') && sp('Old aire', 'nl').includes('>Niet gecontroleerd: alleen kaartgegevens</b>'), 'German and Dutch pages carry the tier');
+ok(sp('Surveyed camp', 'fr').includes('>Vérifié</b>') && sp('Old aire', 'fr').includes('>Non vérifié : données cartographiques seulement</b>') && /hreflang="fr"/.test(sp('Surveyed camp')), 'French pages carry the tier and are linked from the English one');
 ok(/Website camp<\/a> · [\d.]+ km · <span class="t-likely">Likely/.test(sp('Surveyed camp')), 'nearby rows carry the tier');
 ok(page('Overture camp').includes('class="t-unchecked">Okontrollerad: bara kartdata</b>'), 'Swedish spot page carries the tier');
 ok(!pages.some(p => /spots checked by travellers|platser kontrollerade av resenärer|(Plätze|Übernachtungsplätze), von Reisenden geprüft|(plekken|overnachtingsplekken), gecontroleerd door reizigers|place is checked by travellers/.test(p)), 'no page claims every spot is checked by travellers');

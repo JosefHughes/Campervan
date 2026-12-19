@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
-const SCRIPT_KB = 105; // lower this as app.js is split further (ROADMAP: under 100 KB)
+const SCRIPT_KB = 102; // lower this as app.js is split further (ROADMAP: under 100 KB)
 const fs = require('fs');
 const HOME = { latitude: 59.33, longitude: 18.06 };
 let failed = 0;
@@ -38,8 +38,9 @@ const browser = await chromium.launch();
 for (const [name, device] of Object.entries(PHONES)) {
   console.log(name);
   const { ctx, page } = await open(browser, device);
-  if (name === 'Pixel 5') { // the first screen must stay light on slow mobile networks; the map library loads async and is not counted
-    const own = page.scripts.filter(u => !u.includes('maplibre')), kb = Math.round(own.reduce((n, u) => n + fs.statSync(u).size, 0) / 1024);
+  if (name === 'Pixel 5') { // the first screen must stay light on slow mobile networks; the map library loads async and is not counted,
+    // nor are the quest landmarks (js/quests.js), fetched only once the map is up
+    const own = page.scripts.filter(u => !u.includes('maplibre') && !u.includes('js/quests.js')), kb = Math.round(own.reduce((n, u) => n + fs.statSync(u).size, 0) / 1024);
     check(!own.some(u => /js\/(trip|play|act|tonight|link|spot|wx|rules)\.js|topojson/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip, tonight, game, account, link and spot screens and weather wait until opened, country outlines decode without a library`);
     // country outlines: Europe and its neighbours only (tools/countries.py); the sleep list waits for them on first open
     const cc = await page.waitForFunction(() => countryFeats.length && [countryAt(59.33, 18.06), countryAt(37.09, -8.25), countryAt(36.85, -2.3), countryAt(43.3, 5.4)].join(), null, { timeout: 10000 }).then(h => h.jsonValue()).catch(() => '');
