@@ -21,6 +21,9 @@ jobs:
       - run: python3 tools/registers.py "$RUNNER_TEMP/reg" | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           REG_REPORT: ${{ runner.temp }}/reg-report.tsv
+      - name: File shapes (for tuning the readers)
+        if: always()
+        run: cut -c1-1200 "$RUNNER_TEMP/reg-report.tsv.sample" || true
       - uses: actions/upload-artifact@v4  # matches, misses and file shapes, for hand checks
         if: always()
         with:
