@@ -45,11 +45,17 @@ async function screens(page) {
       await page.locator('#tonightBtn').click(); const k = await page.locator('#sheet [data-k]').first().getAttribute('data-k', { timeout: 10000 });
       await page.goBack(); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night]').first().waitFor({ timeout: 5000 }); await page.waitForTimeout(600); // let the sheet finish sliding up over the map buttons
     }],
+    // Parts that only show once something arrives or is unfolded: sky tonight on a spot, the check-in extras.
+    ['sky tonight', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#sky[style*=flex]').waitFor({ timeout: 10000 }); await page.locator('#sky').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
+    ['check in, more details', async () => { await page.locator('#checkBtn').click(); await page.locator('#fsave').waitFor({ timeout: 15000 }); await page.locator('#fmore').evaluate(d => { d.open = true; d.scrollIntoView(); }); await page.waitForTimeout(300); }],
   ];
   const me = async () => { await page.locator('#nav [data-v=me]').click(); await page.locator('#meOut .jump').waitFor(); };
   for (const v of ['quests', 'garage']) list.push([`Me: ${v}`, async () => { await me(); await page.locator(`#meOut [data-view=${v}]`).click(); await page.waitForTimeout(800); }]);
   for (const j of await me().then(() => page.$$eval('#meOut [data-j]', bs => bs.map(b => b.dataset.j))))
     list.push([`Me: ${j}`, async () => { await me(); await page.locator(`#meOut [data-j=${j}]`).click(); await page.waitForTimeout(800); }]);
+  // Every fold on Me (badges, overnight rules, backup...), opened and scrolled into view one at a time.
+  for (let i = 0, n = await page.locator('#meOut details').count(); i < n; i++)
+    list.push([`Me: fold ${i + 1}`, async () => { await me(); await page.locator('#meOut details').nth(i).evaluate(d => { d.open = true; d.scrollIntoView(); }); await page.waitForTimeout(300); }]);
   for (const sel of await page.$$eval('#nav button', bs => bs.map((b, i) => `#nav button:nth-child(${i + 1})`)).then(a => a.slice(1)))
     list.push([`tab ${await page.locator(sel).innerText()}`, () => page.locator(sel).click().then(() => page.waitForTimeout(800))]);
   for (const id of await page.$$eval('#dial button[id]', bs => bs.map(b => b.id)))
