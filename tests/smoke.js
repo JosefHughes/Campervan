@@ -334,7 +334,7 @@ console.log('Offline');
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   await page.reload(); // now the worker controls the page and caches what it fetches
   // The answer, not an app: a returning traveller sees tonight's best place and Navigate without a single tap.
-  check(await page.locator('#pick a.btn').waitFor({ timeout: 10000 }).then(() => true, () => false) && await page.locator('#pick a.btn').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), 'a returning traveller opens onto tonight\'s best place with Navigate on screen, zero taps');
+  check(await page.waitForFunction(() => document.querySelector('#pick a.btn')?.getBoundingClientRect().bottom <= innerHeight, null, { timeout: 10000 }).then(() => true, () => false), 'a returning traveller opens onto tonight\'s best place with Navigate on screen, zero taps'); // once the sheet has slid up
   await page.waitForTimeout(1000);
   await ctx.setOffline(true);
   await page.reload();

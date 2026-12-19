@@ -3,13 +3,14 @@
 // in any language (median of 3 fresh visits, so one slow moment on a shared CI runner can't turn main red; it took 2.4
 // and 2.85 s while the app's scripts loaded one after another, 1.8 s in Portuguese while its phrase table was only asked
 // for once the page had been read to the end), if the map takes
-// over 3 s for a returning traveller, or if a core tap takes
+// over 3 s for a returning traveller, if tonight's answer (best place, tier, Navigate) takes over 1 s on a repeat open with no
+// signal (median of 3), or if a core tap takes
 // over 100 ms to be handled: input delay plus our own work, from Event Timing (as in Interaction to Next Paint). The paint
 // itself is left out: headless Chromium draws the WebGL map on the CPU, which says nothing about a phone's GPU.
 // Run: node tests/speed.js (starts its own server; needs openssl)
 const { chromium, devices } = require('playwright');
 const http2 = require('http2'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), { execFileSync } = require('child_process');
-const WELCOME_MS = 1700, FIRST_MS = 3000, TAP_MS = 100, PORT = 8768, BASE = `https://localhost:${PORT}/`, ROOT = path.resolve(__dirname, '..');
+const WELCOME_MS = 1700, FIRST_MS = 3000, TONIGHT_MS = 1000, TAP_MS = 100, PORT = 8768, BASE = `https://localhost:${PORT}/`, ROOT = path.resolve(__dirname, '..');
 let failed = 0;
 const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) failed++; };
 
@@ -35,6 +36,9 @@ async function slowPhone(browser, locale) {
   await page.addInitScript(() => {
     window.__seen = {}; window.__taps = [];
     new MutationObserver(() => { if (!__seen.welcome && document.querySelector('#modal.on')) { __seen.welcome = performance.now(); requestAnimationFrame(() => { __seen.text = document.querySelector('#modalCard').innerText; }); } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    // tonight's answer counts once Navigate is drawn fully on screen, after the sheet has slid up
+    const up = () => document.querySelector('#pick a.btn')?.getBoundingClientRect().bottom <= innerHeight ? setTimeout(() => { __seen.pick = performance.now(); }) : requestAnimationFrame(up);
+    new MutationObserver((_, o) => { if (document.querySelector('#pick a.btn')) { o.disconnect(); requestAnimationFrame(up); } }).observe(document, { subtree: true, childList: true });
     new PerformanceObserver(l => l.getEntries().forEach(e => e.interactionId && __taps.push(e.processingEnd - e.startTime))).observe({ type: 'event', durationThreshold: 16, buffered: true });
   });
   const cdp = await ctx.newCDPSession(page);
@@ -86,7 +90,13 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js/lang')).sort()) await welcome
   };
   for (const [what, fn] of Object.entries(taps)) { const d = Math.round(await fn()); check(d <= TAP_MS, `tap handled in ${d} ms: ${what} (budget ${TAP_MS} ms)`); }
 
-  // the same traveller coming back: app, data and map code come from the phone, so the map is up within 3 s
+  // the same traveller coming back with no signal at all (places from the first visit must be on the phone): tonight's best place, its tier and Navigate are on screen within 1 s of opening the app
+  await ctx.setOffline(true); const ton = [];
+  for (let i = 0; i < 3; i++) { await page.reload(); await page.waitForFunction(() => __seen.pick, null, { timeout: 20000 }); ton.push(Math.round(await page.evaluate(() => __seen.pick))); }
+  const tonMs = [...ton].sort((x, y) => x - y)[1];
+  check(tonMs <= TONIGHT_MS, `returning traveller with no signal sees tonight's best place and Navigate ${tonMs} ms after opening the app (median of ${ton.join(', ')}; budget ${TONIGHT_MS} ms)`);
+  await ctx.setOffline(false);
+  // and with signal: app, data and map code come from the phone, so the map is up within 3 s
   const t0 = Date.now(); await page.reload();
   await page.waitForFunction(() => window.maplibregl && document.querySelector('#map canvas'), null, { timeout: 20000 });
   const mapMs = Date.now() - t0;

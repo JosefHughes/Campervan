@@ -21,7 +21,9 @@ async function openTonight(at) {
   // A plain-words ask from the search bar arrives with its filters; they apply once, then the chips take over.
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
-  await loadAround(c.lat, c.lon, 1);
+  await Promise.all([loadAround(c.lat, c.lon, 1), countriesReady.catch(() => {})]); // the country names its overnight rule
+  // Place tiles read before the service worker took over were never saved: save them now, so the next answer works offline too.
+  window.caches?.open('still-tiles').then(t => tiles.forEach((v, id) => Array.isArray(v) && t.match('data/t/' + id + '.json').then(h => h || t.add('data/t/' + id + '.json')))).catch(() => {});
   if (!sheet.classList.contains('on') || !$('tLoad')) return; // closed with Back, or another screen opened, while places loaded
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
   const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
@@ -52,15 +54,19 @@ async function openTonight(at) {
 }
 
 // The answer, not an app: a returning traveller opens straight onto tonight's best places near them, with Navigate one tap away.
-// Never a location prompt: a fresh fix only when location is already allowed, else this phone's last fix from the past 3 hours.
+// Never a location prompt: this phone's last fix from the past 3 hours answers at once (a GPS fix can take seconds), and a fresh
+// fix, only when location is already allowed, moves the answer if the van is 5 km or more from there and the list is untouched.
 // Not after a check-in in the last 14 hours (that night is settled), and never over a screen, sheet or map the traveller already touched.
 async function tonightOnOpen() {
   if (!S.profile || S.checkins.some(c => Date.now() - c.t < 14 * 36e5)) return;
   const free = () => view === 'map' && !panned && !sheet.classList.contains('on') && !modal.classList.contains('on') && !found();
-  const go = c => { if (!free()) return; flyTo(c.lon, c.lat, 11); openTonight({lat: c.lat, lon: c.lon, self: true}); };
-  const last = () => { let c = null; try { c = JSON.parse(localStorage.getItem(HERE)); } catch (e) {} if (c && Date.now() - c.t < 3 * 36e5) go(c); };
+  let at = null, shown = null, touched = false;
+  const go = c => { at = c; flyTo(c.lon, c.lat, 11); shown = openTonight({lat: c.lat, lon: c.lon, self: true}); };
+  let c = null; try { c = JSON.parse(localStorage.getItem(HERE)); } catch (e) {}
+  if (c && Date.now() - c.t < 3 * 36e5 && free()) { go(c); sheet.addEventListener('pointerdown', () => { touched = true; }, {once: true}); }
   const st = await navigator.permissions?.query({name: 'geolocation'}).then(r => r.state, () => '');
-  if (st === 'granted' && free()) locate(go, last, true); else last();
+  if (st === 'granted' && (at || free())) locate(async f => { if (at) await shown; if (at ? !touched && !panned && hav(at, f) >= 5 && sheet.classList.contains('on') && $('tfil') && !sheetStack.length : free()) go(f); }, null, true);
+  return shown;
 }
 
 // ----- sky tonight: darkness, cloud, moon and aurora chance (MET Norway + NOAA Kp, both free) -----
@@ -73,7 +79,9 @@ async function sky(lat, lon) {
   const [w, kp] = await Promise.all([StillWx.hourly(lat, lon), kpForecast()]);
   const h = w; if (!h) return '';
   const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i], d: h.is_day[i]})).filter(x => !x.d && x.t > now - 36e5 && x.t < now + 22 * 36e5);
-  const gap = night.findIndex((x, i) => i && x.t - night[i - 1].t > 36e5), dark = gap < 0 ? night : night.slice(0, gap); // first continuous night
+  // the first continuous night of two hours or more: on a winter morning the last dark hour before sunrise is not tonight
+  const runs = []; night.forEach((x, i) => i && x.t - night[i - 1].t <= 36e5 ? runs.at(-1).push(x) : runs.push([x]));
+  const dark = runs.find(r => r.length > 1) || [];
   if (dark.length < 2) return `<i style="background:#9ec7ff"></i><div><b>Light night</b><br><span class="muted">The sun barely sets here now: no stars or aurora, but easy late arrivals.</span></div>`;
   const clear = dark.filter(x => x.c < 40).length / dark.length, moon = moonLit(dark[0].t + dark.length * 18e5);
   const kmax = Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp)), edge = auroraLat(kmax);
