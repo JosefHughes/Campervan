@@ -11,8 +11,8 @@ function topToast() {
 const rowFacts = p => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()); return [viewTag(p), p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
 // The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there.
 const pickCard = (p, d) => { const T = C.TYPES[p.t], fs = rowFacts(p); return `<div class="card pick" id="pick"><p class="small"><b>Best bet tonight</b></p>
-  <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small>${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>
-  <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span> <span class="km">${kmTxt(d)}</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div></div>`; };
+  <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>
+  <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div></div>`; };
 let tf = new Set(), tbest = false, tscroll = 0;
 // A searched place is named in the title; its name sits in its own element so translations swap the words around it.
 const nearTitle = (at, c) => `<h2>${at?.name ? `Sleep spots near <span>${esc(at.name)}</span>` : `Sleep spots near ${at && !at.self ? 'there' : me && (c === me || at?.self) ? 'you' : 'here'}`}</h2>`;
@@ -20,8 +20,9 @@ async function openTonight(at) {
   const c = at || here(), R = at?.r || 80; draft = null; selKey = null; setSel();
   // A plain-words ask from the search bar arrives with its filters; they apply once, then the chips take over.
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
-  openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px">Loading places…</p>`);
+  openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
   await loadAround(c.lat, c.lon, 1);
+  if (!sheet.classList.contains('on') || !$('tLoad')) return; // closed with Back, or another screen opened, while places loaded
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
   const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
@@ -48,6 +49,18 @@ async function openTonight(at) {
   $('tfil').scrollLeft = tscroll;
   $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; tscroll = $('tfil').scrollLeft; if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
   sheet.querySelectorAll('.list, #pick').forEach(el => el.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); flyTo(p.lon, p.lat, 13); drill(); openPoi(p.k); });
+}
+
+// The answer, not an app: a returning traveller opens straight onto tonight's best places near them, with Navigate one tap away.
+// Never a location prompt: a fresh fix only when location is already allowed, else this phone's last fix from the past 3 hours.
+// Not after a check-in in the last 14 hours (that night is settled), and never over a screen, sheet or map the traveller already touched.
+async function tonightOnOpen() {
+  if (!S.profile || S.checkins.some(c => Date.now() - c.t < 14 * 36e5)) return;
+  const free = () => view === 'map' && !panned && !sheet.classList.contains('on') && !modal.classList.contains('on') && !found();
+  const go = c => { if (!free()) return; flyTo(c.lon, c.lat, 11); openTonight({lat: c.lat, lon: c.lon, self: true}); };
+  const last = () => { let c = null; try { c = JSON.parse(localStorage.getItem(HERE)); } catch (e) {} if (c && Date.now() - c.t < 3 * 36e5) go(c); };
+  const st = await navigator.permissions?.query({name: 'geolocation'}).then(r => r.state, () => '');
+  if (st === 'granted' && free()) locate(go, last, true); else last();
 }
 
 // ----- sky tonight: darkness, cloud, moon and aurora chance (MET Norway + NOAA Kp, both free) -----

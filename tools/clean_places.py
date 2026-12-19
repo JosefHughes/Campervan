@@ -160,5 +160,6 @@ if __name__ == '__main__':
         if json.load(open(D + '/index.json')) != idx: bad.append('index.json counts do not match the tiles')
         print('\n'.join(bad[:20]) or f'clean: {len(sleep)} sleep spots, nothing to drop'); sys.exit(1 if bad else 0)
     json.dump(sleep, open(D + '/sleep.json', 'w'), separators=(',', ':'))
+    __import__('overview').write(D)
     json.dump(idx, open(D + '/index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print(n, 'removed,', len(sleep), 'sleep spots')
