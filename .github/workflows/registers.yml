@@ -21,6 +21,7 @@ jobs:
       - run: python3 tools/registers.py "$RUNNER_TEMP/reg" | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           REG_REPORT: ${{ runner.temp }}/reg-report.tsv
+      - run: python3 tools/clean_places.py  # a place now on a register is no longer "only in a business directory"
       - name: File shapes (for tuning the readers)
         if: always()
         run: cut -c1-1200 "$RUNNER_TEMP/reg-report.tsv.sample" || true
@@ -39,7 +40,7 @@ jobs:
           for i in 1 2 3 4 5; do
             git push -q origin HEAD:${{ github.ref_name }} && break
             sleep $((i*5)); git fetch -q origin ${{ github.ref_name }} && git reset -q --hard FETCH_HEAD
-            python3 tools/registers.py "$RUNNER_TEMP/reg" > /dev/null && git add data && git commit -qm "Official campsite registers: Spain and Portugal"
+            python3 tools/registers.py "$RUNNER_TEMP/reg" > /dev/null && python3 tools/clean_places.py > /dev/null && git add data && git commit -qm "Official campsite registers: Spain and Portugal"
           done
           [ "${{ github.ref_name }}" = main ] && gh workflow run pages.yml --ref main || true
         env:
