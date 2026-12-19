@@ -5,7 +5,7 @@ all year, q: the sentence that shows the season} on the spot in data/t.
 A spot is Verified (js/spot.js tierOf) when two independent sources agree within the year: the official tourism
 register (_reg, tools/registers.py) and its own website showing this season. A website that says it closed for good
 is stored as {t, gone: 1, q} and makes the spot Unchecked until someone looks.
-Usage: python3 tools/verify.py [max_sites]   (reads websites, writes data/t; GitHub Actions only, see verify.yml)
+Usage: python3 tools/verify.py [max_sites]     (reads websites, writes data/t; GitHub Actions only, see verify.yml)
        python3 tools/verify.py --apply        (re-apply saved answers to fresh tiles)
        python3 tools/verify.py --count        (Verified counts for Iberia and the sun coast, no network)
        python3 tools/verify.py --selftest"""
