@@ -161,8 +161,11 @@ function monthsIn(txt) {
   return o;
 }
 function openMonths(p) {
-  if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || ''; let o = null;
-  if (/^(no|all)$/.test(sv) || /^(24\/7|jan\s*-\s*dec)/i.test(oh.trim())) o = Array(12).fill(true);
+  if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = g._live || {}; let o = null;
+  // Its own website, read this month (tools/verify.py), beats the map: open all year, or closed until the month it reopens.
+  if (lv.shut > new Date().toISOString().slice(0, 7)) { const n = new Date().getMonth(), u = lv.shut.slice(5) - 1; o = Array.from({length: 12}, (_, i) => (i - n + 12) % 12 >= (u - n + 12) % 12); }
+  else if (lv.all) o = Array(12).fill(true);
+  else if (/^(no|all)$/.test(sv) || /^(24\/7|jan\s*-\s*dec)/i.test(oh.trim())) o = Array(12).fill(true);
   else if (oh) {
     let on = null, off = null;
     for (const seg of oh.split(';')) { const m = monthsIn(seg); if (m) /\b(off|closed)\b/i.test(seg) ? off = m.map((x, i) => x || off?.[i]) : on = m.map((x, i) => x || on?.[i]); }
