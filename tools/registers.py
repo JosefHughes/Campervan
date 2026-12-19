@@ -112,7 +112,13 @@ def rows(path):
     if txt.lstrip()[:1] in '[{':
         return [r for r in rows_of(txt) if isinstance(r, dict)]
     dl = max(';,\t|', key=txt.split('\n', 1)[0].count)
-    return list(csv.DictReader(io.StringIO(txt), delimiter=dl))
+    rd = csv.reader(io.StringIO(txt), delimiter=dl); head = next(rd, []); out = []
+    for v in rd:
+        # Andalucía writes some coordinates with an unquoted decimal comma ("575328,78"), which splits them in two: join them back
+        for i in [i for i, h in enumerate(head) if re.search(r"coord|^lat|^lon|utm", h, re.I)] if dl == ',' and len(v) > len(head) else []:
+            if len(v) > len(head) and re.fullmatch(r'-?\d+', v[i]) and re.fullmatch(r'\d+', v[i + 1]): v[i:i + 2] = [v[i] + '.' + v[i + 1]]
+        if len(v) == len(head): out.append(dict(zip(head, v)))
+    return out
 
 
 def pick(r, *pats):
@@ -165,7 +171,10 @@ def fetch(d):
         try:
             b = fn(); assert len(b) > 200, 'empty'; open(os.path.join(d, name), 'wb').write(b); print(name, len(b), 'bytes')
         except Exception as e: print(name, 'skipped:', e); open(os.path.join(d, 'fetch.log'), 'a').write(f'{name}: {e!r}\n')
-    save('es-an.json', lambda: get('https://datos.juntadeandalucia.es/api/v0/openrta/all?format=csv'))
+    def an():  # JSON keeps each value under its field name; the CSV shifts the campsite rows' columns
+        try: return get('https://datos.juntadeandalucia.es/api/v0/openrta/all?format=json', 600)
+        except Exception as e: open(os.path.join(d, 'fetch.log'), 'a').write(f'es-an json: {e!r}\n'); return get('https://datos.juntadeandalucia.es/api/v0/openrta/all?format=csv', 600)
+    save('es-an.json', an)
     def vc():  # newest CSV of the campings dataset (the file name carries its date)
         rs = [r for r in json.loads(get(VC_PKG))['result']['resources'] if fold(r.get('format')) == 'csv' and 'histor' not in fold(r.get('name'))]
         return get(max(rs, key=lambda r: r.get('last_modified') or r.get('created') or '')['url'])
@@ -341,6 +350,9 @@ def selftest():
            {'s': 'es-an', 'id': 'N6', 'n': 'Hermosillo (Cierre temporal)', 'town': '', 'web': '', 'c': 'camp', 'p': (36.7, -4.2)}, {'s': 'es-an', 'id': 'N7', 'n': 'Camping Marbella', 'town': '', 'web': '', 'c': 'camp', 'p': (36.55, -4.75)},
            {'s': 'es-an', 'id': 'N5', 'n': 'Out', 'town': '', 'web': '', 'c': 'camp', 'p': (40.0, -4.0)}]
     assert [e['id'] for e in missing(far, [], spots)] == ['N1'] and tidy('CAMPING NUEVO ') == 'Camping Nuevo' and tidy('La Paz') == 'Camping La Paz'  # near a spot, two on one point, outside its region: no
+    with tempfile.TemporaryDirectory() as d:  # a decimal comma in an unquoted CSV coordinate
+        open(os.path.join(d, 'x.csv'), 'w').write('name,coord_x,coord_y,group\nCamping A,575328,78,4111043,16,Camping\nCamping B,575000.5,4111000.1,Camping\n')
+        assert [(r['name'], r['coord_x'], r['coord_y']) for r in rows(os.path.join(d, 'x.csv'))] == [('Camping A', '575328.78', '4111043.16'), ('Camping B', '575000.5', '4111000.1')]
     print('registers selftest ok')
 
 
