@@ -228,7 +228,7 @@ const browser = await chromium.launch();
 
 // 8. Every screen, every language: a traveller who picked Swedish, German, French, Dutch, Spanish or Portuguese walks every screen near Faro.
 // Fails on any phrase the language file translates but the screen still shows in English, and on English words the language never uses.
-{ for (const [l, locale] of [['sv', 'sv-SE'], ['de', 'de-DE'], ['fr', 'fr-FR'], ['nl', 'nl-NL'], ['es', 'es-ES'], ['pt', 'pt-PT']]) {
+{ for (const [l, locale] of [['sv', 'sv-SE'], ['de', 'de-DE'], ['fr', 'fr-FR'], ['nl', 'nl-NL'], ['es', 'es-ES'], ['pt', 'pt-PT'], ['it', 'it-IT']]) {
     const who = `Every screen in ${l}`; console.log(who);
     const { ctx, page } = await phone(browser, devices['Pixel 5'], { at: [37.09, -8.25], locale });
     const left = new Map(), english = englishIn(l), scan = async where => (await english(page)).forEach(t => left.has(t) || left.set(t, where));

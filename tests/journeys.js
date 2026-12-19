@@ -7,7 +7,7 @@ const { chromium, devices } = require('playwright');
 const { phone, englishIn } = require('./phone');
 
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], '320px Android': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
-const LANGS = { en: 'en-GB', sv: 'sv-SE', de: 'de-DE', fr: 'fr-FR', nl: 'nl-NL', es: 'es-ES', pt: 'pt-PT' };
+const LANGS = { en: 'en-GB', sv: 'sv-SE', de: 'de-DE', fr: 'fr-FR', nl: 'nl-NL', es: 'es-ES', pt: 'pt-PT', it: 'it-IT' };
 const FARO = [37.09, -8.25], ONLY = process.env.ONLY || '';
 let failed = 0, passed = 0;
 const fail = what => { console.log('  FAIL ' + what); failed++; };
