@@ -12,22 +12,27 @@ import csv, glob, io, json, math, os, re, sys, unicodedata
 from datetime import date
 from difflib import SequenceMatcher
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from verify import in_iberia  # noqa: E402  (Spain and Portugal, not France)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # lat/lon boxes: a register entry only matches spots inside its own region
 REGION = {'es-an': (35.9, 38.8, -7.6, -1.6), 'es-vc': (37.8, 40.8, -1.6, 0.6), 'pt': (36.9, 42.2, -9.6, -6.1),
           'es-ct': (40.5, 42.9, 0.15, 3.35), 'es-na': (41.9, 43.35, -2.5, -0.7), 'es-pv': (42.4, 43.5, -3.5, -1.7), 'es-cl': (40.0, 43.3, -7.1, -1.7),
-          'es-ex': (37.9, 40.5, -7.6, -4.6), 'es-md': (39.85, 41.2, -4.6, -3.0)}
+          'es-ex': (37.9, 40.5, -7.6, -4.6), 'es-md': (39.85, 41.2, -4.6, -3.0), 'es-mu': (37.35, 38.8, -2.4, -0.6)}
 WHO = {'es-an': 'Junta de Andalucía', 'es-vc': 'Generalitat Valenciana', 'pt': 'Turismo de Portugal', 'es-ct': 'Generalitat de Catalunya',
-       'es-na': 'Gobierno de Navarra', 'es-pv': 'Gobierno Vasco', 'es-cl': 'Junta de Castilla y León', 'es-ex': 'Junta de Extremadura', 'es-md': 'Comunidad de Madrid'}  # shown in the app
+       'es-na': 'Gobierno de Navarra', 'es-pv': 'Gobierno Vasco', 'es-cl': 'Junta de Castilla y León', 'es-ex': 'Junta de Extremadura', 'es-md': 'Comunidad de Madrid', 'es-mu': 'Región de Murcia'}  # shown in the app
 # Files that list only campsites (and motorhome areas) need no type column; the rest are filtered by KIND.
-ONLY_CAMP = {'es-na', 'es-pv', 'es-cl', 'es-ex'}
+READ = set()  # the sources read this run
+ONLY_CAMP = {'es-na', 'es-pv', 'es-cl', 'es-ex', 'es-mu'}
 # Open data downloads of each regional tourism register (found through datos.gob.es)
 SOURCES = {'es-ct': 'https://analisi.transparenciacatalunya.cat/resource/t2h3-cgys.json?$limit=200000',
            'es-na': 'https://datosabiertos.navarra.es/datastore/dump/a002e254-9d53-41f1-be6d-5d884cf64443?format=csv',
            'es-pv': 'https://opendata.euskadi.eus/contenidos/ds_recursos_turisticos/campings_de_euskadi/opendata/alojamientos.json',
            'es-cl': 'https://datosabiertos.jcyl.es/web/jcyl/risp/es/turismo/campings/1284211835498.csv',
            'es-ex': 'https://www.juntaex.es/documents/77055/5801338/Campamentos.csv',
-           'es-md': 'https://datos.comunidad.madrid/dataset/ef437c50-5b26-4843-92c3-d8eef5507fac/resource/260e80ac-2062-41f6-9f96-4902675b1078/download/alojamientos_turisticos.csv'}
+           'es-md': 'https://datos.comunidad.madrid/dataset/ef437c50-5b26-4843-92c3-d8eef5507fac/resource/260e80ac-2062-41f6-9f96-4902675b1078/download/alojamientos_turisticos.csv',
+           'es-mu': 'https://nexo.carm.es/nexo/archivos/recursos/opendata/json/Campings.json'}
 KIND = re.compile(r'camp|caravan|autocaravan|pernocta|acampada', re.I)
 GONE = re.compile(r'\b(baja|cancelad|extingu|caducad|revogad|cancelado|encerrad|inactiv|suspens)', re.I)
 STOP = set('camping campings campamento campamentos turismo parque parc parques campismo caravanismo area areas autocaravanas autocaravana caravanas '
@@ -133,7 +138,7 @@ def entries(path, src):
         if not str(pick(r, r'^name$|^nombre|denomina|^nome$|^nom$|^r_?e?tol$|documentname|^nombre.establecimiento|^titulo')).strip(): continue
         out.append({'s': src, 'id': str(pick(r, r'registration_code|signatura|n.?registo|numero.?registo|registo|registro|inscripci|^rnt|^id$|codigo')).strip(),
                     'n': str(pick(r, r'^name$|^nombre|denomina|^nome$|^nom$|^r_?e?tol$|documentname|^nombre.establecimiento|^titulo')).strip(), 'town': town,
-                    'web': domain(pick(r, r'^url|^web|sitio|site|pagina')) or mail_domain(pick(r, r'e.?mail|correo')),
+                    'web': domain(pick(r, r'^url|^web|sitio|site|pagina')) or mail_domain(pick(r, r'e.?mail|correo')), 'site': domain(pick(r, r'^url|^web|sitio|site|pagina')),
                     'c': 'mh' if re.search(r'autocaravan|pernocta', fold(kind)) else 'camp',
                     'p': p})
     return out
@@ -224,6 +229,24 @@ def match(regs, spots):
     return out
 
 
+def missing(regs, m, spots):
+    """Registered places with their own coordinates and no campsite or motorhome area within 500 m on our map: new spots."""
+    hit = {id(e) for e, _ in m}
+    cand = [e for e in regs if id(e) not in hit and e['p'] and in_iberia(*e['p']) and REGION[e['s']][0] <= e['p'][0] <= REGION[e['s']][1] and REGION[e['s']][2] <= e['p'][1] <= REGION[e['s']][3]]
+    out = []
+    for e in cand:
+        la, lo = e['p']
+        if any(abs(s['lat'] - la) < 0.01 and abs(s['lon'] - lo) < 0.012 and hav(la, lo, s['lat'], s['lon']) < 500 for s in spots): continue
+        if sum(abs(x['p'][0] - la) < 0.002 and hav(la, lo, *x['p']) < 100 for x in cand) > 1: continue  # several entries on one point: a town centre or an office
+        out.append(e)
+    return out
+
+
+def tidy(n):
+    n = re.sub(r'\s+', ' ', n).strip(' .,;')
+    return n.title() if n.isupper() else n
+
+
 def main(d):
     regs = []
     for src in REGION:
@@ -237,11 +260,13 @@ def main(d):
             got = entries(f, src); regs += got; print(f, len(got), 'campsites/motorhome areas', sum(bool(e['p']) for e in got), 'with coordinates')
     if os.environ.get('REG_REPORT') and os.path.exists(os.path.join(d, 'fetch.log')): open(os.environ['REG_REPORT'] + '.sample', 'a').write(open(os.path.join(d, 'fetch.log')).read())
     if not regs: sys.exit('no register entries read: nothing changed')
+    global READ; READ = {e['s'] for e in regs}
     files, spots = {}, []
     for f in sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))):
         la, lo = map(int, os.path.basename(f)[:-5].split('_'))
         if not (35 <= la <= 43 and -10 <= lo <= 4): continue
-        files[f] = json.load(open(f))
+        # places this script added from a register (source 'reg') are rebuilt from the register itself each run
+        files[f] = [r for r in json.load(open(f)) if not (len(r) > 5 and r[5] == 'reg' and isinstance(r[4], dict) and r[4].get('_reg', {}).get('s') in READ)]
         for k, r in enumerate(files[f]):
             if r[0] in ('camp', 'mh'):
                 g = r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
@@ -256,6 +281,13 @@ def main(d):
         while len(r) < 5: r.append('')
         if not isinstance(r[4], dict): r[4] = {}
         r[4]['_reg'] = {'t': today, 's': e['s'], 'w': WHO[e['s']], 'id': e['id'][:24], 'c': e['c']}
+    new = missing(regs, m, spots)
+    for e in new:  # a licensed place the map doesn't have yet: add it, with the register as its only source
+        la, lo = e['p']; f = os.path.join(ROOT, 'data', 't', f'{math.floor(la)}_{math.floor(lo)}.json')
+        g = {'_reg': {'t': today, 's': e['s'], 'w': WHO[e['s']], 'id': e['id'][:24], 'c': e['c']}}
+        if e.get('site'): g['website'] = 'https://' + e['site']
+        files.setdefault(f, json.load(open(f)) if os.path.exists(f) else []).append([e['c'], round(lo, 5), round(la, 5), tidy(e['n']), g, 'reg', 35])
+        print('added from the register:', e['s'], e['id'], tidy(e['n']), la, lo, e.get('site', ''))
     for f, recs in files.items():
         json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
     for src in sorted(srcs):
@@ -269,7 +301,7 @@ def main(d):
             hit = {id(e) for e, _ in m}
             for e in regs:
                 if id(e) not in hit: f.write('\t'.join(map(str, ['miss', e['s'], e['id'], e['n'], '', '', e['web'], *(e['p'] or ('', ''))])) + '\n')
-    print('spots now on an official register:', len(m), 'of', len(spots), 'campsites/motorhome areas in Iberia')
+    print('spots now on an official register:', len(m), 'of', len(spots), 'campsites/motorhome areas in Iberia;', len(new), 'registered places added to the map')
 
 
 def selftest():
@@ -296,6 +328,11 @@ def selftest():
     two = [{'lat': 41.386, 'lon': 2.197, 'n': 'Camping Caballo De Mar', 'web': 'caballodemar.com'}, {'lat': 41.618, 'lon': 2.677, 'n': 'Camping Sènia Caballo De Mar', 'web': 'caballodemar.com'}]
     assert not match([{'s': 'es-vc', 'id': 'X', 'n': 'Caballo de Mar', 'town': '', 'web': '', 'c': 'camp', 'p': None}], [{**x, 'lat': x['lat'] - 2.5, 'lon': x['lon'] - 2.5} for x in two])  # one website, two places: no name-only match
     assert got == {'CMA/001': 1, 'CV-C1': 2, '123': 3}, got  # same website wins over a near name; unnamed lone spot 20 m away; Níjar 40 km off: no; a chain's website: no
+    far = [{'s': 'es-an', 'id': 'N1', 'n': 'CAMPING NUEVO', 'town': '', 'web': '', 'c': 'camp', 'p': (36.60, -4.60)},
+           {'s': 'es-an', 'id': 'N2', 'n': 'Camping Cerca', 'town': '', 'web': '', 'c': 'camp', 'p': (36.4955, -4.7895)},
+           {'s': 'es-an', 'id': 'N3', 'n': 'A', 'town': '', 'web': '', 'c': 'camp', 'p': (37.0, -3.0)}, {'s': 'es-an', 'id': 'N4', 'n': 'B', 'town': '', 'web': '', 'c': 'camp', 'p': (37.0001, -3.0)},
+           {'s': 'es-an', 'id': 'N5', 'n': 'Out', 'town': '', 'web': '', 'c': 'camp', 'p': (40.0, -4.0)}]
+    assert [e['id'] for e in missing(far, [], spots)] == ['N1'] and tidy('CAMPING NUEVO ') == 'Camping Nuevo'  # near a spot, two on one point, outside its region: no
     print('registers selftest ok')
 
 

@@ -17,7 +17,7 @@ from web_check import Page, get, robots, SKIP, UA, PAUSE, WORKERS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('VERIFY_OUT', '/tmp/verify_answers.json')
-READER = 4  # bump when the reading rules change: older answers are dropped unless read again
+READER = 5  # bump when the reading rules change: older answers are dropped unless read again
 IBERIA = (35.9, 43.9, -9.6, 4.4)
 # The winter launch zone, the sun coast from the Algarve to Valencia: coast boxes, about 25 km inland.
 SUN = [(36.9, 37.45, -9.0, -7.35), (36.0, 37.35, -7.35, -6.0), (36.0, 36.95, -6.0, -2.0), (36.7, 37.6, -2.4, -1.5),
@@ -37,6 +37,7 @@ in_sun = lambda la, lo: any(in_box(b, la, lo) for b in SUN)
 CAMP = re.compile(r'\b(camping|campings|campsite|camp ?site|caravan|autocaravan\w*|auto-caravan\w*|motorhome|camper ?(van|park|area)?|wohnmobil\w*|'
                   r'parque de campismo|campismo|parcelas?|pitch(es)?|stellpl[aä]tze?|emplacements?|kampeerplaats\w*|área de (servicio|pernocta)|'
                   r'area de autocaravanas|área de serviço|aire de camping)\b', re.I)
+LODGE = re.compile(r'(bungalow|glamping|burbuja|bubble|mobil ?-?homes?|mobile ?-?homes?|caba[nñ]a|cabin|apartament|chalet|tipi|lodge|casas? rural|alojamiento|privad[ao]|private)', re.I)
 VAN = re.compile(r'\b(autocaravan\w*|auto-caravan\w*|caravan(a|as|s|ing)?|motorhomes?|camper(van|vans)?|parcelas?|pitch(es)?|emplacements?|stellpl[aä]tze?|'
                  r'wohnmobil\w*|wohnwagen|furgonetas?|kampeerplaats\w*|camperplaats\w*|tenda|tiendas? de campaña)\b', re.I)
 GONE = re.compile(r'(cerrad[oa] (definitivamente|permanentemente)|cierre definitivo|hemos cerrado|ya no est[aá] (operativ|abiert)|'
@@ -66,11 +67,31 @@ REOPEN = re.compile(r'(apertura (el|a partir)|pr[oó]xima apertura|pr[oó]xima a
                     r'cerrad[oa] hasta|closed until|encerrad[oa] até|fermé jusqu|geschlossen bis|tancat fins|gesloten tot)', re.I)
 OPENW = re.compile(r'(abiert|open|obert|ouvert|aberto|geöffnet|apertura|abrimos)', re.I)
 END = re.compile(r'(fin de (la )?temporada|end of (the )?season|fim da temporada|saisonende|fin de (la )?saison|einde van het seizoen|hemos cerrado la temporada|cerramos (la temporada|por vacaciones))', re.I)
-PART = re.compile(r'(piscin|pool|restaurant|\bbar\b|cafeter|tienda|shop|supermerc|\bspa\b|gimnas|\bgym|24 ?h|atenci[oó]n|disposici[oó]n|recep)', re.I)
+PART = re.compile(r'(piscin|pool|restaurant|\bbar\b|cafeter|tienda|shop|supermerc|\bspa\b|gimnas|\bgym|24 ?h|atenci[oó]n|disposici[oó]n|recep|vuelo|flight|aeroclub|\bmen[uú]\b)', re.I)
 FOOT = re.compile(r'(©|copyright|\(c\)|all rights|derechos|direitos|todos os|rechte|droits|rechten)', re.I)
-DATE = re.compile(r'\b(\d{1,2})[/.-](\d{1,2})[/.-](20\d\d)\b')
+DATE = re.compile(r'\b(\d{1,2}) ?[/.-] ?(\d{1,2}) ?[/.-] ?(20\d\d)\b')
 # the date the place itself opens: "abierto del 26/2/2027", not "low season from opening to 2/7/2027"
-OPENS = re.compile(r'(abiert[oa]s?|open(s|ed)?|obert[oa]?|ouvert|aberto|geöffnet|apertura|abrimos)\W+(el |del |desde (el )?|from |a partir del? |on |le |du |de |vom |ab |am )?(?P<d>\d{1,2})[/.-](?P<m>\d{1,2})[/.-](?P<y>20\d\d)\b', re.I)
+OPENS = re.compile(r'(abiert[oa]s?|open(s|ed)?|obert[oa]?|ouvert|aberto|geöffnet|apertura|abrimos)\W+(el |del |desde (el )?|from |a partir del? |on |le |du |de |vom |ab |am )?(?P<d>\d{1,2}) ?[/.-] ?(?P<m>\d{1,2}) ?[/.-] ?(?P<y>20\d\d)\b', re.I)
+
+# Season dates: "abierto del 27 de marzo al 1 de noviembre", "2027 Season: From March 19 to October 3", "del 14/05/2027 al 26/09/2027"
+MFULL = ['january|enero|janeiro|gener|janvier|januar|januari', 'february|febrero|fevereiro|febrer|février|februar|februari', 'march|marzo|março|març|mars|märz|maart',
+         'april|abril|avril', 'may|mayo|maio|maig|mai|mei', 'june|junio|junho|juny|juin|juni', 'july|julio|julho|juliol|juillet|juli', 'august|agosto|agost|août|augustus',
+         'september|septiembre|setiembre|setembro|setembre|septembre', 'october|octubre|outubro|octobre|oktober', 'november|noviembre|novembro|novembre', 'december|diciembre|dezembro|desembre|décembre|dezember']
+MNAME = '|'.join(MFULL)
+MTOK = re.compile(r'\b(\d{1,2}) ?[/.-] ?(\d{1,2}) ?[/.-] ?20\d\d\b|\b\d{1,2}(?:st|nd|rd|th|er|º)?\s+(?:de\s+|d\')?(' + MNAME + r')\b|\b(' + MNAME + r')\s+\d{1,2}\b|\b(?:de|from|del|desde|du|vom|van|entre)\s+(' + MNAME + r')\b|\b(?:a|al|to|until|hasta|à|au|bis|tot|y|and|-|–)\s+(' + MNAME + r')\b', re.I)
+SEASONW = re.compile(r'(abiert|open|obert|ouvert|aberto|geöffnet|temporada|season|saison|seizoen|época)', re.I)
+BAND = re.compile(r'(baja|alta|media|low|high|mid|tarif|precio|price|prix|preis|oferta|offer|descuento|discount)', re.I)
+
+
+def months_open(s):
+    """[first month, last month] the site says it is open, 1-12, else None."""
+    if not SEASONW.search(s) or BAND.search(s): return None
+    ms = []
+    for m in MTOK.finditer(s):
+        if m[1]: k = int(m[2]) if 1 <= int(m[2]) <= 12 and 1 <= int(m[1]) <= 31 else 0
+        else: w = (m[3] or m[4] or m[5] or m[6]).lower(); k = next(i + 1 for i, f in enumerate(MFULL) if w in f.split('|'))
+        if k: ms.append(k)
+    return ms[:2] if len(ms) >= 2 and ms[0] != ms[1] else None
 
 
 def lines(t):
@@ -84,13 +105,15 @@ def read(text, today):
     y: newest season year it shows (prices, dates), all: says it is open all year, shut: 'YYYY-MM' it says it reopens."""
     t = re.sub(r'[ \t\r\f\v]+', ' ', html.unescape(text))
     if not CAMP.search(t): return None
-    if not VAN.search(t): return None  # glamping, bungalows or bubble rooms only: nothing for a van
+    if not any(VAN.search(s) and not LODGE.search(s) for s in lines(t)): return None  # glamping, bungalows or bubble rooms ("private plot") only: nothing for a van
     g = GONE.search(t)
     if g: return {'gone': 1, 'q': snip(t, g.start())}
-    y0, now, best, al, shut, ended, opens = season_year(today), today.strftime('%Y-%m'), None, None, None, None, None
+    y0, now, best, al, shut, ended, opens, span = season_year(today), today.strftime('%Y-%m'), None, None, None, None, None, None
     for s in lines(t):
         if '?' in s or s.startswith('¿'): continue  # an FAQ question says nothing
         if PART.search(s): continue  # about the pool, the bar, the phone line: not the pitches
+        if LODGE.search(s) and not VAN.search(s): continue  # "our bungalows are open all year": not the pitches
+        if not span: span = months_open(s)
         ds = [(int(c), int(b), int(a)) for a, b, c in DATE.findall(s) if 1 <= int(b) <= 12]
         if ds and max(ds) < (today.year, today.month, today.day): continue  # dates all in the past: last season
         o = OPENS.search(s)
@@ -113,11 +136,15 @@ def read(text, today):
             y = int(m.group(1))  # a season's first year: "2025/26" is last winter, "2026/27" this one
             if y0 <= y <= today.year + 1 and (not best or y > best[0]): best = (y, s)
     shut = opens or shut
-    if shut: return {'y': int(shut[0][:4]), 'shut': shut[0], 'q': cut(shut[1])}
+    if shut:
+        out = {'y': int(shut[0][:4]), 'shut': shut[0], 'q': cut(shut[1])}
+        if span: out['open'] = span
+        return out
     if ended and not al: return None  # season over, reopening date unknown: nothing to promise
     if not best and not al: return None
     out = {'y': best[0] if best else 0, 'q': cut(best[1] if best else al)}
     if al: out['all'] = 1
+    elif span: out['open'] = span
     return out
 
 
@@ -283,6 +310,13 @@ def selftest():
     assert rd('Camping Alfacs. Village abierto del 26/2/2027 al 27/9/2027', d)['shut'] == '2027-02'
     assert rd('Camping Iturbero. ¡Apertura el 01/03/2027!', d)['shut'] == '2027-03'
     assert rd('Camping Alfacs. Temporada baja: de la apertura al 2/7/2027 y del 28/8/2027 al cierre. Village abierto del 26/2/2027 al 27/9/2027', d)['shut'] == '2027-02'
+    assert read('Camping Zielo. Burbuja con parcela privada de 240 m2. Mobil Home. Abierto todo el año.', d) is None
+    assert rd('Camping Prado. Nuestros bungalows están abiertos durante todo el año.', d) is None
+    assert rd('Camping Aero. TARIFA DE VUELO DE AEROCLUB 2026', d) is None
+    assert rd('Camping Moby. Abierto del 27 Marzo 2026 al 1 Noviembre 2026', d)['open'] == [3, 11]
+    assert rd('Camping Calella. 2027 Season: From March 19 to October 3.', d)['open'] == [3, 10]
+    assert rd('Camping Delfin. Abierto del 14 / 05 / 2027 al 26 / 09 / 2027', d) == {'y': 2027, 'shut': '2027-05', 'q': 'Abierto del 14 / 05 / 2027 al 26 / 09 / 2027', 'open': [5, 9]}
+    assert rd('Camping Alfacs. Temporada baja: del 2 de julio al 28 de agosto. Tarifas 2027', d).get('open') is None
     assert read('Glamping. We are real passionate campers. Traditional camping. 2027 Calendar Now Open', d) is None
     assert season_year(date(2027, 2, 1)) == 2026 and season_year(date(2027, 5, 1)) == 2027
     g = {'_reg': {'t': '2026-12-17'}, '_live': {'t': '2026-12-19', 'y': 2026, 'q': ''}}
