@@ -60,7 +60,8 @@ for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(
     for r in recs: c[r[0]] = c.get(r[0], 0) + 1
     idx['tiles'][tid] = c
 json.dump(idx, open(os.path.join(ROOT, 'data/index.json'), 'w'), separators=(',', ':'))
-json.dump(sleep, open(os.path.join(ROOT, 'data/sleep.json'), 'w'), separators=(',', ':'))
+with open(os.path.join(ROOT, 'data/sleep.json'), 'w') as f: json.dump(sleep, f, separators=(',', ':'))
+__import__('overview').write(os.path.join(ROOT, 'data'))
 tot = {}
 for c in idx['tiles'].values():
     for k, v in c.items(): tot[k] = tot.get(k, 0) + v

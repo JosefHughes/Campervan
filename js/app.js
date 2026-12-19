@@ -57,7 +57,7 @@ const fillPhotos = root => root.querySelectorAll('img[data-photo]').forEach(asyn
 // ================= places data =================
 const POI = new Map();            // key -> poi
 const tiles = new Map();          // 'la_lo' -> 'loading' | array of keys
-let tileIndex = {}, dataSource = '', countryFeats = [], countriesReady = Promise.resolve(), bundle = null;
+let tileIndex = {}, countryFeats = [], countriesReady = Promise.resolve(), bundle = null;
 const keyOf = (t, lon, lat) => t + ':' + lon.toFixed(4) + ':' + lat.toFixed(4);
 function addPoi(t, lon, lat, n, g, src, q) { const k = keyOf(t, lon, lat); if (!POI.has(k)) POI.set(k, {k, t, lon, lat, n, g: g || {}, src, q: q || 0}); return k; }
 async function loadTile(la, lo) {
@@ -427,6 +427,8 @@ function onMoveEnd() {
   if (z >= 7.5) { const b = map.getBounds(); const la0 = Math.floor(b.getSouth()), la1 = Math.floor(b.getNorth()), lo0 = Math.floor(b.getWest()), lo1 = Math.floor(b.getEast()); if ((la1 - la0 + 1) * (lo1 - lo0 + 1) <= 16) { const jobs = []; for (let a = la0; a <= la1; a++) for (let o = lo0; o <= lo1; o++) jobs.push(loadTile(a, o)); Promise.all(jobs).then(r => { if (r.some(Boolean)) refreshDetail(); }); } }
 }
 let overviewData = [];
+// data/ov.json (tools/overview.py) to [type, lon, lat, 0, view]
+const unpackOv = ({t, a, o, g}) => { let la = 0, lo = 0; const gv = new Set(g); return a.map((d, i) => [t[i] === 'm' ? 'mh' : 'camp', (lo += o[i]) / 1000, (la += d) / 1000, 0, gv.has(i) ? 1 : 0]); };
 // Top spots need live traveller checks, which the zoomed-out overview lacks: they appear once zoomed in.
 function refreshOverview() {
   if (!mapReady) return;
@@ -622,7 +624,6 @@ function onboarding(edit) {
   if ($('oNear')) $('oNear').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight()); };
   if ($('oDemo')) $('oDemo').onclick = () => { take(); closeModal(); loadSample(); };
 }
-let C_COUNT = {sleep: 11000, water: 6000, wc: 24000};
 
 // ================= navigation =================
 let view = 'map', panned = false;
@@ -701,22 +702,17 @@ async function boot(hot) {
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
-  // The small index comes first; the map starts while the big files (sleep spots 430 kB, country outlines 70 kB, gzipped) stream in.
+  // The small index comes first; the map starts while the big files (sleep spots 180 kB as data/ov.json, countries) stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-  const pIdx = get('data/index.json'), pOv = get('data/sleep.json');
+  const pIdx = get('data/index.json'), pOv = get('data/ov.json').then(unpackOv);
   countriesReady = get('data/countries.json').then(topo => {
     countryFeats = topoFeats(topo).filter(f => f.properties.name !== 'Antarctica');
     // Drop polygons that wrap the antimeridian (eastern Russia), or they swallow all of northern Finland.
     countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
   });
-  try {
-    const idx = await pIdx; tileIndex = idx.tiles; dataSource = idx.source;
-    const tot = {}; for (const id in tileIndex) for (const t in tileIndex[id]) tot[t] = (tot[t] || 0) + tileIndex[id][t];
-    C_COUNT = {sleep: (tot.camp || 0) + (tot.mh || 0), water: tot.water || 0, wc: tot.wc || 0};
-    if (!S.profile && modal.classList.contains('on')) onboarding();
-  } catch (e) { console.error(e); toast('Could not load place data'); }
+  try { tileIndex = (await pIdx).tiles; } catch (e) { console.error(e); toast('Could not load place data'); }
   const mapUp = initMap();
-  try { overviewData = await pOv; await countriesReady; refresh(); renderAll(); refreshOverview(); } catch (e) { console.error(e); toast('Could not load place data'); }
+  try { overviewData = await pOv; refreshOverview(); await countriesReady; refresh(); renderAll(); } catch (e) { console.error(e); toast('Could not load place data'); }
   await mapUp;
   if (!(await openLink()) && !(await morningAfter())) tonightOnOpen(); communityStats();
   window.StillSync?.flush();
