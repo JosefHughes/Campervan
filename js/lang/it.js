@@ -954,7 +954,7 @@ StillI18n({
     "Find a spot to check": "Trova un posto da verificare",
     "Parts of this screen": "Parti di questa schermata",
     "Badges and season": "Badge e stagione",
-    "Amazing view": "Vista stupenda",
+    "Amazing view": "Vista stupenda", "Quiet": "Tranquillo", "Flat": "In piano", "Unknown country": "Paese sconosciuto", "Lakeside gravel parking": "Parcheggio sterrato sul lago",
     "Nice view": "Bella vista",
     "Nothing special": "Niente di speciale",
     "Sunset over the sea": "Tramonto sul mare",

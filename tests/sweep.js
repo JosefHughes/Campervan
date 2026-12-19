@@ -37,6 +37,14 @@ async function screens(page) {
       await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 });
       await page.locator('#rgo').click(); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
     }],
+    // Forms that only open after a second step: a spot placed on the map, the pin form low on Help, the morning-after ask.
+    // The add-spot tap lands on open map, clear of the bars that grow at 200% text.
+    ['add a spot form', async () => { await more(); await page.locator('#addBtn').click(); await page.locator('#pickHint').waitFor(); await page.mouse.click(...await page.evaluate(() => { for (let y = innerHeight / 2; y > 0; y -= 20) if (document.elementFromPoint(innerWidth / 3, y)?.matches('.maplibregl-canvas')) return [innerWidth / 3, y]; })); await page.locator('#aN').waitFor({ timeout: 5000 }); }],
+    ['help pin form', async () => { await more(); await page.locator('#helpBtn').click(); await page.locator('#pk').waitFor({ timeout: 5000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
+    ['morning after', async () => {
+      await page.locator('#tonightBtn').click(); const k = await page.locator('#sheet [data-k]').first().getAttribute('data-k', { timeout: 10000 });
+      await page.goBack(); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night]').first().waitFor({ timeout: 5000 }); await page.waitForTimeout(600); // let the sheet finish sliding up over the map buttons
+    }],
   ];
   const me = async () => { await page.locator('#nav [data-v=me]').click(); await page.locator('#meOut .jump').waitFor(); };
   for (const v of ['quests', 'garage']) list.push([`Me: ${v}`, async () => { await me(); await page.locator(`#meOut [data-view=${v}]`).click(); await page.waitForTimeout(800); }]);
