@@ -678,5 +678,6 @@ StillI18n({
     "# of them verified.": "Dont # vérifiés.",
     "No place here is verified yet. Check in where you sleep and it will be.": "Aucun lieu n'est encore vérifié ici. Touchez « Ma nuit ici » là où vous dormez et il le sera.",
     "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Chaque lieu à moins de # km de la route est enregistré sur ce téléphone : le voyage fonctionne sans réseau.",
+    "The sun barely sets here now: no stars or aurora, but easy late arrivals.": "Ici, le soleil se couche à peine en ce moment : ni étoiles ni aurores, mais arriver tard est facile.",
   },
 });

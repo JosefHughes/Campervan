@@ -329,6 +329,8 @@ console.log('Offline');
   const online = await plan();
   check(/Road route by OSRM/.test(online) && await page.locator('#rkept').count() === 1 && await page.evaluate(() => Array.isArray(tiles.get('36_-8'))), 'planning a trip keeps the places within 15 km of the road, including the next area over, and says so');
   await ctx.unroute(/\/api\/route\//);
+  // At dawn the sky box describes tonight, not the hour of dark left before sunrise (a December morning in Faro said "Light night").
+  check(await page.evaluate(async () => { const h0 = Math.floor(Date.now() / 36e5) * 36e5, time = [], cloud_cover = [], is_day = []; for (let i = 0; i < 30; i++) { time.push(new Date(h0 + i * 36e5).toISOString().slice(0, 13) + ':00'); cloud_cover.push(10); is_day.push(+(i >= 1 && i < 10)); } const o = StillWx.hourly; StillWx.hourly = async () => ({ time, cloud_cover, is_day }); try { return /Clear night/.test(await sky(37, -8)); } finally { StillWx.hourly = o; } }), 'at dawn the sky box describes tonight, not the hour before sunrise');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1000);
   await ctx.setOffline(true);
