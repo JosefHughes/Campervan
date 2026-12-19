@@ -42,7 +42,7 @@ async function screens(page) {
     ['help pin form', async () => { await more(); await page.locator('#helpBtn').click(); await page.locator('#pk').waitFor({ timeout: 5000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
     ['morning after', async () => {
       await page.locator('#tonightBtn').click(); const k = await page.locator('#sheet [data-k]').first().getAttribute('data-k', { timeout: 10000 });
-      await page.goBack(); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night]').first().waitFor({ timeout: 5000 });
+      await page.goBack(); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night]').first().waitFor({ timeout: 5000 }); await page.waitForTimeout(600); // let the sheet finish sliding up over the map buttons
     }],
   ];
   const me = async () => { await page.locator('#nav [data-v=me]').click(); await page.locator('#meOut .jump').waitFor(); };

@@ -197,6 +197,13 @@ console.log('Finding your way like a native app');
   check(await inApp() && !(await page.locator('#mapbtns.open').count()), 'back folds the More menu away and stays in the app');
   await page.locator('#moreBtn').click(); await page.locator('#addBtn').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
   check(await inApp() && await page.locator('#pickHint').isHidden(), 'back cancels "tap the map to place it" and stays in the app');
+  // Every choice on the add-spot form is kept: Quiet and Flat used to be thrown away on save.
+  await page.locator('#moreBtn').click(); await page.locator('#addBtn').click(); await page.waitForTimeout(300);
+  await page.mouse.click(...await page.evaluate(() => [innerWidth / 2, innerHeight / 3])); await page.locator('#aN').fill('Smoke test lay-by');
+  for (const v of ['Quiet', 'Flat']) await page.locator(`#aH [data-v=${v}]`).click();
+  await page.locator('#aSave').click(); await page.waitForTimeout(600);
+  check(await page.evaluate(() => { const g = S.added.at(-1)?.g || {}; return g.quiet === 'yes' && g.flat === 'yes'; }) && await page.locator('#sheet .facts .yes', { hasText: 'Flat' }).count() === 1, 'a new spot keeps Quiet and Flat and shows them');
+  await page.evaluate(() => { S.added.pop(); save(); refresh(); closeSheet(); });
   await page.locator('#q').fill('Sto'); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
   check(await inApp() && await page.locator('#qres').isHidden(), 'back closes search results and stays in the app');
   await page.locator('#q').fill(''); await page.locator('#tonightBtn').click(); await page.locator('#sheet .list [data-k]').first().click(); await page.waitForTimeout(600);
