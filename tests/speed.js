@@ -1,13 +1,15 @@
 // Native speed on a slow phone: a Pixel 5 with a 4x slower CPU on slow 4G (150 ms, 1.6 Mbit/s), the app served
-// over HTTP/2 with brotli like Cloudflare serves stillspot.app. Fails if a first visit takes over 2 s to show the welcome
-// (English and Portuguese; it took 2.4 and 2.85 s while the app's scripts loaded one after another), if the map takes
+// over HTTP/2 with brotli like Cloudflare serves stillspot.app. Fails if a first visit takes over 1.7 s to show the welcome
+// in any language (median of 3 fresh visits, so one slow moment on a shared CI runner can't turn main red; it took 2.4
+// and 2.85 s while the app's scripts loaded one after another, 1.8 s in Portuguese while its phrase table was only asked
+// for once the page had been read to the end), if the map takes
 // over 3 s for a returning traveller, or if a core tap takes
 // over 100 ms to be handled: input delay plus our own work, from Event Timing (as in Interaction to Next Paint). The paint
 // itself is left out: headless Chromium draws the WebGL map on the CPU, which says nothing about a phone's GPU.
 // Run: node tests/speed.js (starts its own server; needs openssl)
 const { chromium, devices } = require('playwright');
 const http2 = require('http2'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), { execFileSync } = require('child_process');
-const WELCOME_MS = 2000, FIRST_MS = 3000, TAP_MS = 100, PORT = 8768, BASE = `https://localhost:${PORT}/`, ROOT = path.resolve(__dirname, '..');
+const WELCOME_MS = 1700, FIRST_MS = 3000, TAP_MS = 100, PORT = 8768, BASE = `https://localhost:${PORT}/`, ROOT = path.resolve(__dirname, '..');
 let failed = 0;
 const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) failed++; };
 
@@ -32,7 +34,7 @@ async function slowPhone(browser, locale) {
   // when the welcome card or the sleep spot layer first shows, in page time
   await page.addInitScript(() => {
     window.__seen = {}; window.__taps = [];
-    new MutationObserver(() => { if (!__seen.welcome && document.querySelector('#modal.on')) __seen.welcome = performance.now(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => { if (!__seen.welcome && document.querySelector('#modal.on')) { __seen.welcome = performance.now(); requestAnimationFrame(() => { __seen.text = document.querySelector('#modalCard').innerText; }); } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
     new PerformanceObserver(l => l.getEntries().forEach(e => e.interactionId && __taps.push(e.processingEnd - e.startTime))).observe({ type: 'event', durationThreshold: 16, buffered: true });
   });
   const cdp = await ctx.newCDPSession(page);
@@ -49,15 +51,27 @@ async function tap(page, sel, then) {
   return page.evaluate(() => Math.max(0, ...__taps));
 }
 
+// three fresh first visits; the median must show the welcome within budget. The last visit stays open when kept.
+async function welcome(browser, lang, keep) {
+  const runs = []; let open;
+  for (let i = 0; i < 3; i++) {
+    const { ctx, page } = await slowPhone(browser, lang);
+    await page.goto(BASE); await page.waitForSelector('#modal.on', { timeout: 20000 });
+    runs.push(Math.round(await page.evaluate(() => __seen.welcome)));
+    if (!i) { await page.waitForTimeout(1000); check(await page.evaluate(() => __seen.text === document.querySelector('#modalCard').innerText), `${lang}: the welcome shows in its language from the first frame (no English flash)`); }
+    check(!page.errors.length, `${lang}: no script errors on a first visit` + (page.errors.length ? ': ' + page.errors.join(' | ') : ''));
+    if (keep && i === 2) open = { ctx, page }; else await ctx.close();
+  }
+  const ms = [...runs].sort((x, y) => x - y)[1];
+  check(ms <= WELCOME_MS, `${lang}: first visit shows the welcome in ${ms} ms on slow 4G (median of ${runs.join(', ')}; budget ${WELCOME_MS} ms)`);
+  return open;
+}
+
 (async () => {
 const browser = await chromium.launch({ args: ['--ignore-certificate-errors'] }); // a service worker needs a trusted address
-for (const locale of ['en-GB', 'pt-PT']) {
-  const { ctx, page } = await slowPhone(browser, locale);
-  await page.goto(BASE); await page.waitForSelector('#modal.on', { timeout: 20000 });
-  const ms = Math.round(await page.evaluate(() => __seen.welcome));
-  check(ms <= WELCOME_MS, `${locale}: first visit shows the welcome in ${ms} ms on slow 4G (budget ${WELCOME_MS} ms)`);
-  if (locale !== 'en-GB') { await ctx.close(); continue; }
-
+for (const f of fs.readdirSync(path.join(ROOT, 'js/lang')).sort()) await welcome(browser, f.replace('.js', ''));
+{
+  const { ctx, page } = await welcome(browser, 'en-GB', true);
   // a traveller who already uses the app: taps that must answer within one frame or two
   await page.locator('#oNear').click(); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 20000 });
   await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(1500); // the app is on the phone now

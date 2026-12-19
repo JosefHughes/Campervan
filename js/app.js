@@ -361,8 +361,8 @@ async function pickStyle() {
 }
 const typeColor = ['match', ['get', 't'], ...Object.entries(C.TYPES).flatMap(([k, v]) => [k, v.color]), '#888'];
 async function initMap() {
-  // MapLibre (1 MB) loads async so the first screen never waits for it
-  if (!window.maplibregl) await new Promise(r => $('mlJs').addEventListener('load', r, {once: true}));
+  // MapLibre (1 MB) is asked for only now, so on a slow first visit it never crowds out the welcome or the phrase table
+  if (!window.maplibregl) await new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r})));
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
   // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer.
