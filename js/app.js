@@ -403,6 +403,7 @@ async function initMap() {
     map.on('render', () => drawFog()); // late-bound: js/play.js replaces drawFog
     refreshOverview(); refreshDetail(); refreshRoute(); refreshPins();
     if (ST.last) map.jumpTo({center: [ST.last.lon, ST.last.lat], zoom: 8});
+    if (flyPend) { map.jumpTo({center: flyPend.slice(0, 2), zoom: flyPend[2] ?? 11}); flyPend = null; refreshDetail(); } // places loaded before the map
     onMoveEnd();
   });
 }
@@ -454,11 +455,11 @@ function refreshRoute() {
 }
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
+const morningDue = () => { const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1); return c && !(S.reports[c.key] || []).some(r => r.t > c.t) && !(S.nudged || []).includes(c.id) ? c : null; };
 async function morningAfter() {
-  const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1);
-  if (!c || (S.reports[c.key] || []).some(r => r.t > c.t) || (S.nudged ||= []).includes(c.id)) return;
+  const c = morningDue(); if (!c) return;
   await loadAround(c.lat, c.lon, 0); if (!getPoi(c.key)) return;
-  S.nudged = [...S.nudged.slice(-20), c.id]; save();
+  S.nudged = [...(S.nudged || []).slice(-20), c.id]; save();
   map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13); return true;
 }
 // Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
@@ -477,7 +478,9 @@ const SUNGOAL = 300, inSunCoast = c => c.lat >= 36 && c.lat <= 39.8 && c.lon >= 
 const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 4000); };
 const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '');
 const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
-function flyTo(lon, lat, z) { if (!mapReady) return; map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
+// Asked before the map has loaded (tonight's answer comes first), the map opens there instead.
+let flyPend = null;
+function flyTo(lon, lat, z) { if (!mapReady) { flyPend = [lon, lat, z]; return; } map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
 function drawFog() { if (fogOn) need('play').then(ok => ok && drawFog()); } // explorer view (fog of war) draws in js/play.js
 function startPick(label, fn) { pickMode = fn; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
 function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
@@ -702,6 +705,8 @@ async function boot(hot) {
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
+  // A returning traveller's answer for tonight needs the place index and tiles, not the map: its screen files come with the index.
+  const soon = S.profile && location.search.length < 2 && !morningDue(); if (soon) need('tonight');
   // The small index comes first; the map starts while the big files stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
   const pIdx = get('data/index.json'), pOv = get('data/ov.json').then(unpackOv);
@@ -711,10 +716,12 @@ async function boot(hot) {
     countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
   });
   try { tileIndex = (await pIdx).tiles; } catch (e) { console.error(e); toast('Could not load place data'); }
+  // The map's 1 MB of code waits until that answer is on screen (at most 0.9 s), so the two never fight over a slow phone.
+  if (soon) await Promise.race([tonightOnOpen(), new Promise(r => setTimeout(r, 900))]);
   const mapUp = initMap();
   try { overviewData = await pOv; refreshOverview(); await countriesReady; refresh(); renderAll(); } catch (e) { console.error(e); toast('Could not load place data'); }
   await mapUp;
-  if (!(await openLink()) && !(await morningAfter())) tonightOnOpen(); communityStats();
+  if (!soon && !(await openLink()) && !(await morningAfter())) tonightOnOpen(); communityStats();
   window.StillSync?.flush();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
