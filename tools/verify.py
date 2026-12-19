@@ -108,13 +108,31 @@ def cut(s):
     return s if len(s) <= 140 else s[:138].rstrip() + '…'
 
 
+GENERIC = set('camping campings camp campsite parque de do da dos das del la las el los le les l d e y i and the of area areas autocaravanas autocaravana caravanas caravaning '
+              'camper campers park parking motorhome motorhomes stop resort village club municipal parc playa praia beach mar sol natura naturista '
+              'bungalows eco internacional international park4night aire service servicio servicios'.split())
+
+
+def fold(x):
+    import unicodedata
+    return unicodedata.normalize('NFKD', x).encode('ascii', 'ignore').decode().lower()
+
+
+def names_it(text, name):
+    """True when the site text has a distinctive word of the spot's name (4+ letters, not 'camping', 'playa'...)."""
+    ws = [w for w in re.findall(r'[a-z0-9]+', fold(name)) if len(w) >= 4 and w not in GENERIC]
+    if not ws: return False  # no name we can look for: not enough to verify
+    t = fold(text)
+    return any(re.search(r'\b' + w + r'\b', t) for w in ws)
+
+
 def snip(t, i):
     a = t.rfind('\n', 0, i) + 1; b = t.find('\n', i); s = t[a:b if b > 0 else len(t)].strip()
     if len(s) > 140: k = max(0, min(i - a - 50, len(s) - 140)); s = ('…' if k else '') + s[k:k + 138].strip() + '…'
     return s
 
 
-def check_host(host, urls, today):
+def check_host(host, urls, today, names):
     out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme
     rp = robots(host, scheme)
     for u in urls:
@@ -134,7 +152,10 @@ def check_host(host, urls, today):
                 b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
             except Exception: pass
             if len(seen) > 4: break
-        out[u] = read('\n'.join(texts), today) or {}
+        txt = '\n'.join(texts); v = read(txt, today) or {}
+        # The site must name the place: a wrong website on the map (another campsite's) proves nothing about this one.
+        if v and not names_it(txt, names.get(u, '')): v = {}
+        out[u] = v
     return out
 
 
@@ -150,10 +171,10 @@ def tiles():
 
 
 def main(limit):
-    today, where = date.today(), defaultdict(int)
+    today, where, names = date.today(), defaultdict(int), {}
     for f in tiles():
         for r in json.load(open(f)):
-            if r[0] in ('camp', 'mh') and len(r) > 4 and isinstance(r[4], dict) and in_iberia(r[2], r[1]) and url_of(r[4]): where[url_of(r[4])] += 1
+            if r[0] in ('camp', 'mh') and len(r) > 4 and isinstance(r[4], dict) and in_iberia(r[2], r[1]) and url_of(r[4]): where[url_of(r[4])] += 1; names[url_of(r[4])] = r[3]
     hosts = defaultdict(list)
     for u in [u for u, n in where.items() if n == 1][:limit]:  # a website shared by several spots is a chain or a town hall: proves nothing about one
         h = urllib.parse.urlsplit(u).netloc.lower()
@@ -161,7 +182,7 @@ def main(limit):
     print('sites', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)
     res, t0 = {}, time.time()
     with cf.ThreadPoolExecutor(WORKERS) as ex:
-        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us[:3], today) for h, us in hosts.items()])):
+        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us[:3], today, names) for h, us in hosts.items()])):
             try: res.update(r.result())
             except Exception as e: print('host failed', e)
             if n % 200 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
@@ -223,6 +244,8 @@ def selftest():
     assert read('Camping X. Temporada 2027: Abrimos el viernes 19 de Marzo hasta el 19 de Septiembre', d)['shut'] == '2027-03'
     assert read('Camping Tau. The next opening is Easter 2027.', d)['shut'] == '2027-04'
     assert read('Camping X. Abierto todo el año. ¡Volvemos el 5 de marzo de 2027!', d)['shut'] == '2027-03'
+    assert names_it('Bienvenidos al Camping La Torrecilla, El Bosque', 'Camping La Torrecilla') and not names_it('Camping La Torrecilla, El Bosque', 'Camping Antilla')
+    assert not names_it('Camping Playa', 'Camping Playa') and names_it('Área Málaga Beach', 'Area Malaga Beach')
     assert season_year(date(2027, 2, 1)) == 2026 and season_year(date(2027, 5, 1)) == 2027
     g = {'_reg': {'t': '2026-12-17'}, '_live': {'t': '2026-12-19', 'y': 2026, 'q': ''}}
     assert verified(g, d) and not verified({**g, '_live': {'t': '2026-12-19', 'gone': 1}}, d) and not verified({'_live': g['_live']}, d)

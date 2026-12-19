@@ -28,7 +28,7 @@ const ICON = {
 };
 
 // ================= state =================
-// Money in the traveller's own currency from the start: kronor in Scandinavia, pounds in the UK, francs in Switzerland, else euros. [symbol, daily budget, fuel per litre]
+// Money in the traveller's own currency (kr, £, CHF, else €). [symbol, daily budget, fuel per litre]
 const LOCAL_CUR = (l => /^(sv|nb|nn|no|da)\b|-(se|no|dk)$/.test(l) ? ['kr', 400, 20] : /-gb$/.test(l) ? ['£', 35, 1.5] : /-ch$/.test(l) ? ['CHF', 45, 1.9] : ['€', 40, 1.7])((navigator.language || '').toLowerCase());
 const fresh = () => ({v:3, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur: LOCAL_CUR[0], budget: LOCAL_CUR[1], l100:10, fuel: LOCAL_CUR[2], sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
 let S = fresh(), draft = null;
@@ -113,7 +113,7 @@ function overnightInfo(p) {
 let TOWNS = []; fetch('data/towns.json').then(r => r.json()).then(t => { TOWNS = t; }).catch(() => {});
 const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3]).sort((a, b) => a[3] - b[3])[0];
 const overnightOf = p => overnightInfo(p)[0];
-// A place's name as HTML: its own name, else "Campsite near Albufeira" (tag _near, nearest town), else "Unnamed campsite".
+// Name as HTML: own name, else "Campsite near X" (_near), else "Unnamed campsite".
 const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? `<span translate="no">${esc(p.n)}</span>` : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
 const NOGO = new Set(['day', 'tent', 'private']);
 // Top spot = cross-checked: 3+ independent sources agree a van can sleep here, one a traveller who stayed in the last
@@ -162,8 +162,8 @@ function monthsIn(txt) {
 }
 function openMonths(p) {
   if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = g._live || {}; let o = null;
-  // Its own website, read this month (tools/verify.py), beats the map: open all year, or closed until the month it reopens.
-  if (lv.shut > new Date().toISOString().slice(0, 7)) { const n = new Date().getMonth(), u = lv.shut.slice(5) - 1; o = Array.from({length: 12}, (_, i) => (i - n + 12) % 12 >= (u - n + 12) % 12); }
+  // Own website (tools/verify.py) beats the map: open all year, or shut until the month it reopens
+  const n = new Date().getMonth(), u = lv.shut?.slice(5) - 1; if (lv.shut > new Date().toISOString().slice(0, 7)) o = [...Array(12)].map((_, i) => (i - n + 12) % 12 >= (u - n + 12) % 12);
   else if (lv.all) o = Array(12).fill(true);
   else if (/^(no|all)$/.test(sv) || /^(24\/7|jan\s*-\s*dec)/i.test(oh.trim())) o = Array(12).fill(true);
   else if (oh) {
@@ -365,7 +365,7 @@ async function initMap() {
   if (!window.maplibregl) await new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r})));
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
-  // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer.
+  // Before we know where you are, open where vans are this season: Iberian sun coast in winter, Nordics in summer.
   const winterView = [10, 11, 0, 1, 2].includes(new Date().getMonth());
   map = new maplibregl.Map({container: 'map', style, center: winterView ? [-3.5, 38.6] : [15, 62.5], zoom: winterView ? 5 : 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
   map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
@@ -456,7 +456,7 @@ function refreshRoute() {
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 const morningDue = () => { const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1); return c && !(S.reports[c.key] || []).some(r => r.t > c.t) && !(S.nudged || []).includes(c.id) ? c : null; };
-// Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
+// Deep links (?s= ?at= ?trip= ?go= ?ref= ?src= ?partner=): js/link.js, fetched only when the address has one.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
@@ -490,7 +490,7 @@ const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: m
 
 // ================= sheet =================
 const sheet = $('sheet');
-// Sheets stack like screens in a native app: a spot opened from a list goes back to that list, scroll position and filters kept.
+// Sheets stack like native screens: a spot opened from a list goes back to it, scroll and filters kept.
 const sheetStack = [];
 const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>${sheetStack.length ? `<button class="back" data-back>${ICON.back}Back</button>` : ''}` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
 // k: the spot a form opens from, so Back or saving returns to it
@@ -558,7 +558,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
-// DEPS: files a screen calls into (forecasts for the trip planner and sky tonight, the spot sheet, country overnight rules).
+// DEPS: files a screen calls into (forecasts, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
 const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'rules'], tonight: ['wx', 'spot', 'rules'], act: ['spot', 'rules'], spot: ['rules'], play: ['rules']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
@@ -579,7 +579,7 @@ function openPoi(k) { return need('spot').then(ok => ok && openPoi(k)); }
 function openTonight(at) { return need('tonight').then(ok => ok && openTonight(at)); }
 function tonightOnOpen() { return S.profile && need('tonight').then(ok => ok && tonightOnOpen()); }
 function sky(lat, lon) { return need('tonight').then(ok => ok && sky(lat, lon)); }
-// Contributing screens (js/act.js): verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback, sample trip.
+// Contributing screens (js/act.js): verify, checks, notes, add spot, check-in, help pins, owner, feedback, sample trip.
 function openVerify(...a) { return need('act').then(ok => ok && openVerify(...a)); }
 function quickReport(...a) { return need('act').then(ok => ok && quickReport(...a)); }
 function writeNote(...a) { return need('act').then(ok => ok && writeNote(...a)); }
@@ -633,7 +633,7 @@ function setView(v) {
   VIEWS.forEach(k => $('v-' + k).classList.toggle('on', k === v));
   const tab = GAME.includes(v) ? 'me' : v; // quests and the van live under Me
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
-  // Like a native app: from the map, a tab is one step forward, so the phone's back button returns to the map instead of closing the app; quests and the van are one step past Me.
+  // Native feel: a tab is one step from the map, so Back returns to the map, not out of the app; quests and van sit past Me.
   const from = location.hash.slice(1) || 'map';
   if (from !== v) { if (v !== 'map' && (from === 'map' && !layers || from === 'me' && GAME.includes(v) && history.state?.tab)) history.pushState({tab: (history.state?.tab || 0) + 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
   renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
@@ -647,7 +647,7 @@ $('q').addEventListener('focus', () => need('search'), {once: true});
 $('lvlBtn').onclick = () => setView('me');
 addEventListener('hashchange', () => setView(location.hash.slice(1)));
 $('checkBtn').onclick = () => { draft = null; openCheckin(); };
-// Until the traveller moves the map, "near here" means near them: a first tap should not list spots around the map's default view.
+// Until the map is moved, "near here" means near the traveller, not the map's default view.
 $('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
 // More: rarer map tools as labelled buttons; a choice or a tap elsewhere folds them away.
@@ -702,7 +702,7 @@ async function boot(hot) {
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
-  // A returning traveller's answer for tonight needs the place index and tiles, not the map (a new one's welcome leads there).
+  // A returning traveller's tonight answer needs the index and tiles, not the map (a new one's welcome leads there).
   const back = !!S.profile, soon = back && location.search.length < 2 && !morningDue(); if (soon) need('tonight');
   // The small index comes first; the map starts while the big files stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
@@ -713,7 +713,7 @@ async function boot(hot) {
     countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
   });
   try { tileIndex = (await pIdx).tiles; } catch (e) { console.error(e); toast('Could not load place data'); }
-  // The map's 1 MB of code waits until that answer is on screen (at most 0.9 s), so the two never fight over a slow phone.
+  // The map's 1 MB of code waits until that answer shows (max 0.9 s), so they never fight over a slow phone.
   if (soon) await Promise.race([tonightOnOpen(), new Promise(r => setTimeout(r, 900))]);
   const mapUp = initMap();
   try { overviewData = await pOv; refreshOverview(); await countriesReady; refresh(); renderAll(); } catch (e) { console.error(e); toast('Could not load place data'); }
