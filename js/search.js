@@ -23,7 +23,7 @@
   const askKind = a => [...a.f.map(id => ASK.find(x => x[0] === id)[1]), ...(a.km ? [a.km + ' km'] : [])];
   const show = (r, empty) => {
     hits = r; box.hidden = !r.length && !empty;
-    box.innerHTML = r.length ? r.map((x, i) => `<button data-i="${i}" role="option"><span>${esc(x.name)}</span><span class="small muted">${[x.kind].flat().map(k => `<span>${esc(k)}</span>`).join(' · ')}</span></button>`).join('') : empty ? `<p class="small muted">${empty}</p>` : '';
+    box.innerHTML = r.length ? r.map((x, i) => `<button data-i="${i}" role="option"><span>${x.name.split(', ').map((p, i) => `<span${i ? '' : ' translate="no"'}>${esc(p)}</span>`).join(', ')}</span><span class="small muted">${[x.kind].flat().map(k => `<span>${esc(k)}</span>`).join(' · ')}</span></button>`).join('') : empty ? `<p class="small muted">${empty}</p>` : '';
   };
   // Towns with local rules first, then our own sleep spots by name; in a plain-words ask a town carries the ask and spots stay out.
   const mine = (s, a) => {
