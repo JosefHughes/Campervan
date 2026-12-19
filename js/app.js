@@ -647,7 +647,8 @@ $('checkBtn').onclick = () => { draft = null; openCheckin(); };
 $('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
 // More: rarer map tools as labelled buttons; a choice or a tap elsewhere folds them away.
-const dial = open => { $('mapbtns').classList.toggle('open', open); $('moreBtn').setAttribute('aria-expanded', open); };
+// With large text the menu can outgrow the map; it then scrolls below the filter row instead of running off the top.
+const dial = open => { const d = $('dial'); $('mapbtns').classList.toggle('open', open); $('moreBtn').setAttribute('aria-expanded', open); d.style.maxHeight = d.style.overflowY = ''; const over = $('filters').getBoundingClientRect().bottom - d.getBoundingClientRect().top; if (open && over > 0) { d.style.maxHeight = d.offsetHeight - over + 'px'; d.style.overflowY = 'auto'; } };
 $('moreBtn').onclick = () => dial(!$('mapbtns').classList.contains('open'));
 $('dial').addEventListener('click', () => dial(false));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#mapbtns')) dial(false); });
@@ -658,6 +659,8 @@ $('routeBtn').onclick = () => {
 };
 $('helpBtn').onclick = openHelp;
 $('sunBtn').onclick = openSun;
+// Map buttons sit just above Sleep spots and Check in, however tall large text makes them.
+new ResizeObserver(([e]) => $('mapbtns').style.setProperty('--bh', e.target.offsetHeight + 'px')).observe(document.querySelector('.bottom'));
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
 $('fogBtn').onclick = () => need('play').then(ok => ok && toggleFog());
 // ----- phone feel: Android back and swipe down close the top layer, like a native app -----
