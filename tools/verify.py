@@ -120,9 +120,11 @@ def fold(x):
 
 def names_it(text, name):
     """True when the site text has a distinctive word of the spot's name (4+ letters, not 'camping', 'playa'...)."""
-    ws = [w for w in re.findall(r'[a-z0-9]+', fold(name)) if len(w) >= 4 and w not in GENERIC]
-    if not ws: return False  # no name we can look for: not enough to verify
+    all_ws = [w for w in re.findall(r'[a-z0-9]+', fold(name)) if w not in ('camping', 'campings', 'de', 'la', 'el', 'l', 'd')]
+    ws = [w for w in all_ws if len(w) >= 4 and w not in GENERIC]
     t = fold(text)
+    if not ws:  # a name of short or common words ("Rio-Mar", "Sol y Mar") must appear whole, spaced or joined
+        return len(all_ws) >= 2 and len(''.join(all_ws)) >= 5 and bool(re.search(r'\b' + r'[ -]?'.join(all_ws) + r'\b', t))
     return any(re.search(r'\b' + w + r'\b', t) for w in ws)
 
 
@@ -137,10 +139,10 @@ def check_host(host, urls, today, names):
     rp = robots(host, scheme)
     for u in urls:
         if not rp.can_fetch(UA, u): out[u] = None; continue
-        try:
-            body, final = get(u); time.sleep(PAUSE)
-        except Exception:
-            out[u] = None; continue
+        for k in range(2):  # one retry: a slow site at a busy moment should not cost a place its check
+            try: body, final = get(u); time.sleep(PAUSE); break
+            except Exception: body = None; time.sleep(5)
+        if body is None: out[u] = None; continue
         pg = Page(); pg.feed(body); texts, seen = [''.join(pg.out)], {final}
         if urllib.parse.urlsplit(final).netloc.lower().removeprefix('www.') != host.removeprefix('www.') and SKIP.search(urllib.parse.urlsplit(final).netloc):
             out[u] = None; continue  # moved to a booking site: says nothing about the place itself
@@ -245,6 +247,7 @@ def selftest():
     assert read('Camping Tau. The next opening is Easter 2027.', d)['shut'] == '2027-04'
     assert read('Camping X. Abierto todo el año. ¡Volvemos el 5 de marzo de 2027!', d)['shut'] == '2027-03'
     assert names_it('Bienvenidos al Camping La Torrecilla, El Bosque', 'Camping La Torrecilla') and not names_it('Camping La Torrecilla, El Bosque', 'Camping Antilla')
+    assert names_it('Bienvenidos a Camping Rio Mar', 'Camping Rio-Mar') and not names_it('Camping del Mar', 'Camping Rio-Mar')
     assert not names_it('Camping Playa', 'Camping Playa') and names_it('Área Málaga Beach', 'Area Malaga Beach')
     assert season_year(date(2027, 2, 1)) == 2026 and season_year(date(2027, 5, 1)) == 2027
     g = {'_reg': {'t': '2026-12-17'}, '_live': {'t': '2026-12-19', 'y': 2026, 'q': ''}}
