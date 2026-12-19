@@ -1,8 +1,9 @@
 // Stillspot service worker. App shell: network first with a short timeout, so weak signal falls back to the cache fast.
-// Place tiles: served from cache at once and refreshed in the background, so they work offline but never go stale.
+// Place tiles and planned routes: served from cache at once and refreshed in the background, so they work offline but never go stale,
+// and they outlive app updates (a trip planned last week still replans along the road with no signal).
 // Map tiles: cache first (they rarely change).
 const V = 'still-v86', TILES = 'still-tiles', OLD_TILES = 'rq-tiles'; // OLD_TILES: cache name before the rename, copied over once
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/legacy.js', 'js/app.js', 'js/trip.js', 'js/play.js', 'js/act.js', 'js/tonight.js', 'js/link.js', 'js/spot.js', 'js/search.js', 'js/content.js', 'js/rules.js', 'js/config.js', 'js/wx.js', 'js/sync.js', 'js/account.js', 'js/metrics.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'js/lang/es.js', 'js/lang/pt.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'data/index.json', 'data/towns.json', 'data/ov.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/legacy.js', 'js/app.js', 'js/trip.js', 'js/play.js', 'js/act.js', 'js/tonight.js', 'js/link.js', 'js/spot.js', 'js/search.js', 'js/content.js', 'js/rules.js', 'js/config.js', 'js/wx.js', 'js/sync.js', 'js/account.js', 'js/metrics.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'js/lang/es.js', 'js/lang/pt.js', 'js/lang/it.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'data/index.json', 'data/towns.json', 'data/ov.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 // Keep offline tiles saved under the old cache name, then drop every other old cache.
 const moveTiles = () => caches.has(OLD_TILES).then(had => had && Promise.all([caches.open(OLD_TILES), caches.open(TILES)]).then(([o, n]) => o.keys().then(ks => Promise.all(ks.map(k => o.match(k).then(r => r && n.put(k, r)))))));
@@ -13,7 +14,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   if (u.hostname.endsWith('openfreemap.org')) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => put(TILES, req, r))));
-  } else if (u.origin === location.origin && u.pathname.includes('/data/t/')) {
+  } else if (u.origin === location.origin && /\/data\/t\/|\/api\/route\//.test(u.pathname)) {
     const net = fetch(req).then(r => put(TILES, req, r));
     e.respondWith(caches.match(req).then(hit => { if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net; }));
   } else if (u.origin === location.origin) {

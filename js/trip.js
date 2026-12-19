@@ -159,7 +159,7 @@ function openRoute() {
     ${st.via.length ? `<label>Stops on the way</label>${st.via.map((v, i) => `<div class="row" style="justify-content:space-between"><span>${i + 1}. ${esc(v.name)}</span><button class="btn small ghost" data-unvia="${i}" aria-label="Remove ${esc(v.name)}">Remove</button></div>`).join('')}` : ''}
     <label for="rq">To</label><div class="row" style="justify-content:space-between"><span>${loc(st.to)}</span><button class="btn small ghost" data-set="to" data-how="pick">Pick on map</button></div>
     ${st.to ? `<div class="seg" id="rmode"><button data-v="to" class="${st.mode !== 'via' ? 'on' : ''}">Search sets destination</button><button data-v="via" class="${st.mode === 'via' ? 'on' : ''}">Add a stop on the way</button></div>` : ''}
-    <input id="rq" placeholder="Where to? e.g. Provence, Lofoten, Montpellier" autocomplete="off" style="margin-top:8px"><div class="results" id="rres"></div>
+    <input id="rq" placeholder="Where to? e.g. Algarve, Lofoten" autocomplete="off" style="margin-top:8px"><div class="results" id="rres"></div>
     <label for="rstart">Start date</label><input id="rstart" type="date" value="${esc(st.start)}" min="${today()}">
     <label>Driving per day</label><div class="seg" id="rday">${DAYKM.map(k => `<button data-v="${k}" class="${st.day === k ? 'on' : ''}">${k} km</button>`).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="btn" id="rgo" ${st.from && st.to ? '' : 'disabled'}>Plan my trip</button>${st.plan ? '<button class="btn ghost" id="rclr">Clear route</button>' : ''}</div>
@@ -195,7 +195,7 @@ function openAhead(pos) {
     const hits = [];
     for (const p of all) { if (!test(p) || closedNow(p)) continue; let b = null; for (const q of rest) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = d2(q, p); if (d <= maxOff && (!b || d < b.off)) b = {off: d, km: q.km - myKm}; } if (b) hits.push({p, ...b}); }
     hits.sort((a, b) => a.km - b.km);
-    return `<h3 style="margin:14px 0 4px">${label}</h3>` + (hits.length ? `<ul class="list">${hits.slice(0, 2).map(h => `<li><button data-k="${esc(h.p.k)}"><i style="background:${C.TYPES[h.p.t].color}"></i><span><b>${esc(h.p.n || C.TYPES[h.p.t].label)}</b><small>${kmTxt(h.off)} off the road${h.p.t === 'wc' && stepFree(h.p.g || {}, h.p) ? ' · step-free' : ''}</small></span><span class="km">${kmTxt(h.km)} ahead</span></button></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">None found near the route.</p>');
+    return `<h3 style="margin:14px 0 4px">${label}</h3>` + (hits.length ? `<ul class="list">${hits.slice(0, 2).map(h => `<li><button data-k="${esc(h.p.k)}"><i style="background:${C.TYPES[h.p.t].color}"></i><span><b>${h.p.n ? nameHtml(h.p) : esc(C.TYPES[h.p.t].label)}</b><small>${kmTxt(h.off)} off the road${h.p.t === 'wc' && stepFree(h.p.g || {}, h.p) ? ' · step-free' : ''}</small></span><span class="km">${kmTxt(h.km)} ahead</span></button></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">None found near the route.</p>');
   });
   openSheet(`<h2>Ahead on your route</h2><p class="small muted" style="margin:4px 0 0">${pos && i0 ? 'From where you are now' : 'From the start of the trip'}, ${kmTxt(r5.at(-1).km - myKm)} to go. Distances are along the road.</p>${rows.join('')}<div class="row" style="margin-top:14px"><button class="btn alt" id="aBack">Back to the trip</button></div>`);
   sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 13); drill(); openPoi(p.k); } });
@@ -208,8 +208,11 @@ async function planRoute(st) {
   // cumulative distance along the line
   const pts = rt.coords.map(([lon, lat]) => ({lon, lat})); const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
   const total = cum.at(-1) || 1, scale = rt.km / total;
-  const tilesNeeded = new Set(); pts.forEach((p, i) => { if (i % 3 === 0 || i === pts.length - 1) tilesNeeded.add(Math.floor(p.lat) + '_' + Math.floor(p.lon)); });
-  await Promise.all([...tilesNeeded].slice(0, 60).map(id => { const [a, o] = id.split('_').map(Number); return loadTile(a, o); })); refreshDetail();
+  // Every place area within 15 km of the road: night picks near an area's edge are never missed, and the whole way is kept for offline use.
+  const want = new Set(), d = .14; pts.forEach(p => { const e = d / Math.cos(p.lat * rad); for (const a of [-d, 0, d]) for (const o of [-e, 0, e]) want.add(Math.floor(p.lat + a) + '_' + Math.floor(p.lon + o)); });
+  const ids = [...want].filter(id => tileIndex[id]);
+  await Promise.all(ids.slice(0, 150).map(id => { const [a, o] = id.split('_').map(Number); return loadTile(a, o); })); refreshDetail();
+  const kept = navigator.serviceWorker?.controller && ids.every(id => Array.isArray(tiles.get(id)));
   const at = km => { const t = km / scale; let i = cum.findIndex(c => c >= t); if (i < 0) i = pts.length - 1; return pts[i]; };
   // Trip autopilot: each night is the best-rated spot in a window around the day's target, not the nearest one.
   const route5 = []; for (let i = 0, last = -9; i < pts.length; i++) if (cum[i] * scale - last >= 4 || i === pts.length - 1) { last = cum[i] * scale; route5.push({...pts[i], km: last}); }
@@ -242,13 +245,13 @@ async function planRoute(st) {
     const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
     return `<h3 style="margin:16px 0 4px"><span>${i === days - 1 ? 'Arrive' : 'Night ' + (i + 1)}</span> · <span>${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</span></h3>
       ${x.opts.length ? `<ul class="list">${x.opts.map((o, j) => item(o.p, `<span>${j ? 'Alternative' : 'Best pick'}</span> · <span>${esc(C.TYPES[o.p.t].label)}</span>${overnightOf(o.p) === 'yes' ? ' · <span>overnight OK</span>' : ''}${o.p.g?.fee === 'no' ? ' · <span>free</span>' : ''}`, o.off)).join('')}</ul>` : i === days - 1 ? '' : '<p class="small muted">No sleep spot found near this stretch. Add one when you find it.</p>'}
-      ${x.sight ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${esc(x.sight.p.n || 'Viewpoint')}</button>, <span>${kmTxt(x.sight.off)} off the road</span></p>` : ''}
+      ${x.sight ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${nameHtml(x.sight.p)}</button>, <span>${kmTxt(x.sight.off)} off the road</span></p>` : ''}
       ${(sg => sg ? `<p class="small" style="margin:6px 0 0"><span>${SIGTXT[sg.sig]}</span>${sg.op ? ` (${esc(sg.op)})` : ''}</p>` : '')(x.opts[0] && sigOf(x.opts[0].p))}
       ${x.dump ? `<p class="small" style="margin:6px 0 0">Water and dump: <button class="linkbtn" data-k="${esc(x.dump.p.k)}">${esc(x.dump.p.n || 'Dump station')}</button></p>` : ''}
       ${w ? `<p class="small muted" style="margin:6px 0 0"><span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>${w.gust >= 17 ? `, <b style="color:var(--bad)">gusts ${Math.round(w.gust)} m/s</b>` : ''} · <span>sunset</span> ${w.set}${dark ? ` · <b style="color:var(--bad)">you'd arrive after dark if you leave at 9</b>` : ''}</p>` : ''}`;
   });
   st.stops = stops.map(x => x.opts[0]?.p.k).filter(Boolean);
-  st.plan = `<div class="card" style="margin-top:14px;padding:12px"><b><span>${fmt(rt.km)} km</span> · <span>about ${rt.hours.toFixed(1)} h driving</span> · <span>${days} day${days > 1 ? 's' : ''}</span></b><br><span class="small muted"><span>Fuel about</span> ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} <span>at ${S.settings.l100} L/100 km.</span> <span>${rt.exact ? 'Road route by OSRM.' : 'Road routing was unavailable, so this is a straight-line estimate.'}</span></span></div>` + rows.join('');
+  st.plan = `<div class="card" style="margin-top:14px;padding:12px"><b><span>${fmt(rt.km)} km</span> · <span>about ${rt.hours.toFixed(1)} h driving</span> · <span>${days} day${days > 1 ? 's' : ''}</span></b><br><span class="small muted"><span>Fuel about</span> ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} <span>at ${S.settings.l100} L/100 km.</span> <span>${rt.exact ? 'Road route by OSRM.' : 'Road routing was unavailable, so this is a straight-line estimate.'}</span>${kept ? ' <span id="rkept">Every place within 15 km of the road is saved on this phone, so the trip works without signal.</span>' : ''}</span></div>` + rows.join('');
   // Stickers, vignettes and tolls for every country the route crosses.
   const crossed = [...new Set(route5.filter((q, i) => i % 6 === 0 || i === route5.length - 1).map(q => countryAt(q.lat, q.lon)).filter(c => C.ROAD[c]))];
   if (crossed.length) st.plan += `<div class="card" style="margin-top:14px;padding:12px"><b>Stickers, vignettes and tolls</b>${crossed.map(c => `<p class="small" style="margin:6px 0 0"><b>${esc(c)}:</b> ${esc(C.ROAD[c][0])} <a href="${C.ROAD[c][1]}" target="_blank" rel="noopener">Official site</a></p>`).join('')}</div>`;

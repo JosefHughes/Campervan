@@ -7,10 +7,16 @@ function topToast() {
   const b = mapReady && map.getBounds(), any = [...POI.values(), ...userPois()].some(p => (S.reports[p.k] || COMM.reports.has(p.k)) && C.TYPES[p.t]?.group === 'sleep' && (!b || b.contains([p.lon, p.lat])) && isTop(p));
   toast(`Top spots only<small>${any ? 'Three sources agree on each, one of them a traveller who stayed.' : 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.'}</small>`);
 }
+// Your three for tonight: after 3 check-ins the list learns what kind of night you choose (campsite, motorhome parking,
+// free), from your last 20 nights, on this phone only. A place like your nights ranks 10 km closer and says so.
+const taste = () => { const cs = S.checkins.filter(c => !/^demo/.test(c.id) && ['wild', 'aire', 'campsite'].includes(c.stay)).slice(-20); if (cs.length < 3) return null;
+  const n = f => cs.filter(f).length / cs.length; return {n: cs.length, camp: n(c => c.stay === 'campsite'), mh: n(c => c.stay === 'aire'), free: n(c => c.stay === 'wild' || c.spend === 0)}; };
+let tst = null;
+const fits = p => !!tst && (p.t === 'camp' && tst.camp >= .5 || p.t === 'mh' && tst.mh >= .5 || tst.free >= .5 && feeInfo(p)[0] === 'free');
 // What a row says about a place beyond its name: price, services, season and how fresh the facts are.
-const rowFacts = p => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()); return [viewTag(p), p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
+const rowFacts = (p, mine) => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()); return [mine && fits(p) ? 'like your nights' : '', viewTag(p), p.g?.fee === 'no' ? 'free' : p.g?.fee === 'yes' ? 'paid' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
 // The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there.
-const pickCard = (p, d) => { const T = C.TYPES[p.t], fs = rowFacts(p); return `<div class="card pick" id="pick"><p class="small"><b>Best bet tonight</b></p>
+const pickCard = (p, d) => { const T = C.TYPES[p.t], fs = rowFacts(p, 1), you = fits(p); return `<div class="card pick" id="pick"><p class="small"><b>${you ? 'Picked for you tonight' : 'Best bet tonight'}</b>${you ? ` · <span class="muted">learned from your ${tst.n} check-ins</span>` : ''}</p>
   <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>
   <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div></div>`; };
 let tf = new Set(), tbest = false, tscroll = 0;
@@ -21,7 +27,9 @@ async function openTonight(at) {
   // A plain-words ask from the search bar arrives with its filters; they apply once, then the chips take over.
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
-  await loadAround(c.lat, c.lon, 1);
+  await Promise.all([loadAround(c.lat, c.lon, 1), countriesReady.catch(() => {})]); // the country names its overnight rule
+  // Place tiles read before the service worker took over were never saved: save them now, so the next answer works offline too.
+  window.caches?.open('still-tiles').then(t => tiles.forEach((v, id) => Array.isArray(v) && t.match('data/t/' + id + '.json').then(h => h || t.add('data/t/' + id + '.json')))).catch(() => {});
   if (!sheet.classList.contains('on') || !$('tLoad')) return; // closed with Back, or another screen opened, while places loaded
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
   const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
@@ -29,7 +37,8 @@ async function openTonight(at) {
   const winter = mon >= 10 || mon <= 2, sea = p => (closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0) + (p.g?._dir ? 12 : 0); // unconfirmed listings after confirmed ones
   // Places that more sources agree on come first: each agreeing source is worth 4 km, a top spot 15 km more.
   // A great view is worth 6 km; with the view filter on, the view itself leads (best view = 25 km closer).
-  const xm = new Map(all.map(([p]) => [p, crossOf(p).length * 4 + (isTop(p) ? 15 : 0) + (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0)])), xc = p => xm.get(p);
+  tst = taste();
+  const xm = new Map(all.map(([p]) => [p, (fits(p) ? 10 : 0) + crossOf(p).length * 4 + (isTop(p) ? 15 : 0) + (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0)])), xc = p => xm.get(p);
   const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).sort((a, b) => (a[1] - freshOf(a[0])[2] / 6 + sea(a[0]) - xc(a[0])) - (b[1] - freshOf(b[0])[2] / 6 + sea(b[0]) - xc(b[0]))).slice(0, 50);
   // An empty list says which single filter to turn off, and how many places that brings back.
   const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
@@ -42,7 +51,7 @@ async function openTonight(at) {
   const cc = countryAt(c.lat, c.lon); window.StillMetrics?.country(cc); if (!list.length) window.StillMetrics?.hit('tonight-empty');
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px"><span>${all.length} within ${R} km${cc && !C.RULES[cc] ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${nver ? `<span>${nver} of them verified.</span> ` : ''}${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>
     <div class="seg" id="tfil"><button data-f="best" class="${tbest ? 'on' : ''}" aria-pressed="${tbest}">Top spots</button>${TFILTERS.map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}</div>
-    ${list.length ? pickCard(...list[0]) : ''}${cc && C.RULES[cc] ? `<p class="small" style="margin:10px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}<ul class="list">${list.slice(1).map(([p, d], i) => { const T = C.TYPES[p.t]; const fs = rowFacts(p); return `${i === 2 ? mis : ''}<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small>${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || (list.length ? '' : '<li class="muted" style="padding:12px 0">' + (relax.length ? `${onlyVer ? 'No place here is verified yet. Check in where you sleep and it will be.' : 'No place matches every filter. Turn one off:'}<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : (tbest && !fl.length ? 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.' : 'Nothing matches. Remove a filter, or add a spot you know.')) + '</li>')}${list.length <= 3 ? mis : ''}</ul>${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
+    ${list.length ? pickCard(...list[0]) : ''}${cc && C.RULES[cc] ? `<p class="small" style="margin:10px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}<ul class="list">${list.slice(1).map(([p, d], i) => { const T = C.TYPES[p.t]; const fs = rowFacts(p, i < 2); return `${i === 2 ? mis : ''}<li><button data-k="${esc(p.k)}"><i style="background:${T.color}"></i><span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small>${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || (list.length ? '' : '<li class="muted" style="padding:12px 0">' + (relax.length ? `${onlyVer ? 'No place here is verified yet. Check in where you sleep and it will be.' : 'No place matches every filter. Turn one off:'}<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : (tbest && !fl.length ? 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.' : 'Nothing matches. Remove a filter, or add a spot you know.')) + '</li>')}${list.length <= 3 ? mis : ''}</ul>${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
   $('tfb').onclick = () => feedback('tonight');
   if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
   // Filters are one row that scrolls sideways, so places show first; it keeps its scroll when a filter is tapped.
@@ -52,15 +61,19 @@ async function openTonight(at) {
 }
 
 // The answer, not an app: a returning traveller opens straight onto tonight's best places near them, with Navigate one tap away.
-// Never a location prompt: a fresh fix only when location is already allowed, else this phone's last fix from the past 3 hours.
+// Never a location prompt: this phone's last fix from the past 3 hours answers at once (a GPS fix can take seconds), and a fresh
+// fix, only when location is already allowed, moves the answer if the van is 5 km or more from there and the list is untouched.
 // Not after a check-in in the last 14 hours (that night is settled), and never over a screen, sheet or map the traveller already touched.
 async function tonightOnOpen() {
   if (!S.profile || S.checkins.some(c => Date.now() - c.t < 14 * 36e5)) return;
   const free = () => view === 'map' && !panned && !sheet.classList.contains('on') && !modal.classList.contains('on') && !found();
-  const go = c => { if (!free()) return; flyTo(c.lon, c.lat, 11); openTonight({lat: c.lat, lon: c.lon, self: true}); };
-  const last = () => { let c = null; try { c = JSON.parse(localStorage.getItem(HERE)); } catch (e) {} if (c && Date.now() - c.t < 3 * 36e5) go(c); };
+  let at = null, shown = null, touched = false;
+  const go = c => { at = c; flyTo(c.lon, c.lat, 11); shown = openTonight({lat: c.lat, lon: c.lon, self: true}); };
+  let c = null; try { c = JSON.parse(localStorage.getItem(HERE)); } catch (e) {}
+  if (c && Date.now() - c.t < 3 * 36e5 && free()) { go(c); sheet.addEventListener('pointerdown', () => { touched = true; }, {once: true}); }
   const st = await navigator.permissions?.query({name: 'geolocation'}).then(r => r.state, () => '');
-  if (st === 'granted' && free()) locate(go, last, true); else last();
+  if (st === 'granted' && (at || free())) locate(async f => { if (at) await shown; if (at ? !touched && !panned && hav(at, f) >= 5 && sheet.classList.contains('on') && $('tfil') && !sheetStack.length : free()) go(f); }, null, true);
+  return shown;
 }
 
 // ----- sky tonight: darkness, cloud, moon and aurora chance (MET Norway + NOAA Kp, both free) -----
@@ -73,7 +86,9 @@ async function sky(lat, lon) {
   const [w, kp] = await Promise.all([StillWx.hourly(lat, lon), kpForecast()]);
   const h = w; if (!h) return '';
   const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i], d: h.is_day[i]})).filter(x => !x.d && x.t > now - 36e5 && x.t < now + 22 * 36e5);
-  const gap = night.findIndex((x, i) => i && x.t - night[i - 1].t > 36e5), dark = gap < 0 ? night : night.slice(0, gap); // first continuous night
+  const runs = []; night.forEach((x, i) => i && x.t - night[i - 1].t <= 36e5 ? runs.at(-1).push(x) : runs.push([x]));
+  // Tonight, not the last hours before this morning's dawn (which made a December morning in Faro a "light night").
+  const dark = runs.find(r => r.length >= 2 && r.at(-1).t > now + 4 * 36e5) || runs.find(r => r.length >= 2) || [];
   if (dark.length < 2) return `<i style="background:#9ec7ff"></i><div><b>Light night</b><br><span class="muted">The sun barely sets here now: no stars or aurora, but easy late arrivals.</span></div>`;
   const clear = dark.filter(x => x.c < 40).length / dark.length, moon = moonLit(dark[0].t + dark.length * 18e5);
   const kmax = Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp)), edge = auroraLat(kmax);
