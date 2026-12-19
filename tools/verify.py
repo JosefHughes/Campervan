@@ -61,9 +61,10 @@ def season_year(today):
 MONTHS = [r'jan\w*|ene\w*|gen\w*|janv\w*', r'feb\w*|fev\w*|fév\w*', r'mar(?:ch|zo|ço|s|zo|z|ç)\w*|märz|maart', r'apr\w*|abr\w*|avr\w*|easter|semana santa|páscoa|pascua|ostern|pâques|pasen',
           r'ma(?:y|yo|io|i|ig)\b', r'jun\w*|juin|juny', r'jul\w*|juil\w*', r'aug\w*|ago\w*|août|agost', r'sep\w*|set\w*', r'oct\w*|out\w*|okt\w*', r'nov\w*', r'dec\w*|dic\w*|dez\w*|déc\w*|des\w*']
 MON_RE = [re.compile(r'\b(' + m + r')', re.I) for m in MONTHS]
-REOPEN = re.compile(r'(pr[oó]xima apertura|pr[oó]xima abertura|volvemos|reabrimos|abriremos|abrimos (el|en|a partir)|reabre|reapertura|reabertura|reabrimos|voltamos|next opening|we (will )?(re)?open|reopen|'
+REOPEN = re.compile(r'(apertura (el|a partir)|pr[oó]xima apertura|pr[oó]xima abertura|volvemos|reabrimos|abriremos|abrimos (el|en|a partir)|reabre|reapertura|reabertura|reabrimos|voltamos|next opening|we (will )?(re)?open|reopen|'
                     r'opening again|wieder (geöffnet|offen|für sie da)|öffnen wieder|réouverture|nous rouvrons|tornem|obrim (el|a partir)|heropen|'
                     r'cerrad[oa] hasta|closed until|encerrad[oa] até|fermé jusqu|geschlossen bis|tancat fins|gesloten tot)', re.I)
+OPENW = re.compile(r'(abiert|open|obert|ouvert|aberto|geöffnet|apertura|abrimos)', re.I)
 END = re.compile(r'(fin de (la )?temporada|end of (the )?season|fim da temporada|saisonende|fin de (la )?saison|einde van het seizoen|hemos cerrado la temporada|cerramos (la temporada|por vacaciones))', re.I)
 PART = re.compile(r'(piscin|pool|restaurant|\bbar\b|cafeter|tienda|shop|supermerc|\bspa\b|gimnas|\bgym|24 ?h|atenci[oó]n|disposici[oó]n|recep)', re.I)
 FOOT = re.compile(r'(©|copyright|\(c\)|all rights|derechos|direitos|todos os|rechte|droits|rechten)', re.I)
@@ -87,8 +88,13 @@ def read(text, today):
     y0, now, best, al, shut, ended = season_year(today), today.strftime('%Y-%m'), None, None, None, None
     for s in lines(t):
         if '?' in s or s.startswith('¿'): continue  # an FAQ question says nothing
+        if PART.search(s): continue  # about the pool, the bar, the phone line: not the pitches
         ds = [(int(c), int(b), int(a)) for a, b, c in DATE.findall(s) if 1 <= int(b) <= 12]
         if ds and max(ds) < (today.year, today.month, today.day): continue  # dates all in the past: last season
+        if ds and OPENW.search(s) and min(ds) > (today.year, today.month, today.day):  # "open from 26/2/2027 to 27/9/2027": closed until then
+            u = '%d-%02d' % min(ds)[:2]
+            if not shut or u > shut[0]: shut = (u, s)
+            continue
         if REOPEN.search(s):
             ys = [int(y) for y in re.findall(r'\b(20[2-3]\d)\b', s) if today.year <= int(y) <= today.year + 1]
             ms = [i for i, m in enumerate(MON_RE) if m.search(s)]
@@ -97,7 +103,6 @@ def read(text, today):
                 if u > now and (not shut or u > shut[0]): shut = (u, s)
                 continue
         if END.search(s): ended = s; continue  # "end of the 2026 season": closed now
-        if PART.search(s): continue  # about the pool, the bar, the phone line: not the pitches
         if not al and ALLYEAR.search(s): al = s
         if FOOT.search(s) or not SEASON.search(s): continue
         for m in YEAR.finditer(s):
@@ -270,6 +275,8 @@ def selftest():
     assert rd('Camping X. ¡Fin de la temporada 2026! Gracias.', d) is None
     assert rd('Camping X. Piscina infantil, apertura 18/06/2027', d) is None
     assert rd('Camping Seo. PRÓXIMA APERTURA A PARTIR DE MARZO 2027', d)['shut'] == '2027-03'
+    assert rd('Camping Alfacs. Village abierto del 26/2/2027 al 27/9/2027', d)['shut'] == '2027-02'
+    assert rd('Camping Iturbero. ¡Apertura el 01/03/2027!', d)['shut'] == '2027-03'
     assert season_year(date(2027, 2, 1)) == 2026 and season_year(date(2027, 5, 1)) == 2027
     g = {'_reg': {'t': '2026-12-17'}, '_live': {'t': '2026-12-19', 'y': 2026, 'q': ''}}
     assert verified(g, d) and not verified({**g, '_live': {'t': '2026-12-19', 'gone': 1}}, d) and not verified({'_live': g['_live']}, d)
