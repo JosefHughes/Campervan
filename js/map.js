@@ -57,7 +57,7 @@ async function startMap() {
     map.addSource('overview', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 42, clusterMaxZoom: 8});
     map.addSource('detail', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-    map.addSource('lm', {type: 'geojson', data: {type: 'FeatureCollection', features: Object.values(C.LM).map(L => ({type: 'Feature', properties: {id: L.id, name: L.name}, geometry: {type: 'Point', coordinates: [L.lon, L.lat]}}))}});
+    map.addSource('lm', {type: 'geojson', data: lmGeo()});
     map.addSource('me', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('sun', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('pins', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});

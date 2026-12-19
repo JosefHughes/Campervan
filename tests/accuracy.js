@@ -4,18 +4,22 @@
 // (closed places, non-camp directory listings, places listed twice). Prints the accuracy scorecard either way.
 const fs = require('fs'), path = require('path'), {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'), D = path.join(ROOT, 'data');
-global.window = {}; require(path.join(ROOT, 'js/content.js')); require(path.join(ROOT, 'js/rules.js'));
+global.window = {}; require(path.join(ROOT, 'js/content.js')); require(path.join(ROOT, 'js/quests.js')); require(path.join(ROOT, 'js/rules.js'));
 const C = window.StillContent, errs = [], fail = (m) => errs.push(m);
 const hav = (a, b) => { const R = 6371, r = Math.PI / 180, x = (b.lat - a.lat) * r, y = (b.lon - a.lon) * r; return 2 * R * Math.asin(Math.sqrt(Math.sin(x / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(y / 2) ** 2)); };
 const TODAY = new Date(Date.now() + 864e5).toISOString().slice(0, 10), DATE = /^\d{4}-\d\d(-\d\d)?/;
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 
 // ---- spot data ----
+// Landmarks by the tiles around them, so the tile loop can find each one's nearest mapped traveller point.
+const LMS = Object.values(C.LM), lmByTile = {}, lmGap = {};
+for (const L of LMS) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) (lmByTile[`${Math.floor(L.lat) + a}_${Math.floor(L.lon) + b}`] ??= []).push(L);
 const sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, dated: 0, reg: 0, web: 0, survey: 0};
 for (const f of fs.readdirSync(path.join(D, 't'))) {
-  const [la, lo] = f.slice(0, -5).split('_').map(Number);
+  const [la, lo] = f.slice(0, -5).split('_').map(Number), lms = lmByTile[f.slice(0, -5)] || [];
   for (const r of JSON.parse(fs.readFileSync(path.join(D, 't', f)))) {
     const [t, lon, lat, name, g = {}, src = 'osm'] = r; n.all++;
+    for (const L of lms) if (Math.abs(lat - L.lat) < .02) lmGap[L.id] = Math.min(lmGap[L.id] ?? 1e9, hav(L, {lat, lon}));
     if (!C.TYPES[t]) fail(`${f}: unknown type ${t}`);
     if (!(lat >= la - 1e-4 && lat < la + 1 + 1e-4 && lon >= lo - 1e-4 && lon < lo + 1 + 1e-4)) fail(`${f}: ${name || t} at ${lat},${lon} is outside its tile`);
     if (typeof name !== 'string' || /^https?:|^-?\d+\.\d+,\s*-?\d+\.\d+/.test(name)) fail(`${f}: bad name ${JSON.stringify(name)}`);
@@ -52,6 +56,9 @@ for (const L of Object.values(C.LM)) {
   if (!(L.lat > 34 && L.lat < 72 && L.lon > -25 && L.lon < 45)) fail(`quest landmark ${L.id}: position ${L.lat},${L.lon}`);
   const near = ok.filter(s => Math.abs(s.lat - L.lat) < .2 && hav(L, s) <= 15).length;
   lmRows.push([L.id, near]);
+  // An arrival point has something mapped at it (toilet, viewpoint, car park services, a pitch); a bare centroid in a
+  // park, a bridge span or open fell does not. Thy, Valdresflye, Stekenjokk and the High Coast were 1.8-2.2 km off.
+  if (!(lmGap[L.id] <= 1.5)) fail(`quest landmark ${L.id} (${L.name}): nothing mapped within 1.5 km, so it is not a real arrival point`);
   // Norway, Sweden and Finland allow a night on lay-bys and public parking, so a check-in there needs no campsite nearby.
   if (!near && !(L.lat >= 58.5 && L.lon >= 4)) fail(`quest landmark ${L.id} (${L.name}): no campsite or motorhome area within the 15 km check-in distance`);
 }
@@ -69,7 +76,7 @@ for (const [id, w] of Object.entries(C.WINTER || {})) {
 const pct = x => (100 * x / n.sleep).toFixed(1) + '%';
 const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)})`,
   `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; own website read: ${n.web}`,
-  `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];
+  `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, farthest from a mapped point: ${Object.entries(lmGap).sort((a, b) => b[1] - a[1])[0].map(x => x.toFixed ? x.toFixed(2) + ' km' : x).join(' ')}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];
 console.log(card.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Accuracy\n' + card.map(l => '- ' + l).join('\n') + '\n');
 if (errs.length) { console.error(`\n${errs.length} accuracy problems:\n` + errs.slice(0, 40).join('\n')); process.exit(1); }
