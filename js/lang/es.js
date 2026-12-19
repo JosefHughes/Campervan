@@ -343,7 +343,7 @@ StillI18n({
     "Here to #": "De aquí a #",
     "Plan a trip": "Planear un viaje",
     "Plan my trip": "Planear mi viaje",
-    "Where to? e.g. Provence, Lofoten, Montpellier": "¿Adónde? p. ej. Algarve, Picos de Europa, Valencia",
+    "Where to? e.g. Algarve, Lofoten": "¿Adónde? p. ej. Algarve, Valencia",
     "The best place to sleep each night, sights and water stops on the way, and the weather for every night.": "El mejor sitio para dormir cada noche, qué ver y dónde coger agua por el camino, y el tiempo de cada noche.",
     "Replan from where I am now": "Replanear desde donde estoy",
     "Best pick": "Mejor opción",
