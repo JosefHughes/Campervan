@@ -60,6 +60,12 @@ function quickReport(p, v, x = {}, line) {
   refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, line || (v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers')); openPoi(p.k);
 }
 // The morning after a check-in: one tap says how the night went, and it counts as a check of the spot.
+async function morningAfter() {
+  const c = morningDue(); if (!c) return;
+  await loadAround(c.lat, c.lon, 0); if (!getPoi(c.key)) return;
+  S.nudged = [...(S.nudged || []).slice(-20), c.id]; save();
+  map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13); return true;
+}
 const NIGHTS = {well: ['yes', {quiet: 5}], noisy: ['yes', {quiet: 2}], moved: ['no', {note: ''}]};
 function morningAsk(k) {
   const p = getPoi(k); if (!p) return;
@@ -172,10 +178,10 @@ function openCheckin(c) {
   const auto = !L && !d.editId && !d.tried; if (auto) d.tried = d.finding = true;
   if (L) setSel(L.lon, L.lat);
   // A place without a spot is named after its town (looked up to about 1 km), not "Somewhere in Portugal".
-  if (L && !L.key && !L.near && API && navigator.onLine) { L.near = 1; fetch(`${API}/rev?lat=${L.lat.toFixed(2)}&lon=${L.lon.toFixed(2)}`).then(r => r.ok ? r.json() : null).then(j => { const q = j?.features?.[0]?.properties, t = q && (q.osm_key === 'place' ? q.name : q.city || q.town || q.village || q.locality || q.district); if (!t || d.loc !== L) return; L.name = String(t).slice(0, 60); if ($('cLoc')) $('cLoc').textContent = L.name; if ($('cname')) $('cname').placeholder = L.name; }).catch(() => {}); }
+  if (L && !L.key && !L.near && API && navigator.onLine) { L.near = 1; fetch(`${API}/rev?lat=${L.lat.toFixed(2)}&lon=${L.lon.toFixed(2)}`).then(r => r.ok ? r.json() : null).then(j => { const q = j?.features?.[0]?.properties, t = q && (q.osm_key === 'place' ? q.name : q.city || q.town || q.village || q.locality || q.district); if (!t || d.loc !== L) return; L.name = String(t).slice(0, 60); L.town = 1; for (const e of [$('cLoc'), $('cname')]) if (e) { e.translate = false; e.id === 'cLoc' ? e.textContent = L.name : e.placeholder = L.name; } }).catch(() => {}); }
   openSheet(`<h2 style="margin-bottom:6px">${d.editId ? 'Edit check-in' : 'Where are you sleeping tonight?'}</h2><p class="muted small" style="margin:0 0 8px">Check in each night. Your journal, map and XP build themselves.</p>
-    ${L ? `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b id="cLoc">${esc(L.name)}</b><div class="small muted"><span>${esc(L.cc || 'Unknown country')}</span> · <span>${L.lat.toFixed(3)}, ${L.lon.toFixed(3)}</span></div></div><button class="btn small ghost" id="chg">Change</button></div>
-      ${!L.key ? `<label for="cname">Name this place</label><input id="cname" value="${esc(L.label || '')}" placeholder="${esc(L.name)}" maxlength="60">` : ''}`
+    ${L ? `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b id="cLoc"${L.key || L.town ? ' translate="no"' : ''}>${esc(L.name)}</b><div class="small muted"><span>${esc(L.cc || 'Unknown country')}</span> · <span>${L.lat.toFixed(3)}, ${L.lon.toFixed(3)}</span></div></div><button class="btn small ghost" id="chg">Change</button></div>
+      ${!L.key ? `<label for="cname">Name this place</label><input id="cname"${L.town ? ' translate="no"' : ''} value="${esc(L.label || '')}" placeholder="${esc(L.name)}" maxlength="60">` : ''}`
     : `${d.finding ? '<p class="small muted" id="cFind" role="status">Finding where you are…</p>' : ''}<div class="row"><button class="btn" id="useGps">${ICON.pin} Use my location</button><button class="btn alt" id="pick">Pick on the map</button></div>`}
     <details id="fmore" ${d.editId || d.more ? 'open' : ''}><summary style="padding:12px 0;color:var(--mute)">Nights, km, spend, note and photo</summary>
     <div class="grid2"><div><label for="fdate">Date</label><input type="date" id="fdate" value="${esc(d.date)}" max="${today()}"></div>
@@ -213,7 +219,7 @@ function submitCheckin() {
   const rec = {id: d.editId || uid(), t: Date.now(), key: d.loc.key || null, lat: d.loc.lat, lon: d.loc.lon, name: (d.loc.label || d.loc.name || '').slice(0, 60) || 'Unnamed spot', cc: d.loc.cc || countryAt(d.loc.lat, d.loc.lon), date: d.date || today(), nights: Math.max(0, Math.min(60, +d.nights || 0)), km: d.km === '' ? '' : Math.max(0, +d.km || 0), spend: d.spend === '' ? '' : Math.max(0, +d.spend || 0), stay: d.stay, note: (d.note || '').slice(0, 2000), photo: d.photo};
   if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) { rec.t = S.checkins[i].t; S.checkins[i] = rec; } } else S.checkins.push(rec);
   save(); refresh(); closeSheet();
-  if (!d.editId) celebrate(before, ST, rec.name); else toast('Check-in updated');
+  if (!d.editId) celebrate(before, ST, rec.name, 1); else toast('Check-in updated');
   renderAll(); flyTo(rec.lon, rec.lat);
   if (!d.editId && rec.key && !S.reports[rec.key]) setTimeout(() => { openVerify(rec.key); }, 900);
 }
@@ -276,9 +282,10 @@ function confetti() {
   const cols = ['#ffd166', '#ff5d3a', '#7cc7c0', '#d58cff', '#fff']; const ps = Array.from({length: 140}, () => ({x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 14, vy: Math.random() * -12 - 2, r: Math.random() * 6 + 3, c: cols[Math.random() * 5 | 0], a: Math.random() * 6}));
   let f = 0; const step = () => { x.clearRect(0, 0, c.width, c.height); for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); } if (++f < 110) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height); }; step();
 }
-function celebrate(before, after, line) {
-  if (S.settings.easy) { toast('Saved<small>' + esc(line) + '</small>'); return; }
-  toast(`+${fmt(after.xp - before.xp)} XP · +${fmt(after.coins - before.coins)} coins<small>${esc(line)}</small>`);
+function celebrate(before, after, line, name) { // name: line is a place's own name, never translated
+  const sm = `<small${name ? ' translate="no"' : ''}>${esc(line)}</small>`;
+  if (S.settings.easy) { toast('Saved' + sm); return; }
+  toast(`+${fmt(after.xp - before.xp)} XP · +${fmt(after.coins - before.coins)} coins${sm}`);
   let big = false;
   if (after.level > before.level) { toast(`<span>Level ${after.level}</span>: <span>${esc(after.title)}</span>`, 'lv'); big = true; }
   for (const b of after.badges) if (!before.badges.includes(b)) { const B = BADGES.find(x => x.id === b); toast(`<span>Badge unlocked:</span> <span>${esc(B.name)}</span><small>${esc(B.desc)}</small>`); big = true; }
@@ -288,3 +295,7 @@ function celebrate(before, after, line) {
   if (after.tier > before.tier) toast(`Season tier ${after.tier} reached`);
   beep(big ? [523, 659, 784, 1047] : [660, 880]); if (big) confetti();
 }
+// Reward sounds and reports of other travellers' posts.
+let actx = null;
+function beep(notes) { if (!S.settings.sound) return; try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.16, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + .32); }); } catch (e) {} }
+function flag(id) { if (!id || flagged(id)) return; S.flags = [...(S.flags || []).slice(-200), id]; save(); window.StillSync?.addFlag({target: id}); toast('Reported<small>Hidden for you. Posts reported by several travellers are removed for everyone.</small>'); }
