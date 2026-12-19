@@ -29,7 +29,7 @@ const b64 = s => { const u = new TextEncoder().encode(s); let b = ''; for (const
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 async function shareTrip() {
   const cs = [...S.checkins].sort((a, b) => a.date < b.date ? -1 : 1).slice(-150);
-  const url = location.origin + location.pathname + '?trip=' + b64(JSON.stringify({n: S.profile?.name || 'Traveller', v: S.profile?.van || '', c: cs.map(c => [+c.lat.toFixed(3), +c.lon.toFixed(3), c.date, c.nights, (c.name || '').slice(0, 40)])}));
+  const url = location.origin + location.pathname + '?trip=' + b64(JSON.stringify({n: S.profile?.name || 'Traveller', v: S.profile?.van || '', c: cs.map(c => [+c.lat.toFixed(3), +c.lon.toFixed(3), c.date, c.nights, (c.name || '').slice(0, 40)])})) + lq();
   const txt = `Follow our trip on Stillspot:\n${url}`;
   try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Trip link copied<small>Anyone with the link sees your nights on a map. It updates when you share a new link.</small>'); } } catch (e) {}
 }

@@ -29,6 +29,20 @@ const report = dev => ({v: 1, k: 'r', d: {created_at: new Date().toISOString(), 
   codes = []; for (let i = 0; i < 61; i++) codes.push((await post(report('h' + i), '9.9.9.9')).status);
   check(codes.at(-1) === 429, 'one network is slowed down after 60 posts an hour');
 
+  console.log('Link previews');
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../data/t');
+  let sp; for (const f of fs.readdirSync(dir)) { sp = JSON.parse(fs.readFileSync(path.join(dir, f))).find(p => p[0] === 'camp' && /^[\w ]{4,40}$/.test(p[3] || '')); if (sp) break; }
+  const og = async q => { const h = await (await fetch(BASE + '/' + q)).text(); return {h, t: (h.match(/property="og:title" content="([^"]*)"/) || [])[1]}; };
+  const plain = await og('');
+  check(plain.t === 'Stillspot: sleep well, legally, tonight', 'the bare address keeps the app card');
+  const sd = await og(`?s=camp,${sp[2]},${sp[1]}&l=de`);
+  check(sd.t === `${sp[3]} · Campingplatz${sp[4]?.fee === 'no' ? ' · Kostenlos' : ''}` && /id="nav"/.test(sd.h), `a shared spot shows its name in the sharer's language (${sd.t})`);
+  check((await og('?s=camp,10.1234,10.1234')).t === plain.t, 'an unknown spot falls back to the app card');
+  check((await og('?ref=habc&l=fr')).t === 'Une invitation pour Stillspot', 'an invite link says so');
+  const trip = Buffer.from(JSON.stringify({n: 'Anna', c: [[36.7, -4.4, '2026-12-01', 2, 'A'], [37.1, -3.6, '2026-12-03', 1, 'B']]})).toString('base64url');
+  check((await og('?trip=' + trip)).t === 'Anna · 2 places, 3 nights on the road', 'a trip link counts places and nights');
+  check((await og('?s=camp,1,2"><script>')).t === plain.t, 'malformed links change nothing');
+
   console.log(failed ? `${failed} failed` : 'all passed');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
