@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'stillspot-data-'));
 const cp = f => { fs.mkdirSync(path.dirname(path.join(T, f)), {recursive: true}); fs.copyFileSync(path.join(ROOT, f), path.join(T, f)); };
-['tools/merge_osm.py', 'tools/clean_places.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
+['tools/merge_osm.py', 'tools/clean_places.py', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
 const tile = [
   ['camp', 18.1, 59.3, 'Overture camp', {}, 'ov', 50],          // gets the caravan site's date
   ['mh', 18.2, 59.3, 'Quiet aire', {}, 'ov', 40],               // only a car park nearby: stays undated
@@ -26,6 +26,12 @@ ok(!out[1][4]._ed, 'a car park does not date the aire next to it');
 ok(out[2][4]._ed === '2025-06-01', 'an OSM spot keeps its own date');
 ok(out.some(r => r[0] === 'dump' && r[5] === 'osmx' && r[4]._ed === '2024-03-02'), 'new dump station keeps its edit date');
 ok(out.filter(r => r[0] === 'camp' || r[0] === 'mh').length === 3, 'duplicates are not added twice');
+// The map's zoomed-out spots (data/ov.json) say exactly what data/sleep.json says, in the fixture and in the real data.
+const unpack = ({t, a, o, g}) => { let la = 0, lo = 0; const gs = new Set(g); return a.map((d, i) => [t[i] === 'm' ? 'mh' : 'camp', (lo += o[i]) / 1000, (la += d) / 1000, gs.has(i)]); };
+const same = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 'data', f))), key = r => [r[0], Math.round(r[1] * 1000), Math.round(r[2] * 1000), !!r[3]].join();
+  const a = rd('sleep.json').map(r => key([r[0], r[1], r[2], r[4] >= 50])).sort(), b = unpack(rd('ov.json')).map(key).sort(); return a.length > 0 && a.join('|') === b.join('|'); };
+ok(same(T), 'merge writes data/ov.json with the same spots as data/sleep.json');
+ok(same(ROOT), 'data/ov.json matches data/sleep.json (run python3 tools/overview.py)');
 // Truth tiers on the pages: a recent OSM survey is Verified, a recent read of its own website is Likely, map data only is Unchecked.
 const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
 fs.writeFileSync(path.join(T, 'data/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent}, 'osm', 70],
