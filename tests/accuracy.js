@@ -37,12 +37,16 @@ catch (e) { fail('tools/clean_places.py --check: ' + (e.stdout || e.message).toS
 
 // ---- local town rules: each needs an official source and a check date ----
 const towns = JSON.parse(fs.readFileSync(path.join(D, 'towns.json')));
+// A traveller reads the rule in their own language: every rule has a line in each data/towns.<lang>.json.
+const LANGS = ['sv', 'de', 'fr', 'nl', 'es', 'pt', 'it'], TW_TR = Object.fromEntries(LANGS.map(l => [l, JSON.parse(fs.readFileSync(path.join(ROOT, 'data', `towns.${l}.json`), 'utf8'))]));
 for (const t of towns) {
   const [name, lat, lon, r, kind, rule, src, checked] = t;
   if (t.length !== 8 || !name || !rule) fail(`towns.json: ${name} is incomplete`);
   if (!['night', 'park', 'cap'].includes(kind)) fail(`towns.json: ${name} kind ${kind}`);
   if (!(r > 0 && r <= 30) || !(lat > 34 && lat < 72 && lon > -25 && lon < 45)) fail(`towns.json: ${name} position or radius`);
   if (!/^https:\/\/[^/]+\.[a-z]{2,}\//.test(src || '')) fail(`towns.json: ${name} has no official https source`);
+  if (rule.length > 400) fail(`towns.json: ${name} rule over 400 characters (too long to read on a phone)`);
+  for (const l of LANGS) if (!TW_TR[l][rule]) fail(`towns.json: ${name} rule has no ${l} translation in data/towns.${l}.json`);
   if (!DATE.test(checked || '') || checked > TODAY || Date.now() - Date.parse(checked) > 548 * 864e5) fail(`towns.json: ${name} checked ${checked} (must be within 18 months)`);
 }
 // ---- country rules shown to an officer: an official source each ----
@@ -76,6 +80,7 @@ for (const [id, w] of Object.entries(C.WINTER || {})) {
 const pct = x => (100 * x / n.sleep).toFixed(1) + '%';
 const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)})`,
   `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; own website read: ${n.web}`,
+  ...execFileSync('python3', ['tools/verify.py', '--count']).toString().trim().split('\n'),
   `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, farthest from a mapped point: ${Object.entries(lmGap).sort((a, b) => b[1] - a[1])[0].map(x => x.toFixed ? x.toFixed(2) + ' km' : x).join(' ')}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];
 console.log(card.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Accuracy\n' + card.map(l => '- ' + l).join('\n') + '\n');
