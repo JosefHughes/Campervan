@@ -17,6 +17,7 @@ from web_check import Page, get, robots, SKIP, UA, PAUSE, WORKERS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('VERIFY_OUT', '/tmp/verify_answers.json')
+READER = 2  # bump when the reading rules change: older answers are dropped unless read again
 IBERIA = (35.9, 43.9, -9.6, 4.4)
 # The winter launch zone, the sun coast from the Algarve to Valencia: coast boxes, about 25 km inland.
 SUN = [(36.9, 37.45, -9.0, -7.35), (36.0, 37.35, -7.35, -6.0), (36.0, 36.95, -6.0, -2.0), (36.7, 37.6, -2.4, -1.5),
@@ -47,7 +48,7 @@ ALLYEAR = re.compile(r'(abiert[oa]s? (todo el año|los 365 d[ií]as|durante todo
                      r'ganzjährig geöffnet|ganzjährig|ouvert toute l.année|toute l.année|het hele jaar (open|geopend)|jaarrond|obert tot l.any|tot l.any obert)', re.I)
 SEASON = re.compile(r'(tarifa|precio|price|prix|preis|prijs|preço|preçário|rate|temporada|season|saison|seizoen|época|apertura|abierto|open|'
                     r'ouvert|geöffnet|aberto|reserv|booking|buchen|réserv|boek|oferta|offer|winter|invierno|inverno|hiver|navidad|christmas)', re.I)
-YEAR = re.compile(r'\b(20[2-3]\d)(?:\s*[/-]\s*(?:20)?(\d\d))?\b')
+YEAR = re.compile(r'\b(20[2-3]\d)(?:\s*[/–-]\s*(?:20)?\d\d)?\b')  # a year, or a season like 2026/27
 MORE = re.compile(r'(tarif|precio|price|prix|preis|prijs|preç|rates|temporada|season|saison|seizoen|apertura|opening|horario|horaire|öffnungs|'
                   r'info|reserv|booking|buchen|contact|contacto|winter|invierno|inverno)', re.I)
 
@@ -60,9 +61,10 @@ def season_year(today):
 MONTHS = [r'jan\w*|ene\w*|gen\w*|janv\w*', r'feb\w*|fev\w*|fév\w*', r'mar(?:ch|zo|ço|s|zo|z|ç)\w*|märz|maart', r'apr\w*|abr\w*|avr\w*|easter|semana santa|páscoa|pascua|ostern|pâques|pasen',
           r'ma(?:y|yo|io|i|ig)\b', r'jun\w*|juin|juny', r'jul\w*|juil\w*', r'aug\w*|ago\w*|août|agost', r'sep\w*|set\w*', r'oct\w*|out\w*|okt\w*', r'nov\w*', r'dec\w*|dic\w*|dez\w*|déc\w*|des\w*']
 MON_RE = [re.compile(r'\b(' + m + r')', re.I) for m in MONTHS]
-REOPEN = re.compile(r'(volvemos|reabrimos|abriremos|abrimos (el|en|a partir)|reabre|reapertura|reabertura|reabrimos|voltamos|next opening|we (will )?(re)?open|reopen|'
+REOPEN = re.compile(r'(pr[oó]xima apertura|pr[oó]xima abertura|volvemos|reabrimos|abriremos|abrimos (el|en|a partir)|reabre|reapertura|reabertura|reabrimos|voltamos|next opening|we (will )?(re)?open|reopen|'
                     r'opening again|wieder (geöffnet|offen|für sie da)|öffnen wieder|réouverture|nous rouvrons|tornem|obrim (el|a partir)|heropen|'
                     r'cerrad[oa] hasta|closed until|encerrad[oa] até|fermé jusqu|geschlossen bis|tancat fins|gesloten tot)', re.I)
+END = re.compile(r'(fin de (la )?temporada|end of (the )?season|fim da temporada|saisonende|fin de (la )?saison|einde van het seizoen|hemos cerrado la temporada|cerramos (la temporada|por vacaciones))', re.I)
 PART = re.compile(r'(piscin|pool|restaurant|\bbar\b|cafeter|tienda|shop|supermerc|\bspa\b|gimnas|\bgym|24 ?h|atenci[oó]n|disposici[oó]n|recep)', re.I)
 FOOT = re.compile(r'(©|copyright|\(c\)|all rights|derechos|direitos|todos os|rechte|droits|rechten)', re.I)
 DATE = re.compile(r'\b(\d{1,2})[/.-](\d{1,2})[/.-](20\d\d)\b')
@@ -82,7 +84,7 @@ def read(text, today):
     if not VAN.search(t): return None  # glamping, bungalows or bubble rooms only: nothing for a van
     g = GONE.search(t)
     if g: return {'gone': 1, 'q': snip(t, g.start())}
-    y0, now, best, al, shut = season_year(today), today.strftime('%Y-%m'), None, None, None
+    y0, now, best, al, shut, ended = season_year(today), today.strftime('%Y-%m'), None, None, None, None
     for s in lines(t):
         if '?' in s or s.startswith('¿'): continue  # an FAQ question says nothing
         ds = [(int(c), int(b), int(a)) for a, b, c in DATE.findall(s) if 1 <= int(b) <= 12]
@@ -94,13 +96,15 @@ def read(text, today):
                 u = f'{max(ys)}-{ms[0] + 1:02d}' if not ds else f'{max(ds)[0]}-{max(ds)[1]:02d}'
                 if u > now and (not shut or u > shut[0]): shut = (u, s)
                 continue
-        if not al and ALLYEAR.search(s) and not PART.search(s): al = s
+        if END.search(s): ended = s; continue  # "end of the 2026 season": closed now
+        if PART.search(s): continue  # about the pool, the bar, the phone line: not the pitches
+        if not al and ALLYEAR.search(s): al = s
         if FOOT.search(s) or not SEASON.search(s): continue
         for m in YEAR.finditer(s):
-            y1 = int(m.group(1)); y2 = 2000 + int(m.group(2)) if m.group(2) else y1  # "2026/27" is the 2026-27 season
-            ys = [y for y in {y1, y2 if y2 - y1 == 1 else y1} if y0 <= y <= today.year + 1]
-            if ys and (not best or max(ys) > best[0]): best = (max(ys), s)
+            y = int(m.group(1))  # a season's first year: "2025/26" is last winter, "2026/27" this one
+            if y0 <= y <= today.year + 1 and (not best or y > best[0]): best = (y, s)
     if shut: return {'y': int(shut[0][:4]), 'shut': shut[0], 'q': cut(shut[1])}
+    if ended and not al: return None  # season over, reopening date unknown: nothing to promise
     if not best and not al: return None
     out = {'y': best[0] if best else 0, 'q': cut(best[1] if best else al)}
     if al: out['all'] = 1
@@ -204,8 +208,10 @@ def apply(path):
         for r in recs:
             if r[0] not in ('camp', 'mh') or len(r) < 5 or not isinstance(r[4], dict): continue
             v = res.get(url_of(r[4]))
-            if v is None: continue  # not read this time: keep what we knew
-            if v: r[4]['_live'] = {'t': t, **v}
+            if v is None:  # not read this time: keep what we knew, if read by today's rules
+                if r[4].get('_live', {}).get('v') != READER and r[4].pop('_live', None): hit = True
+                continue
+            if v: r[4]['_live'] = {'t': t, 'v': READER, **v}
             else: r[4].pop('_live', None)  # live but no season shown, or no longer a campsite site
             hit = True
         if hit: json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
@@ -254,6 +260,10 @@ def selftest():
     assert names_it('Bienvenidos al Camping La Torrecilla, El Bosque', 'Camping La Torrecilla') and not names_it('Camping La Torrecilla, El Bosque', 'Camping Antilla')
     assert names_it('Bienvenidos a Camping Rio Mar', 'Camping Rio-Mar') and not names_it('Camping del Mar', 'Camping Rio-Mar')
     assert not names_it('Camping Playa', 'Camping Playa') and names_it('Área Málaga Beach', 'Area Malaga Beach')
+    assert rd('Camping X. Periodo: 5 inviernos completos (2021/2022–2025/2026).', d) is None and rd('Camping X. Tarifas invierno 2026/2027', d)['y'] == 2026
+    assert rd('Camping X. ¡Fin de la temporada 2026! Gracias.', d) is None
+    assert rd('Camping X. Piscina infantil, apertura 18/06/2027', d) is None
+    assert rd('Camping Seo. PRÓXIMA APERTURA A PARTIR DE MARZO 2027', d)['shut'] == '2027-03'
     assert season_year(date(2027, 2, 1)) == 2026 and season_year(date(2027, 5, 1)) == 2027
     g = {'_reg': {'t': '2026-12-17'}, '_live': {'t': '2026-12-19', 'y': 2026, 'q': ''}}
     assert verified(g, d) and not verified({**g, '_live': {'t': '2026-12-19', 'gone': 1}}, d) and not verified({'_live': g['_live']}, d)
