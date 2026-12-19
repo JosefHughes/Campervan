@@ -457,7 +457,7 @@ async function morningAfter() {
   if (!c || (S.reports[c.key] || []).some(r => r.t > c.t) || (S.nudged ||= []).includes(c.id)) return;
   await loadAround(c.lat, c.lon, 0); if (!getPoi(c.key)) return;
   S.nudged = [...S.nudged.slice(-20), c.id]; save();
-  map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13);
+  map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13); return true;
 }
 // Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
@@ -480,9 +480,11 @@ function drawFog() { if (fogOn) need('play').then(ok => ok && drawFog()); } // e
 function startPick(label, fn) { pickMode = fn; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
 function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
 $('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
+// The last fix stays on this phone only, so a returning traveller's first screen can answer for where they are.
+const HERE = 'stillspot.here';
 function locate(cb, fail, quiet) {
   if (!navigator.geolocation) { toast('Location is not available in this browser'); fail && fail(); return; }
-  navigator.geolocation.getCurrentPosition(p => { me = {lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now()}; if (mapReady) map.getSource('me').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [me.lon, me.lat]}}]}); cb && cb(me); },
+  navigator.geolocation.getCurrentPosition(p => { me = {lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now()}; try { localStorage.setItem(HERE, JSON.stringify(me)); } catch (e) {} if (mapReady) map.getSource('me').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [me.lon, me.lat]}}]}); cb && cb(me); },
     () => { if (!quiet) toast('Could not get your location<small>Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.</small>'); fail && fail(); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
 }
 const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : {lat: 62, lon: 15};
@@ -576,6 +578,7 @@ function openLandmark(id) { return need('play').then(ok => ok && openLandmark(id
 // Tonight screens (js/tonight.js): sleep spots near you, sky tonight.
 function openPoi(k) { return need('spot').then(ok => ok && openPoi(k)); }
 function openTonight(at) { return need('tonight').then(ok => ok && openTonight(at)); }
+function tonightOnOpen() { return S.profile && need('tonight').then(ok => ok && tonightOnOpen()); }
 function sky(lat, lon) { return need('tonight').then(ok => ok && sky(lat, lon)); }
 // Contributing screens (js/act.js): verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback, sample trip.
 function openVerify(...a) { return need('act').then(ok => ok && openVerify(...a)); }
@@ -715,7 +718,7 @@ async function boot(hot) {
   const mapUp = initMap();
   try { overviewData = await pOv; await countriesReady; refresh(); renderAll(); refreshOverview(); } catch (e) { console.error(e); toast('Could not load place data'); }
   await mapUp;
-  if (!(await openLink())) morningAfter(); communityStats();
+  if (!(await openLink()) && !(await morningAfter())) tonightOnOpen(); communityStats();
   window.StillSync?.flush();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
