@@ -383,6 +383,8 @@ StillI18n({
     "Unchecked: map data only": "Niet gecontroleerd: alleen kaartgegevens",
     "Campsite on the map": "Camping op de kaart",
     "Only in a business directory, not yet confirmed": "Alleen in een bedrijvengids, nog niet bevestigd",
+    "Official register and its own website agree,": "Officieel register en eigen website komen overeen,",
+    "Open all year, says its website": "Het hele jaar open, volgens de eigen website",
     "On the official register": "In het officiële register",
     "Overnight likely, not confirmed yet": "Overnachten waarschijnlijk, nog niet bevestigd",
     "Local rule:": "Lokale regel:",

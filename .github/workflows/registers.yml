@@ -1,5 +1,5 @@
 name: Official campsite registers
-# Once a month: download the tourism registers of Andalucía (OpenRTA), the Comunitat Valenciana and Portugal (RNT),
+# Once a month: download the official tourism registers of Portugal (RNT) and nine Spanish regions (tools/registers.py SOURCES),
 # match their licensed campsites and motorhome areas to our spots, store "_reg" on matches (tools/registers.py). Free.
 on:
   schedule:
@@ -19,13 +19,29 @@ jobs:
       - run: python3 tools/registers.py --selftest
       - run: python3 tools/registers.py --fetch "$RUNNER_TEMP/reg"
       - run: python3 tools/registers.py "$RUNNER_TEMP/reg" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          REG_REPORT: ${{ runner.temp }}/reg-report.tsv
+      - run: python3 tools/clean_places.py  # a place now on a register is no longer "only in a business directory"
+      - name: File shapes (for tuning the readers)
+        if: always()
+        run: cut -c1-1200 "$RUNNER_TEMP/reg-report.tsv.sample" || true
+      - uses: actions/upload-artifact@v4  # matches, misses and file shapes, for hand checks
+        if: always()
+        with:
+          name: register-report
+          path: ${{ runner.temp }}/reg-report.tsv*
       - name: Commit
         run: |
           [ -z "$(git status --porcelain data)" ] && exit 0
           git config user.name "stillspot-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data && git commit -m "Official campsite registers: Andalucía, Valencia, Portugal"
-          for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep $((i*5)); done
-          gh workflow run pages.yml --ref main
+          git add data && git commit -m "Official campsite registers: Spain and Portugal"
+          # Other jobs change the same tiles; on a clash, start again from the branch and match again (files are still here).
+          for i in 1 2 3 4 5; do
+            git push -q origin HEAD:${{ github.ref_name }} && break
+            sleep $((i*5)); git fetch -q origin ${{ github.ref_name }} && git reset -q --hard FETCH_HEAD
+            python3 tools/registers.py "$RUNNER_TEMP/reg" > /dev/null && python3 tools/clean_places.py > /dev/null && git add data && git commit -qm "Official campsite registers: Spain and Portugal"
+          done
+          [ "${{ github.ref_name }}" = main ] && gh workflow run pages.yml --ref main || true
         env:
           GH_TOKEN: ${{ github.token }}
