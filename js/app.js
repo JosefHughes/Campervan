@@ -428,7 +428,7 @@ function onMoveEnd() {
 }
 let overviewData = [];
 // data/ov.json (tools/overview.py) to [type, lon, lat, 0, view]
-const unpackOv = ({t, a, o, g}) => { let la = 0, lo = 0; const gv = new Set(g); return a.map((d, i) => [t[i] === 'm' ? 'mh' : 'camp', (lo += o[i]) / 1000, (la += d) / 1000, 0, gv.has(i) ? 1 : 0]); };
+const unpackOv = ({t, a, o, g}) => { let la = 0, lo = 0; g = new Set(g); return a.map((d, i) => [t[i] == 'm' ? 'mh' : 'camp', (lo += o[i]) / 1e3, (la += d) / 1e3, 0, +g.has(i)]); };
 // Top spots need live traveller checks, which the zoomed-out overview lacks: they appear once zoomed in.
 function refreshOverview() {
   if (!mapReady) return;
@@ -482,7 +482,7 @@ function drawFog() { if (fogOn) need('play').then(ok => ok && drawFog()); } // e
 function startPick(label, fn) { pickMode = fn; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
 function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
 $('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
-// The last fix stays on this phone only, so a returning traveller's first screen can answer for where they are.
+// Last fix, kept on this phone only, for tonight on open.
 const HERE = 'stillspot.here';
 function locate(cb, fail, quiet) {
   if (!navigator.geolocation) { toast('Location is not available in this browser'); fail && fail(); return; }
@@ -702,7 +702,7 @@ async function boot(hot) {
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
-  // The small index comes first; the map starts while the big files (sleep spots 180 kB as data/ov.json, countries) stream in.
+  // The small index comes first; the map starts while the big files stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
   const pIdx = get('data/index.json'), pOv = get('data/ov.json').then(unpackOv);
   countriesReady = get('data/countries.json').then(topo => {
