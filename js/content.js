@@ -20,7 +20,7 @@ window.StillContent = (() => {
     ['fuel','Fuel and EV','#8d99ae'],['view','Views','#7fd17a'],['extra','Sauna and laundry','#e07a5f'],
   ];
   // Landmarks used by quests: [id, name, lat, lon]. The point is where a driver arrives (car park, visitor centre,
-  // viewpoint), checked 2026-12-18 against OpenStreetMap-based Overture places; tests/accuracy.py keeps them reachable.
+  // viewpoint), checked 2026-12-18 against OpenStreetMap-based Overture places; tests/accuracy.js keeps them reachable.
   const L = [
     ['varanger','Varanger tourist route (Vardø)',70.3707,31.104],['havoysund','Havøysund tourist route',70.9951,24.662],
     ['senja','Senja tourist route (Tungeneset)',69.488,17.3324],['andoya','Andøya tourist route (Bleik)',69.2717,15.9585],
@@ -28,20 +28,20 @@ window.StillContent = (() => {
     ['atlantic','Atlantic Ocean Road',63.0169,7.3551],['trollstigen','Trollstigen',62.454,7.6645],
     ['strynefjell','Old Strynefjell road',61.9493,7.3212],['sognefjell','Sognefjellet',61.5651,7.9979],
     ['aurland','Aurlandsfjellet (Stegastein)',60.9086,7.2121],['gaular','Gaularfjellet (Likholefossen)',61.3272,6.2733],
-    ['rondane','Rondane tourist route',61.6484,10.0938],['valdresflye','Valdresflye',61.37,8.81],
+    ['rondane','Rondane tourist route',61.6484,10.0938],['valdresflye','Valdresflye',61.3897,8.8116],
     ['vidda','Hardangervidda (Vøringsfossen)',60.4276,7.2544],['hardanger','Hardanger (Steinsdalsfossen)',60.3705,6.1054],
     ['ryfylke','Ryfylke tourist route (Sauda)',59.6503,6.3495],['jaeren','Jæren coast (Ogna)',58.5318,5.7728],
     ['kullaberg','Kullaberg',56.3013,12.4522],['ales','Ales stenar, Österlen',55.3833,14.0625],
     ['smogen','Smögen, Bohuslän',58.3588,11.2219],['sandhamn','Sandhamn, Stockholm archipelago',59.2891,18.9062],
-    ['hogakusten','High Coast',62.7939,17.9316],['faro','Fårö, Gotland',57.9158,19.1333],
+    ['hogakusten','High Coast',62.8037,17.9515],['faro','Fårö, Gotland',57.9158,19.1333],
     ['fulufjallet','Fulufjället, Njupeskär',61.6363,12.7156],['siljan','Lake Siljan, Rättvik',60.8851,15.1171],
-    ['tiveden','Tiveden',58.7167,14.6],['vildmark','Wilderness Road (Stekenjokk)',65.08,14.43],
+    ['tiveden','Tiveden',58.7167,14.6],['vildmark','Wilderness Road (Stekenjokk)',65.0905,14.4587],
     ['ostersund','Inland Road, Östersund',63.18,14.64],['abisko','Abisko',68.3504,18.8316],
     ['jukkas','Jukkasjärvi',67.8509,20.5953],
     ['koli','Koli',63.0964,29.8049],['nuuksio','Nuuksio',60.3098,24.5062],['nagu','Archipelago Trail, Nagu',60.1918,21.9106],
     ['hossa','Hossa',65.4423,29.5563],['saariselka','Saariselkä',68.4202,27.4188],['kilpis','Kilpisjärvi',69.0468,20.794],
     ['rovaniemi','Rovaniemi',66.4996,25.7304],
-    ['grenen','Grenen, Skagen',57.739,10.6341],['rabjerg','Råbjerg Mile',57.6486,10.4067],['thy','Thy National Park',56.9469,8.4219],
+    ['grenen','Grenen, Skagen',57.739,10.6341],['rabjerg','Råbjerg Mile',57.6486,10.4067],['thy','Thy National Park',56.9586,8.3688],
     ['mons','Møns Klint',54.9642,12.5522],
     ['sagres','Cabo de São Vicente',37.023,-8.9965],['piedade','Ponta da Piedade, Lagos',37.0813,-8.6694],['benagil','Benagil',37.0873,-8.4267],
     ['riaformosa','Ria Formosa, Olhão',37.0237,-7.841],['tavira','Tavira',37.1233,-7.644],['odeceixe','Odeceixe',37.441,-8.7977],
