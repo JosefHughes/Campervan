@@ -3,14 +3,15 @@ name: Health
 # - After every deploy and every 3 hours: tests/live.js walks the real site on a phone (spots near me, a spot, weather, Back,
 #   offline, a spot page from the sitemap) and checks the deployed version is main's. Also the Worker's free-plan request cap.
 # - After any workflow on main finishes: a failure opens one issue per workflow; its next success closes it.
-# Problems open (or update) a GitHub issue, which notifies the owner, and the hourly improvement run fixes open ones first.
+# Problems open one GitHub issue per problem; repeats and recoveries edit its text instead of commenting, because every
+# comment is an email to the owner. The hourly improvement run fixes open issues first.
 # GitHub's own cron can lag or skip runs, so deploy-triggered checks are the dependable ones.
 on:
   schedule:
     - cron: '41 */3 * * *'
   workflow_dispatch:
   workflow_run:
-    workflows: [Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for dog rules, Store apps]
+    workflows: [Merge green PRs, Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for dog rules, Store apps]
     types: [completed]
     branches: [main]
 permissions:
@@ -37,11 +38,11 @@ jobs:
           title="Failing on main: $NAME"
           open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
           if [ "$OK" = true ]; then
-            [ -z "$open" ] || { gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Passing again: $URL" >/dev/null; gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null; }
+            [ -z "$open" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed -f body="$(gh api "repos/$GITHUB_REPOSITORY/issues/$open" --jq .body)"$'\n'"- Passing again: $URL" >/dev/null
             exit 0
           fi
           body="\"$NAME\" failed on main at commit ${SHA:0:7}: $URL"$'\n\n'"This issue closes by itself when the job passes again."
-          if [ -n "$open" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Failed again: $URL" >/dev/null
+          if [ -n "$open" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f body="$(gh api "repos/$GITHUB_REPOSITORY/issues/$open" --jq .body)"$'\n'"- Failed again: $URL" >/dev/null
           else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null; fi
           echo "::warning::$title"
 
@@ -76,6 +77,7 @@ jobs:
           open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
           if [ ! -s problems.txt ]; then echo "All good"; [ -z "$open" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null; exit 0; fi
           body=$(printf "Found by the health check on $(date -u '+%F %H:%M') UTC ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID):\n\n%s\n\nThis issue closes by itself once the check passes." "$(cat problems.txt)")
-          if [ -n "$open" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="$body" >/dev/null
+          # The issue is the alarm; a red run would email the owner again every 3 hours on top of it.
+          if [ -n "$open" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f body="$body" >/dev/null
           else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null; fi
-          cat problems.txt; exit 1
+          cat problems.txt; echo "::error::$title (issue updated)"
