@@ -4,7 +4,7 @@
 // (closed places, non-camp directory listings, places listed twice). Prints the accuracy scorecard either way.
 const fs = require('fs'), path = require('path'), {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'), D = path.join(ROOT, 'data');
-global.window = {}; require(path.join(ROOT, 'js/content.js')); require(path.join(ROOT, 'js/rules.js'));
+global.window = {}; require(path.join(ROOT, 'js/content.js')); require(path.join(ROOT, 'js/quests.js')); require(path.join(ROOT, 'js/rules.js'));
 const C = window.StillContent, errs = [], fail = (m) => errs.push(m);
 const hav = (a, b) => { const R = 6371, r = Math.PI / 180, x = (b.lat - a.lat) * r, y = (b.lon - a.lon) * r; return 2 * R * Math.asin(Math.sqrt(Math.sin(x / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(y / 2) ** 2)); };
 const TODAY = new Date(Date.now() + 864e5).toISOString().slice(0, 10), DATE = /^\d{4}-\d\d(-\d\d)?/;

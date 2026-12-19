@@ -339,6 +339,9 @@ function derive() {
   return st;
 }
 let ST = null;
+// Quest landmarks arrive with js/quests.js after the first screen; then stats and the map's landmark dots catch up.
+const lmGeo = () => ({type: 'FeatureCollection', features: Object.values(C.LM).map(L => ({type: 'Feature', properties: {id: L.id, name: L.name}, geometry: {type: 'Point', coordinates: [L.lon, L.lat]}}))});
+function questsLoaded() { refresh(); if (mapReady) { map.getSource('lm')?.setData(lmGeo()); refreshRoute(); } }
 const refresh = () => (ST = derive());
 
 // ================= feedback =================
@@ -375,7 +378,7 @@ async function initMap() {
     map.addSource('overview', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 42, clusterMaxZoom: 8});
     map.addSource('detail', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-    map.addSource('lm', {type: 'geojson', data: {type: 'FeatureCollection', features: Object.values(C.LM).map(L => ({type: 'Feature', properties: {id: L.id, name: L.name}, geometry: {type: 'Point', coordinates: [L.lon, L.lat]}}))}});
+    map.addSource('lm', {type: 'geojson', data: lmGeo()});
     map.addSource('me', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('sun', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('pins', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
@@ -557,7 +560,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts for the trip planner and sky tonight, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'rules'], tonight: ['wx', 'spot', 'rules'], act: ['spot', 'rules'], spot: ['rules'], play: ['rules']};
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'rules', 'quests'], tonight: ['wx', 'spot', 'rules'], act: ['spot', 'rules', 'quests'], spot: ['rules'], play: ['rules', 'quests']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
@@ -715,6 +718,7 @@ async function boot(hot) {
   const mapUp = initMap();
   try { overviewData = await pOv; refreshOverview(); await countriesReady; refresh(); renderAll(); } catch (e) { console.error(e); toast('Could not load place data'); }
   await mapUp;
+  load('quests').catch(() => {});
   if (!soon && !(await openLink()) && !(await morningAfter()) && back) tonightOnOpen(); communityStats();
   window.StillSync?.flush();
 }
