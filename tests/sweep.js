@@ -82,7 +82,12 @@ const axe = async page => {
     await page.locator('#modal #oGo').click(); // the welcome screen does not come back after this
     for (const [what, open] of await screens(page)) {
       const before = page.errors.length;
-      await page.goto(BASE); await page.locator('#tonightBtn').waitFor(); await page.waitForTimeout(300);
+      await page.goto(BASE); await page.locator('#tonightBtn').waitFor();
+      // A returning traveller opens onto tonight's list (js/tonight.js tonightOnOpen); Back closes it for good, even while places
+      // still load, then each screen opens from the map.
+      await page.waitForFunction(() => LAZY.tonight, null, { timeout: 15000 }).catch(() => {});
+      if (await page.waitForFunction(() => document.querySelector('#sheet.on') && history.state?.rqLayer, null, { timeout: 4000 }).then(() => true, () => false)) await page.goBack();
+      await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300);
       try { await open(); await check(what); } catch (e) { found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
       if (page.errors.length > before) found.set(`${what}: script error ${page.errors.slice(before).join(' | ').slice(0, 120)}`, [`${size} ${l} ${text}`]);
     }

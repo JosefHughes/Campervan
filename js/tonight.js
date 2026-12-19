@@ -20,8 +20,9 @@ async function openTonight(at) {
   const c = at || here(), R = at?.r || 80; draft = null; selKey = null; setSel();
   // A plain-words ask from the search bar arrives with its filters; they apply once, then the chips take over.
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
-  openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px">Loading places…</p>`);
+  openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
   await loadAround(c.lat, c.lon, 1);
+  if (!sheet.classList.contains('on') || !$('tLoad')) return; // closed with Back, or another screen opened, while places loaded
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
   const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
