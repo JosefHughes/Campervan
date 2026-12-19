@@ -2,7 +2,7 @@
 // Place tiles and planned routes: served from cache at once and refreshed in the background, so they work offline but never go stale,
 // and they outlive app updates (a trip planned last week still replans along the road with no signal).
 // Map tiles: cache first (they rarely change).
-const V = 'still-v92', TILES = 'still-tiles', OLD_TILES = 'rq-tiles'; // OLD_TILES: cache name before the rename, copied over once
+const V = 'still-v93', TILES = 'still-tiles', OLD_TILES = 'rq-tiles'; // OLD_TILES: cache name before the rename, copied over once
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/legacy.js', 'js/app.js', 'js/map.js', 'js/icons.js', 'js/trip.js', 'js/play.js', 'js/act.js', 'js/tonight.js', 'js/link.js', 'js/spot.js', 'js/search.js', 'js/content.js', 'js/quests.js', 'js/rules.js', 'js/config.js', 'js/wx.js', 'js/sync.js', 'js/account.js', 'js/metrics.js', 'js/i18n.js', 'js/lang/sv.js', 'js/lang/de.js', 'js/lang/fr.js', 'js/lang/nl.js', 'js/lang/es.js', 'js/lang/pt.js', 'js/lang/it.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'data/index.json', 'data/towns.json', 'data/ov.json', 'data/countries.json', 'manifest.webmanifest', 'icons/icon-192.png', 'legal.html', 'vendor/fonts/inter-latin.woff2', 'vendor/fonts/fredoka-latin.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 // Keep offline tiles saved under the old cache name, then drop every other old cache.

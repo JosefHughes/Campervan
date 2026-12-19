@@ -352,8 +352,10 @@ function toast(html, cls = '') { const t = document.createElement('div'); t.clas
 // ================= map =================
 let map = null, mapReady = false, hasGlyphs = false, fogOn = false, pickMode = null, me = null, selKey = null;
 const fogCv = $('fog'), fctx = fogCv.getContext('2d');
-// MapLibre (1 MB) and our layers (js/map.js) are asked for only now, side by side, so on a slow first visit they never crowd out the welcome or the phrase table
-const initMap = () => Promise.all([window.maplibregl || new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r}))), load('icons'), load('map')]).then(() => startMap());
+// MapLibre (1 MB, and its 70 KB stylesheet) and our layers (js/map.js) are asked for only now, side by side, so on a slow first visit they never crowd out the welcome or the phrase table.
+// Its stylesheet goes before ours, so our overrides of its controls still win.
+const mlCss = () => document.querySelector('link[href="vendor/maplibre-gl.css"]') || new Promise(r => document.querySelector('link[href="css/app.css"]').before(Object.assign(document.createElement('link'), {rel: 'stylesheet', href: 'vendor/maplibre-gl.css', onload: r, onerror: r})));
+const initMap = () => Promise.all([window.maplibregl || new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r}))), mlCss(), load('icons'), load('map')]).then(() => startMap());
 function onMapClick(e) {
   if (pickMode) { const {lng, lat} = e.lngLat; const fn = pickMode; endPick(); fn(lat, lng); return; }
   const f = map.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]], {layers: ['pins', 'poi-icons', 'pois', 'lm', 'clusters', 'ov-pts', 'checkins'].filter(l => map.getLayer(l))});

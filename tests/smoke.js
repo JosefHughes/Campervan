@@ -42,6 +42,9 @@ for (const [name, device] of Object.entries(PHONES)) {
     // nor are the quest landmarks (js/quests.js), fetched only once the map is up
     const own = page.scripts.filter(u => !u.includes('maplibre') && !u.includes('js/quests.js') && u !== 'js/map.js'), kb = Math.round(own.reduce((n, u) => n + fs.statSync(u).size, 0) / 1024);
     check(!own.some(u => /js\/(trip|play|act|tonight|link|spot|wx|rules)\.js|topojson/.test(u)) && kb <= SCRIPT_KB, `first screen loads ${kb} KB of script (budget ${SCRIPT_KB} KB), trip, tonight, game, account, link and spot screens and weather wait until opened, country outlines decode without a library`);
+    // the map's 70 KB stylesheet is not in the page's head (it would hold back the welcome); it arrives with the map, before ours so our overrides win
+    const css = await page.evaluate(() => [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href')).join());
+    check(!fs.readFileSync('index.html', 'utf8').includes('maplibre-gl.css') && css === 'vendor/maplibre-gl.css,css/app.css', `the map's stylesheet loads with the map, not before the welcome (stylesheets in order: ${css})`);
     // country outlines: Europe and its neighbours only (tools/countries.py); the sleep list waits for them on first open
     const cc = await page.waitForFunction(() => countryFeats.length && [countryAt(59.33, 18.06), countryAt(37.09, -8.25), countryAt(36.85, -2.3), countryAt(43.3, 5.4)].join(), null, { timeout: 10000 }).then(h => h.jsonValue()).catch(() => '');
     check(cc === 'Sweden,Portugal,Spain,France' && fs.statSync('data/countries.json').size < 250e3, `country outlines (${Math.round(fs.statSync('data/countries.json').size / 1024)} KB) name the country a spot is in: ${cc}`);
