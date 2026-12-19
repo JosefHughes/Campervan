@@ -38,8 +38,9 @@ async function openTonight(at) {
   // Places that more sources agree on come first: each agreeing source is worth 4 km, a top spot 15 km more.
   // A great view is worth 6 km; with the view filter on, the view itself leads (best view = 25 km closer).
   tst = taste();
-  const xm = new Map(all.map(([p]) => [p, (fits(p) ? 10 : 0) + crossOf(p).length * 4 + (isTop(p) ? 15 : 0) + (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0)])), xc = p => xm.get(p);
-  const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).sort((a, b) => (a[1] - freshOf(a[0])[2] / 6 + sea(a[0]) - xc(a[0])) - (b[1] - freshOf(b[0])[2] / 6 + sea(b[0]) - xc(b[0]))).slice(0, 50);
+  // Each place is scored once (not on every comparison of the sort), so the list answers within a frame on a slow phone.
+  const rank = ([p, d]) => d - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
+  const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).slice(0, 50).map(x => x[0]);
   // An empty list says which single filter to turn off, and how many places that brings back.
   const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
   // Verified alone and nothing verified here: say so plainly and offer every place, rather than a list of filters to turn off.
