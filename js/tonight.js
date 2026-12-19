@@ -65,7 +65,7 @@ async function tonightOnOpen() {
   let c = null; try { c = JSON.parse(localStorage.getItem(HERE)); } catch (e) {}
   if (c && Date.now() - c.t < 3 * 36e5 && free()) { go(c); sheet.addEventListener('pointerdown', () => { touched = true; }, {once: true}); }
   const st = await navigator.permissions?.query({name: 'geolocation'}).then(r => r.state, () => '');
-  if (st === 'granted') locate(async f => { if (at) await shown; if (at ? !touched && !panned && hav(at, f) >= 5 && $('tfil') && !sheetStack.length : free()) go(f); }, null, true);
+  if (st === 'granted' && (at || free())) locate(async f => { if (at) await shown; if (at ? !touched && !panned && hav(at, f) >= 5 && sheet.classList.contains('on') && $('tfil') && !sheetStack.length : free()) go(f); }, null, true);
   return shown;
 }
 

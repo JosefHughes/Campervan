@@ -36,7 +36,9 @@ async function slowPhone(browser, locale) {
   await page.addInitScript(() => {
     window.__seen = {}; window.__taps = [];
     new MutationObserver(() => { if (!__seen.welcome && document.querySelector('#modal.on')) { __seen.welcome = performance.now(); requestAnimationFrame(() => { __seen.text = document.querySelector('#modalCard').innerText; }); } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    new MutationObserver((_, o) => { if (document.querySelector('#pick a.btn')) { o.disconnect(); requestAnimationFrame(() => setTimeout(() => { __seen.pick = performance.now(); })); } }).observe(document, { subtree: true, childList: true }); // painted
+    // tonight's answer counts once Navigate is drawn fully on screen, after the sheet has slid up
+    const up = () => document.querySelector('#pick a.btn')?.getBoundingClientRect().bottom <= innerHeight ? setTimeout(() => { __seen.pick = performance.now(); }) : requestAnimationFrame(up);
+    new MutationObserver((_, o) => { if (document.querySelector('#pick a.btn')) { o.disconnect(); requestAnimationFrame(up); } }).observe(document, { subtree: true, childList: true });
     new PerformanceObserver(l => l.getEntries().forEach(e => e.interactionId && __taps.push(e.processingEnd - e.startTime))).observe({ type: 'event', durationThreshold: 16, buffered: true });
   });
   const cdp = await ctx.newCDPSession(page);
@@ -88,16 +90,17 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js/lang')).sort()) await welcome
   };
   for (const [what, fn] of Object.entries(taps)) { const d = Math.round(await fn()); check(d <= TAP_MS, `tap handled in ${d} ms: ${what} (budget ${TAP_MS} ms)`); }
 
-  // the same traveller coming back: app, data and map code come from the phone, so the map is up within 3 s
-  const t0 = Date.now(); await page.reload();
-  await page.waitForFunction(() => window.maplibregl && document.querySelector('#map canvas'), null, { timeout: 20000 });
-  const mapMs = Date.now() - t0;
-  check(mapMs <= FIRST_MS, `returning traveller sees the map in ${mapMs} ms on slow 4G (budget ${FIRST_MS} ms)`);
-  // and with no signal at all, tonight's best place, its tier and Navigate are on screen within 1 s of opening the app
+  // the same traveller coming back with no signal at all (places from the first visit must be on the phone): tonight's best place, its tier and Navigate are on screen within 1 s of opening the app
   await ctx.setOffline(true); const ton = [];
   for (let i = 0; i < 3; i++) { await page.reload(); await page.waitForFunction(() => __seen.pick, null, { timeout: 20000 }); ton.push(Math.round(await page.evaluate(() => __seen.pick))); }
   const tonMs = [...ton].sort((x, y) => x - y)[1];
   check(tonMs <= TONIGHT_MS, `returning traveller with no signal sees tonight's best place and Navigate ${tonMs} ms after opening the app (median of ${ton.join(', ')}; budget ${TONIGHT_MS} ms)`);
+  await ctx.setOffline(false);
+  // and with signal: app, data and map code come from the phone, so the map is up within 3 s
+  const t0 = Date.now(); await page.reload();
+  await page.waitForFunction(() => window.maplibregl && document.querySelector('#map canvas'), null, { timeout: 20000 });
+  const mapMs = Date.now() - t0;
+  check(mapMs <= FIRST_MS, `returning traveller sees the map in ${mapMs} ms on slow 4G (budget ${FIRST_MS} ms)`);
   check(!page.errors.length, 'no script errors on a slow phone' + (page.errors.length ? ': ' + page.errors.join(' | ') : ''));
   await ctx.close();
 }

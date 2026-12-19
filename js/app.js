@@ -699,8 +699,8 @@ async function boot(hot) {
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
   setView(location.hash.slice(1) || 'map'); renderHeader();
   if (!S.profile) onboarding();
-  // A returning traveller's answer for tonight needs the place index and tiles, not the map: its screen files come with the index.
-  const soon = S.profile && location.search.length < 2 && !morningDue(); if (soon) need('tonight');
+  // A returning traveller's answer for tonight needs the place index and tiles, not the map (a new one's welcome leads there).
+  const back = !!S.profile, soon = back && location.search.length < 2 && !morningDue(); if (soon) need('tonight');
   // The small index comes first; the map starts while the big files stream in.
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
   const pIdx = get('data/index.json'), pOv = get('data/ov.json').then(unpackOv);
@@ -715,7 +715,7 @@ async function boot(hot) {
   const mapUp = initMap();
   try { overviewData = await pOv; refreshOverview(); await countriesReady; refresh(); renderAll(); } catch (e) { console.error(e); toast('Could not load place data'); }
   await mapUp;
-  if (!soon && !(await openLink()) && !(await morningAfter())) tonightOnOpen(); communityStats();
+  if (!soon && !(await openLink()) && !(await morningAfter()) && back) tonightOnOpen(); communityStats();
   window.StillSync?.flush();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
