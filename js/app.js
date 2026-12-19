@@ -115,7 +115,7 @@ let TOWNS = []; fetch('data/towns.json').then(r => r.json()).then(t => { TOWNS =
 const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3]).sort((a, b) => a[3] - b[3])[0];
 const overnightOf = p => overnightInfo(p)[0];
 // A place's name as HTML: its own name, else "Campsite near Albufeira" (tag _near, nearest town), else "Unnamed campsite".
-const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? esc(p.n) : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
+const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? `<span translate="no">${esc(p.n)}</span>` : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
 const NOGO = new Set(['day', 'tent', 'private']);
 // Top spot = cross-checked: 3+ independent sources agree a van can sleep here, one a traveller who stayed in the last
 // year, nobody said no in 90 days and stayers found it quiet. Sources: each traveller (device), you, the official
