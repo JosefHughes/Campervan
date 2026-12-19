@@ -12,6 +12,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 ## Shipped since
 - [x] The 10x bar: every screen is swept on 5 screen sizes, in every language, at normal and 200% text, with an accessibility scan (tests/sweep.js); every button and box is at least 44 px and the map buttons stay clear at large text
 - [x] The sweep also opens the add-spot form, the pin form on Help and the morning-after ask (27 screens a pass); the add-spot form is fully translated and its Quiet and Flat choices are kept and shown on the spot
+- [x] The sweep also opens sky tonight on a spot, the check-in extras and every fold on Me (badges, overnight rules, backup), 33 screens a pass; locked badges were faded to unreadable grey and now keep readable text with a dashed frame and a faded icon; a screen file can no longer run before the files it needs (planning a trip on a slow line could stop with an error)
 - [x] Europe-wide data with a quality score and Top spots filter
 - [x] Chase the sun: sunshine forecast grid and a 5-day sun trail
 - [x] Overnight allowed / Day only / Unknown on every sleep spot
