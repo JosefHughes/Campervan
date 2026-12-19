@@ -91,7 +91,7 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 @media(min-width:900px){.sheet{left:auto;right:16px;bottom:16px;top:calc(72px + env(safe-area-inset-top));width:420px;max-height:none;border-radius:28px;transform:translateX(120%)}.sheet.on{transform:none}.mapbtns{right:auto;left:12px;top:132px;bottom:auto;align-items:flex-start}.dial{align-items:flex-start}}
 .x{float:right;width:44px;height:44px;margin:-8px -8px 0 0;border-radius:50%;display:grid;place-items:center;background:#ffffff0f;color:var(--mute)}
 .x svg{width:20px;height:20px}
-.btn{background:var(--accb);color:#fff;font-weight:600;border-radius:14px;padding:11px 18px;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;box-shadow:0 1px 0 #ffffff33 inset,0 8px 20px -8px #d23f1bcc;transition:transform .12s,filter .15s}
+.btn{background:var(--accb);color:#fff;font-weight:600;border-radius:14px;padding:11px 18px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;box-shadow:0 1px 0 #ffffff33 inset,0 8px 20px -8px #d23f1bcc;transition:transform .12s,filter .15s}
 .btn:hover{filter:brightness(1.08)}
 .btn svg{width:20px;height:20px;flex:none}
 .btn.alt{background:var(--panel2);color:var(--ink);box-shadow:0 1px 0 #ffffff12 inset,0 0 0 1px var(--hair) inset}
@@ -196,7 +196,7 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .steps li{display:flex;gap:10px;margin:8px 0}
 .steps li::before{counter-increment:s;content:counter(s);flex:none;width:28px;height:28px;border-radius:10px;background:var(--accb);box-shadow:0 6px 14px -6px #d23f1b;display:grid;place-items:center;font-weight:700;font-size:13px}
 @media(max-height:700px){.modal .card{padding:16px}.hero{padding:14px}.hero h1{font-size:32px}.steps li{margin:4px 0}}
-@media(max-width:560px){.logo{display:none}.tonight span{font-size:14px;white-space:nowrap}.fab{padding:13px 16px;font-size:17px;white-space:normal;line-height:1.1;text-align:left;flex-shrink:0;max-width:58%}}
+@media(max-width:560px){.logo{display:none}.tonight span{font-size:14px;line-height:1.15}.fab{padding:13px 16px;font-size:17px;white-space:normal;line-height:1.1;text-align:left;flex-shrink:0;max-width:58%}}
 @media(max-width:360px){.tonight{padding:10px 12px;gap:6px}.tonight span{white-space:normal;line-height:1.15}.fab{padding:12px 14px;gap:6px}}
 
 /* Simple mode: bigger, calmer, no game layer */
@@ -232,3 +232,4 @@ button:active,.btn:active{transform:scale(.97)}
 @keyframes up{from{transform:translateY(60%);opacity:.3}}
 @media(prefers-reduced-motion:reduce){.modal .card{animation:none}.sheet{transition:none}button:active,.btn:active{transform:none}}
 @media(max-height:760px){.mapbtns{gap:6px}.mbtn{min-height:48px}.sheet{max-height:min(88%,calc(100% - 64px - env(safe-area-inset-top)))}}
+@media(max-height:600px){.sheet{max-height:calc(100% - 80px - env(safe-area-inset-top))}}
