@@ -28,7 +28,7 @@ const ICON = {
 };
 
 // ================= state =================
-// Money in the traveller's own currency from the start: kronor in Scandinavia, pounds in the UK, francs in Switzerland, else euros. [symbol, daily budget, fuel per litre]
+// Money in the traveller's own currency: [symbol, daily budget, fuel per litre]
 const LOCAL_CUR = (l => /^(sv|nb|nn|no|da)\b|-(se|no|dk)$/.test(l) ? ['kr', 400, 20] : /-gb$/.test(l) ? ['£', 35, 1.5] : /-ch$/.test(l) ? ['CHF', 45, 1.9] : ['€', 40, 1.7])((navigator.language || '').toLowerCase());
 const fresh = () => ({v:3, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur: LOCAL_CUR[0], budget: LOCAL_CUR[1], l100:10, fuel: LOCAL_CUR[2], sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
 let S = fresh(), draft = null;
@@ -403,7 +403,7 @@ function refreshRoute() {
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 const morningDue = () => { const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1); return c && !(S.reports[c.key] || []).some(r => r.t > c.t) && !(S.nudged || []).includes(c.id) ? c : null; };
-// Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
+// Links with a query (?s= ?at= ?trip= ?go= ?ref= ?src= ?partner=) are handled by js/link.js.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
@@ -417,8 +417,9 @@ async function communityStats(afterPost) {
 // Shared mission for the winter sun coast launch: 300 checked spots between the Algarve and Valencia.
 const SUNGOAL = 300, inSunCoast = c => c.lat >= 36 && c.lat <= 39.8 && c.lon >= -9.1 && c.lon <= .6;
 const posted = () => { if (!S.founder) setTimeout(() => communityStats(true), 4000); };
-const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '');
-const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon;
+const lq = (l = window.StillLang?.lang) => l && l != 'en' ? '&l=' + l : ''; // preview language, worker/preview.js
+const inviteLink = async () => location.origin + location.pathname + '?ref=' + (await window.StillSync?.me().catch(() => '') || '') + lq();
+const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon + lq();
 // Asked before the map has loaded (tonight's answer comes first), the map opens there instead.
 let flyPend = null;
 function flyTo(lon, lat, z) { if (!mapReady) { flyPend = [lon, lat, z]; return; } map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
