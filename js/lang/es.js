@@ -986,5 +986,8 @@ StillI18n({
     "The Biscuit Tin": "La Lata de Galletas",
     "Your van": "Tu furgo",
     "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Cada lugar a menos de # km de la carretera está guardado en este móvil, así que el viaje funciona sin cobertura.",
+    "Picked for you tonight": "Elegido para ti esta noche",
+    "like your nights": "como tus noches",
+    "learned from your # check-ins": "aprendido de tus # registros",
   },
 });

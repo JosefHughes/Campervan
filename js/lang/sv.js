@@ -689,5 +689,8 @@ StillI18n({
     "The Biscuit Tin": "Kexburken",
     "Your van": "Din bil",
     "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Varje plats inom # km från vägen är sparad i telefonen, så resan fungerar utan täckning.",
+    "Picked for you tonight": "Vald åt dig i natt",
+    "like your nights": "som dina nätter",
+    "learned from your # check-ins": "lärt av dina # incheckningar",
   },
 });

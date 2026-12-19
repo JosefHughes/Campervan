@@ -687,5 +687,8 @@ StillI18n({
     "The Biscuit Tin": "Die Keksdose",
     "Your van": "Dein Van",
     "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Jeder Platz bis # km neben der Strecke ist auf diesem Handy gespeichert, die Reise klappt also auch ohne Empfang.",
+    "Picked for you tonight": "Für dich ausgesucht heute Nacht",
+    "like your nights": "wie deine Nächte",
+    "learned from your # check-ins": "gelernt aus deinen # Check-ins",
   },
 });

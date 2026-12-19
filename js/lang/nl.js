@@ -687,5 +687,8 @@ StillI18n({
     "The Biscuit Tin": "Het Koekblik",
     "Your van": "Jouw bus",
     "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Elke plek binnen # km van de weg staat op deze telefoon, dus de reis werkt ook zonder bereik.",
+    "Picked for you tonight": "Voor jou gekozen vannacht",
+    "like your nights": "zoals jouw nachten",
+    "learned from your # check-ins": "geleerd van je # check-ins",
   },
 });

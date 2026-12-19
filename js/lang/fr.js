@@ -687,5 +687,8 @@ StillI18n({
     "The Biscuit Tin": "La Boîte à biscuits",
     "Your van": "Ton van",
     "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Chaque lieu à moins de # km de la route est enregistré sur ce téléphone : le voyage fonctionne sans réseau.",
+    "Picked for you tonight": "Choisi pour vous ce soir",
+    "like your nights": "comme vos nuits",
+    "learned from your # check-ins": "appris de vos # check-ins",
   },
 });
