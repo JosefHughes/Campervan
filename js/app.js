@@ -76,7 +76,6 @@ async function loadAround(lat, lon, rTiles = 1) {
 }
 const COMM = {reports: new Map(), spots: new Map(), pins: [], boxes: new Set()};
 const flagged = id => (S.flags || []).includes(id);
-function flag(id) { if (!id || flagged(id)) return; S.flags = [...(S.flags || []).slice(-200), id]; save(); window.StillSync?.addFlag({target: id}); toast('Reported<small>Hidden for you. Posts reported by several travellers are removed for everyone.</small>'); }
 const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat, n: a.n, g: a.g || {}, src: 'you', mine: true, q: 0})).concat([...COMM.spots.values()].filter(c => !S.added.some(a => a.k === c.k)));
 // Can a van sleep here, and may the dog come? Every answer says where it came from, strongest first:
 // you, travellers in the last year, the place's own website, OpenStreetMap, then what is usual for the type.
@@ -343,8 +342,6 @@ let ST = null;
 const refresh = () => (ST = derive());
 
 // ================= feedback =================
-let actx = null;
-function beep(notes) { if (!S.settings.sound) return; try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.16, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + .32); }); } catch (e) {} }
 function toast(html, cls = '') { const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = html; $('toasts').appendChild(t); setTimeout(() => t.remove(), 4200); }
 
 // ================= map =================
@@ -456,12 +453,6 @@ function refreshRoute() {
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 const morningDue = () => { const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1); return c && !(S.reports[c.key] || []).some(r => r.t > c.t) && !(S.nudged || []).includes(c.id) ? c : null; };
-async function morningAfter() {
-  const c = morningDue(); if (!c) return;
-  await loadAround(c.lat, c.lon, 0); if (!getPoi(c.key)) return;
-  S.nudged = [...(S.nudged || []).slice(-20), c.id]; save();
-  map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13); return true;
-}
 // Links that open the app somewhere (?s= spot, ?at=, ?trip=, ?go=, ?ref=, ?src=, ?partner=) are handled by js/link.js, fetched only when the address has one.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
@@ -591,6 +582,9 @@ function quickReport(...a) { return need('act').then(ok => ok && quickReport(...
 function writeNote(...a) { return need('act').then(ok => ok && writeNote(...a)); }
 function startAdd() { return need('act').then(ok => ok && startAdd()); }
 function morningAsk(...a) { return need('act').then(ok => ok && morningAsk(...a)); }
+function morningAfter() { return morningDue() && need('act').then(ok => ok && morningAfter()); }
+function beep(n) { need('act').then(ok => ok && beep(n)); }
+function flag(id) { need('act').then(ok => ok && flag(id)); }
 function openCheckin(...a) { return need('act').then(ok => ok && openCheckin(...a)); }
 function openHelp() { return need('act').then(ok => ok && openHelp()); }
 function openPin(...a) { return need('act').then(ok => ok && openPin(...a)); }

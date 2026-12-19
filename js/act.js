@@ -60,6 +60,12 @@ function quickReport(p, v, x = {}, line) {
   refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, line || (v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers')); openPoi(p.k);
 }
 // The morning after a check-in: one tap says how the night went, and it counts as a check of the spot.
+async function morningAfter() {
+  const c = morningDue(); if (!c) return;
+  await loadAround(c.lat, c.lon, 0); if (!getPoi(c.key)) return;
+  S.nudged = [...(S.nudged || []).slice(-20), c.id]; save();
+  map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13); return true;
+}
 const NIGHTS = {well: ['yes', {quiet: 5}], noisy: ['yes', {quiet: 2}], moved: ['no', {note: ''}]};
 function morningAsk(k) {
   const p = getPoi(k); if (!p) return;
@@ -288,3 +294,7 @@ function celebrate(before, after, line) {
   if (after.tier > before.tier) toast(`Season tier ${after.tier} reached`);
   beep(big ? [523, 659, 784, 1047] : [660, 880]); if (big) confetti();
 }
+// Reward sounds and reports of other travellers' posts.
+let actx = null;
+function beep(notes) { if (!S.settings.sound) return; try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.16, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + .32); }); } catch (e) {} }
+function flag(id) { if (!id || flagged(id)) return; S.flags = [...(S.flags || []).slice(-200), id]; save(); window.StillSync?.addFlag({target: id}); toast('Reported<small>Hidden for you. Posts reported by several travellers are removed for everyone.</small>'); }
