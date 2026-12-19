@@ -1,0 +1,62 @@
+name: Merge green PRs
+# Josef's standing rule: green PRs merge without him. This merges them, so no session has to.
+# A PR merges when: from a claude/ branch in this repo, not a draft, no "hold" label,
+# up to date with main, conflict-free, and Phone tests passed on its exact head with no failing check.
+# Behind main: main is merged in and Phone tests re-run on the branch. Conflicts: one comment, the next run fixes it.
+# Merges made with the workflow token start no push workflows, so this dispatches tests and deploys on main.
+on:
+  workflow_run:
+    workflows: [Phone tests]
+    types: [completed]
+  pull_request:
+    types: [ready_for_review, labeled, unlabeled]
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  checks: read
+concurrency: merge-green-prs
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - name: Merge every green PR
+        run: |
+          set -u
+          merged=0
+          for n in $(gh api "repos/$R/pulls?state=open&base=main&per_page=100" \
+              --jq ".[] | select(.draft|not) | select(.head.repo.full_name==\"$R\") | select(.head.ref|startswith(\"claude/\")) | select([.labels[].name]|index(\"hold\")|not) | .number"); do
+            pr=$(gh api "repos/$R/pulls/$n")
+            sha=$(jq -r .head.sha <<<"$pr"); ref=$(jq -r .head.ref <<<"$pr")
+            if [ "$(jq -r .mergeable <<<"$pr")" = false ]; then
+              gh api "repos/$R/issues/$n/comments" --jq '.[].body' | grep -q '^Merge blocked: conflicts' || \
+                gh api "repos/$R/issues/$n/comments" -f body="Merge blocked: conflicts with main. The next improvement run merges main into this branch and pushes; it then merges itself once Phone tests pass." >/dev/null
+              continue
+            fi
+            behind=$(gh api "repos/$R/compare/main...$sha" --jq .behind_by)
+            if [ "$behind" != 0 ]; then
+              echo "#$n is $behind behind main: updating and re-testing"
+              gh api -X PUT "repos/$R/pulls/$n/update-branch" -f expected_head_sha="$sha" >/dev/null && \
+                sleep 5 && gh workflow run test.yml --repo "$R" --ref "$ref"
+              continue
+            fi
+            tests=$(gh api "repos/$R/actions/workflows/test.yml/runs?head_sha=$sha&per_page=5" --jq '.workflow_runs[0].conclusion // "none"')
+            bad=$(gh api "repos/$R/commits/$sha/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.name!="merge") | select(.status!="completed" or (.conclusion|IN("success","skipped","neutral")|not))] | length')
+            echo "#$n tests=$tests not-green-checks=$bad"
+            [ "$tests" = success ] && [ "$bad" = 0 ] || continue
+            if gh api -X PUT "repos/$R/pulls/$n/merge" -f merge_method=merge -f sha="$sha" >/dev/null; then
+              echo "merged #$n"; merged=1
+              gh api -X DELETE "repos/$R/git/refs/heads/$ref" >/dev/null || true
+            fi
+          done
+          if [ $merged = 1 ]; then
+            for w in test.yml cloudflare.yml pages.yml community.yml; do gh workflow run $w --repo "$R" --ref main || echo "could not start $w"; done
+          fi
