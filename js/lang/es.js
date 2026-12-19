@@ -294,6 +294,7 @@ StillI18n({
     "Could not get your location": "No se pudo obtener tu ubicación",
     "Location is not available in this browser": "La ubicación no está disponible en este navegador",
     "Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.": "Permite la ubicación para este sitio, o abre Stillspot desde su propia dirección web. Aun así puedes elegir un lugar en el mapa.",
+    "To": "Hasta",
     "From": "Desde",
     "Driving per day": "Conducción por día",
     "Find sleep spots on the way": "Buscar dónde dormir por el camino",

@@ -111,7 +111,7 @@ StillI18n({
     'Could not get your location': 'Kunde inte hämta din position', 'Location is not available in this browser': 'Position är inte tillgänglig i den här webbläsaren',
     'Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.': 'Tillåt position för sidan, eller öppna Stillspot från sin egen adress. Du kan fortfarande välja en plats på kartan.',
     // route and sun
-    'From': 'Från', 'Driving per day': 'Körning per dag', 'Find sleep spots on the way': 'Hitta sovplatser längs vägen', 'Get a place to sleep at the end of every driving day.': 'Få en sovplats i slutet av varje kördag.',
+    'From': 'Från', 'To': 'Till', 'Driving per day': 'Körning per dag', 'Find sleep spots on the way': 'Hitta sovplatser längs vägen', 'Get a place to sleep at the end of every driving day.': 'Få en sovplats i slutet av varje kördag.',
     'Open all year': 'Öppet året runt', 'Seasonal: may be closed in winter': 'Säsongsöppet: kan vara stängt på vintern', 'Open @ to @': 'Öppet @ till @', 'Likely closed in @. Usually open @ to @': 'Troligen stängt i @. Brukar ha öppet @ till @',
     'Usually closed for winter right now: typically @ to @.': 'Brukar vara vinterstängt nu: oftast @ till @.', 'Usually closes for winter next month: typically @ to @.': 'Brukar vinterstänga nästa månad: oftast @ till @.', 'Closes for winter: typically @ to @.': 'Vinterstängt: oftast @ till @.', 'Check road status': 'Kolla väglaget', 'before you drive.': 'innan du kör.',
     'Stickers, vignettes and tolls': 'Miljömärken, vinjetter och vägavgifter', 'Official site': 'Officiell webbplats',

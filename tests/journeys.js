@@ -4,12 +4,13 @@
 // and, outside English, no English left on screen. Run: python3 -m http.server 8765 & node tests/journeys.js
 // ONLY=pt or ONLY=iPhone narrows a run while fixing.
 const { chromium, devices } = require('playwright');
-const { phone, englishIn } = require('./phone');
+const { phone, englishIn, sameAsEnglish } = require('./phone');
 
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], '320px Android': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
 const LANGS = { en: 'en-GB', sv: 'sv-SE', de: 'de-DE', fr: 'fr-FR', nl: 'nl-NL', es: 'es-ES', pt: 'pt-PT' };
 const FARO = [37.09, -8.25], ONLY = process.env.ONLY || '';
 let failed = 0, passed = 0;
+const shown = {}; // what each journey shows in English on each phone: the same words in another language are English left over, even when no phrase table knows them
 const fail = what => { console.log('  FAIL ' + what); failed++; };
 
 // on screen, above the tab bar (or in it), and the topmost thing at its centre (nothing covers it)
@@ -22,16 +23,18 @@ const reachable = (page, sel) => page.locator(sel).first().evaluate(async e => {
 (async () => {
 const browser = await chromium.launch();
 for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of Object.entries(LANGS)) {
-  if (ONLY && !name.includes(ONLY) && l !== ONLY) continue;
+  if (ONLY && !name.includes(ONLY) && l !== ONLY && !(l === 'en' && LANGS[ONLY])) continue; // English always runs: other languages are compared with it
   const { ctx, page } = await phone(browser, device, { at: FARO, locale });
-  const english = l === 'en' ? async () => [] : englishIn(l), bad = [];
+  const english = l === 'en' ? async () => [] : englishIn(l), same = sameAsEnglish(l), bad = [];
   const journey = async (what, fn) => {
     const before = page.errors.length;
     try { await fn(); } catch (e) { bad.push(`${what}: ${e.message.split('\n')[0]}`); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${l}-${what}.png` }); }
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 0);
     if (wide > 0) bad.push(`${what}: scrolls sideways by ${wide} px`);
     if (page.errors.length > before) bad.push(`${what}: script error ${page.errors.slice(before).join(' | ')}`);
-    const left = await english(page).catch(() => []); if (left.length) bad.push(`${what}: English left ${left.slice(0, 4).join(' | ')}`);
+    const key = name + '|' + what, seen = l === 'en' || shown[key] ? await same(page, shown[key]).catch(() => []) : [];
+    if (l === 'en') shown[key] = seen;
+    const left = [...new Set([...await english(page).catch(() => []), ...(l === 'en' ? [] : seen)])]; if (left.length) bad.push(`${what}: English left ${left.slice(0, 4).join(' | ')}`);
   };
   const must = async (ok, why) => { if (!await ok) throw new Error(why); };
   const close = async () => { for (let i = 0; i < 3 && await page.locator('#sheet.on, #modal.on').count(); i++) await page.goBack().then(() => page.waitForTimeout(300)); };
@@ -67,10 +70,12 @@ for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of O
     await must(page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length === 1), 'the night was not saved');
   });
   await close();
-  await journey('plan a trip', async () => {
+  await journey('open the trip planner', async () => {
     if (!await page.locator('#routeBtn').isVisible()) await page.locator('#moreBtn').click();
     await must(reachable(page, '#routeBtn'), 'Plan a trip button is not on screen');
-    await page.locator('#routeBtn').click();
+    await page.locator('#routeBtn').click(); await page.locator('#rgo').waitFor();
+  });
+  await journey('plan a trip', async () => {
     await page.locator('[data-set="from"][data-how="me"]').click();
     await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 });
     await page.locator('#rgo').scrollIntoViewIfNeeded(); await must(reachable(page, '#rgo'), 'Plan button is covered');

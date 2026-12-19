@@ -111,7 +111,7 @@ StillI18n({
     'Could not get your location': "Impossible d’obtenir votre position", 'Location is not available in this browser': "La position n’est pas disponible dans ce navigateur",
     'Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.': "Autorisez la position pour ce site, ou ouvrez Stillspot depuis sa propre adresse. Vous pouvez quand même choisir un lieu sur la carte.",
     // route and sun
-    'From': "Départ", 'Driving per day': "Route par jour", 'Find sleep spots on the way': "Trouver où dormir en chemin", 'Get a place to sleep at the end of every driving day.': "Un endroit pour dormir à la fin de chaque journée de route.",
+    'From': "Départ", 'To': "Arrivée", 'Driving per day': "Route par jour", 'Find sleep spots on the way': "Trouver où dormir en chemin", 'Get a place to sleep at the end of every driving day.': "Un endroit pour dormir à la fin de chaque journée de route.",
     'Open all year': "Ouvert toute l’année", 'Seasonal: may be closed in winter': "Saisonnier : peut être fermé l’hiver", 'Open @ to @': "Ouvert de @ à @", 'Likely closed in @. Usually open @ to @': "Probablement fermé en @. Ouvert en général de @ à @",
     'Usually closed for winter right now: typically @ to @.': "Généralement fermé l’hiver en ce moment : en général de @ à @.", 'Usually closes for winter next month: typically @ to @.': "Ferme généralement pour l’hiver le mois prochain : en général de @ à @.", 'Closes for winter: typically @ to @.': "Fermé l’hiver : en général de @ à @.", 'Check road status': "Vérifiez l’état des routes", 'before you drive.': "avant de partir.",
     'Stickers, vignettes and tolls': "Vignettes, Crit’Air et péages", 'Official site': "Site officiel",
