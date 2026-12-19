@@ -246,6 +246,12 @@ console.log('Finding your way like a native app');
   const qlog = (await page.evaluate(() => qlog)).filter(l => l.length);
   check(qlog.length >= 2 && qlog.every((l, i) => !i || qlog[i - 1].every((x, j) => l[j] === x)) && qlog.at(-1).filter(x => /Roquetas de Mar/.test(x)).length === 1 && /Local rules/.test(qlog[0][0]),
     'a slow place lookup never moves a row already on screen, and a town is listed once ' + JSON.stringify(qlog));
+  { // a town picked while the last list (or the map) is still loading: the newest ask answers, from all its places
+    await page.locator('#q').fill(''); await ctx.route(/data\/t\/43_-2\.json/, async r => { await new Promise(s => setTimeout(s, 900)); r.continue(); });
+    const [t, n, full] = await page.evaluate(async () => { closeSheet(); tf.clear(); tbest = false; loadTile(43, -2); openTonight({lat: 37.09, lon: -8.25, name: 'Albufeira'}); await openTonight({lat: 43.4, lon: -1.6, name: 'Biarritz'}); await new Promise(r => setTimeout(r, 300));
+      const n = document.querySelectorAll('#sheet [data-k]').length, t = document.querySelector('#sheet h2').innerText; await openTonight({lat: 43.4, lon: -1.6, name: 'Biarritz'}); return [t, n, document.querySelectorAll('#sheet [data-k]').length]; });
+    check(/near Biarritz/.test(t) && n === full && n > 5, `the newest town asked for answers, with every place, even while the last list and the map still load (${t}, ${n} of ${full} rows)`);
+  }
   await page.locator('#q').fill(''); await ctx.close();
 }
 
