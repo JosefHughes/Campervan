@@ -72,13 +72,14 @@ function englishIn(l) {
 }
 // Text a traveller who picked language l sees exactly as the English traveller saw it on the same screen (en: everything shown,
 // to compare against). Catches English no phrase table knows, like a label never added to js/lang. Words the language itself
-// uses (its own phrase table's translations and country names), numbers with units and the app's name are fine.
+// uses (any word of its own phrase table's translations and country names), numbers with units and the app's name are fine.
 function sameAsEnglish(l) {
   let own = [];
   if (l !== 'en') { const vm = require('vm'); let t; vm.runInNewContext(require('fs').readFileSync(`js/lang/${l}.js`, 'utf8'), { window: {}, StillI18n: x => { t = x; } }); own = [...Object.values(t.dict).map(String), ...Object.values(t.countries)]; }
   return (page, en = []) => page.evaluate(([EN, OWN]) => {
-    const E = new Set(EN), O = new Set(OWN), out = new Set(), word = t => /[A-Za-z]{2}/.test(t.replace(/\b(km|mm|cm|kg|XP|Kp|min|kWh|Stillspot)\b/g, ''));
-    const add = t => { t = t.trim(); if (t && word(t) && !O.has(t) && (!EN.length || E.has(t))) out.add(t); };
+    const O = new Set(OWN.flatMap(o => o.toLowerCase().match(/\p{L}{2,}/gu) || [])), out = new Set(); // every word this language itself uses
+    const words = t => (t.replace(/\b(km|mm|cm|kg|m\/s|XP|Kp|min|kWh|Stillspot)\b/g, '').toLowerCase().match(/\p{L}{2,}/gu) || []);
+    const add = t => { t = t.trim(); if (t && (EN.length ? EN.includes(t) && words(t).some(w => !O.has(w)) : words(t).length)) out.add(t); };
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) { const el = n.parentElement; if (el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,body [lang=en],[translate=no],[data-k] b,#sheet h2,.stop')) add(n.nodeValue); }
     for (const e of document.querySelectorAll('[placeholder],[aria-label]')) if (e.offsetParent && !e.closest('[translate=no]')) ['placeholder', 'aria-label'].forEach(a => e.getAttribute(a) && add(e.getAttribute(a)));
