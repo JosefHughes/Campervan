@@ -75,7 +75,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js/lang')).sort()) await welcome
   // a traveller who already uses the app: taps that must answer within one frame or two
   await page.locator('#oNear').click(); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 20000 });
   await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(1500); // the app is on the phone now
-  await page.goBack(); await page.waitForTimeout(500);
+  await page.goBack(); await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 10000 }); // Back closes the list
   const taps = {
     'Tonight opens the sleep list': () => tap(page, '#tonightBtn', '#sheet [data-k]'),
     'a sleep spot opens its page': () => tap(page, '#sheet [data-k]', '#pVerify'),
