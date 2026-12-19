@@ -1,4 +1,4 @@
-"""Match the official tourism registers of Andalucía (OpenRTA), the Comunitat Valenciana (campings list) and
+"""Match the official tourism registers of Andalucía (OpenRTA), the Comunitat Valenciana (campings list), seven more Spanish regions (SOURCES) and
 Portugal (RNT, empreendimentos turísticos) to our campsites and motorhome areas, and store
 {"t": date, "s": source, "w": who keeps the register, "id": register number, "c": category} as tag "_reg" on each matched spot in data/t.
 The app then shows the spot as "Likely" with "Official register (<who>), checked <month>".
@@ -14,8 +14,22 @@ from difflib import SequenceMatcher
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # lat/lon boxes: a register entry only matches spots inside its own region
-REGION = {'es-an': (35.9, 38.8, -7.6, -1.6), 'es-vc': (37.8, 40.8, -1.6, 0.6), 'pt': (36.9, 42.2, -9.6, -6.1)}
-WHO = {'es-an': 'Junta de Andalucía', 'es-vc': 'Generalitat Valenciana', 'pt': 'Turismo de Portugal'}  # shown in the app
+REGION = {'es-an': (35.9, 38.8, -7.6, -1.6), 'es-vc': (37.8, 40.8, -1.6, 0.6), 'pt': (36.9, 42.2, -9.6, -6.1),
+          'es-ct': (40.5, 42.9, 0.15, 3.35), 'es-na': (41.9, 43.35, -2.5, -0.7), 'es-pv': (42.4, 43.5, -3.5, -1.7), 'es-cl': (40.0, 43.3, -7.1, -1.7),
+          'es-cm': (38.0, 41.4, -5.45, -0.9), 'es-ex': (37.9, 40.5, -7.6, -4.6), 'es-md': (39.85, 41.2, -4.6, -3.0)}
+WHO = {'es-an': 'Junta de Andalucía', 'es-vc': 'Generalitat Valenciana', 'pt': 'Turismo de Portugal', 'es-ct': 'Generalitat de Catalunya',
+       'es-na': 'Gobierno de Navarra', 'es-pv': 'Gobierno Vasco', 'es-cl': 'Junta de Castilla y León', 'es-cm': 'Junta de Castilla-La Mancha',
+       'es-ex': 'Junta de Extremadura', 'es-md': 'Comunidad de Madrid'}  # shown in the app
+# Files that list only campsites (and motorhome areas) need no type column; the rest are filtered by KIND.
+ONLY_CAMP = {'es-na', 'es-pv', 'es-cl', 'es-cm', 'es-ex'}
+# Open data downloads of each regional tourism register (found through datos.gob.es)
+SOURCES = {'es-ct': 'https://analisi.transparenciacatalunya.cat/resource/t2h3-cgys.json?$limit=200000',
+           'es-na': 'https://datosabiertos.navarra.es/datastore/dump/a002e254-9d53-41f1-be6d-5d884cf64443?format=json',
+           'es-pv': 'https://opendata.euskadi.eus/contenidos/ds_recursos_turisticos/campings_de_euskadi/opendata/alojamientos.json',
+           'es-cl': 'https://datosabiertos.jcyl.es/web/jcyl/risp/es/turismo/campings/1284211835498.csv',
+           'es-cm': 'https://datosabiertos.castillalamancha.es/sites/datosabiertos.castillalamancha.es/files/Camping%20y%20%C3%81reas%20de%20autocaravanas.csv',
+           'es-ex': 'https://www.juntaex.es/documents/77055/5801338/Campamentos.csv',
+           'es-md': 'https://datos.comunidad.madrid/dataset/ef437c50-5b26-4843-92c3-d8eef5507fac/resource/260e80ac-2062-41f6-9f96-4902675b1078/download/alojamientos_turisticos.csv'}
 KIND = re.compile(r'camp|caravan|autocaravan|pernocta|acampada', re.I)
 GONE = re.compile(r'\b(baja|cancelad|extingu|caducad|revogad|cancelado|encerrad|inactiv|suspens)', re.I)
 STOP = set('camping campings campamento campamentos turismo parque parc parques campismo caravanismo area areas autocaravanas autocaravana caravanas '
@@ -113,13 +127,13 @@ def entries(path, src):
     out = []
     for r in rows(path):
         kind = ' '.join(str(pick(r, p)) for p in (r'objects?.?type$', r'tipolog|^tipo', r'modalid|modality', r'group|grupo', r'categor'))
-        if not KIND.search(fold(kind)): continue
+        if not KIND.search(fold(kind)) and not (src in ONLY_CAMP and not re.search(r'hotel|hostal|apartament|rural|albergue', fold(kind))): continue
         if GONE.search(fold(pick(r, r'estado|state_present|situa|status'))) or pick(r, r'fecha.?baja|data.?(fim|cancel)'): continue
-        town = str(pick(r, r'^municipi|^concelho|^localidad'))
-        lat = pick(r, r'^lat', r'coord_?y', r'^y$', r'utm.?y'); lon = pick(r, r'^lon|^lng', r'coord_?x', r'^x$', r'utm.?x')
+        town = str(pick(r, r'^municipi|^concelho|^localidad|^poblaci|^localitat|^municipality|^locality'))
+        lat = pick(r, r'^lat', r'coord.?y', r'^y$', r'utm.?y', r'gps.?y|y.?gps'); lon = pick(r, r'^lon|^lng', r'coord.?x', r'^x$', r'utm.?x', r'gps.?x|x.?gps')
         p = pos(lon, lat)
         out.append({'s': src, 'id': str(pick(r, r'registration_code|signatura|n.?registo|numero.?registo|registo|^rnt|^id$|codigo')).strip(),
-                    'n': str(pick(r, r'^name$|^nombre|denomina|^nome')).strip(), 'town': town,
+                    'n': str(pick(r, r'^name$|^nombre|denomina|^nome|^nom$|^nom_|documentname|establecimiento|establiment|^titulo')).strip(), 'town': town,
                     'web': domain(pick(r, r'^url|^web|sitio|site|pagina')) or mail_domain(pick(r, r'e.?mail|correo')),
                     'c': 'mh' if re.search(r'autocaravan|pernocta', fold(kind)) else 'camp',
                     'p': p})
@@ -149,6 +163,7 @@ def fetch(d):
         rs = [r for r in json.loads(get(VC_PKG))['result']['resources'] if fold(r.get('format')) == 'csv' and 'histor' not in fold(r.get('name'))]
         return get(max(rs, key=lambda r: r.get('last_modified') or r.get('created') or '')['url'])
     save('es-vc.csv', vc)
+    for k, u in SOURCES.items(): save(k + ('.csv' if '.csv' in u.split('?')[0] else '.json'), lambda u=u: get(u))
     def pt():  # the whole register at once, else the coastal municipalities one by one
         try: return get(PT, 900)
         except Exception as e:
@@ -219,7 +234,7 @@ def main(d):
     files, spots = {}, []
     for f in sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))):
         la, lo = map(int, os.path.basename(f)[:-5].split('_'))
-        if not (35 <= la <= 42 and -10 <= lo <= 0): continue
+        if not (35 <= la <= 43 and -10 <= lo <= 4): continue
         files[f] = json.load(open(f))
         for k, r in enumerate(files[f]):
             if r[0] in ('camp', 'mh'):
