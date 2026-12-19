@@ -127,20 +127,23 @@ def pick(r, *pats):
 
 
 def entries(path, src):
-    out = []
+    out, why = [], {'kind': 0, 'gone': 0, 'noname': 0}
     for r in rows(path):
         kind = ' '.join(str(pick(r, p)) for p in (r'objects?.?type$', r'tipolog|^tipo|tipus|_tipo$', r'modalid|modality', r'group|grupo', r'categor'))
-        if not KIND.search(fold(kind)) and not (src in ONLY_CAMP and not re.search(r'hotel|hostal|apartament|rural|albergue', fold(kind))): continue
-        if GONE.search(fold(pick(r, r'estado|estat$|state_present|situa|status'))) or pick(r, r'fecha.?baja|data.?(fim|cancel)'): continue
+        if not KIND.search(fold(kind)) and not (src in ONLY_CAMP and not re.search(r'hotel|hostal|apartament|rural|albergue', fold(kind))): why['kind'] += 1; continue
+        if not why.get('seen'):  # the first campsite row of each file, whole, for tuning the readers
+            why['seen'] = 1; print('first campsite row of', os.path.basename(path), json.dumps(r, ensure_ascii=False)[:3000])
+        if GONE.search(fold(pick(r, r'estado|estat$|state_present|situa|status'))) or pick(r, r'fecha.?baja|data.?(fim|cancel)'): why['gone'] += 1; continue
         town = str(pick(r, r'^municipi|^concelho|^localidad|^poblaci|^localitat|^municipality|^locality'))
         lat = pick(r, r'^lat|latitud', r'coord.?y', r'^y$', r'utm.?y'); lon = pick(r, r'^lon|^lng|longitud', r'coord.?x', r'^x$', r'utm.?x')
         p = pos(lon, lat)
-        if not str(pick(r, r'^name$|^nombre|denomina|^nome$|^nom$|^r_?e?tol$|documentname|^nombre.establecimiento|^titulo')).strip(): continue
+        if not str(pick(r, r'^name$|^nombre|denomina|^nome$|^nom$|^r_?e?tol$|documentname|^nombre.establecimiento|^titulo')).strip(): why['noname'] += 1; continue
         out.append({'s': src, 'id': str(pick(r, r'registration_code|signatura|n.?registo|numero.?registo|registo|registro|inscripci|^rnt|^id$|codigo')).strip(),
                     'n': str(pick(r, r'^name$|^nombre|denomina|^nome$|^nom$|^r_?e?tol$|documentname|^nombre.establecimiento|^titulo')).strip(), 'town': town,
                     'web': domain(pick(r, r'^url|^web|sitio|site|pagina')) or mail_domain(pick(r, r'e.?mail|correo')), 'site': domain(pick(r, r'^url|^web|sitio|site|pagina')),
                     'c': 'mh' if re.search(r'autocaravan|pernocta', fold(kind)) else 'camp',
                     'p': p})
+    print(os.path.basename(path), 'left out:', {k: v for k, v in why.items() if k != 'seen'})
     return out
 
 
@@ -236,15 +239,19 @@ def missing(regs, m, spots):
     out = []
     for e in cand:
         la, lo = e['p']
-        if any(abs(s['lat'] - la) < 0.01 and abs(s['lon'] - lo) < 0.012 and hav(la, lo, s['lat'], s['lon']) < 500 for s in spots): continue
+        if re.search(r'cierre|cerrad|tancat|encerrad|closed', fold(e['n'])): continue  # "(Cierre temporal)"
+        near = [(hav(la, lo, s['lat'], s['lon']), s) for s in spots if abs(s['lat'] - la) < 0.1 and abs(s['lon'] - lo) < 0.12]
+        # a campsite within 1.5 km, or one with the same name within 10 km, is most likely this place mapped a little off: never a second copy
+        if any(d < 1500 or d < 10000 and name_sim(e['n'], s['n'], e['town']) >= 0.6 for d, s in near): continue
         if sum(abs(x['p'][0] - la) < 0.002 and hav(la, lo, *x['p']) < 100 for x in cand) > 1: continue  # several entries on one point: a town centre or an office
         out.append(e)
     return out
 
 
-def tidy(n):
-    n = re.sub(r'\s+', ' ', n).strip(' .,;')
-    return n.title() if n.isupper() else n
+def tidy(n, c='camp'):
+    n = re.sub(r'\s+', ' ', n).strip(' .,;'); n = n.title() if n.isupper() or n.istitle() else n
+    if not re.search(r'camp|caravan|parque|parc\b|área|area|naturis', fold(n)): n = ('Camping ' if c == 'camp' else 'Área de autocaravanas ') + n  # "Castillejo" -> "Camping Castillejo"
+    return n
 
 
 def main(d):
@@ -286,8 +293,8 @@ def main(d):
         la, lo = e['p']; f = os.path.join(ROOT, 'data', 't', f'{math.floor(la)}_{math.floor(lo)}.json')
         g = {'_reg': {'t': today, 's': e['s'], 'w': WHO[e['s']], 'id': e['id'][:24], 'c': e['c']}}
         if e.get('site'): g['website'] = 'https://' + e['site']
-        files.setdefault(f, json.load(open(f)) if os.path.exists(f) else []).append([e['c'], round(lo, 5), round(la, 5), tidy(e['n']), g, 'reg', 35])
-        print('added from the register:', e['s'], e['id'], tidy(e['n']), la, lo, e.get('site', ''))
+        files.setdefault(f, json.load(open(f)) if os.path.exists(f) else []).append([e['c'], round(lo, 5), round(la, 5), tidy(e['n'], e['c']), g, 'reg', 35])
+        print('added from the register:', e['s'], e['id'], tidy(e['n'], e['c']), la, lo, e.get('site', ''))
     for f, recs in files.items():
         json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
     for src in sorted(srcs):
@@ -331,8 +338,9 @@ def selftest():
     far = [{'s': 'es-an', 'id': 'N1', 'n': 'CAMPING NUEVO', 'town': '', 'web': '', 'c': 'camp', 'p': (36.60, -4.60)},
            {'s': 'es-an', 'id': 'N2', 'n': 'Camping Cerca', 'town': '', 'web': '', 'c': 'camp', 'p': (36.4955, -4.7895)},
            {'s': 'es-an', 'id': 'N3', 'n': 'A', 'town': '', 'web': '', 'c': 'camp', 'p': (37.0, -3.0)}, {'s': 'es-an', 'id': 'N4', 'n': 'B', 'town': '', 'web': '', 'c': 'camp', 'p': (37.0001, -3.0)},
+           {'s': 'es-an', 'id': 'N6', 'n': 'Hermosillo (Cierre temporal)', 'town': '', 'web': '', 'c': 'camp', 'p': (36.7, -4.2)}, {'s': 'es-an', 'id': 'N7', 'n': 'Camping Marbella', 'town': '', 'web': '', 'c': 'camp', 'p': (36.55, -4.75)},
            {'s': 'es-an', 'id': 'N5', 'n': 'Out', 'town': '', 'web': '', 'c': 'camp', 'p': (40.0, -4.0)}]
-    assert [e['id'] for e in missing(far, [], spots)] == ['N1'] and tidy('CAMPING NUEVO ') == 'Camping Nuevo'  # near a spot, two on one point, outside its region: no
+    assert [e['id'] for e in missing(far, [], spots)] == ['N1'] and tidy('CAMPING NUEVO ') == 'Camping Nuevo' and tidy('La Paz') == 'Camping La Paz'  # near a spot, two on one point, outside its region: no
     print('registers selftest ok')
 
 
