@@ -1,0 +1,76 @@
+// Stillspot map: base style and our layers. Fetched with MapLibre once the first answer is on screen (app.js initMap), so the first screen stays light.
+const ONLINE_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+async function pickStyle() {
+  try { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000); const r = await fetch(ONLINE_STYLE, {signal: ac.signal}); clearTimeout(tm); if (r.ok) { const s = await r.json(); if (s && s.layers) return calm(s); } } catch (e) {}
+  await countriesReady.catch(() => {}); // the offline map is drawn from the country outlines
+  const span = r => { let a = 999, b = -999; for (const [x] of r) { a = Math.min(a, x); b = Math.max(b, x); } return b - a; };
+  const clean = countryFeats.map(f => { const g = f.geometry; if (g.type !== 'MultiPolygon') return f; return {...f, geometry: {type: 'MultiPolygon', coordinates: g.coordinates.filter(p => span(p[0]) < 180 && !p[0].some(([x]) => x < -168 && f.properties.name === 'Russia'))}}; });
+  return {version: 8, sources: {land: {type: 'geojson', data: {type: 'FeatureCollection', features: clean}}},
+    layers: [{id: 'bg', type: 'background', paint: {'background-color': '#a9cfdc'}}, {id: 'land', type: 'fill', source: 'land', paint: {'fill-color': '#efe9dc'}}, {id: 'borders', type: 'line', source: 'land', paint: {'line-color': '#b9ab8f', 'line-width': .8}}]};
+}
+// The base map is the stage, our places are the show: shops and cafés go, colours turn soft and warm so every pin reads at a glance.
+const CALM = {background: '#f3efe6', water: '#a9cfdc', waterway: '#94c2d4', park: '#dce8cf', landcover_wood: '#cfe0c0', landcover_grass: '#dfe9cc', landuse_residential: '#ebe5d8', building: '#e3ddd0', landcover_sand: '#f3e9cc', landcover_ice: '#f4f8f8'};
+function calm(s) {
+  s.layers = s.layers.filter(l => !/^poi_|one_way|building-3d/.test(l.id));
+  for (const l of s.layers) {
+    const p = l.paint || {}, c = Object.entries(CALM).find(([k]) => l.id === k || l.id.startsWith(k + '_') || l.id.startsWith(k));
+    if (c && l.type === 'fill') { p['fill-color'] = c[1]; delete p['fill-outline-color']; }
+    else if (c && l.type === 'background') p['background-color'] = c[1];
+    else if (c && l.type === 'line') p['line-color'] = c[1];
+    if (/^(road|bridge|tunnel)_.*(motorway|trunk|secondary|link).*casing/.test(l.id)) p['line-color'] = '#dcc9a6';
+    else if (/^(road|bridge|tunnel)_(motorway|trunk_primary)$/.test(l.id) || /^road_motorway_link$/.test(l.id)) p['line-color'] = '#fbe2b6';
+    else if (/^(road|bridge|tunnel)_(secondary_tertiary|link)$/.test(l.id)) p['line-color'] = '#fffaf0';
+    if (l.type === 'symbol' && p['text-color']) { p['text-color'] = /water/.test(l.id) ? '#4b7d92' : /label_(city|town|country)/.test(l.id) ? '#22343a' : '#5d6b6e'; p['text-halo-color'] = '#f3efe6'; }
+    l.paint = p;
+  }
+  return s;
+}
+const typeColor = ['match', ['get', 't'], ...Object.entries(C.TYPES).flatMap(([k, v]) => [k, v.color]), '#888'];
+async function startMap() {
+  const style = await pickStyle();
+  hasGlyphs = !!style.glyphs;
+  // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer.
+  const winterView = [10, 11, 0, 1, 2].includes(new Date().getMonth());
+  map = new maplibregl.Map({container: 'map', style, center: winterView ? [-3.5, 38.6] : [15, 62.5], zoom: winterView ? 5 : 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
+  map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
+  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (WX_CREDIT === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms and credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
+  // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
+  const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
+  foldCredits(); map.once('idle', foldCredits); map.once('error', foldCredits);
+  map.on('load', () => {
+    mapReady = true;
+    map.addSource('overview', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 42, clusterMaxZoom: 8});
+    map.addSource('detail', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('lm', {type: 'geojson', data: {type: 'FeatureCollection', features: Object.values(C.LM).map(L => ({type: 'Feature', properties: {id: L.id, name: L.name}, geometry: {type: 'Point', coordinates: [L.lon, L.lat]}}))}});
+    map.addSource('me', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('sun', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('pins', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('plan', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addSource('sel', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'sun', type: 'circle', source: 'sun', paint: {'circle-color': ['interpolate', ['linear'], ['get', 'h'], 0, '#5b6770', 3, '#a7a27a', 6, '#f2c14e', 9, '#ffb000'], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 3, 14, 6, 60, 8, 200], 'circle-opacity': .45, 'circle-blur': .6}});
+    map.addLayer({id: 'plan-line', type: 'line', source: 'plan', paint: {'line-color': '#3aa0ff', 'line-width': 5, 'line-opacity': .8}, layout: {'line-cap': 'round', 'line-join': 'round'}});
+    map.addLayer({id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': '#ff5d3a', 'line-width': 3, 'line-opacity': .85}, layout: {'line-cap': 'round', 'line-join': 'round'}});
+    map.addLayer({id: 'cluster-halo', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-opacity': .22, 'circle-radius': ['step', ['get', 'point_count'], 19, 20, 24, 100, 30, 500, 37]}});
+    map.addLayer({id: 'clusters', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5, 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22, 500, 28]}});
+    if (hasGlyphs) map.addLayer({id: 'cluster-count', type: 'symbol', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-font': ['Noto Sans Bold']}, paint: {'text-color': '#fff'}});
+    map.addLayer({id: 'ov-pts', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['!', ['has', 'point_count']], paint: {'circle-color': typeColor, 'circle-radius': 5.5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2}});
+    map.addLayer({id: 'poi-shadow', type: 'circle', source: 'detail', minzoom: 7, paint: {'circle-color': '#0b1a1f', 'circle-opacity': ['case', ['get', 'off'], .1, .28], 'circle-blur': .8, 'circle-translate': [0, 2], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 8, 6], 13, ['match', ['get', 'grp'], 'sleep', 14, 11]]}});
+    map.addLayer({id: 'pois', type: 'circle', source: 'detail', minzoom: 7, paint: {'circle-color': typeColor, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 5.5, 4], 13, ['match', ['get', 'grp'], 'sleep', 10, 7.5]], 'circle-stroke-color': ['case', ['get', 'top'], '#ffd166', ['get', 'ver'], '#7fd17a', ['get', 'gem'], '#ff8a5b', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'top'], 3.5, ['get', 'ver'], 3.2, ['get', 'gem'], 3, 2.2], 'circle-opacity': ['case', ['get', 'off'], .35, 1], 'circle-stroke-opacity': ['case', ['get', 'off'], .35, 1]}});
+    map.addLayer({id: 'pins', type: 'circle', source: 'pins', paint: {'circle-color': ['match', ['get', 'kind'], 'help', '#ff4d4d', 'offer', '#7fd17a', 'warning', '#ffb020', '#3aa0ff'], 'circle-radius': 10, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
+    if (hasGlyphs) map.addLayer({id: 'poi-labels', type: 'symbol', source: 'detail', minzoom: 11.5, filter: ['all', ['==', ['get', 'grp'], 'sleep'], ['!=', ['get', 'n'], '']], layout: {'text-field': ['get', 'n'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-font': ['Noto Sans Bold'], 'text-optional': true, 'text-max-width': 9}, paint: {'text-color': '#1d2a2e', 'text-halo-color': '#fff', 'text-halo-width': 1.6}});
+    map.addLayer({id: 'lm', type: 'circle', source: 'lm', paint: {'circle-color': ['case', ['in', ['get', 'id'], ['literal', []]], '#ffd166', '#0a2126'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 5, 10, 9], 'circle-stroke-color': '#ffd166', 'circle-stroke-width': 2.5}});
+    map.addLayer({id: 'checkins', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'], paint: {'circle-color': '#fff', 'circle-radius': 5, 'circle-stroke-color': '#ff5d3a', 'circle-stroke-width': 3}});
+    map.addLayer({id: 'sel', type: 'circle', source: 'sel', paint: {'circle-color': '#ffd16633', 'circle-radius': 18, 'circle-stroke-color': '#ffd166', 'circle-stroke-width': 3.5}});
+    map.addLayer({id: 'me-halo', type: 'circle', source: 'me', paint: {'circle-color': '#3aa0ff', 'circle-radius': 22, 'circle-opacity': .18, 'circle-stroke-color': '#3aa0ff', 'circle-stroke-width': 1, 'circle-stroke-opacity': .35}});
+    map.addLayer({id: 'me', type: 'circle', source: 'me', paint: {'circle-color': '#1a8cff', 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
+    for (const l of ['pois', 'ov-pts', 'clusters', 'lm', 'checkins', 'pins']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
+    map.on('click', onMapClick);
+    map.on('moveend', onMoveEnd);
+    map.on('render', () => drawFog()); // late-bound: js/play.js replaces drawFog
+    refreshOverview(); refreshDetail(); refreshRoute(); refreshPins();
+    if (ST.last) map.jumpTo({center: [ST.last.lon, ST.last.lat], zoom: 8});
+    if (flyPend) { map.jumpTo({center: flyPend.slice(0, 2), zoom: flyPend[2] ?? 11}); flyPend = null; refreshDetail(); } // places loaded before the map
+    onMoveEnd();
+  });
+}
