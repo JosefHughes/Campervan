@@ -686,5 +686,6 @@ StillI18n({
     "Lakeside gravel parking": "Grindparkeerplaats aan het meer",
     "The Biscuit Tin": "Het Koekblik",
     "Your van": "Jouw bus",
+    "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Elke plek binnen # km van de weg staat op deze telefoon, dus de reis werkt ook zonder bereik.",
   },
 });

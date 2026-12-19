@@ -686,5 +686,6 @@ StillI18n({
     "Lakeside gravel parking": "Parking en gravier au bord du lac",
     "The Biscuit Tin": "La Boîte à biscuits",
     "Your van": "Ton van",
+    "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Chaque lieu à moins de # km de la route est enregistré sur ce téléphone : le voyage fonctionne sans réseau.",
   },
 });

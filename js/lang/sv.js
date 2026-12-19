@@ -688,5 +688,6 @@ StillI18n({
     "Lakeside gravel parking": "Grusparkering vid sjön",
     "The Biscuit Tin": "Kexburken",
     "Your van": "Din bil",
+    "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Varje plats inom # km från vägen är sparad i telefonen, så resan fungerar utan täckning.",
   },
 });

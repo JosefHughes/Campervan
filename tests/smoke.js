@@ -335,6 +335,17 @@ console.log('Offline');
   await page.reload(); // now the worker controls the page and caches what it fetches
   // The answer, not an app: a returning traveller sees tonight's best place and Navigate without a single tap.
   check(await page.waitForFunction(() => document.querySelector('#pick a.btn')?.getBoundingClientRect().bottom <= innerHeight, null, { timeout: 10000 }).then(() => true, () => false), 'a returning traveller opens onto tonight\'s best place with Navigate on screen, zero taps'); // once the sheet has slid up
+  // The region ahead works offline: planning a trip keeps every place area within 15 km of the road, and the road itself.
+  await ctx.route(/\/api\/route\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { type: 'LineString', coordinates: [[-7.93, 37.02], [-8.3, 37.08], [-8.67, 37.1]] }, distance: 75000, duration: 3600 }] }) }));
+  const plan = async () => { await page.locator('#routeBtn').click(); await page.locator('#rgo').click(); return page.locator('#rout .card').first().waitFor({ timeout: 15000 }).then(() => page.locator('#rout').innerText(), () => ''); };
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { route = { id: 'ahead', from: { name: 'Faro', lat: 37.02, lon: -7.93 }, to: { name: 'Lagos', lat: 37.1, lon: -8.67 }, via: [], day: 150, start: today() }; });
+  const online = await plan();
+  check(/Road route by OSRM/.test(online) && await page.locator('#rkept').count() === 1 && await page.evaluate(() => Array.isArray(tiles.get('36_-8'))), 'planning a trip keeps the places within 15 km of the road, including the next area over, and says so');
+  await ctx.unroute(/\/api\/route\//);
+  // At dawn the sky box describes tonight, not the hour of dark left before sunrise (a December morning in Faro said "Light night").
+  check(await page.evaluate(async () => { const h0 = Math.floor(Date.now() / 36e5) * 36e5, time = [], cloud_cover = [], is_day = []; for (let i = 0; i < 30; i++) { time.push(new Date(h0 + i * 36e5).toISOString().slice(0, 13) + ':00'); cloud_cover.push(10); is_day.push(+(i >= 1 && i < 10)); } const o = StillWx.hourly; StillWx.hourly = async () => ({ time, cloud_cover, is_day }); try { return /Clear night/.test(await sky(37, -8)); } finally { StillWx.hourly = o; } }), 'at dawn the sky box describes tonight, not the hour before sunrise');
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(1000);
   await ctx.setOffline(true);
   await page.reload();
@@ -347,6 +358,9 @@ console.log('Offline');
   await page.keyboard.press('Escape');
   await page.locator('#routeBtn').click();
   check(await page.locator('#sheet.on h2', { hasText: 'Plan a trip' }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'route planner opens offline (its screen file is cached)');
+  await page.locator('#rgo').click();
+  check(await page.locator('#rkept').waitFor({ timeout: 15000 }).then(() => true, () => false) && /Road route by OSRM/.test(await page.locator('#rout').innerText()) && /Night 1|Arrive/.test(await page.locator('#rout').innerText()), 'with no signal the saved trip replans along the same road, with its night picks');
+  await page.keyboard.press('Escape');
   await page.locator('nav button[data-v=me]').click();
   check(await page.locator('#meOut > *').first().waitFor({ timeout: 5000 }).then(() => true, () => false), 'Me screen opens offline');
   await ctx.close();
