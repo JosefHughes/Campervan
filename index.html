@@ -24,18 +24,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="js/legacy.js" as="script">
+<link rel="preload" href="js/i18n.js" as="script">
 <link rel="preload" href="vendor/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="data/index.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="preload" href="vendor/maplibre-gl.css" as="style">
+<link rel="preload" href="css/app.css" as="style">
 <script defer src="js/config.js"></script>
 <script defer src="js/sync.js"></script>
 <script defer src="js/account.js"></script>
 <script defer src="js/metrics.js"></script>
 <script defer src="js/content.js"></script>
 <script defer src="js/app.js"></script>
-<script src="vendor/maplibre-gl.js" async fetchpriority="low" id="mlJs"></script>
+<!-- before the stylesheets (a script waits for stylesheets above it), so the phrase table it writes loads with the first requests -->
+<script src="js/legacy.js"></script>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div class="app">
@@ -82,7 +88,5 @@
 <div class="modal" id="modal"><div class="card" id="modalCard"></div></div>
 <div class="toasts" id="toasts"></div>
 <canvas id="confetti"></canvas>
-<script src="js/legacy.js"></script>
-<script src="js/i18n.js"></script>
 </body>
 </html>

@@ -31,11 +31,12 @@
       const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let x;
       while ((x = w.nextNode())) { if (x.nodeType === 3) { const v = tr(x.nodeValue); if (v !== x.nodeValue) x.nodeValue = v; } else for (const a of ATTR) { const o = x.getAttribute(a); if (o) { const v = tr(o); if (v !== o) x.setAttribute(a, v); } } }
     };
-    const start = () => {
-      fix(document.body);
-      new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') { const o = m.target.getAttribute(m.attributeName), v = o && tr(o); if (v !== o) m.target.setAttribute(m.attributeName, v); } else if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(fix); } }).observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR});
+    // runs in <head> so the phrase table loads with the first requests: watch the page as it is parsed
+    const start = (root = document.body || document.documentElement) => {
+      fix(root);
+      new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') { const o = m.target.getAttribute(m.attributeName), v = o && tr(o); if (v !== o) m.target.setAttribute(m.attributeName, v); } else if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(fix); } }).observe(root, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR});
     };
-    document.body ? start() : addEventListener('DOMContentLoaded', start);
+    start();
   };
   document.write(`<script src="js/lang/${lang}.js"><\/script>`);
 })();
