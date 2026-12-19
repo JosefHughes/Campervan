@@ -115,7 +115,7 @@ const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3]).so
 const overnightOf = p => overnightInfo(p)[0];
 // A place's name as HTML: its own name, else "Campsite near Albufeira" (tag _near, nearest town), else "Unnamed campsite".
 // A place's type as its map glyph in a tinted tile, for lists.
-const typeIcon = t => { const T = C.TYPES[t] || C.TYPES.camp; return `<i class="ti" style="--c:${T.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${T.icon}"/></svg></i>`; };
+const typeIcon = t => { const T = C.TYPES[t] || C.TYPES.camp; return `<i class="ti" style="--c:${T.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${T.icon || ''}"/></svg></i>`; };
 const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? `<span translate="no">${esc(p.n)}</span>` : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
 const NOGO = new Set(['day', 'tent', 'private']);
 // Top spot = cross-checked: 3+ independent sources agree a van can sleep here, one a traveller who stayed in the last
@@ -353,7 +353,7 @@ function toast(html, cls = '') { const t = document.createElement('div'); t.clas
 let map = null, mapReady = false, hasGlyphs = false, fogOn = false, pickMode = null, me = null, selKey = null;
 const fogCv = $('fog'), fctx = fogCv.getContext('2d');
 // MapLibre (1 MB) and our layers (js/map.js) are asked for only now, side by side, so on a slow first visit they never crowd out the welcome or the phrase table
-const initMap = () => Promise.all([window.maplibregl || new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r}))), load('map')]).then(() => startMap());
+const initMap = () => Promise.all([window.maplibregl || new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r}))), load('icons'), load('map')]).then(() => startMap());
 function onMapClick(e) {
   if (pickMode) { const {lng, lat} = e.lngLat; const fn = pickMode; endPick(); fn(lat, lng); return; }
   const f = map.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]], {layers: ['pins', 'poi-icons', 'pois', 'lm', 'clusters', 'ov-pts', 'checkins'].filter(l => map.getLayer(l))});
@@ -508,7 +508,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts for the trip planner and sky tonight, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'rules', 'quests'], tonight: ['wx', 'spot', 'rules'], act: ['spot', 'rules', 'quests'], spot: ['rules'], play: ['rules', 'quests']};
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'rules', 'quests', 'icons'], tonight: ['wx', 'spot', 'rules', 'icons'], act: ['spot', 'rules', 'quests', 'icons'], spot: ['rules', 'icons'], play: ['rules', 'quests', 'icons']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
