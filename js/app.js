@@ -9,7 +9,7 @@ const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.get
 const today = () => ymd(new Date());
 const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
 const fmtDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}); };
-const fmt = n => Math.round(n).toLocaleString();
+const NUMF = new Intl.NumberFormat(), fmt = n => NUMF.format(Math.round(n));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const R = 6371, rad = Math.PI / 180;
 const hav = (a, b) => { const dLa = (b.lat - a.lat) * rad, dLo = (b.lon - a.lon) * rad; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -223,7 +223,7 @@ function countryAt(lat, lon) {
   return '';
 }
 function inRing(r, [x, y]) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
-// Country outlines (Europe and its neighbours, tools/countries.py) arrive as TopoJSON (quantised, delta-coded arcs shared by neighbours); this is all of topojson.feature the app needs.
+// Country outlines (tools/countries.py) arrive as TopoJSON; this is all of topojson.feature the app needs.
 function topoFeats(t) {
   const [kx, ky] = t.transform.scale, [dx, dy] = t.transform.translate;
   const arcs = t.arcs.map(a => { let x = 0, y = 0; return a.map(([u, v]) => [(x += u) * kx + dx, (y += v) * ky + dy]); });

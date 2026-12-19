@@ -27,7 +27,8 @@ async function openTonight(at) {
   // A plain-words ask from the search bar arrives with its filters; they apply once, then the chips take over.
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
-  await Promise.all([loadAround(c.lat, c.lon, 1), countriesReady.catch(() => {})]); // the country names its overnight rule
+  // The sheet shows first (within a frame of the tap), then the list is built: places, the country (it names its overnight rule) and a paint.
+  await Promise.all([loadAround(c.lat, c.lon, 1), countriesReady.catch(() => {}), new Promise(r => setTimeout(r))]);
   // Place tiles read before the service worker took over were never saved: save them now, so the next answer works offline too.
   window.caches?.open('still-tiles').then(t => tiles.forEach((v, id) => Array.isArray(v) && t.match('data/t/' + id + '.json').then(h => h || t.add('data/t/' + id + '.json')))).catch(() => {});
   if (!sheet.classList.contains('on') || !$('tLoad')) return; // closed with Back, or another screen opened, while places loaded
