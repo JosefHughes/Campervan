@@ -677,5 +677,8 @@ StillI18n({
     "All places": "Alle plekken",
     "# of them verified.": "Daarvan # geverifieerd.",
     "No place here is verified yet. Check in where you sleep and it will be.": "Hier is nog geen plek geverifieerd. Tik op Inchecken waar je slaapt, dan is hij het.",
+    "Picked for you tonight": "Voor jou gekozen vannacht",
+    "like your nights": "zoals jouw nachten",
+    "learned from your # check-ins": "geleerd van je # check-ins",
   },
 });

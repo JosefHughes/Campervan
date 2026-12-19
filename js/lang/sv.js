@@ -679,5 +679,8 @@ StillI18n({
     "All places": "Alla platser",
     "# of them verified.": "# av dem verifierade.",
     "No place here is verified yet. Check in where you sleep and it will be.": "Ingen plats här är verifierad än. Checka in där du sover så blir den det.",
+    "Picked for you tonight": "Vald åt dig i natt",
+    "like your nights": "som dina nätter",
+    "learned from your # check-ins": "lärt av dina # incheckningar",
   },
 });

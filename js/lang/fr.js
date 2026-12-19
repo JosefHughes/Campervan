@@ -677,5 +677,8 @@ StillI18n({
     "All places": "Tous les lieux",
     "# of them verified.": "Dont # vérifiés.",
     "No place here is verified yet. Check in where you sleep and it will be.": "Aucun lieu n'est encore vérifié ici. Touchez « Ma nuit ici » là où vous dormez et il le sera.",
+    "Picked for you tonight": "Choisi pour vous ce soir",
+    "like your nights": "comme vos nuits",
+    "learned from your # check-ins": "appris de vos # check-ins",
   },
 });
