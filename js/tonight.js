@@ -79,7 +79,9 @@ async function sky(lat, lon) {
   const [w, kp] = await Promise.all([StillWx.hourly(lat, lon), kpForecast()]);
   const h = w; if (!h) return '';
   const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i], d: h.is_day[i]})).filter(x => !x.d && x.t > now - 36e5 && x.t < now + 22 * 36e5);
-  const gap = night.findIndex((x, i) => i && x.t - night[i - 1].t > 36e5), dark = gap < 0 ? night : night.slice(0, gap); // first continuous night
+  // the first continuous night of two hours or more: on a winter morning the last dark hour before sunrise is not tonight
+  const runs = []; night.forEach((x, i) => i && x.t - night[i - 1].t <= 36e5 ? runs.at(-1).push(x) : runs.push([x]));
+  const dark = runs.find(r => r.length > 1) || [];
   if (dark.length < 2) return `<i style="background:#9ec7ff"></i><div><b>Light night</b><br><span class="muted">The sun barely sets here now: no stars or aurora, but easy late arrivals.</span></div>`;
   const clear = dark.filter(x => x.c < 40).length / dark.length, moon = moonLit(dark[0].t + dark.length * 18e5);
   const kmax = Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp)), edge = auroraLat(kmax);
