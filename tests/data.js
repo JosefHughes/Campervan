@@ -60,6 +60,17 @@ for (const [f, d] of Object.entries(langs)) {
   const bad = Object.keys(d).filter(k => marks(k) !== marks(d[k]));
   ok(!bad.length, `${f} placeholders differ in ${JSON.stringify(bad.slice(0, 3))}`);
 }
+// Every fixed UI text in the app code has a phrase: text between tags and placeholder/aria-label/title values that no table
+// knows stay English on every screen (the trip planner's "To" did). Code in \${...} and brand or example names are skipped.
+const KEEP = new Set(['km', 'db', 'MET Norway', 'Open-Meteo', 'Stillspot', 'Roaming Jo', 'https://', 'XXXXX-XXXXX-XXXXX-XXXXX']), keys = [...allKeys];
+const known = t => KEEP.has(t) || allKeys.has(t) || allKeys.has(t.replace(/\d+(?:[.,]\d+)?/g, '#')) || (t.length > 12 && keys.some(k => k.includes(t)));
+const raw = [];
+for (const f of ['index.html', ...fs.readdirSync(path.join(ROOT, 'js')).filter(f => /\.js$/.test(f) && !/^(i18n|legacy|config|metrics)\.js$/.test(f)).map(f => 'js/' + f)]) {
+  const s = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\$\{[^{}]*\}/g, '#');
+  for (const [, t] of s.matchAll(/>([^<>`'"\n]*[A-Za-z]{2}[^<>`'"\n]*)</g)) if (!/[=&|(){};#]|\b[a-z]\w*\.[a-z]/.test(t) && !known(t.trim())) raw.push(`${f}: ${t.trim()}`);
+  for (const [, t] of s.matchAll(/(?:placeholder|aria-label|title)="([^"#]*[A-Za-z]{2}[^"#]*)"/g)) if (!known(t.trim())) raw.push(`${f}: ${t.trim()}`);
+}
+ok(!raw.length, `${raw.length} UI texts have no phrase in js/lang: ${JSON.stringify(raw)}`);
 // A campsite listed twice by Overture a few km apart shows once (the better record, with the other's register match);
 // chains and generic names ('Camping-Car Park', 'Camping Municipal') and a club's sites on one host stay separate places.
 const rep = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import repeats
