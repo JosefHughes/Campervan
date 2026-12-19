@@ -17,7 +17,7 @@ from web_check import Page, get, robots, SKIP, UA, PAUSE, WORKERS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('VERIFY_OUT', '/tmp/verify_answers.json')
-READER = 3  # bump when the reading rules change: older answers are dropped unless read again
+READER = 4  # bump when the reading rules change: older answers are dropped unless read again
 IBERIA = (35.9, 43.9, -9.6, 4.4)
 # The winter launch zone, the sun coast from the Algarve to Valencia: coast boxes, about 25 km inland.
 SUN = [(36.9, 37.45, -9.0, -7.35), (36.0, 37.35, -7.35, -6.0), (36.0, 36.95, -6.0, -2.0), (36.7, 37.6, -2.4, -1.5),
@@ -37,7 +37,7 @@ in_sun = lambda la, lo: any(in_box(b, la, lo) for b in SUN)
 CAMP = re.compile(r'\b(camping|campings|campsite|camp ?site|caravan|autocaravan\w*|auto-caravan\w*|motorhome|camper ?(van|park|area)?|wohnmobil\w*|'
                   r'parque de campismo|campismo|parcelas?|pitch(es)?|stellpl[aä]tze?|emplacements?|kampeerplaats\w*|área de (servicio|pernocta)|'
                   r'area de autocaravanas|área de serviço|aire de camping)\b', re.I)
-VAN = re.compile(r'\b(autocaravan\w*|auto-caravan\w*|caravan(a|as|s|ing)?|motorhomes?|camper(s|van|vans)?|parcelas?|pitch(es)?|emplacements?|stellpl[aä]tze?|'
+VAN = re.compile(r'\b(autocaravan\w*|auto-caravan\w*|caravan(a|as|s|ing)?|motorhomes?|camper(van|vans)?|parcelas?|pitch(es)?|emplacements?|stellpl[aä]tze?|'
                  r'wohnmobil\w*|wohnwagen|furgonetas?|kampeerplaats\w*|camperplaats\w*|tenda|tiendas? de campaña)\b', re.I)
 GONE = re.compile(r'(cerrad[oa] (definitivamente|permanentemente)|cierre definitivo|hemos cerrado|ya no est[aá] (operativ|abiert)|'
                   r'encerrad[oa] definitivamente|encerramento definitivo|permanently closed|closed (down )?(for good|permanently)|has (now )?closed|'
@@ -69,6 +69,8 @@ END = re.compile(r'(fin de (la )?temporada|end of (the )?season|fim da temporada
 PART = re.compile(r'(piscin|pool|restaurant|\bbar\b|cafeter|tienda|shop|supermerc|\bspa\b|gimnas|\bgym|24 ?h|atenci[oó]n|disposici[oó]n|recep)', re.I)
 FOOT = re.compile(r'(©|copyright|\(c\)|all rights|derechos|direitos|todos os|rechte|droits|rechten)', re.I)
 DATE = re.compile(r'\b(\d{1,2})[/.-](\d{1,2})[/.-](20\d\d)\b')
+# the date the place itself opens: "abierto del 26/2/2027", not "low season from opening to 2/7/2027"
+OPENS = re.compile(r'(abiert[oa]s?|open(s|ed)?|obert[oa]?|ouvert|aberto|geöffnet|apertura|abrimos)\W+(el |del |desde (el )?|from |a partir del? |on |le |du |de |vom |ab |am )?(?P<d>\d{1,2})[/.-](?P<m>\d{1,2})[/.-](?P<y>20\d\d)\b', re.I)
 
 
 def lines(t):
@@ -85,16 +87,18 @@ def read(text, today):
     if not VAN.search(t): return None  # glamping, bungalows or bubble rooms only: nothing for a van
     g = GONE.search(t)
     if g: return {'gone': 1, 'q': snip(t, g.start())}
-    y0, now, best, al, shut, ended = season_year(today), today.strftime('%Y-%m'), None, None, None, None
+    y0, now, best, al, shut, ended, opens = season_year(today), today.strftime('%Y-%m'), None, None, None, None, None
     for s in lines(t):
         if '?' in s or s.startswith('¿'): continue  # an FAQ question says nothing
         if PART.search(s): continue  # about the pool, the bar, the phone line: not the pitches
         ds = [(int(c), int(b), int(a)) for a, b, c in DATE.findall(s) if 1 <= int(b) <= 12]
         if ds and max(ds) < (today.year, today.month, today.day): continue  # dates all in the past: last season
-        if ds and OPENW.search(s) and min(ds) > (today.year, today.month, today.day):  # "open from 26/2/2027 to 27/9/2027": closed until then
-            u = '%d-%02d' % min(ds)[:2]
-            if not shut or u > shut[0]: shut = (u, s)
+        o = OPENS.search(s)
+        if o and (int(o['y']), int(o['m']), int(o['d'])) > (today.year, today.month, today.day) and 1 <= int(o['m']) <= 12:  # "open from 26/2/2027": closed until then
+            u = '%s-%02d' % (o['y'], int(o['m']))
+            if not opens or u < opens[0]: opens = (u, s)  # the first opening day of the year
             continue
+        if ds and OPENW.search(s) and min(ds) > (today.year, today.month, today.day): continue  # dated season parts: not when it opens
         if REOPEN.search(s):
             ys = [int(y) for y in re.findall(r'\b(20[2-3]\d)\b', s) if today.year <= int(y) <= today.year + 1]
             ms = [i for i, m in enumerate(MON_RE) if m.search(s)]
@@ -108,6 +112,7 @@ def read(text, today):
         for m in YEAR.finditer(s):
             y = int(m.group(1))  # a season's first year: "2025/26" is last winter, "2026/27" this one
             if y0 <= y <= today.year + 1 and (not best or y > best[0]): best = (y, s)
+    shut = opens or shut
     if shut: return {'y': int(shut[0][:4]), 'shut': shut[0], 'q': cut(shut[1])}
     if ended and not al: return None  # season over, reopening date unknown: nothing to promise
     if not best and not al: return None
@@ -277,6 +282,8 @@ def selftest():
     assert rd('Camping Seo. PRÓXIMA APERTURA A PARTIR DE MARZO 2027', d)['shut'] == '2027-03'
     assert rd('Camping Alfacs. Village abierto del 26/2/2027 al 27/9/2027', d)['shut'] == '2027-02'
     assert rd('Camping Iturbero. ¡Apertura el 01/03/2027!', d)['shut'] == '2027-03'
+    assert rd('Camping Alfacs. Temporada baja: de la apertura al 2/7/2027 y del 28/8/2027 al cierre. Village abierto del 26/2/2027 al 27/9/2027', d)['shut'] == '2027-02'
+    assert read('Glamping. We are real passionate campers. Traditional camping. 2027 Calendar Now Open', d) is None
     assert season_year(date(2027, 2, 1)) == 2026 and season_year(date(2027, 5, 1)) == 2027
     g = {'_reg': {'t': '2026-12-17'}, '_live': {'t': '2026-12-19', 'y': 2026, 'q': ''}}
     assert verified(g, d) and not verified({**g, '_live': {'t': '2026-12-19', 'gone': 1}}, d) and not verified({'_live': g['_live']}, d)

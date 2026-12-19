@@ -4,6 +4,9 @@ name: Official cross-check (Spain and Portugal)
 on:
   schedule:
     - cron: '23 4 12 * *'
+  push:  # TEMPORARY: re-read with reader 4 from this branch, removed before merge
+    branches: [claude/project-thread-9h7tb7]
+    paths: [tools/verify.py]
   workflow_dispatch:
     inputs:
       limit:
