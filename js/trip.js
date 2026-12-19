@@ -195,7 +195,7 @@ function openAhead(pos) {
     const hits = [];
     for (const p of all) { if (!test(p) || closedNow(p)) continue; let b = null; for (const q of rest) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = d2(q, p); if (d <= maxOff && (!b || d < b.off)) b = {off: d, km: q.km - myKm}; } if (b) hits.push({p, ...b}); }
     hits.sort((a, b) => a.km - b.km);
-    return `<h3 style="margin:14px 0 4px">${label}</h3>` + (hits.length ? `<ul class="list">${hits.slice(0, 2).map(h => `<li><button data-k="${esc(h.p.k)}"><i style="background:${C.TYPES[h.p.t].color}"></i><span><b>${h.p.n ? nameHtml(h.p) : esc(C.TYPES[h.p.t].label)}</b><small>${kmTxt(h.off)} off the road${h.p.t === 'wc' && stepFree(h.p.g || {}, h.p) ? ' · step-free' : ''}</small></span><span class="km">${kmTxt(h.km)} ahead</span></button></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">None found near the route.</p>');
+    return `<h3 style="margin:14px 0 4px">${label}</h3>` + (hits.length ? `<ul class="list">${hits.slice(0, 2).map(h => `<li><button data-k="${esc(h.p.k)}">${typeIcon(h.p.t)}<span><b>${h.p.n ? nameHtml(h.p) : esc(C.TYPES[h.p.t].label)}</b><small>${kmTxt(h.off)} off the road${h.p.t === 'wc' && stepFree(h.p.g || {}, h.p) ? ' · step-free' : ''}</small></span><span class="km">${kmTxt(h.km)} ahead</span></button></li>`).join('')}</ul>` : '<p class="small muted" style="margin:0">None found near the route.</p>');
   });
   openSheet(`<h2>Ahead on your route</h2><p class="small muted" style="margin:4px 0 0">${pos && i0 ? 'From where you are now' : 'From the start of the trip'}, ${kmTxt(r5.at(-1).km - myKm)} to go. Distances are along the road.</p>${rows.join('')}<div class="row" style="margin-top:14px"><button class="btn alt" id="aBack">Back to the trip</button></div>`);
   sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 13); drill(); openPoi(p.k); } });
@@ -238,7 +238,7 @@ async function planRoute(st) {
   // Weather and sunset for every night, in one free call.
   const off = Math.max(0, Math.round((Date.parse(st.start || today()) - Date.parse(today())) / 864e5));
   let wx = null; if (off + 1 <= 16) wx = (await StillWx.daily(stops.map(x => x.pt), Math.min(16, off + days))).map(d => d && {daily: d});
-  const item = (p, sub, off) => `<li><button data-k="${esc(p.k)}"><i style="background:${C.TYPES[p.t].color}"></i><span><b>${nameHtml(p)}</b><small>${sub}</small></span><span class="km">${kmTxt(off)} off</span></button></li>`;
+  const item = (p, sub, off) => `<li><button data-k="${esc(p.k)}">${typeIcon(p.t)}<span><b>${nameHtml(p)}</b><small>${sub}</small></span><span class="km">${kmTxt(off)} off</span></button></li>`;
   const rows = stops.map((x, i) => {
     const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j], set: d.sunset[j]?.slice(11, 16), date: d.time[j]} : null;
     const arrive = 9 + x.hrs * 1.15 + Math.floor(x.hrs / 2) * .5, [sh, sm] = (w?.set || '23:59').split(':').map(Number), dark = arrive > sh + sm / 60;

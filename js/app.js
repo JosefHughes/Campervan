@@ -114,6 +114,8 @@ let TOWNS = []; fetch('data/towns.json').then(r => r.json()).then(t => { TOWNS =
 const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3]).sort((a, b) => a[3] - b[3])[0];
 const overnightOf = p => overnightInfo(p)[0];
 // A place's name as HTML: its own name, else "Campsite near Albufeira" (tag _near, nearest town), else "Unnamed campsite".
+// A place's type as its map glyph in a tinted tile, for lists.
+const typeIcon = t => { const T = C.TYPES[t] || C.TYPES.camp; return `<i class="ti" style="--c:${T.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${T.icon}"/></svg></i>`; };
 const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? `<span translate="no">${esc(p.n)}</span>` : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
 const NOGO = new Set(['day', 'tent', 'private']);
 // Top spot = cross-checked: 3+ independent sources agree a van can sleep here, one a traveller who stayed in the last
@@ -351,9 +353,9 @@ const fogCv = $('fog'), fctx = fogCv.getContext('2d');
 const initMap = () => Promise.all([window.maplibregl || new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r}))), load('map')]).then(() => startMap());
 function onMapClick(e) {
   if (pickMode) { const {lng, lat} = e.lngLat; const fn = pickMode; endPick(); fn(lat, lng); return; }
-  const f = map.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]], {layers: ['pins', 'pois', 'lm', 'clusters', 'ov-pts', 'checkins'].filter(l => map.getLayer(l))});
+  const f = map.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]], {layers: ['pins', 'poi-icons', 'pois', 'lm', 'clusters', 'ov-pts', 'checkins'].filter(l => map.getLayer(l))});
   if (!f.length) { if ($('sheet').classList.contains('on') && !draft) closeSheet(); return; }
-  const top = f.find(x => x.layer.id === 'pins') || f.find(x => x.layer.id === 'pois') || f.find(x => x.layer.id === 'lm') || f[0];
+  const top = f.find(x => x.layer.id === 'pins') || f.find(x => /^poi/.test(x.layer.id)) || f.find(x => x.layer.id === 'lm') || f[0];
   const p = top.properties;
   if (top.layer.id === 'clusters') { map.easeTo({center: top.geometry.coordinates, zoom: Math.min(map.getZoom() + 2.2, 9.5)}); return; }
   if (top.layer.id === 'ov-pts') { map.easeTo({center: top.geometry.coordinates, zoom: 12}); return; }
