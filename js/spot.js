@@ -6,12 +6,15 @@ const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only'
 const KIDTXT = {p: 'playground nearby', s: 'swimming nearby', ps: 'playground and swimming nearby'};
 // Truth tiers and the dog and price answers: used by the spot sheet, the sleep list (js/tonight.js) and verify (js/act.js), which load this file first.
 const TIERCHIP = p => { const t = TIER[tierOf(p)[0]]; return `<span class="small" style="color:${t[1]};font-weight:600">${t[0].split(':')[0]}</span>`; };
-// Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey); Likely = the place's
+// Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey), or the official
+// register and the place's own website showing this season agree; Likely = the place's
 // own website within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
 function tierOf(p) {
   const yr = Date.now() - 365 * 864e5, g = p.g || {}, rs = [...(S.reports[p.k] || []).filter(r => !isTip(r)).map(r => r.t), ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r) && !flagged(r.id)).map(r => Date.parse(r.created_at))];
   const d = Math.max(0, ...rs, Date.parse(g.check_date || g['survey:date'] || '') || 0);
   if (d > yr) return ['verified', d];
+  const lv = g._live || {}, lt = Date.parse(lv.t || '') || 0; // official register and its own website showing this season agree (tools/verify.py)
+  if (lt > yr && !lv.gone && Date.now() - Date.parse(g._reg?.t || '') < 730 * 864e5 && (lv.all || lv.y >= new Date(lt - 90 * 864e5).getFullYear())) return ['verified', lt, 'official'];
   const lk = Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0); // own website or official register
   if (lk > yr) return ['likely', lk];
   return ['unchecked', 0];
@@ -56,8 +59,9 @@ function facts(g, stay) {
 function stayBox(p) {
   const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe;
   const row = (a, col, src, q) => `<li><b style="color:${col}">${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b> ${src[0] === 'Not known yet' ? '' : `<span class="small muted">· ${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<br><span class="small" translate="no">"${esc(q)}"</span>` : ''}</li>`;
-  const [tr] = tierOf(p), tw = townAt(p);
-  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· <span>${freshOf(p)[0]}</span></span></p>${crossLine(p)}<ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span lang="en">${esc(tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
+  const [tr, , how] = tierOf(p), tw = townAt(p), lv = p.g?._live;
+  const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(lv.t)}</span>${lv.all ? ' · <span>Open all year, says its website</span>' : ''}` : `<span>${freshOf(p)[0]}</span>`;
+  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>${how && lv.q ? `<p class="small" style="margin:2px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}<ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span lang="en">${esc(tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
 }
 // Which independent sources agree a van can sleep here; three, one of them a traveller who stayed, make a top spot.
 const XSRC = {traveller: 'a traveller who stayed', you: 'you', register: 'the official register', website: 'its own website', osm: 'an OpenStreetMap survey'};

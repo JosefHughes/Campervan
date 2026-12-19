@@ -69,6 +69,7 @@ for (const [id, w] of Object.entries(C.WINTER || {})) {
 const pct = x => (100 * x / n.sleep).toFixed(1) + '%';
 const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)})`,
   `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; own website read: ${n.web}`,
+  ...execFileSync('python3', ['tools/verify.py', '--count']).toString().trim().split('\n'),
   `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];
 console.log(card.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Accuracy\n' + card.map(l => '- ' + l).join('\n') + '\n');

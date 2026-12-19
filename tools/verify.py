@@ -1,0 +1,199 @@
+"""Official cross-check for Spain and Portugal: read each campsite's and motorhome area's own website and note whether
+it is live, says it is a campsite or motorhome area, shows this season (prices or dates for this year or next, or
+"open all year") and does not say it has closed for good. Stored as tag "_live" {t, y: season year, all: 1 if open
+all year, q: the sentence that shows the season} on the spot in data/t.
+A spot is Verified (js/spot.js tierOf) when two independent sources agree within the year: the official tourism
+register (_reg, tools/registers.py) and its own website showing this season. A website that says it closed for good
+is stored as {t, gone: 1, q} and makes the spot Unchecked until someone looks.
+Usage: python3 tools/verify.py [max_sites]   (reads websites, writes data/t; GitHub Actions only, see verify.yml)
+       python3 tools/verify.py --apply        (re-apply saved answers to fresh tiles)
+       python3 tools/verify.py --count        (Verified counts for Iberia and the sun coast, no network)
+       python3 tools/verify.py --selftest"""
+import json, glob, os, re, sys, time, html, urllib.parse, concurrent.futures as cf
+from collections import defaultdict
+from datetime import date, timedelta
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from web_check import Page, get, robots, SKIP, UA, PAUSE, WORKERS
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.environ.get('VERIFY_OUT', '/tmp/verify_answers.json')
+IBERIA = (35.9, 43.9, -9.6, 4.4)
+# The winter launch zone, the sun coast from the Algarve to Valencia: coast boxes, about 25 km inland.
+SUN = [(36.9, 37.45, -9.0, -7.35), (36.0, 37.35, -7.35, -6.0), (36.0, 36.95, -6.0, -2.0), (36.7, 37.6, -2.4, -1.5),
+       (37.4, 38.0, -1.5, -0.6), (38.0, 39.6, -0.9, 0.25)]
+in_box = lambda b, la, lo: b[0] <= la <= b[1] and b[2] <= lo <= b[3]
+PYR = [(-1.8, 43.37), (-1.4, 43.27), (-0.7, 42.95), (0.0, 42.7), (0.7, 42.85), (1.4, 42.62), (2.0, 42.45), (2.6, 42.38), (3.3, 42.43)]  # the French border
+
+
+def in_iberia(la, lo):
+    if not in_box(IBERIA, la, lo): return False
+    if lo < PYR[0][0]: return True
+    for (x1, y1), (x2, y2) in zip(PYR, PYR[1:]):
+        if x1 <= lo <= x2: return la < y1 + (y2 - y1) * (lo - x1) / (x2 - x1)
+    return la < PYR[-1][1]
+in_sun = lambda la, lo: any(in_box(b, la, lo) for b in SUN)
+
+CAMP = re.compile(r'\b(camping|campings|campsite|camp ?site|caravan|autocaravan\w*|auto-caravan\w*|motorhome|camper ?(van|park|area)?|wohnmobil\w*|'
+                  r'parque de campismo|campismo|parcelas?|pitch(es)?|stellpl[aä]tze?|emplacements?|kampeerplaats\w*|área de (servicio|pernocta)|'
+                  r'area de autocaravanas|área de serviço|aire de camping)\b', re.I)
+GONE = re.compile(r'(cerrad[oa] (definitivamente|permanentemente)|cierre definitivo|hemos cerrado|ya no est[aá] (operativ|abiert)|'
+                  r'encerrad[oa] definitivamente|encerramento definitivo|permanently closed|closed (down )?(for good|permanently)|has (now )?closed|'
+                  r'we have closed|endgültig geschlossen|dauerhaft geschlossen|définitivement fermé|fermé définitivement|definitief gesloten|'
+                  r'tancat definitivament|this domain (is|may be) for sale|domain (is )?for sale|dominio (está )?en venta|se vende este dominio)', re.I)
+ALLYEAR = re.compile(r'(abiert[oa]s? (todo el año|los 365 d[ií]as|durante todo el año|todo el a[nñ]o)|todo el año abierto|open (all|the whole) year|'
+                     r'open all year round|open year[- ]round|all year round|aberto todo o ano|aberto o ano (todo|inteiro)|todo o ano|365 (days|d[ií]as|dias)|'
+                     r'ganzjährig geöffnet|ganzjährig|ouvert toute l.année|toute l.année|het hele jaar (open|geopend)|jaarrond|obert tot l.any|tot l.any obert)', re.I)
+SEASON = re.compile(r'(tarifa|precio|price|prix|preis|prijs|preço|preçário|rate|temporada|season|saison|seizoen|época|apertura|abierto|open|'
+                    r'ouvert|geöffnet|aberto|reserv|booking|buchen|réserv|boek|oferta|offer|winter|invierno|inverno|hiver|navidad|christmas)', re.I)
+YEAR = re.compile(r'\b(20[2-3]\d)(?:\s*[/-]\s*(?:20)?(\d\d))?\b')
+MORE = re.compile(r'(tarif|precio|price|prix|preis|prijs|preç|rates|temporada|season|saison|seizoen|apertura|opening|horario|horaire|öffnungs|'
+                  r'info|reserv|booking|buchen|contact|contacto|winter|invierno|inverno)', re.I)
+
+
+def season_year(today):
+    """The oldest season year that still counts as this season: this year, and last year's until the end of March."""
+    return (today - timedelta(days=90)).year
+
+
+def read(text, today):
+    """{y, all, q} when the page shows a live campsite in season, {gone, q} when it says it closed for good, else None."""
+    t = re.sub(r'[ \t\r\f\v]+', ' ', html.unescape(text))
+    if not CAMP.search(t): return None
+    g = GONE.search(t)
+    if g: return {'gone': 1, 'q': snip(t, g.start())}
+    a = ALLYEAR.search(t); y0 = season_year(today); best = None
+    for m in YEAR.finditer(t):
+        y1 = int(m.group(1)); y2 = 2000 + int(m.group(2)) if m.group(2) else y1  # "2026/27" is the 2026-27 season
+        ys = [y for y in {y1, y2 if y2 - y1 == 1 else y1} if y0 <= y <= today.year + 1]
+        if not ys: continue
+        y = max(ys)
+        ctx = t[max(0, m.start() - 70):m.end() + 70]
+        if re.search(r'(©|copyright|\(c\)|all rights|derechos|direitos|todos os|rechte|droits|rechten)', ctx, re.I): continue  # a footer year says nothing
+        if not SEASON.search(ctx): continue
+        if not best or y > best[0]: best = (y, m.start())
+    if not best and not a: return None
+    out = {'y': best[0] if best else 0, 'q': snip(t, best[1] if best else a.start())}
+    if a: out['all'] = 1
+    return out
+
+
+def snip(t, i):
+    a = t.rfind('\n', 0, i) + 1; b = t.find('\n', i); s = t[a:b if b > 0 else len(t)].strip()
+    if len(s) > 140: k = max(0, min(i - a - 50, len(s) - 140)); s = ('…' if k else '') + s[k:k + 138].strip() + '…'
+    return s
+
+
+def check_host(host, urls, today):
+    out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme
+    rp = robots(host, scheme)
+    for u in urls:
+        if not rp.can_fetch(UA, u): out[u] = None; continue
+        try:
+            body, final = get(u); time.sleep(PAUSE)
+        except Exception:
+            out[u] = None; continue
+        pg = Page(); pg.feed(body); texts, seen = [''.join(pg.out)], {final}
+        if urllib.parse.urlsplit(final).netloc.lower().removeprefix('www.') != host.removeprefix('www.') and SKIP.search(urllib.parse.urlsplit(final).netloc):
+            out[u] = None; continue  # moved to a booking site: says nothing about the place itself
+        for href, txt in pg.links:
+            v = urllib.parse.urljoin(final, html.unescape(href or '')).split('#')[0]
+            if v in seen or urllib.parse.urlsplit(v).netloc != urllib.parse.urlsplit(final).netloc or not MORE.search(v + ' ' + txt) or not rp.can_fetch(UA, v): continue
+            seen.add(v)
+            try:
+                b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
+            except Exception: pass
+            if len(seen) > 4: break
+        out[u] = read('\n'.join(texts), today) or {}
+    return out
+
+
+def url_of(g):
+    w = (g.get('website') or '').split(';')[0].strip()
+    return '' if not w else w if re.match(r'https?://', w) else 'https://' + w
+
+
+def tiles():
+    for f in sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))):
+        la, lo = map(int, os.path.basename(f)[:-5].split('_'))
+        if 35 <= la <= 43 and -10 <= lo <= 4: yield f
+
+
+def main(limit):
+    today, where = date.today(), defaultdict(int)
+    for f in tiles():
+        for r in json.load(open(f)):
+            if r[0] in ('camp', 'mh') and len(r) > 4 and isinstance(r[4], dict) and in_iberia(r[2], r[1]) and url_of(r[4]): where[url_of(r[4])] += 1
+    hosts = defaultdict(list)
+    for u in [u for u, n in where.items() if n == 1][:limit]:  # a website shared by several spots is a chain or a town hall: proves nothing about one
+        h = urllib.parse.urlsplit(u).netloc.lower()
+        if h and not SKIP.search(h): hosts[h].append(u)
+    print('sites', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)
+    res, t0 = {}, time.time()
+    with cf.ThreadPoolExecutor(WORKERS) as ex:
+        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us[:3], today) for h, us in hosts.items()])):
+            try: res.update(r.result())
+            except Exception as e: print('host failed', e)
+            if n % 200 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
+    json.dump({'t': today.isoformat(), 'res': res}, open(OUT, 'w'), ensure_ascii=False)
+    print('read', sum(v is not None for v in res.values()), 'of', len(res), '| in season', sum(bool(v and v.get('q') and not v.get('gone')) for v in res.values()),
+          '| closed for good', sum(bool(v and v.get('gone')) for v in res.values()), round(time.time() - t0), 's')
+    apply(OUT)
+
+
+def apply(path):
+    saved = json.load(open(path)); t, res = saved['t'], saved['res']
+    for f in tiles():
+        recs, hit = json.load(open(f)), False
+        for r in recs:
+            if r[0] not in ('camp', 'mh') or len(r) < 5 or not isinstance(r[4], dict): continue
+            v = res.get(url_of(r[4]))
+            if v is None: continue  # not read this time: keep what we knew
+            if v: r[4]['_live'] = {'t': t, **v}
+            else: r[4].pop('_live', None)  # live but no season shown, or no longer a campsite site
+            hit = True
+        if hit: json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
+    count()
+
+
+def verified(g, now=None):
+    """Same rule as js/spot.js tierOf: register within 2 years and its own website showing this season within 1 year."""
+    now = now or date.today(); d = lambda s: (now - date.fromisoformat(s)).days if s else 10 ** 6
+    lv, rg = g.get('_live') or {}, g.get('_reg') or {}
+    return bool(rg and lv and not lv.get('gone') and d(rg.get('t')) < 730 and d(lv.get('t')) < 365 and (lv.get('all') or lv.get('y', 0) >= season_year(date.fromisoformat(lv['t']))))
+
+
+def count():
+    c = defaultdict(int)
+    for f in tiles():
+        for r in json.load(open(f)):
+            if r[0] not in ('camp', 'mh') or not in_iberia(r[2], r[1]): continue
+            g = r[4] if len(r) > 4 and isinstance(r[4], dict) else {}; z = 'sun' if in_sun(r[2], r[1]) else 'rest'
+            c[z, 'all'] += 1; c[z, 'reg'] += bool(g.get('_reg')); c[z, 'live'] += bool(g.get('_live') and not g['_live'].get('gone'))
+            c[z, 'gone'] += bool((g.get('_live') or {}).get('gone')); c[z, 'ver'] += verified(g); c[z, 'allyear'] += bool((g.get('_live') or {}).get('all'))
+    for z, name in (('sun', 'Sun coast (Algarve to Valencia)'), ('rest', 'Rest of Spain and Portugal')):
+        print(f"{name}: {c[z, 'ver']} officially verified of {c[z, 'all']} campsites/motorhome areas | on a register {c[z, 'reg']} | "
+              f"website shows this season {c[z, 'live']} | open all year {c[z, 'allyear']} | website says closed {c[z, 'gone']}")
+    return c
+
+
+def selftest():
+    d = date(2026, 12, 19)
+    assert read('Camping El Pino. Tarifas 2026 por parcela.', d)['y'] == 2026
+    assert read('Camping Los Olivos. Precios temporada 2027/28', d)['y'] == 2027
+    assert read('Área de autocaravanas. Abierto todo el año.', d)['all'] == 1
+    assert read('Camping Sol. © 2026 Camping Sol. All rights reserved', d) is None
+    assert read('Camping Mar. Tarifas 2023', d) is None
+    assert read('Hotel Bella Vista. Prices 2026.', d) is None
+    assert read('Camping Playa: cerrado definitivamente desde 2025.', d)['gone'] == 1
+    assert read('Parque de campismo aberto todo o ano. Preçário 2026', d) == {'y': 2026, 'all': 1, 'q': 'Parque de campismo aberto todo o ano. Preçário 2026'}
+    assert season_year(date(2027, 2, 1)) == 2026 and season_year(date(2027, 5, 1)) == 2027
+    g = {'_reg': {'t': '2026-12-17'}, '_live': {'t': '2026-12-19', 'y': 2026, 'q': ''}}
+    assert verified(g, d) and not verified({**g, '_live': {'t': '2026-12-19', 'gone': 1}}, d) and not verified({'_live': g['_live']}, d)
+    assert not verified({**g, '_live': {'t': '2026-12-19', 'y': 2025}}, d) and verified({**g, '_live': {'t': '2026-12-19', 'y': 0, 'all': 1}}, d)
+    assert in_iberia(43.3, -2.0) and not in_iberia(43.4, -1.5) and not in_iberia(42.7, 2.9) and in_iberia(42.3, 3.1) and in_sun(37.1, -8.6) and in_sun(39.4, -0.35) and not in_sun(40.4, -3.7)
+    print('verify selftest ok')
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    selftest() if a == ['--selftest'] else apply(OUT) if a == ['--apply'] else count() if a == ['--count'] else main(int(a[0]) if a else 10 ** 9)

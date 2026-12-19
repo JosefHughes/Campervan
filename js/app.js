@@ -125,7 +125,7 @@ function crossOf(p) {
   const yes = rs.filter(r => r.overnight === 'yes'), who = new Set(yes.map(r => r.device || r.author || r.id)), ok = d => now - Date.parse(d || '') < 730 * 864e5;
   const src = [...who].filter(d => !dev || d !== dev).map(() => 'traveller');
   if (mine?.overnight === 'yes' && now - mine.t < 365 * 864e5) src.push('you');
-  if (ok(g._reg?.t)) src.push('register'); if (now - Date.parse(g._web?.t || '') < 365 * 864e5) src.push('website'); if (ok(g.check_date || g['survey:date'])) src.push('osm');
+  if (ok(g._reg?.t)) src.push('register'); if (now - Date.parse((g._live?.gone ? 0 : g._live?.t) || g._web?.t || '') < 365 * 864e5) src.push('website'); if (ok(g.check_date || g['survey:date'])) src.push('osm');
   const qs = [...yes, mine || {}].map(r => +r.quiet).filter(Boolean);
   return qs.length && qs.reduce((a, b) => a + b) / qs.length < 3 ? [] : src;
 }

@@ -421,6 +421,8 @@ StillI18n({
     "Unchecked: map data only": "Okontrollerad: bara kartdata",
     "Campsite on the map": "Camping på kartan",
     "Only in a business directory, not yet confirmed": "Bara i en företagskatalog, inte bekräftad än",
+    "Official register and its own website agree,": "Officiellt register och dess egen webbplats stämmer överens,",
+    "Open all year, says its website": "Öppet hela året, enligt dess webbplats",
     "On the official register": "I det officiella registret",
     "Overnight likely, not confirmed yet": "Övernattning trolig, inte bekräftad än",
     "Local rule:": "Lokal regel:",

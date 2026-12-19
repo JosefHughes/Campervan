@@ -383,6 +383,8 @@ StillI18n({
     "Unchecked: map data only": "Ungeprüft: nur Kartendaten",
     "Campsite on the map": "Campingplatz laut Karte",
     "Only in a business directory, not yet confirmed": "Nur in einem Firmenverzeichnis, noch nicht bestätigt",
+    "Official register and its own website agree,": "Amtliches Register und eigene Website stimmen überein,",
+    "Open all year, says its website": "Ganzjährig geöffnet, laut eigener Website",
     "On the official register": "Im amtlichen Register",
     "Overnight likely, not confirmed yet": "Übernachtung wahrscheinlich, noch nicht bestätigt",
     "Local rule:": "Örtliche Regel:",

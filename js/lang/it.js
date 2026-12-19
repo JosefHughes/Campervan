@@ -830,6 +830,8 @@ StillI18n({
     "Source: OpenStreetMap contributors via Overture Maps, @ #. Is something wrong? Verify it.": "Fonte: contributori di OpenStreetMap tramite Overture Maps, @ #. Qualcosa non va? Verificalo.",
     "Season:": "Stagione:",
     "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# XP della stagione, livello # di #. Ogni # XP in questa stagione sblocca un livello.",
+    "Official register and its own website agree,": "Il registro ufficiale e il suo sito concordano,",
+    "Open all year, says its website": "Aperto tutto l'anno, secondo il suo sito",
     "On the official register": "Nel registro ufficiale",
     "# sources agree:": "# fonti concordano:",
     "# source so far:": "# fonte finora:",
