@@ -677,5 +677,6 @@ StillI18n({
     "All places": "Alle Plätze",
     "# of them verified.": "# davon verifiziert.",
     "No place here is verified yet. Check in where you sleep and it will be.": "Hier ist noch kein Platz verifiziert. Tippe dort, wo du schläfst, auf Einchecken, dann ist er es.",
+    "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Jeder Platz bis # km neben der Strecke ist auf diesem Handy gespeichert, die Reise klappt also auch ohne Empfang.",
   },
 });

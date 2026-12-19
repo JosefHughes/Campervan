@@ -208,8 +208,11 @@ async function planRoute(st) {
   // cumulative distance along the line
   const pts = rt.coords.map(([lon, lat]) => ({lon, lat})); const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
   const total = cum.at(-1) || 1, scale = rt.km / total;
-  const tilesNeeded = new Set(); pts.forEach((p, i) => { if (i % 3 === 0 || i === pts.length - 1) tilesNeeded.add(Math.floor(p.lat) + '_' + Math.floor(p.lon)); });
-  await Promise.all([...tilesNeeded].slice(0, 60).map(id => { const [a, o] = id.split('_').map(Number); return loadTile(a, o); })); refreshDetail();
+  // Every place area within 15 km of the road: night picks near an area's edge are never missed, and the whole way is kept for offline use.
+  const want = new Set(), d = .14; pts.forEach(p => { const e = d / Math.cos(p.lat * rad); for (const a of [-d, 0, d]) for (const o of [-e, 0, e]) want.add(Math.floor(p.lat + a) + '_' + Math.floor(p.lon + o)); });
+  const ids = [...want].filter(id => tileIndex[id]);
+  await Promise.all(ids.slice(0, 150).map(id => { const [a, o] = id.split('_').map(Number); return loadTile(a, o); })); refreshDetail();
+  const kept = navigator.serviceWorker?.controller && ids.every(id => Array.isArray(tiles.get(id)));
   const at = km => { const t = km / scale; let i = cum.findIndex(c => c >= t); if (i < 0) i = pts.length - 1; return pts[i]; };
   // Trip autopilot: each night is the best-rated spot in a window around the day's target, not the nearest one.
   const route5 = []; for (let i = 0, last = -9; i < pts.length; i++) if (cum[i] * scale - last >= 4 || i === pts.length - 1) { last = cum[i] * scale; route5.push({...pts[i], km: last}); }
@@ -248,7 +251,7 @@ async function planRoute(st) {
       ${w ? `<p class="small muted" style="margin:6px 0 0"><span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>${w.gust >= 17 ? `, <b style="color:var(--bad)">gusts ${Math.round(w.gust)} m/s</b>` : ''} · <span>sunset</span> ${w.set}${dark ? ` · <b style="color:var(--bad)">you'd arrive after dark if you leave at 9</b>` : ''}</p>` : ''}`;
   });
   st.stops = stops.map(x => x.opts[0]?.p.k).filter(Boolean);
-  st.plan = `<div class="card" style="margin-top:14px;padding:12px"><b><span>${fmt(rt.km)} km</span> · <span>about ${rt.hours.toFixed(1)} h driving</span> · <span>${days} day${days > 1 ? 's' : ''}</span></b><br><span class="small muted"><span>Fuel about</span> ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} <span>at ${S.settings.l100} L/100 km.</span> <span>${rt.exact ? 'Road route by OSRM.' : 'Road routing was unavailable, so this is a straight-line estimate.'}</span></span></div>` + rows.join('');
+  st.plan = `<div class="card" style="margin-top:14px;padding:12px"><b><span>${fmt(rt.km)} km</span> · <span>about ${rt.hours.toFixed(1)} h driving</span> · <span>${days} day${days > 1 ? 's' : ''}</span></b><br><span class="small muted"><span>Fuel about</span> ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} <span>at ${S.settings.l100} L/100 km.</span> <span>${rt.exact ? 'Road route by OSRM.' : 'Road routing was unavailable, so this is a straight-line estimate.'}</span></span>${kept ? ' <span id="rkept">Every place within 15 km of the road is saved on this phone, so the trip works without signal.</span>' : ''}</span></div>` + rows.join('');
   // Stickers, vignettes and tolls for every country the route crosses.
   const crossed = [...new Set(route5.filter((q, i) => i % 6 === 0 || i === route5.length - 1).map(q => countryAt(q.lat, q.lon)).filter(c => C.ROAD[c]))];
   if (crossed.length) st.plan += `<div class="card" style="margin-top:14px;padding:12px"><b>Stickers, vignettes and tolls</b>${crossed.map(c => `<p class="small" style="margin:6px 0 0"><b>${esc(c)}:</b> ${esc(C.ROAD[c][0])} <a href="${C.ROAD[c][1]}" target="_blank" rel="noopener">Official site</a></p>`).join('')}</div>`;

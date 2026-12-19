@@ -679,5 +679,6 @@ StillI18n({
     "All places": "Alla platser",
     "# of them verified.": "# av dem verifierade.",
     "No place here is verified yet. Check in where you sleep and it will be.": "Ingen plats här är verifierad än. Checka in där du sover så blir den det.",
+    "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Varje plats inom # km från vägen är sparad i telefonen, så resan fungerar utan täckning.",
   },
 });

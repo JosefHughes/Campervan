@@ -677,5 +677,6 @@ StillI18n({
     "All places": "Alle plekken",
     "# of them verified.": "Daarvan # geverifieerd.",
     "No place here is verified yet. Check in where you sleep and it will be.": "Hier is nog geen plek geverifieerd. Tik op Inchecken waar je slaapt, dan is hij het.",
+    "Every place within # km of the road is saved on this phone, so the trip works without signal.": "Elke plek binnen # km van de weg staat op deze telefoon, dus de reis werkt ook zonder bereik.",
   },
 });
