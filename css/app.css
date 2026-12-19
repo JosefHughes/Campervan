@@ -85,7 +85,7 @@ nav button.on{color:var(--gold)}
 .btn.alt{background:var(--panel2);color:var(--ink)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .btn.small{padding:7px 12px;min-height:44px;font-size:14px}
-.tap{display:inline-flex;align-items:center;min-height:44px}
+.tap{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .morning{display:grid;gap:10px}.morning .btn{min-height:52px;font-size:17px}

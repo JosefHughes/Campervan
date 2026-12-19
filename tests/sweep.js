@@ -29,7 +29,19 @@ async function screens(page) {
     ['check in', () => page.locator('#checkBtn').click().then(() => page.locator('#fsave').waitFor({ timeout: 15000 }))],
     ['search', async () => { await page.fill('#q', 'Montpellier'); await page.locator('#qres button').first().waitFor({ timeout: 5000 }); }],
     ['More menu', more],
+    // Second-level screens and the parts of long screens below the fold: the checks only look at what is on screen.
+    ['spot page, lower part', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
+    ['Show an officer', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pCop').click({ timeout: 10000 }); await page.waitForTimeout(500); }],
+    ['trip plan', async () => {
+      await page.locator('#routeBtn').click(); await page.locator('[data-set="from"][data-how="me"]').click();
+      await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 });
+      await page.locator('#rgo').click(); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
+    }],
   ];
+  const me = async () => { await page.locator('#nav [data-v=me]').click(); await page.locator('#meOut .jump').waitFor(); };
+  for (const v of ['quests', 'garage']) list.push([`Me: ${v}`, async () => { await me(); await page.locator(`#meOut [data-view=${v}]`).click(); await page.waitForTimeout(800); }]);
+  for (const j of await me().then(() => page.$$eval('#meOut [data-j]', bs => bs.map(b => b.dataset.j))))
+    list.push([`Me: ${j}`, async () => { await me(); await page.locator(`#meOut [data-j=${j}]`).click(); await page.waitForTimeout(800); }]);
   for (const sel of await page.$$eval('#nav button', bs => bs.map((b, i) => `#nav button:nth-child(${i + 1})`)).then(a => a.slice(1)))
     list.push([`tab ${await page.locator(sel).innerText()}`, () => page.locator(sel).click().then(() => page.waitForTimeout(800))]);
   for (const id of await page.$$eval('#dial button[id]', bs => bs.map(b => b.id)))
@@ -39,7 +51,7 @@ async function screens(page) {
 
 // Problems a sighted or screen-reader traveller would meet on what is on screen now.
 const looks = page => page.evaluate(() => {
-  const out = [], seen = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && s.visibility !== 'hidden' && !el.closest('[aria-hidden=true],.maplibregl-map canvas'); };
+  const out = [], seen = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && s.visibility !== 'hidden' && !el.closest('[aria-hidden=true],.maplibregl-map canvas') && !(el.closest('details:not([open])') && !el.closest('summary')); };
   const name = el => (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.value || el.getAttribute('placeholder') || (el.labels && [...el.labels].map(l => l.textContent).join('')) || el.querySelector('img[alt]')?.alt || '').trim();
   for (const el of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button]')) {
     if (!seen(el) || el.closest('.maplibregl-ctrl-attrib')) continue;
@@ -88,6 +100,7 @@ const axe = async page => {
       await page.waitForFunction(() => LAZY.tonight, null, { timeout: 15000 }).catch(() => {});
       if (await page.waitForFunction(() => document.querySelector('#sheet.on') && history.state?.rqLayer, null, { timeout: 4000 }).then(() => true, () => false)) await page.goBack();
       await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300);
+      if (process.env.LIST) console.log(`  ${size} ${l} ${text}: ${what}`);
       try { await open(); await check(what); } catch (e) { found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
       if (page.errors.length > before) found.set(`${what}: script error ${page.errors.slice(before).join(' | ').slice(0, 120)}`, [`${size} ${l} ${text}`]);
     }
