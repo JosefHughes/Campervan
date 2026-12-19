@@ -58,7 +58,7 @@ function facts(g, stay) {
 // Unknowns invite whoever is there to answer, for bonus XP.
 function stayBox(p) {
   const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe;
-  const row = (a, col, src, q) => `<li><b style="color:${col}">${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b> ${src[0] === 'Not known yet' ? '' : `<span class="small muted">· ${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<br><span class="small" translate="no">"${esc(q)}"</span>` : ''}</li>`;
+  const row = (a, col, src, q) => `<li style="--c:${col}"><b style="color:${col}">${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b> ${src[0] === 'Not known yet' ? '' : `<span class="small muted">· ${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<br><span class="small" translate="no">"${esc(q)}"</span>` : ''}</li>`;
   const [tr, , how] = tierOf(p), tw = townAt(p), lv = p.g?._live;
   const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(lv.t)}</span>${lv.all ? ' · <span>Open all year, says its website</span>' : ''}` : `<span>${freshOf(p)[0]}</span>`;
   return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>${how && lv.q ? `<p class="small" style="margin:2px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}<ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
@@ -95,7 +95,7 @@ function openPoi(k) {
   const T = C.TYPES[p.t] || {label: p.t, color: '#888'}, g = p.g || {}, from = here(), d = hav(from, p), cc = countryAt(p.lat, p.lon);
   const isSleep = T.group === 'sleep', fav = S.favs.includes(k);
   const site = g.website ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
-  openSheet(`<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? ' <span class="tag">Added by you</span>' : ''}
+  openSheet(`<div class="row" style="gap:10px">${typeIcon(p.t)}<span class="tag" style="background:${T.color};color:#0b2228">${esc(T.label)}</span>${p.mine ? '<span class="tag">Added by you</span>' : ''}</div>
     <h2 style="margin:10px 0 4px">${nameHtml(p)}</h2>
     <p class="muted small" style="margin:0">${esc(cc || '')}${cc ? ' · ' : ''}${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</p>
     <div class="row" style="margin-top:10px"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a>
