@@ -134,7 +134,7 @@ function startAdd() {
   startPick('Tap where the spot is', (lat, lon) => {
     setSel(lon, lat); const cc = countryAt(lat, lon); let t = 'mine';
     const OPTS = [['mine', 'Free or wild spot'], ['mh', 'Motorhome parking'], ['camp', 'Campsite'], ['water', 'Drinking water'], ['dump', 'Dump station'], ['wc', 'Toilet'], ['view', 'Viewpoint']];
-    openSheet(`<h2>Add a missing spot</h2><p class="small muted" style="margin:4px 0 0">${esc(cc || 'Unknown country')} · ${lat.toFixed(4)}, ${lon.toFixed(4)}. Earns +120 XP.</p>
+    openSheet(`<h2>Add a missing spot</h2><p class="small muted" style="margin:4px 0 0"><span>${esc(cc || 'Unknown country')}</span> · <span translate="no">${lat.toFixed(4)}, ${lon.toFixed(4)}</span> · <span>Earns +120 XP.</span></p>
       <label>What is it?</label><div class="seg" id="aT">${OPTS.map(([k, l]) => `<button data-v="${k}" class="${k === t ? 'on' : ''}">${l}</button>`).join('')}</div>
       <label for="aN">Name</label><input id="aN" maxlength="60" placeholder="Lakeside gravel parking"><p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
       <label>Details</label><div class="seg" id="aH">${['Amazing view', 'Free', 'Water', 'Toilets', 'Dump', 'Bins', 'Quiet', 'Flat'].map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
@@ -144,7 +144,7 @@ function startAdd() {
     $('aH').onclick = e => { const b = e.target.closest('button'); if (b) b.classList.toggle('on'); };
     $('aSave').onclick = () => {
       const hs = [...$('aH').querySelectorAll('.on')].map(x => x.dataset.v), g = {};
-      if (hs.includes('Free')) g.fee = 'no'; if (hs.includes('Water')) g.drinking_water = 'yes'; if (hs.includes('Toilets')) g.toilets = 'yes'; if (hs.includes('Dump')) g.sanitary_dump_station = 'yes'; if (hs.includes('Bins')) g.bin = 'yes'; if (hs.includes('Amazing view')) g.view = 'wow';
+      if (hs.includes('Free')) g.fee = 'no'; if (hs.includes('Water')) g.drinking_water = 'yes'; if (hs.includes('Toilets')) g.toilets = 'yes'; if (hs.includes('Dump')) g.sanitary_dump_station = 'yes'; if (hs.includes('Bins')) g.bin = 'yes'; if (hs.includes('Amazing view')) g.view = 'wow'; if (hs.includes('Quiet')) g.quiet = 'yes'; if (hs.includes('Flat')) g.flat = 'yes';
       if ($('aNote').value.trim()) g.description = $('aNote').value.trim().slice(0, 300);
       const before = ST, k = keyOf(t, lon, lat) + ':u';
       S.added.push({k, t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), n: $('aN').value.trim().slice(0, 60), g, date: today(), tm: Date.now()});

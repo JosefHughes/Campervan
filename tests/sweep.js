@@ -37,6 +37,13 @@ async function screens(page) {
       await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 });
       await page.locator('#rgo').click(); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
     }],
+    // Forms that only open after a second step: a spot placed on the map, the pin form low on Help, the morning-after ask.
+    ['add a spot form', async () => { await more(); await page.locator('#addBtn').click(); await page.locator('#pickHint').waitFor(); await page.mouse.click(...await page.evaluate(() => [innerWidth / 2, innerHeight / 3])); await page.locator('#aN').waitFor({ timeout: 5000 }); }],
+    ['help pin form', async () => { await more(); await page.locator('#helpBtn').click(); await page.locator('#pk').waitFor({ timeout: 5000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
+    ['morning after', async () => {
+      await page.locator('#tonightBtn').click(); const k = await page.locator('#sheet [data-k]').first().getAttribute('data-k', { timeout: 10000 });
+      await page.goBack(); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night]').first().waitFor({ timeout: 5000 });
+    }],
   ];
   const me = async () => { await page.locator('#nav [data-v=me]').click(); await page.locator('#meOut .jump').waitFor(); };
   for (const v of ['quests', 'garage']) list.push([`Me: ${v}`, async () => { await me(); await page.locator(`#meOut [data-view=${v}]`).click(); await page.waitForTimeout(800); }]);
