@@ -117,7 +117,7 @@ def rows(path):
         # Andalucía writes some coordinates with an unquoted decimal comma ("575328,78"), which splits them in two: join them back
         for i in [i for i, h in enumerate(head) if re.search(r"coord|^lat|^lon|utm", h, re.I)] if dl == ',' and len(v) > len(head) else []:
             if len(v) > len(head) and re.fullmatch(r'-?\d+', v[i]) and re.fullmatch(r'\d+', v[i + 1]): v[i:i + 2] = [v[i] + '.' + v[i + 1]]
-        if len(v) == len(head): out.append(dict(zip(head, v)))
+        if any(x.strip() for x in v): out.append(dict(zip(head, v + [''] * (len(head) - len(v)))))  # short rows padded, extra fields dropped
     return out
 
 
@@ -130,6 +130,12 @@ def pick(r, *pats):
                 v = r[k]
                 return ' '.join(map(str, v)) if isinstance(v, list) else v.get('name', '') if isinstance(v, dict) else v
     return ''
+
+
+def pitches(r):
+    """Pitches for tents, caravans and vans the register counts, or None when it doesn't say."""
+    v = num(pick(r, r'num_camping_plots|total_camp_sites|^parcelas|plazas.?acampada'))
+    return None if v is None else int(v)
 
 
 def entries(path, src):
@@ -148,7 +154,7 @@ def entries(path, src):
                     'n': str(pick(r, r'^name$|^nombre|denomina|^nome$|^nom$|^r_?e?tol$|documentname|^nombre.establecimiento|^titulo')).strip(), 'town': town,
                     'web': domain(pick(r, r'^url|^web|sitio|site|pagina')) or mail_domain(pick(r, r'e.?mail|correo')), 'site': domain(pick(r, r'^url|^web|sitio|site|pagina')),
                     'c': 'mh' if re.search(r'autocaravan|pernocta', fold(kind)) else 'camp',
-                    'p': p})
+                    'p': p, 'pitches': pitches(r)})
     print(os.path.basename(path), 'left out:', {k: v for k, v in why.items() if k != 'seen'})
     return out
 
@@ -249,6 +255,9 @@ def missing(regs, m, spots):
     for e in cand:
         la, lo = e['p']
         if re.search(r'cierre|cerrad|tancat|encerrad|closed', fold(e['n'])): continue  # "(Cierre temporal)"
+        # glamping, tents for hire or cabins only: nothing for a van; and a name with nothing of its own ("Campamento de turismo") can't be found again
+        if re.search(r'glamping|teepee|tipi|kampaoh|caban|bungalow|experience|ecobus|lodge|domo|burbuja|bubble|tiny|safari', fold(e['n'])) or not words(e['n']): continue
+        if e.get('pitches') == 0: continue
         near = [(hav(la, lo, s['lat'], s['lon']), s) for s in spots if abs(s['lat'] - la) < 0.1 and abs(s['lon'] - lo) < 0.12]
         # a campsite within 1.5 km, or one with the same name within 10 km, is most likely this place mapped a little off: never a second copy
         if any(d < 1500 or d < 10000 and name_sim(e['n'], s['n'], e['town']) >= 0.6 for d, s in near): continue
@@ -349,10 +358,13 @@ def selftest():
            {'s': 'es-an', 'id': 'N3', 'n': 'A', 'town': '', 'web': '', 'c': 'camp', 'p': (37.0, -3.0)}, {'s': 'es-an', 'id': 'N4', 'n': 'B', 'town': '', 'web': '', 'c': 'camp', 'p': (37.0001, -3.0)},
            {'s': 'es-an', 'id': 'N6', 'n': 'Hermosillo (Cierre temporal)', 'town': '', 'web': '', 'c': 'camp', 'p': (36.7, -4.2)}, {'s': 'es-an', 'id': 'N7', 'n': 'Camping Marbella', 'town': '', 'web': '', 'c': 'camp', 'p': (36.55, -4.75)},
            {'s': 'es-an', 'id': 'N5', 'n': 'Out', 'town': '', 'web': '', 'c': 'camp', 'p': (40.0, -4.0)}]
+    far += [{**far[0], 'id': 'N8', 'n': 'Camping Casa Bella Teepees', 'p': (36.9, -4.4)}, {**far[0], 'id': 'N9', 'n': 'Campamento de Turismo', 'p': (36.9, -4.0)},
+            {**far[0], 'id': 'N10', 'n': 'Camping Sin Parcelas', 'p': (36.8, -4.0), 'pitches': 0}]
+    assert pitches({'num_camping_plots': '0'}) == 0 and pitches({'num_camping_plots': ''}) is None and pitches({'name': 'x'}) is None
     assert [e['id'] for e in missing(far, [], spots)] == ['N1'] and tidy('CAMPING NUEVO ') == 'Camping Nuevo' and tidy('La Paz') == 'Camping La Paz'  # near a spot, two on one point, outside its region: no
     with tempfile.TemporaryDirectory() as d:  # a decimal comma in an unquoted CSV coordinate
-        open(os.path.join(d, 'x.csv'), 'w').write('name,coord_x,coord_y,group\nCamping A,575328,78,4111043,16,Camping\nCamping B,575000.5,4111000.1,Camping\n')
-        assert [(r['name'], r['coord_x'], r['coord_y']) for r in rows(os.path.join(d, 'x.csv'))] == [('Camping A', '575328.78', '4111043.16'), ('Camping B', '575000.5', '4111000.1')]
+        open(os.path.join(d, 'x.csv'), 'w').write('name,coord_x,coord_y,group\nCamping A,575328,78,4111043,16,Camping\nCamping B,575000.5,4111000.1,Camping\nCamping C,1,2\n')
+        assert [(r['name'], r['coord_x'], r['coord_y']) for r in rows(os.path.join(d, 'x.csv'))] == [('Camping A', '575328.78', '4111043.16'), ('Camping B', '575000.5', '4111000.1'), ('Camping C', '1', '2')]
     print('registers selftest ok')
 
 
