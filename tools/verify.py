@@ -36,6 +36,8 @@ in_sun = lambda la, lo: any(in_box(b, la, lo) for b in SUN)
 CAMP = re.compile(r'\b(camping|campings|campsite|camp ?site|caravan|autocaravan\w*|auto-caravan\w*|motorhome|camper ?(van|park|area)?|wohnmobil\w*|'
                   r'parque de campismo|campismo|parcelas?|pitch(es)?|stellpl[aä]tze?|emplacements?|kampeerplaats\w*|área de (servicio|pernocta)|'
                   r'area de autocaravanas|área de serviço|aire de camping)\b', re.I)
+VAN = re.compile(r'\b(autocaravan\w*|auto-caravan\w*|caravan(a|as|s|ing)?|motorhomes?|camper(s|van|vans)?|parcelas?|pitch(es)?|emplacements?|stellpl[aä]tze?|'
+                 r'wohnmobil\w*|wohnwagen|furgonetas?|kampeerplaats\w*|camperplaats\w*|tenda|tiendas? de campaña)\b', re.I)
 GONE = re.compile(r'(cerrad[oa] (definitivamente|permanentemente)|cierre definitivo|hemos cerrado|ya no est[aá] (operativ|abiert)|'
                   r'encerrad[oa] definitivamente|encerramento definitivo|permanently closed|closed (down )?(for good|permanently)|has (now )?closed|'
                   r'we have closed|endgültig geschlossen|dauerhaft geschlossen|définitivement fermé|fermé définitivement|definitief gesloten|'
@@ -77,6 +79,7 @@ def read(text, today):
     y: newest season year it shows (prices, dates), all: says it is open all year, shut: 'YYYY-MM' it says it reopens."""
     t = re.sub(r'[ \t\r\f\v]+', ' ', html.unescape(text))
     if not CAMP.search(t): return None
+    if not VAN.search(t): return None  # glamping, bungalows or bubble rooms only: nothing for a van
     g = GONE.search(t)
     if g: return {'gone': 1, 'q': snip(t, g.start())}
     y0, now, best, al, shut = season_year(today), today.strftime('%Y-%m'), None, None, None
@@ -232,20 +235,22 @@ def count():
 
 def selftest():
     d = date(2026, 12, 19)
-    assert read('Camping El Pino. Tarifas 2026 por parcela.', d)['y'] == 2026
-    assert read('Camping Los Olivos. Precios temporada 2027/28', d)['y'] == 2027
-    assert read('Área de autocaravanas. Abierto todo el año.', d)['all'] == 1
-    assert read('Camping Sol. © 2026 Camping Sol. All rights reserved', d) is None
-    assert read('Camping Mar. Tarifas 2023', d) is None
-    assert read('Hotel Bella Vista. Prices 2026.', d) is None
-    assert read('Camping Playa: cerrado definitivamente desde 2025.', d)['gone'] == 1
-    assert read('Parque de campismo aberto todo o ano. Preçário 2026', d) == {'y': 2026, 'all': 1, 'q': 'Preçário 2026'}
-    assert read('Camping X. ¿El camping está abierto todo el año?', d) is None
-    assert read('Camping X. La piscina pequeña abierta todo el año.', d) is None
-    assert read('Camping X. OPEN FROM 10/09/2025 TO 31/05/2026', d) is None
-    assert read('Camping X. Temporada 2027: Abrimos el viernes 19 de Marzo hasta el 19 de Septiembre', d)['shut'] == '2027-03'
-    assert read('Camping Tau. The next opening is Easter 2027.', d)['shut'] == '2027-04'
-    assert read('Camping X. Abierto todo el año. ¡Volvemos el 5 de marzo de 2027!', d)['shut'] == '2027-03'
+    rd = lambda x, d: read(x + '\nFurgonetas.', d)  # every case is a site that takes vans
+    assert rd('Camping El Pino. Tarifas 2026 por parcela.', d)['y'] == 2026
+    assert rd('Camping Los Olivos. Precios temporada 2027/28', d)['y'] == 2027
+    assert rd('Área de autocaravanas. Abierto todo el año.', d)['all'] == 1
+    assert rd('Camping Sol. © 2026 Camping Sol. All rights reserved', d) is None
+    assert rd('Camping Mar. Tarifas 2023', d) is None
+    assert rd('Hotel Bella Vista. Prices 2026.', d) is None
+    assert read('Glamping Zielo: bubble rooms and mobile homes. Camping experience. Abierto todo el año.', d) is None
+    assert rd('Camping Playa: cerrado definitivamente desde 2025.', d)['gone'] == 1
+    assert rd('Parque de campismo aberto todo o ano. Preçário 2026', d) == {'y': 2026, 'all': 1, 'q': 'Preçário 2026'}
+    assert rd('Camping X. ¿El camping está abierto todo el año?', d) is None
+    assert rd('Camping X. La piscina pequeña abierta todo el año.', d) is None
+    assert rd('Camping X. OPEN FROM 10/09/2025 TO 31/05/2026', d) is None
+    assert rd('Camping X. Temporada 2027: Abrimos el viernes 19 de Marzo hasta el 19 de Septiembre', d)['shut'] == '2027-03'
+    assert rd('Camping Tau. The next opening is Easter 2027.', d)['shut'] == '2027-04'
+    assert rd('Camping X. Abierto todo el año. ¡Volvemos el 5 de marzo de 2027!', d)['shut'] == '2027-03'
     assert names_it('Bienvenidos al Camping La Torrecilla, El Bosque', 'Camping La Torrecilla') and not names_it('Camping La Torrecilla, El Bosque', 'Camping Antilla')
     assert names_it('Bienvenidos a Camping Rio Mar', 'Camping Rio-Mar') and not names_it('Camping del Mar', 'Camping Rio-Mar')
     assert not names_it('Camping Playa', 'Camping Playa') and names_it('Área Málaga Beach', 'Area Malaga Beach')
