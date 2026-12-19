@@ -17,7 +17,7 @@ from web_check import Page, get, robots, SKIP, UA, PAUSE, WORKERS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('VERIFY_OUT', '/tmp/verify_answers.json')
-READER = 2  # bump when the reading rules change: older answers are dropped unless read again
+READER = 3  # bump when the reading rules change: older answers are dropped unless read again
 IBERIA = (35.9, 43.9, -9.6, 4.4)
 # The winter launch zone, the sun coast from the Algarve to Valencia: coast boxes, about 25 km inland.
 SUN = [(36.9, 37.45, -9.0, -7.35), (36.0, 37.35, -7.35, -6.0), (36.0, 36.95, -6.0, -2.0), (36.7, 37.6, -2.4, -1.5),
@@ -168,6 +168,10 @@ def check_host(host, urls, today, names):
     return out
 
 
+def host_of(u):
+    return urllib.parse.urlsplit(u).netloc.lower().removeprefix('www.')
+
+
 def url_of(g):
     w = (g.get('website') or '').split(';')[0].strip()
     return '' if not w else w if re.match(r'https?://', w) else 'https://' + w
@@ -183,9 +187,11 @@ def main(limit):
     today, where, names = date.today(), defaultdict(int), {}
     for f in tiles():
         for r in json.load(open(f)):
-            if r[0] in ('camp', 'mh') and len(r) > 4 and isinstance(r[4], dict) and in_iberia(r[2], r[1]) and url_of(r[4]): where[url_of(r[4])] += 1; names[url_of(r[4])] = r[3]
+            if r[0] in ('camp', 'mh') and len(r) > 4 and isinstance(r[4], dict) and in_iberia(r[2], r[1]) and url_of(r[4]):
+                u = url_of(r[4]); where[host_of(u)] += 1; names[u] = r[3]
     hosts = defaultdict(list)
-    for u in [u for u, n in where.items() if n == 1][:limit]:  # a website shared by several spots is a chain or a town hall: proves nothing about one
+    # a website shared by several spots (any page of it) is a chain, a town hall, or a place listed twice: proves nothing about one
+    for u in [u for u in names if where[host_of(u)] == 1][:limit]:
         h = urllib.parse.urlsplit(u).netloc.lower()
         if h and not SKIP.search(h): hosts[h].append(u)
     print('sites', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)

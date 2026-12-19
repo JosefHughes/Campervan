@@ -131,7 +131,7 @@ def entries(path, src):
         lat = pick(r, r'^lat|latitud', r'coord.?y', r'^y$', r'utm.?y'); lon = pick(r, r'^lon|^lng|longitud', r'coord.?x', r'^x$', r'utm.?x')
         p = pos(lon, lat)
         if not str(pick(r, r'^name$|^nombre|denomina|^nome$|^nom$|^r_?e?tol$|documentname|^nombre.establecimiento|^titulo')).strip(): continue
-        out.append({'s': src, 'id': str(pick(r, r'registration_code|signatura|n.?registo|numero.?registo|registo|^rnt|^id$|codigo')).strip(),
+        out.append({'s': src, 'id': str(pick(r, r'registration_code|signatura|n.?registo|numero.?registo|registo|registro|inscripci|^rnt|^id$|codigo')).strip(),
                     'n': str(pick(r, r'^name$|^nombre|denomina|^nome$|^nom$|^r_?e?tol$|documentname|^nombre.establecimiento|^titulo')).strip(), 'town': town,
                     'web': domain(pick(r, r'^url|^web|sitio|site|pagina')) or mail_domain(pick(r, r'e.?mail|correo')),
                     'c': 'mh' if re.search(r'autocaravan|pernocta', fold(kind)) else 'camp',
@@ -198,7 +198,9 @@ def match(regs, spots):
         if s['web']: by_web.setdefault(s['web'], []).append(i)
     for j, e in enumerate(regs):
         box = REGION[e['s']]
-        inbox = [i for i, s in enumerate(spots) if box[0] <= s['lat'] <= box[1] and box[2] <= s['lon'] <= box[3]] if not e['p'] else None
+        # Without coordinates the name is all we have: a spot whose website another spot also uses may be an office or a
+        # second, misplaced copy of the place (Overture), so it can't be told apart and is left out.
+        inbox = [i for i, s in enumerate(spots) if box[0] <= s['lat'] <= box[1] and box[2] <= s['lon'] <= box[3] and len(by_web.get(s['web'], [i])) == 1] if not e['p'] else None
         # A website shared by several places is a chain, a federation or a town hall: it proves nothing.
         for i in by_web.get(e['web'], []) if len(by_web.get(e['web'], [])) == 1 and webs[e['web']] == 1 else []:
             s = spots[i]; d = hav(*e['p'], s['lat'], s['lon']) if e['p'] else 0
@@ -291,6 +293,8 @@ def selftest():
              {'lat': 37.3, 'lon': -2.1, 'n': 'Camping Níjar', 'web': ''}, {'lat': 39.0, 'lon': -0.2, 'n': 'Camping Manguita Beach', 'web': ''},
              {'lat': 39.1, 'lon': -0.3, 'n': 'Orbitur Valencia', 'web': 'orbitur.pt'}, {'lat': 39.2, 'lon': -0.3, 'n': 'Orbitur Norte', 'web': 'orbitur.pt'}]
     got = {e['id']: i for e, i in match(regs, spots)}
+    two = [{'lat': 41.386, 'lon': 2.197, 'n': 'Camping Caballo De Mar', 'web': 'caballodemar.com'}, {'lat': 41.618, 'lon': 2.677, 'n': 'Camping Sènia Caballo De Mar', 'web': 'caballodemar.com'}]
+    assert not match([{'s': 'es-vc', 'id': 'X', 'n': 'Caballo de Mar', 'town': '', 'web': '', 'c': 'camp', 'p': None}], [{**x, 'lat': x['lat'] - 2.5, 'lon': x['lon'] - 2.5} for x in two])  # one website, two places: no name-only match
     assert got == {'CMA/001': 1, 'CV-C1': 2, '123': 3}, got  # same website wins over a near name; unnamed lone spot 20 m away; Níjar 40 km off: no; a chain's website: no
     print('registers selftest ok')
 
