@@ -1,8 +1,6 @@
 // Tonight screens, fetched on first use: the sleep-spot list near you with its filters, and the sky tonight on a spot sheet.
 // Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
 
-// Toilets on site, or a mapped public toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night.
-const hasWc = g => YES.has(g.toilets) || g._wc != null;
 const TFILTERS = [['ver', 'Verified', (g, p) => tierOf(p)[0] === 'verified'], ['view', 'Great view', (g, p) => viewS(p) >= GEM], ['free', 'Free', (g, p) => feeInfo(p)[0] === 'free'], ['wc', 'Toilets', hasWc], ['dump', 'Dump', g => YES.has(g.sanitary_dump_station)], ['water', 'Water', g => YES.has(g.drinking_water)], ['shower', 'Showers', g => YES.has(g.shower)], ['power', 'Power', g => YES.has(g.power_supply) || /^\d/.test(g.power_supply || '')], ['dog', 'Dogs OK', (g, p) => ['yes', 'leashed'].includes(dogInfo(p)[0])], ['mh', 'Motorhomes OK', g => YES.has(g.motorhome) || YES.has(g.caravans)], ['acc', 'Step-free', stepFree], ['sig', 'Good signal', (g, p) => sigOf(p)?.sig === 2], ['kids', 'Families', g => !!g._kid]];
 // The Top spots chip says what a top spot is, and plainly when none is in view yet (only places a traveller checked can be one).
 function topToast() {
@@ -16,7 +14,7 @@ const taste = () => { const cs = S.checkins.filter(c => !/^demo/.test(c.id) && [
 let tst = null;
 const fits = p => !!tst && (p.t === 'camp' && tst.camp >= .5 || p.t === 'mh' && tst.mh >= .5 || tst.free >= .5 && feeInfo(p)[0] === 'free');
 // What a row says about a place beyond its name: price, services, season and how fresh the facts are.
-const rowFacts = (p, mine) => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()); return [mine && fits(p) ? 'like your nights' : '', viewTag(p), {free: 'free', paid: 'paid'}[feeInfo(p)[0]] || '', p.t !== 'camp' && hasWc(p.g || {}) ? 'toilets' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
+const rowFacts = (p, mine) => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p); return [mine && fits(p) ? 'like your nights' : '', sn ? `near <b translate="no">${esc(sn[0].name)}</b>` : '', viewTag(p), {free: 'free', paid: 'paid'}[feeInfo(p)[0]] || '', p.t !== 'camp' && hasWc(p.g || {}) ? 'toilets' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
 // The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there.
 const pickCard = (p, d) => { const T = C.TYPES[p.t], fs = rowFacts(p, 1), you = fits(p); return `<div class="card pick" id="pick"><p class="small"><b>${you ? 'Picked for you tonight' : 'Best bet tonight'}</b>${you ? ` · <span class="muted">learned from your ${tst.n} check-ins</span>` : ''}</p>
   <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>
@@ -45,7 +43,9 @@ async function openTonight(at) {
   // Each place is scored once (not on every comparison of the sort), so the list answers within a frame on a slow phone.
   // Free nights are what most van travellers look for (Josef, 2026-12-20): a free place counts 5 km closer, 8 km with toilets.
   const freeK = p => feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}) ? 8 : 5) : 0;
-  const rank = ([p, d]) => d - freeK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
+  // A night within 15 km of a must-see counts 12 km closer, of a smaller gem 8 km: the trip is the places, not the car parks.
+  const sightK = p => { const s = sightNear(p); return s ? (s[1] === 1 ? 12 : 8) : 0; };
+  const rank = ([p, d]) => d - freeK(p) - sightK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
   const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).slice(0, 50).map(x => x[0]);
   // An empty list says which single filter to turn off, and how many places that brings back.
   const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));

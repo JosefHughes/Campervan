@@ -20,6 +20,16 @@ Object.assign(window.StillContent, (() => {
     ['tiveden','Tiveden',58.7167,14.6],['vildmark','Wilderness Road (Stekenjokk)',65.0905,14.4587],
     ['ostersund','Inland Road, Östersund',63.18,14.64],['abisko','Abisko',68.3504,18.8316],
     ['jukkas','Jukkasjärvi',67.8509,20.5953],
+    // Swedish gems outside the big names (Josef 2026-12-20: "places outside the top top places, e.g. Stendörren"):
+    // the naturum, entrance car park or visitor point of each, from Overture places (OSM-based), checked 2026-12-20.
+    ['stendorren','Stendörren',58.7443,17.3938],['skuleskogen','Skuleskogen',63.0856,18.4829],['skuleberget','Skuleberget',63.073,18.3557],
+    ['stenshuvud','Stenshuvud',55.6561,14.2721],['hovshallar','Hovs Hallar',56.4689,12.7075],['kosterhavet','Kosterhavet',58.8737,11.1355],
+    ['langejan','Långe Jan, Öland',56.196,16.3985],['byrum','Byrums raukar, Öland',57.2037,16.9161],['hoburgen','Hoburgen, Gotland',56.9219,18.1457],
+    ['storemosse','Store Mosse',57.2992,13.9328],['soderasen','Söderåsen',56.0389,13.2515],['takern','Tåkern',58.3326,14.822],
+    ['hornborga','Hornborgasjön',58.3242,13.587],['valadalen','Vålådalen',63.1482,12.9643],['glaskogen','Glaskogen',59.517,12.3629],
+    ['gammelstad','Gammelstad, Luleå',65.6456,22.0301],['salagruva','Sala silvergruva',59.9068,16.5802],['falugruva','Falu gruva',60.5999,15.6173],
+    ['sjofallet','Stora Sjöfallet',67.4768,18.3524],['kinnekulle','Kinnekulle',58.6226,13.4141],['lacko','Läckö',58.6723,13.2169],
+    ['haverud','Håverud',58.8197,12.4153],['storforsen','Storforsen',65.8567,20.4242],['fjallbacka','Fjällbacka',58.588,11.2797],
     ['koli','Koli',63.0964,29.8049],['nuuksio','Nuuksio',60.3098,24.5062],['nagu','Archipelago Trail, Nagu',60.1918,21.9106],
     ['hossa','Hossa',65.4423,29.5563],['saariselka','Saariselkä',68.4202,27.4188],['kilpis','Kilpisjärvi',69.0468,20.794],
     ['rovaniemi','Rovaniemi',66.4996,25.7304],
@@ -82,6 +92,26 @@ Object.assign(window.StillContent, (() => {
     ['zakopane','Tatras, Zakopane',49.299,19.949],['wieliczka','Wieliczka salt mine',49.983,20.055],
     ['krakow','Kraków old town',50.054,19.936],['morskieoko','Morskie Oko (Palenica Białczańska)',49.255,20.105],
   ];
+  // What each sight is for the trip builder: [tier 1 must-see / 2 gem, hours to spend, kinds, best months from-to].
+  // Kinds: c coast, l lakes, m mountains, f nature and hikes, t towns and culture, a arctic light; x only by ferry
+  // or on foot (the road trip builder leaves it out). Sweden first, then
+  // outwards (tools/reach.py order); a landmark without a row counts as a must-see worth a day.
+  const SEE = {
+    hogakusten: [1, 16, 'cfm'], siljan: [1, 16, 'lt'], fulufjallet: [1, 8, 'mf', 5, 10], tiveden: [1, 8, 'fl'], kullaberg: [1, 8, 'cf'],
+    ales: [2, 3, 'ct'], smogen: [1, 8, 'ct'], sandhamn: [1, 8, 'ctx'], faro: [1, 16, 'cfx'], vildmark: [1, 8, 'm', 6, 9],
+    ostersund: [2, 4, 'tl'], abisko: [1, 16, 'mfa'], jukkas: [2, 4, 'ta'],
+    stendorren: [2, 4, 'cf'], skuleskogen: [2, 6, 'fc'], skuleberget: [2, 4, 'fm'], stenshuvud: [2, 4, 'cf'], hovshallar: [2, 3, 'cf'],
+    kosterhavet: [2, 6, 'cf', 5, 9], langejan: [2, 3, 'cf'], byrum: [2, 2, 'c'], hoburgen: [2, 3, 'cx'], storemosse: [2, 4, 'f'],
+    soderasen: [2, 5, 'f'], takern: [2, 3, 'lf'], hornborga: [2, 3, 'lf', 3, 5], valadalen: [2, 8, 'mf', 6, 9], glaskogen: [2, 6, 'lf', 5, 10],
+    gammelstad: [2, 3, 't'], salagruva: [2, 3, 't'], falugruva: [2, 3, 't'], sjofallet: [2, 6, 'mfa', 6, 9], kinnekulle: [2, 4, 'lf'],
+    lacko: [2, 3, 'lt'], haverud: [2, 3, 'lt', 5, 9], storforsen: [2, 3, 'f'], fjallbacka: [2, 4, 'ct'],
+    // Norway, Denmark, Finland: tourist routes are a day of driving and stops; fjord and arctic roads close in winter (C.WINTER).
+    varanger: [1, 8, 'ca'], havoysund: [1, 8, 'ca'], senja: [1, 16, 'cma'], andoya: [1, 8, 'ca'], lofoten: [1, 24, 'cma'], helgeland: [1, 8, 'c'],
+    atlantic: [1, 6, 'c'], trollstigen: [1, 8, 'm', 6, 9], strynefjell: [1, 6, 'm', 6, 9], sognefjell: [1, 6, 'm', 6, 9], aurland: [1, 8, 'mc'],
+    gaular: [1, 6, 'm'], rondane: [1, 8, 'mf'], valdresflye: [1, 6, 'm', 6, 9], vidda: [1, 8, 'mf'], hardanger: [1, 8, 'cm'],
+    ryfylke: [1, 8, 'cm'], jaeren: [1, 6, 'c'], koli: [1, 8, 'lf'], nuuksio: [2, 5, 'lf'], nagu: [1, 8, 'c'], hossa: [1, 8, 'lf'],
+    saariselka: [1, 8, 'mfa'], kilpis: [1, 8, 'mfa'], rovaniemi: [1, 8, 'ta'], grenen: [1, 4, 'c'], rabjerg: [1, 4, 'c'], thy: [1, 8, 'cf'], mons: [1, 6, 'cf'],
+  };
   const LM = Object.fromEntries(L.map(([id,name,lat,lon]) => [id,{id,name,lat,lon}]));
   const Q = (id,name,need,ids,color) => ({id,name,need,ids,color,xp:300+need*80,coins:120+need*30});
   const QUESTS = [
@@ -115,6 +145,6 @@ Object.assign(window.StillContent, (() => {
     Q('gr','Greece: Monasteries and Ancient Sites',3,['meteora','delphi','epidaurus','olympia','nafplio','voidokilia'],'#79b8ff'),
     Q('central','Central Europe: Sandstone and Tatras',3,['hrensko','krumlov','zakopane','wieliczka','krakow','morskieoko'],'#e0a3ff'),
   ];
-  return {LM, QUESTS};
+  return {LM, QUESTS, SEE};
 })());
 if (typeof questsLoaded === 'function') questsLoaded();
