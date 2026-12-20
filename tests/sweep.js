@@ -33,9 +33,13 @@ async function screens(page) {
     ['spot page, lower part', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
     ['Show an officer', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pCop').click({ timeout: 10000 }); await page.waitForTimeout(500); }],
     ['trip plan', async () => {
-      await page.locator('#routeBtn').click(); await page.locator('[data-set="from"][data-how="me"]').click();
+      await page.locator('#routeBtn').click(); await page.locator('#rkind [data-v="ab"]').click(); await page.locator('[data-set="to"]').waitFor(); await page.locator('[data-set="from"][data-how="me"]').click();
       await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 });
       await page.locator('#rgo').click(); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
+    }],
+    ['trip of days', async () => {
+      await page.locator('#routeBtn').click(); await page.locator('#rkind [data-v="days"]').click(); await page.locator('[data-set="from"][data-how="me"]').click();  await page.waitForFunction(() => route?.from);
+      await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
     }],
     // Forms that only open after a second step: a spot placed on the map, the pin form low on Help, the morning-after ask.
     // The add-spot tap lands on open map, clear of the bars that grow at 200% text.

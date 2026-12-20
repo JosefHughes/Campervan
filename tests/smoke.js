@@ -117,6 +117,10 @@ for (const [name, device] of Object.entries(PHONES)) {
   check((await page.locator('nav button').allInnerTexts()).map(t => t.trim()).join(',') === 'Map,Trip,Journal,Me', 'bottom bar is Map, Trip, Journal, Me');
   await page.locator('nav button[data-v=journal]').click(); await page.locator('#routeBtn').click(); await page.locator('#rgo, #rq').first().waitFor({ timeout: 5000 }).catch(() => {});
   check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet.on #rq').count() === 1, 'Trip in the bottom bar opens the trip planner over the map from another screen');
+  // Josef's trip: 7 days from Stockholm, loving lakes. A round trip through must-sees, each day within the chosen driving.
+  const seven = await page.evaluate(async () => { await need('trip'); const from = {lat: 59.33, lon: 18.06}, t = buildTour(from, 7, 250, ['l'], 7, null), ds = tripDays(from, t, 250);
+    return {ids: t.map(x => x.L.id), n: ds.length, km: Math.max(...ds.map(d => d.km)), far: Math.max(...t.map(x => hav(from, x.L)))}; });
+  check(seven.n <= 7 && seven.ids.length >= 3 && seven.ids.includes('siljan') && seven.km <= 250 * 1.15 + 1 && seven.far < 700, '7 days from Stockholm loving lakes visits Siljan and more, within 250 km a day (+15% to finish a leg): ' + JSON.stringify(seven));
   await page.goBack(); await page.waitForTimeout(400);
   await page.locator('nav button[data-v=me]').click(); await page.locator('#meOut [data-view=quests]').click(); await page.waitForTimeout(300);
   const meOn = await page.locator('nav button.on').innerText();

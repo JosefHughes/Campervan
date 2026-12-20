@@ -41,6 +41,14 @@ function feeInfo(p) {
   if (p.t === 'rest' && !g.fee) return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }
+// Toilets on site, or a mapped public toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night.
+const hasWc = g => YES.has(g.toilets) || g._wc != null;
+// The sight (quest landmark, js/quests.js) within 15 km of a place: [landmark, tier 1 must-see / 2 gem], nearest first, or null.
+function sightNear(p) {
+  if (p._sn !== undefined && C.SEE) return p._sn; let best = null, bd = 15;
+  for (const L of Object.values(C.LM || {})) { if (Math.abs(L.lat - p.lat) > .14) continue; const d = hav(L, p); if (d <= bd) { bd = d; best = [L, (C.SEE?.[L.id] || [1])[0]]; } }
+  return C.SEE ? (p._sn = best) : best;
+}
 function facts(g, stay) {
   const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
   if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
