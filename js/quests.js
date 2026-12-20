@@ -93,15 +93,15 @@ Object.assign(window.StillContent, (() => {
     ['krakow','Kraków old town',50.054,19.936],['morskieoko','Morskie Oko (Palenica Białczańska)',49.255,20.105],
   ];
   // What each sight is for the trip builder: [tier 1 must-see / 2 gem, hours to spend, kinds, best months from-to].
-  // Kinds: c coast, l lakes, m mountains, f nature and hikes, t towns and culture, a arctic light; x only by ferry
+  // Kinds: c coast, l lakes, m mountains, f nature and hikes, t towns and culture, a arctic light; x no cars (boat or foot only), y needs a long car ferry (over 2 h)
   // or on foot (the road trip builder leaves it out). Sweden first, then
   // outwards (tools/reach.py order); a landmark without a row counts as a must-see worth a day.
   const SEE = {
     hogakusten: [1, 16, 'cfm'], siljan: [1, 16, 'lt'], fulufjallet: [1, 8, 'mf', 5, 10], tiveden: [1, 8, 'fl'], kullaberg: [1, 8, 'cf'],
-    ales: [2, 3, 'ct'], smogen: [1, 8, 'ct'], sandhamn: [1, 8, 'ctx'], faro: [1, 16, 'cfx'], vildmark: [1, 8, 'm', 6, 9],
+    ales: [2, 3, 'ct'], smogen: [1, 8, 'ct'], sandhamn: [1, 8, 'ctx'], faro: [1, 16, 'cfy'], vildmark: [1, 8, 'm', 6, 9],
     ostersund: [2, 4, 'tl'], abisko: [1, 16, 'mfa'], jukkas: [2, 4, 'ta'],
     stendorren: [2, 4, 'cf'], skuleskogen: [2, 6, 'fc'], skuleberget: [2, 4, 'fm'], stenshuvud: [2, 4, 'cf'], hovshallar: [2, 3, 'cf'],
-    kosterhavet: [2, 6, 'cf', 5, 9], langejan: [2, 3, 'cf'], byrum: [2, 2, 'c'], hoburgen: [2, 3, 'cx'], storemosse: [2, 4, 'f'],
+    kosterhavet: [2, 6, 'cf', 5, 9], langejan: [2, 3, 'cf'], byrum: [2, 2, 'c'], hoburgen: [2, 3, 'cy'], storemosse: [2, 4, 'f'],
     soderasen: [2, 5, 'f'], takern: [2, 3, 'lf'], hornborga: [2, 3, 'lf', 3, 5], valadalen: [2, 8, 'mf', 6, 9], glaskogen: [2, 6, 'lf', 5, 10],
     gammelstad: [2, 3, 't'], salagruva: [2, 3, 't'], falugruva: [2, 3, 't'], sjofallet: [2, 6, 'mfa', 6, 9], kinnekulle: [2, 4, 'lf'],
     lacko: [2, 3, 'lt'], haverud: [2, 3, 'lt', 5, 9], storforsen: [2, 3, 'f'], fjallbacka: [2, 4, 'ct'],
