@@ -29,7 +29,7 @@ hit = 0
 for f in glob.glob(os.path.join(ROOT, 'data', 't', '*.json')):
     recs, ch = json.load(open(f)), 0
     for r in recs:
-        if r[0] in ('camp', 'mh') and not r[3] and isinstance(r[4], dict):
+        if r[0] in ('camp', 'mh', 'rest') and not r[3] and isinstance(r[4], dict):
             n = near(r[1], r[2])
             if n and r[4].get('_near') != n: r[4]['_near'] = n; ch += 1
     if ch: json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False); hit += ch

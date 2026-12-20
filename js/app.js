@@ -109,8 +109,13 @@ function overnightInfo(p) {
   if (p.t === 'mh' && g.amenity !== 'parking') return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
   // A plain car park inside a town or park that bans nights outside motorhome areas and campsites is day only.
   const tw = townAt(p); if (tw && tw[4] !== 'cap') return ['day', ['Local rule:', tw[0]]];
+  // A road rest area where the road authority's own rule allows a night (signs still win): likely, never "allowed".
+  const rr = p.t === 'rest' && REST[p._cc ||= countryFeats.length && countryAt(p.lat, p.lon) || '']; if (rr) return ['likely', ['Rest area rule:', rr]];
   return ['unknown', ['Not known yet']];
 }
+// Rest areas: countries whose road authority (or national motoring club) says a night is fine unless signed. Checked 2026-12-20:
+// trafikverket.se/rastplatser ("högst 24 timmar"), naf.no ("rett til å parkere og overnatte på rasteplasser", usually one day).
+const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'NAF, usually up to one day unless signed'};
 // Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked].
 // kind "night": no nights on streets outside motorhome areas; "park": none outside campsites; "cap": allowed with limits.
 let TOWNS = []; fetch('data/towns.json').then(r => r.json()).then(t => { TOWNS = t; }).catch(() => {});
@@ -384,7 +389,7 @@ function onMoveEnd() {
 }
 let overviewData = [];
 // data/ov.json (tools/overview.py) to [type, lon, lat, 0, view]
-const unpackOv = ({t, a, o, g}) => { let la = 0, lo = 0; g = new Set(g); return a.map((d, i) => [t[i] == 'm' ? 'mh' : 'camp', (lo += o[i]) / 1e3, (la += d) / 1e3, 0, +g.has(i)]); };
+const unpackOv = ({t, a, o, g}) => { let la = 0, lo = 0; g = new Set(g); return a.map((d, i) => [{m: 'mh', r: 'rest'}[t[i]] || 'camp', (lo += o[i]) / 1e3, (la += d) / 1e3, 0, +g.has(i)]); };
 // Top spots need live traveller checks, which the zoomed-out overview lacks: they appear once zoomed in.
 function refreshOverview() {
   if (!mapReady) return;

@@ -1,6 +1,7 @@
 # Scan the weekly OpenStreetMap planet (AWS open data, s3://osm-pds, ORC) for what Overture lacks:
 # dump stations, motorhome water points, LPG, and sleep spots: caravan sites (aires, ställplatser) and
-# car parks tagged for motorhomes or overnight stays, mapped as points or as areas (ways).
+# car parks tagged for motorhomes or overnight stays, and road rest areas (rastplatser, often with toilets and free),
+# mapped as points or as areas (ways).
 # Runs in .github/workflows/osm.yml; writes a JSON list of [lon, lat, tags] for Europe.
 # Each find carries _ed, the date its OSM entry was last edited, so the app can say how old the map info is.
 # Pass 1 reads tags of every node and way stripe; pass 2 looks up two corner nodes per matching way.
@@ -10,10 +11,10 @@ from multiprocessing import Pool
 PATH = 'osm-pds/planet/planet-latest.orc'
 OUT = sys.argv[2] if len(sys.argv) > 2 else '/tmp/osm_found.json'
 BB = (-25, 34, 45, 72)
-SLEEP = {('tourism', 'caravan_site'), ('motorhome', 'yes'), ('motorhome', 'designated'), ('overnight', 'yes')}
+SLEEP = {('tourism', 'caravan_site'), ('motorhome', 'yes'), ('motorhome', 'designated'), ('overnight', 'yes'), ('highway', 'rest_area')}
 WANT = {('amenity', 'sanitary_dump_station'), ('amenity', 'water_point'), ('fuel:lpg', 'yes'), ('sanitary_dump_station', 'yes')} | SLEEP
-KEEP = {'amenity','tourism','name','fee','charge','opening_hours','access','fuel:lpg','sanitary_dump_station','drinking_water','water_point','toilets:disposal','operator','motorhome','caravans','overnight','maxstay','check_date','survey:date','power_supply','fuel:cng','toilets','shower','website','phone','dog','capacity','maxlength','maxheight','wheelchair','seasonal','fee:conditional','description','internet_access'}
-def sleepy(t): return t.get('tourism') == 'caravan_site' or (t.get('amenity') == 'parking' and (t.get('motorhome') in ('yes', 'designated') or t.get('overnight') == 'yes'))
+KEEP = {'amenity','tourism','highway','name','fee','charge','opening_hours','access','fuel:lpg','sanitary_dump_station','drinking_water','water_point','toilets:disposal','operator','motorhome','caravans','overnight','maxstay','check_date','survey:date','power_supply','fuel:cng','toilets','shower','website','phone','dog','capacity','maxlength','maxheight','wheelchair','seasonal','fee:conditional','description','internet_access'}
+def sleepy(t): return t.get('tourism') == 'caravan_site' or t.get('highway') == 'rest_area' or (t.get('amenity') == 'parking' and (t.get('motorhome') in ('yes', 'designated') or t.get('overnight') == 'yes'))
 def wanted(t): return sleepy(t) or any(t.get(k) == v for k, v in WANT - SLEEP)
 inbb = lambda lon, lat: BB[0] < lon < BB[2] and BB[1] < lat < BB[3]
 _f = None
