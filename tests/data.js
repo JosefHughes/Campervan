@@ -63,6 +63,11 @@ ok(!pages.some(p => /spots checked by travellers|platser kontrollerade av resen√
 // Top spot only when cross-checked (as in the app): never from the facilities score alone.
 ok(sp('Cross camp').includes('Stillspot top spot: 3 independent sources agree'), 'cross-checked spot is a top spot');
 ok(!sp('Pretty camp').includes('top spot') && !/Pretty camp<\/a>[^<]*‚òÖ/.test(pages.join('')), 'a high score alone is no top spot');
+// A sight rating counts only from within 15 km of the sight, with 1-5 whole stars.
+const g = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from community import clean; from datetime import datetime, timezone
+t = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'); c = lambda **d: clean('g', {'created_at': t, 'device': 'h1', **d}, 'm')
+print(json.dumps([bool(c(lat=58.75, lon=17.4, sight='stendorren', stars=5)), bool(c(lat=59.33, lon=18.06, sight='stendorren', stars=5)), bool(c(lat=58.75, lon=17.4, sight='stendorren', stars=6)), bool(c(lat=58.75, lon=17.4, sight='nowhere', stars=4))]))`]).toString());
+ok(g.join() === 'true,false,false,false', 'a sight rating counts only near the sight, with 1-5 stars: ' + g);
 // Every app language carries every phrase, with the same # @ % {t} placeholders, so no stray English slips in.
 // Every country too: a name left out (even one spelled the same, like Portugal) stops "% and around" sentences from translating.
 const langs = {}, lands = {};

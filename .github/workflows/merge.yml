@@ -47,7 +47,7 @@ jobs:
                 sleep 5 && gh workflow run test.yml --repo "$R" --ref "$ref"
               continue
             fi
-            tests=$(gh api "repos/$R/actions/workflows/test.yml/runs?head_sha=$sha&per_page=5" --jq '.workflow_runs[0].conclusion // "none"')
+            tests=$(gh api "repos/$R/actions/workflows/test.yml/runs?head_sha=$sha&per_page=5" --jq '[.workflow_runs[].conclusion] | if index("success") then "success" else (.[0] // "none") end')  # a bot's update-branch leaves an action_required pull_request run beside the dispatched one
             bad=$(gh api "repos/$R/commits/$sha/check-runs?per_page=100" \
               --jq '[.check_runs[] | select(.name!="merge") | select(.status!="completed" or (.conclusion|IN("success","skipped","neutral")|not))] | length')
             echo "#$n tests=$tests not-green-checks=$bad"

@@ -43,6 +43,16 @@ function feeInfo(p) {
 }
 // Toilets on site, or a mapped public toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night.
 const hasWc = g => YES.has(g.toilets) || g._wc != null;
+// Medals for sights (Josef 2026-12-20), only from travellers' own 1-5 star ratings given when they slept within 15 km:
+// latest per traveller in two years, five raters or more. Gold 4.5+, silver 4+, bronze 3.5+. Never seeded or guessed.
+const MEDALS = [[4.5, 'Gold', '#e8c060'], [4, 'Silver', '#c9d1d9'], [3.5, 'Bronze', '#d08a52']];
+window.StillSync?.grades?.().then(g => { COMM.grades = g; }).catch(() => {});
+function medalOf(id) {
+  const last = new Map(); for (const x of COMM.grades || []) if (x.sight === id && Date.now() - Date.parse(x.created_at) < 730 * 864e5 && !flagged(x.id)) last.set(x.device || x.id, x);
+  const v = [...last.values()]; if (v.length < 5) return null; const avg = v.reduce((a, x) => a + x.stars, 0) / v.length, m = MEDALS.find(m => avg >= m[0]);
+  return m && {name: m[1], c: m[2], avg, n: v.length};
+}
+const medalChip = id => { const m = medalOf(id); return m ? ` <span class="small" style="white-space:nowrap"><span style="color:${m.c}" aria-hidden="true">●</span> <span>${m.name}</span> <span>${m.avg.toFixed(1)} ★ · ${m.n} ratings</span></span>` : ''; };
 // The sight (quest landmark, js/quests.js) within 15 km of a place: [landmark, tier 1 must-see / 2 gem], nearest first, or null.
 function sightNear(p) {
   if (p._sn !== undefined && C.SEE) return p._sn; let best = null, bd = 15;

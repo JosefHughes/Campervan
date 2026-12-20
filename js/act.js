@@ -170,7 +170,7 @@ function locFromPoint(lat, lon) {
 function openCheckin(c) {
   if (c) newDraft(c); else if (!draft) newDraft();
   setView('map');
-  const d = draft, L = d.loc;
+  const d = draft, L = d.loc, sn = L && !d.editId && sightNear(L)?.[0];
   if (L && d.km === '' && ST.last && !d.editId) d.km = road(ST.last, L);
   // Sleeping at a known campsite or motorhome parking says what kind of night it is.
   if (L?.key && !d.editId && !d.stayPicked) d.stay = {camp: 'campsite', mh: 'aire'}[getPoi(L.key)?.t] || d.stay;
@@ -183,6 +183,7 @@ function openCheckin(c) {
     ${L ? `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center"><div><b id="cLoc"${L.key || L.town ? ' translate="no"' : ''}>${esc(L.name)}</b><div class="small muted"><span>${esc(L.cc || 'Unknown country')}</span> · <span>${L.lat.toFixed(3)}, ${L.lon.toFixed(3)}</span></div></div><button class="btn small ghost" id="chg">Change</button></div>
       ${!L.key ? `<label for="cname">Name this place</label><input id="cname"${L.town ? ' translate="no"' : ''} value="${esc(L.label || '')}" placeholder="${esc(L.name)}" maxlength="60">` : ''}`
     : `${d.finding ? '<p class="small muted" id="cFind" role="status">Finding where you are…</p>' : ''}<div class="row"><button class="btn" id="useGps">${ICON.pin} Use my location</button><button class="btn alt" id="pick">Pick on the map</button></div>`}
+    ${sn ? `<label><span>Rate this place:</span> <b translate="no">${esc(sn.name)}</b></label><div class="seg" id="fstars" role="group">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" class="${d.stars === n ? 'on' : ''}" aria-pressed="${d.stars === n}" aria-label="${n} of 5">${n} ★</button>`).join('')}</div>` : ''}
     <details id="fmore" ${d.editId || d.more ? 'open' : ''}><summary style="padding:12px 0;color:var(--mute)">Nights, km, spend, note and photo</summary>
     <div class="grid2"><div><label for="fdate">Date</label><input type="date" id="fdate" value="${esc(d.date)}" max="${today()}"></div>
     <div><label for="fnights">Nights here</label><input type="number" id="fnights" min="0" max="60" value="${esc(d.nights)}"></div>
@@ -199,6 +200,7 @@ function openCheckin(c) {
   if ($('chg')) $('chg').onclick = () => { sync(); d.loc = null; d.km = ''; openCheckin(); };
   if ($('pick')) $('pick').onclick = () => { sync(); startPick('Tap where you are sleeping', async (lat, lon) => { await loadAround(lat, lon, 0); d.loc = locFromPoint(lat, lon); openCheckin(); }); };
   if ($('useGps')) $('useGps').onclick = () => { sync(); locate(async m => { await loadAround(m.lat, m.lon, 0); d.loc = locFromPoint(m.lat, m.lon); flyTo(m.lon, m.lat, 12); openCheckin(); }); };
+  if ($('fstars')) $('fstars').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.stars = +b.dataset.n; d.sight = sn.id; $('fstars').querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
   $('fmore').ontoggle = () => { d.more = $('fmore').open; };
   $('fsave').onclick = () => { sync(); submitCheckin(); };
   if (auto) autoLocate(d);
@@ -220,6 +222,8 @@ function submitCheckin() {
   if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) { rec.t = S.checkins[i].t; S.checkins[i] = rec; } } else S.checkins.push(rec);
   save(); refresh(); closeSheet();
   if (!d.editId) celebrate(before, ST, rec.name, 1); else toast('Check-in updated');
+  // A star rating of the sight nearby feeds its medal (gold, silver, bronze) for everyone.
+  if (d.stars && d.sight) { (S.grades ||= {})[d.sight] = d.stars; save(); window.StillSync?.addGrade({sight: d.sight, stars: d.stars, lat: rec.lat, lon: rec.lon, author: S.profile?.name || 'Traveller', lvl: ST.level}); }
   renderAll(); flyTo(rec.lon, rec.lat);
   if (!d.editId && rec.key && !S.reports[rec.key]) setTimeout(() => { openVerify(rec.key); }, 900);
 }

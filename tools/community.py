@@ -18,6 +18,13 @@ BLOCK = os.path.join(os.path.dirname(__file__), 'community_block.txt')  # one de
 PER_DEVICE = 40  # max accepted posts per device per run
 TYPES = {'camp', 'mh', 'mine', 'dump', 'water', 'wc', 'fuel', 'ev', 'view', 'sauna', 'laundry', 'rest'}
 HAS = {'Water', 'Toilets', 'Dump', 'Power', 'Showers', 'Bins', 'Wi-Fi', 'Step-free'}
+# Sights travellers can rate (quest landmarks, js/quests.js): id -> (lat, lon). A rating counts only from within 15 km.
+SIGHTS = {m[0]: (float(m[1]), float(m[2])) for m in re.findall(r"\['([a-z0-9]+)','(?:[^'\\]|\\.)*',(-?[\d.]+),(-?[\d.]+)\]", open(os.path.join(os.path.dirname(__file__), '..', 'js', 'quests.js'), encoding='utf-8').read())}
+
+
+def km(a, b):
+    x = math.radians(b[1] - a[1]) * math.cos(math.radians((a[0] + b[0]) / 2)); y = math.radians(b[0] - a[0])
+    return 6371 * math.hypot(x, y)
 
 
 def s(v, n):
@@ -82,6 +89,11 @@ def clean(k, d, mid):
             return None
         return 'pins', {**base, 'id': s(d.get('id'), 30) or mid, 'kind': d['kind'], 'title': s(d['title'], 80), 'body': s(d.get('body'), 300),
                         'expires_at': e.strftime('%Y-%m-%dT%H:%M:%SZ')}
+    if k == 'g':  # a traveller's 1-5 star rating of a sight they slept near (gold, silver and bronze medals in the app)
+        sid, st = s(d.get('sight'), 20), d.get('stars')
+        if sid not in SIGHTS or type(st) is not int or not 1 <= st <= 5 or km((base['lat'], base['lon']), SIGHTS[sid]) > 15:
+            return None
+        return 'grades', {**base, 'sight': sid, 'stars': st}
     if k == 'o':  # a campsite or parking owner's own details for their listing (free, never changes ranking)
         web = s(d.get('web'), 120)
         if not s(d.get('spot_key'), 40) or not re.match(r'^https?://[\w.-]+\.[a-z]{2,}(/|$)', web, re.I):
@@ -129,7 +141,7 @@ def main():
         db = json.load(open(OUT))
     except Exception:
         db = {}
-    db = {k: db.get(k, []) for k in ('reports', 'spots', 'pins', 'flags', 'owners')}
+    db = {k: db.get(k, []) for k in ('reports', 'spots', 'pins', 'flags', 'owners', 'grades')}
     blocked = set(open(BLOCK).read().split()) if os.path.exists(BLOCK) else set()
     seen = {x['id'] for k in db for x in db[k]}
     raw = ''
@@ -169,6 +181,11 @@ def main():
     db['pins'] = [p for p in db['pins'] if p['expires_at'] > now and p.get('device') not in blocked]
     db['reports'] = [r for r in db['reports'] if r['created_at'] > cut and r.get('device') not in blocked]
     db['spots'] = [x for x in db['spots'] if x.get('device') not in blocked]
+    # One rating per sight and device (the latest), kept two years like reports.
+    lastg = {}
+    for x in db['grades']:
+        if x.get('device') not in blocked and x['created_at'] > cut: lastg[(x['sight'], x.get('device'))] = x
+    db['grades'] = list(lastg.values())
     # One listing per spot and device (the latest), verified against the owner's website once a week.
     last = {}
     for o in db['owners']:
@@ -184,7 +201,7 @@ def main():
     for f in db['flags']:
         by.setdefault(f['target'], set()).add(f['device'])
     gone = {t for t, devs in by.items() if len(devs) >= 3}
-    for k in ('reports', 'spots', 'pins', 'owners'):
+    for k in ('reports', 'spots', 'pins', 'owners', 'grades'):
         db[k] = [x for x in db[k] if x['id'] not in gone]
     db['flags'] = [f for f in db['flags'] if f['created_at'] > cut]
     for k in db:
