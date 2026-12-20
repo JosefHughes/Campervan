@@ -82,12 +82,18 @@ async function relay(ctx, key, upstream, ttl) {
   return r;
 }
 const COORDS = /^-?\d{1,3}(\.\d{1,3})?,-?\d{1,2}(\.\d{1,3})?(;-?\d{1,3}(\.\d{1,3})?,-?\d{1,2}(\.\d{1,3})?){1,24}$/;
+const TABLE = /^-?\d{1,3}(\.\d{1,3})?,-?\d{1,2}(\.\d{1,3})?(;-?\d{1,3}(\.\d{1,3})?,-?\d{1,2}(\.\d{1,3})?){1,50}$/;
 function services(url, ctx) {
   const p = url.pathname;
   // Driving routes (OSRM). The app rounds points to about 100 m so trips share cache entries, and falls back to a straight line.
   if (p.startsWith('/api/route/')) {
     const c = decodeURIComponent(p.slice(11)); if (!COORDS.test(c)) return fail(400, 'bad points');
     return relay(ctx, url.origin + '/api/route/' + c, `https://router.project-osrm.org/route/v1/driving/${c}?overview=full&geometries=geojson`, 7 * 86400);
+  }
+  // Road times between a trip's start and up to 50 sights (OSRM table), kept 30 days: the trip builder's days use real roads, not lines over sea.
+  if (p.startsWith('/api/table/')) {
+    const c = decodeURIComponent(p.slice(11)); if (!TABLE.test(c)) return fail(400, 'bad points');
+    return relay(ctx, url.origin + '/api/table/' + c, `https://router.project-osrm.org/table/v1/driving/${c}?annotations=duration,distance`, 30 * 86400);
   }
   // Place search (Photon by komoot), kept 30 days per search text.
   if (p === '/api/geo') {

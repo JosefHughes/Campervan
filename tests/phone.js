@@ -20,6 +20,9 @@ function osrm(u) {
   const km = coords.reduce((a, c, i) => i ? a + Math.hypot((c[0] - coords[i - 1][0]) * 55, (c[1] - coords[i - 1][1]) * 111) : 0, 0) * 1.15;
   return { routes: [{ geometry: { type: 'LineString', coordinates: coords }, distance: km * 1000, duration: km / 75 * 3600 }] };
 }
+// OSRM table: road km about 1.25 x the line at 80 km/h.
+const table = u => { const ps = decodeURIComponent(new URL(u).pathname.split('/').pop()).split(';').map(x => x.split(',').map(Number)), d = (a, b) => Math.hypot((a[0] - b[0]) * 111 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 111) * 1.25;
+  return { code: 'Ok', distances: ps.map(a => ps.map(b => d(a, b) * 1000)), durations: ps.map(a => ps.map(b => d(a, b) / 80 * 3600)) }; };
 const PLACES = { montpellier: [43.61, 3.88, 'Montpellier', 'Occitania', 'France'], lofoten: [68.2, 13.6, 'Lofoten', 'Nordland', 'Norway'], 'gotland': [57.5, 18.5, 'Gotland', 'Gotland', 'Sweden'] };
 const photon = u => { const q = new URL(u).searchParams.get('q').toLowerCase(), hit = Object.entries(PLACES).filter(([k]) => k.startsWith(q.slice(0, 5))); return { features: hit.map(([, [lat, lon, name, state, country]]) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, state, country, type: 'city' } })) }; };
 
@@ -31,6 +34,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
     if (u.includes('ntfy.sh')) { if (r.request().method() === 'POST') posts.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' }); }
     if (u.includes('open-meteo')) return json(meteo(u));
+    if (u.includes('/table/v1/')) return json(table(u));
     if (u.includes('project-osrm')) return json(osrm(u));
     if (u.includes('photon')) return json(photon(u));
     if (u.includes('swpc.noaa')) return json([{ time_tag: new Date().toISOString().slice(0, 16).replace('T', ' '), kp: 4 }]);
@@ -41,6 +45,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
     if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
     if (u.includes('/api/route/')) return json(osrm(u));
+    if (u.includes('/api/table/')) return json(table(u));
     if (u.includes('/api/geo')) return json(photon(u));
     if (u.includes('/api/rev')) return json({ features: [{ properties: { osm_key: 'place', name: 'Svolvær' } }] });
     if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });

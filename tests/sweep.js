@@ -41,6 +41,11 @@ async function screens(page) {
       await page.locator('#routeBtn').click(); await page.locator('#rkind [data-v="days"]').click(); await page.locator('[data-set="from"][data-how="me"]').click();  await page.waitForFunction(() => route?.from);
       await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
     }],
+    ['trip one way', async () => {
+      await page.locator('#routeBtn').click(); await page.locator('#rkind [data-v="days"]').click(); await page.locator('[data-set="from"][data-how="me"]').click();  await page.waitForFunction(() => route?.from);
+      await page.locator('#rend [data-v="1"]').click(); await page.locator('#rq2').fill('Lofoten'); await page.locator('#rres2 button').first().click(); await page.waitForFunction(() => route?.to);
+      await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
+    }],
     // Forms that only open after a second step: a spot placed on the map, the pin form low on Help, the morning-after ask.
     // The add-spot tap lands on open map, clear of the bars that grow at 200% text.
     ['add a spot form', async () => { await more(); await page.locator('#addBtn').click(); await page.locator('#pickHint').waitFor(); await page.mouse.click(...await page.evaluate(() => { for (let y = innerHeight / 2; y > 0; y -= 20) if (document.elementFromPoint(innerWidth / 3, y)?.matches('.maplibregl-canvas')) return [innerWidth / 3, y]; })); await page.locator('#aN').waitFor({ timeout: 5000 }); }],
