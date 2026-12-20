@@ -172,8 +172,8 @@ function monthsIn(txt) {
 }
 function openMonths(p) {
   if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = g._live || {}; let o = null;
-  // Own website (tools/verify.py) beats the map: open all year, or shut until the month it reopens
-  const n = new Date().getMonth(), u = lv.shut?.slice(5) - 1; if (lv.shut > new Date().toISOString().slice(0, 7)) o = [...Array(12)].map((_, i) => (i - n + 12) % 12 >= (u - n + 12) % 12);
+  // Own website (tools/verify.py) beats the map: its season months, shut until the month it reopens, or open all year
+  const n = new Date().getMonth(), u = lv.shut?.slice(5) - 1; if (lv.open) o = span(lv.open[0] - 1, lv.open[1] - 1); else if (lv.shut > new Date().toISOString().slice(0, 7)) o = [...Array(12)].map((_, i) => (i - n + 12) % 12 >= (u - n + 12) % 12);
   else if (lv.all) o = Array(12).fill(true);
   else if (/^(no|all)$/.test(sv) || /^(24\/7|jan\s*-\s*dec)/i.test(oh.trim())) o = Array(12).fill(true);
   else if (oh) {
