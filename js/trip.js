@@ -254,7 +254,7 @@ async function planRoute(st) {
       ${x.opts.length ? `<ul class="list">${x.opts.map((o, j) => item(o.p, `<span>${j ? 'Alternative' : 'Best pick'}</span> · <span>${esc(C.TYPES[o.p.t].label)}</span>${overnightOf(o.p) === 'yes' ? ' · <span>overnight OK</span>' : ''}${o.p.g?.fee === 'no' ? ' · <span>free</span>' : ''}`, o.off)).join('')}</ul>` : i === days - 1 ? '' : '<p class="small muted">No sleep spot found near this stretch. Add one when you find it.</p>'}
       ${x.sight ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${nameHtml(x.sight.p)}</button>, <span>${kmTxt(x.sight.off)} off the road</span></p>` : ''}
       ${(sg => sg ? `<p class="small" style="margin:6px 0 0"><span>${SIGTXT[sg.sig]}</span>${sg.op ? ` (${esc(sg.op)})` : ''}</p>` : '')(x.opts[0] && sigOf(x.opts[0].p))}
-      ${x.dump ? `<p class="small" style="margin:6px 0 0">Water and dump: <button class="linkbtn" data-k="${esc(x.dump.p.k)}">${esc(x.dump.p.n || 'Dump station')}</button></p>` : ''}
+      ${x.dump ? `<p class="small" style="margin:6px 0 0">Water and dump: <button class="linkbtn" data-k="${esc(x.dump.p.k)}">${x.dump.p.n ? nameHtml(x.dump.p) : 'Dump station'}</button></p>` : ''}
       ${w ? `<p class="small muted" style="margin:6px 0 0"><span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>${w.gust >= 17 ? `, <b style="color:var(--bad)">gusts ${Math.round(w.gust)} m/s</b>` : ''} · <span>sunset</span> ${w.set}${dark ? ` · <b style="color:var(--bad)">you'd arrive after dark if you leave at 9</b>` : ''}</p>` : ''}`;
   });
   st.stops = stops.map(x => x.opts[0]?.p.k).filter(Boolean);
