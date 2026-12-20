@@ -98,7 +98,28 @@ def repeats(rows):
                                 if t not in o[4] and t not in ('_view', '_scenic', '_kid'): o[4][t] = v
                     break
             else: kept.append(i)
+    # An Overture copy at the wrong address: same website host as another listing whose name holds all its distinctive
+    # words ('Sandnesodden Camping' 35 km from the mapped one, 'Gekås Camping' by 'Gekås Ullared Stugby & Camping', or
+    # 'The Caravan Club' by a club site). Only when the other one's position can be trusted: mapped by a person, on an
+    # official register, or under 3 km away. Two Overture listings far apart stay until something says which one is real
+    # (the longer name was right for Caballo De Mar and wrong for Tiliguerta). A numbered name ('Floreal 2', 'Paisaxe 2')
+    # can be a chain's sister site, and a namesake that isn't a campsite ('Restaurant Le Damier', 'Domaine du Bocq') is no proof.
+    hosts = {}
+    for i, r in enumerate(rows):
+        h = _web(r).split('/')[0]
+        if r[0] in ('camp', 'mh') and h and i not in drop: hosts.setdefault(h, []).append(i)
+    for ix in hosts.values():
+        for i in ix:
+            r = rows[i]; a = _words(r[3])
+            if _src(r) != 'ov' or r[4].get('_reg') or not a or re.search(r'\d', r[3]): continue
+            for j in ix:
+                o = rows[j]; b = _words(o[3]); sure = _src(o) != 'ov' or o[4].get('_reg')
+                km = math.hypot((r[1] - o[1]) * 111 * math.cos(math.radians(r[2])), (r[2] - o[2]) * 111)
+                if j != i and j not in drop and a <= b and (a < b or sure) and (sure or km < 3) and not re.search(r'\d', o[3]) \
+                        and verdict(o) in ('', 'unconfirmed') and not OTHER.search(o[3]) and (CAMPW.search(o[3]) or not CAMPW.search(r[3])):
+                    drop.add(i); break
     return drop
+def _words(n): return {w for w in re.split(r"[\s\-'’,.()/]+", (n or '').lower()) if len(w) > 2 and w not in GENERIC}
 
 TODAY = __import__('datetime').date.today().isoformat()
 def iso(v):
