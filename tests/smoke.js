@@ -117,10 +117,22 @@ for (const [name, device] of Object.entries(PHONES)) {
   check((await page.locator('nav button').allInnerTexts()).map(t => t.trim()).join(',') === 'Map,Trip,Journal,Me', 'bottom bar is Map, Trip, Journal, Me');
   await page.locator('nav button[data-v=journal]').click(); await page.locator('#routeBtn').click(); await page.locator('#rgo, #rq').first().waitFor({ timeout: 5000 }).catch(() => {});
   check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet.on #rq').count() === 1, 'Trip in the bottom bar opens the trip planner over the map from another screen');
-  // Josef's trip: 7 days from Stockholm, loving lakes. A round trip through must-sees, each day within the chosen driving.
-  const seven = await page.evaluate(async () => { await need('trip'); const from = {lat: 59.33, lon: 18.06}, t = buildTour(from, 7, 250, ['l'], 7, null), ds = tripDays(from, t, 250);
-    return {ids: t.map(x => x.L.id), n: ds.length, km: Math.max(...ds.map(d => d.km)), far: Math.max(...t.map(x => hav(from, x.L)))}; });
-  check(seven.n <= 7 && seven.ids.length >= 3 && seven.ids.includes('siljan') && seven.km <= 250 * 1.15 + 1 && seven.far < 700, '7 days from Stockholm loving lakes visits Siljan and more, within 250 km a day (+15% to finish a leg): ' + JSON.stringify(seven));
+  // Josef's trip: 7 days from Stockholm, loving lakes. A round trip through must-sees, each day at most the chosen hours of driving.
+  const seven = await page.evaluate(async () => { await need('trip'); const from = {lat: 59.33, lon: 18.06}, t = buildTour(from, 7, 4, ['l'], 7, null), ds = tripDays(from, t, 4);
+    return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), far: Math.max(...t.map(x => hav(from, x.L)))}; });
+  check(seven.n <= 7 && seven.ids.length >= 3 && seven.ids.includes('siljan') && seven.h <= 4.4 + 1e-6 && seven.far < 700, '7 days from Stockholm loving lakes visits Siljan and more, at most 4 h driving a day (+10% to finish a leg): ' + JSON.stringify(seven));
+  // No drives across open sea (Josef: Stockholm to Poland or Finland needs a ferry), and never more than six hours at the wheel.
+  const far = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, pool = tripPool(from, 14, 6, 7), ps = [from, ...pool];
+    // Road times as OSRM gave them on 2026-12-20: Nagu 1,855 km (round by Haparanda), Kraków 2,015 km; the rest 1.25 x the line at 80 km/h.
+    const real = {nagu: [1855, 87923], krakow: [2015, 75887]}, road = (a, b) => real[b.id] && a === from ? real[b.id] : real[a.id] && b === from ? real[a.id] : [hav(a, b) * 1.25, hav(a, b) * 1.25 / 80 * 3600];
+    legs = {ids: new Map(ps.map((p, i) => [p, i])), km: ps.map(a => ps.map(b => road(a, b)[0])), h: ps.map(a => ps.map(b => road(a, b)[1] / 3600 * VAN))};
+    const t = buildTour(from, 14, 6, [], 7, null), ds = tripDays(from, t, 6); legs = null;
+    return {ids: t.map(x => x.L.id), h: Math.max(...ds.map(d => d.dh)), cc: [...new Set(t.map(x => countryAt(x.L.lat, x.L.lon)))]}; });
+  check(far.h <= 6 + 1e-6 && !far.ids.includes('nagu') && !far.ids.includes('krakow'), '14 days from Stockholm use road times (Finland and Poland are a day or more round the sea, so not picked) and drive at most 6 h a day: ' + JSON.stringify(far));
+  // One way (Josef: "heading towards Denmark"): ends there, sights on the way, no day over the hours chosen.
+  const oneway = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, to = {lat: 55.68, lon: 12.57}, t = buildTour(from, 7, 4, [], 7, null, to), ds = tripDays(from, t, 4, to);
+    return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), end: ds.at(-1).to === to || ds.at(-1).see.length === 0 && ds.at(-1).to === to}; });
+  check(oneway.n <= 7 && oneway.ids.length >= 2 && oneway.h <= 4.4 + 1e-6 && oneway.end, '7 days from Stockholm one way to Copenhagen: sights on the way, at most 4 h a day, ends there: ' + JSON.stringify(oneway));
   await page.goBack(); await page.waitForTimeout(400);
   await page.locator('nav button[data-v=me]').click(); await page.locator('#meOut [data-view=quests]').click(); await page.waitForTimeout(300);
   const meOn = await page.locator('nav button.on').innerText();
