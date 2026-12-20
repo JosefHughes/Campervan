@@ -154,7 +154,9 @@ if __name__ == '__main__':
         c = {}
         for r in keep: c[r[0]] = c.get(r[0], 0) + 1
         idx['tiles'][os.path.basename(f)[:-5]] = c
-        sleep += [[r[0], round(r[1], 3), round(r[2], 3), r[6] if len(r) > 6 else 0] for r in keep if r[0] in ('camp', 'mh')]
+        # [type, lon, lat, quality] + view score when 50 or more (as tools/views.py writes it, so a clean keeps great views zoomed out)
+        vs = lambda r: (r[4].get('_view') or {}).get('s', 0) if len(r) > 4 and isinstance(r[4], dict) else 0
+        sleep += [[r[0], round(r[1], 3), round(r[2], 3), r[6] if len(r) > 6 else 0] + ([vs(r)] if vs(r) >= 50 else []) for r in keep if r[0] in ('camp', 'mh', 'rest')]
     if check:
         if json.load(open(D + '/sleep.json')) != sleep: bad.append('sleep.json does not match the tiles')
         if json.load(open(D + '/index.json')) != idx: bad.append('index.json counts do not match the tiles')
