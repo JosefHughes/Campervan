@@ -17,7 +17,7 @@ from web_check import Page, get, robots, SKIP, UA, PAUSE, WORKERS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('VERIFY_OUT', '/tmp/verify_answers.json')
-READER = 5  # bump when the reading rules change: older answers are dropped unless read again
+READER = 6  # bump when the reading rules change: older answers are dropped unless read again
 IBERIA = (35.9, 43.9, -9.6, 4.4)
 # The winter launch zone, the sun coast from the Algarve to Valencia: coast boxes, about 25 km inland.
 SUN = [(36.9, 37.45, -9.0, -7.35), (36.0, 37.35, -7.35, -6.0), (36.0, 36.95, -6.0, -2.0), (36.7, 37.6, -2.4, -1.5),
@@ -48,7 +48,7 @@ ALLYEAR = re.compile(r'(abiert[oa]s? (todo el año|los 365 d[ií]as|durante todo
                      r'open all year round|open year[- ]round|all year round|aberto (durante )?todo o ano|aberto o ano (todo|inteiro)|(abiert|open|abert|abrimos)\w* (los |the |os )?365 (days|d[ií]as|dias)|'
                      r'ganzjährig geöffnet|ganzjährig|ouvert toute l.année|toute l.année|het hele jaar (open|geopend)|jaarrond|obert tot l.any|tot l.any obert)', re.I)
 SEASON = re.compile(r'(tarifa|precio|price|prix|preis|prijs|preço|preçário|rate|temporada|season|saison|seizoen|época|apertura|abierto|open|'
-                    r'ouvert|geöffnet|aberto|reserv|booking|buchen|réserv|boek|oferta|offer|winter|invierno|inverno|hiver|navidad|christmas)', re.I)
+                    r'ouvert|geöffnet|aberto|reserv|booking|buchen|réserv|boek|oferta|offer|winter|invierno|inverno|hiver)', re.I)
 YEAR = re.compile(r'\b(20[2-3]\d)(?:\s*[/–-]\s*(?:20)?\d\d)?\b')  # a year, or a season like 2026/27
 MORE = re.compile(r'(tarif|precio|price|prix|preis|prijs|preç|rates|temporada|season|saison|seizoen|apertura|opening|horario|horaire|öffnungs|'
                   r'info|reserv|booking|buchen|contact|contacto|winter|invierno|inverno)', re.I)
@@ -91,7 +91,7 @@ def months_open(s):
         if m[1]: k = int(m[2]) if 1 <= int(m[2]) <= 12 and 1 <= int(m[1]) <= 31 else 0
         else: w = (m[3] or m[4] or m[5] or m[6]).lower(); k = next(i + 1 for i, f in enumerate(MFULL) if w in f.split('|'))
         if k: ms.append(k)
-    return ms[:2] if len(ms) >= 2 and ms[0] != ms[1] else None
+    return [ms[0], ms[-1]] if len(ms) >= 2 and ms[0] != ms[-1] else None  # first to last: "April, May and June, then every day to 6 September"
 
 
 def lines(t):
@@ -313,6 +313,8 @@ def selftest():
     assert read('Camping Zielo. Burbuja con parcela privada de 240 m2. Mobil Home. Abierto todo el año.', d) is None
     assert rd('Camping Prado. Nuestros bungalows están abiertos durante todo el año.', d) is None
     assert rd('Camping Aero. TARIFA DE VUELO DE AEROCLUB 2026', d) is None
+    assert rd('Camping Cavenes. Temporada 2026. Abierto durante los meses de abril, mayo y junio, y todos los días del 26 de junio al 6 de septiembre.', d)['open'] == [4, 9]
+    assert rd('Camping Puebla. Restricciones al tráfico y estacionamiento en Navidad 2026', d) is None
     assert rd('Camping Moby. Abierto del 27 Marzo 2026 al 1 Noviembre 2026', d)['open'] == [3, 11]
     assert rd('Camping Calella. 2027 Season: From March 19 to October 3.', d)['open'] == [3, 10]
     assert rd('Camping Delfin. Abierto del 14 / 05 / 2027 al 26 / 09 / 2027', d) == {'y': 2027, 'shut': '2027-05', 'q': 'Abierto del 14 / 05 / 2027 al 26 / 09 / 2027', 'open': [5, 9]}
