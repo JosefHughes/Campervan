@@ -46,6 +46,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
     if (u.includes('/api/route/')) return json(osrm(u));
     if (u.includes('/api/table/')) return json(table(u));
+    if (u.includes('/api/ferry/')) return json(osrm(u));
     if (u.includes('/api/geo')) return json(photon(u));
     if (u.includes('/api/rev')) return json({ features: [{ properties: { osm_key: 'place', name: 'Svolvær' } }] });
     if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });

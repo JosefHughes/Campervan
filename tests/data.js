@@ -72,6 +72,8 @@ ok(g.join() === 'true,false,false,false', 'a sight rating counts only near the s
 // Every country too: a name left out (even one spelled the same, like Portugal) stops "% and around" sentences from translating.
 const langs = {}, lands = {};
 for (const f of fs.readdirSync(path.join(ROOT, 'js/lang'))) { global.StillI18n = o => { langs[f] = o.dict; lands[f] = Object.keys(o.countries); }; require(path.join(ROOT, 'js/lang', f)); }
+// A screen's own phrases (data/trip.<lang>.json, loaded when the trip planner opens) count as that language's.
+for (const f of Object.keys(langs)) Object.assign(langs[f], JSON.parse(fs.readFileSync(path.join(ROOT, 'data/trip.' + f.replace('.js', '.json')), 'utf8')));
 const allLands = new Set(Object.values(lands).flat());
 for (const [f, c] of Object.entries(lands)) ok(c.length === allLands.size, `${f} lacks countries ${[...allLands].filter(k => !c.includes(k))}`);
 const allKeys = new Set(Object.values(langs).flatMap(Object.keys)), marks = s => ['#', '@', '%', '{t}'].map(c => s.split(c).length - 1).join();
