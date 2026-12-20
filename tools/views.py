@@ -11,7 +11,7 @@ says so and travellers' own "wake-up view" ratings come first.
 Sea: Terrarium has 0 exactly over open sea and fjords, and depth below -20 m; land below sea level (Dutch polders)
 is noisy and above -7 m, so it never counts.
 Only spots without "_view" are worked out (terrain doesn't change), so re-runs after an OSM merge are cheap.
-Also writes the score as a 5th value in data/sleep.json for spots scoring 50+ ("Great view" in the app), so the map can show views zoomed out.
+Then tools/clean_places.py writes the score as a 5th value in data/sleep.json for spots scoring 50+ ("Great view" in the app), so the map can show views zoomed out.
 Usage: python3 tools/views.py [--all] [--box S,W,N,E] [--cache DIR] [--limit N]   |   python3 tools/views.py --selftest
 Needs numpy and pillow."""
 import glob, io, json, math, os, sys, time, urllib.request
@@ -182,14 +182,8 @@ def main(a):
             with open(f, 'w') as o: json.dump(recs, o, ensure_ascii=False, separators=(',', ':'))
             print(f'{os.path.basename(f)}: {len(todo)} spots, total {done}, {dem.got} tiles, {time.time() - t0:.0f} s', flush=True)
         if limit and done >= limit: break
-    # sleep.json: [type, lon, lat, quality] + view score when 50 or more
-    sp = os.path.join(ROOT, 'data/sleep.json'); sl = json.load(open(sp))
-    for r in sl:
-        v = scores.get((r[0], round(r[1], 3), round(r[2], 3)))
-        del r[4:]
-        if v is not None and v >= 50: r.append(v)
-    with open(sp, 'w') as o: json.dump(sl, o, ensure_ascii=False, separators=(',', ':'))
-    __import__('overview').write(os.path.join(ROOT, 'data'))
+    # sleep.json (+ view score when 50 or more), index.json and ov.json come from the tiles in one place, so CI's --check agrees
+    __import__('subprocess').run([sys.executable, os.path.join(ROOT, 'tools/clean_places.py')], check=True)
     vals = sorted(scores.values())
     if vals: print(f'{done} new, {len(vals)} spots with a view score; median {vals[len(vals) // 2]}, 60+: {sum(v >= 60 for v in vals)}, 75+: {sum(v >= 75 for v in vals)}')
 

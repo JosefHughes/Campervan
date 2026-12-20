@@ -165,14 +165,24 @@ VC_PKG = 'https://dadesobertes.gva.es/api/3/action/package_show?id=2d606447-e418
 PT = 'https://webservices.turismodeportugal.pt/RNT_External/rest/RNT/list_RNET'
 
 
-def get(u, t=300):
-    import time, urllib.request
-    for k in range(3):  # portals time out now and then: two more tries, a minute apart
+def get(u, t=300, ok=None, wait=60):
+    """Bytes of u. A cut download (shorter than its Content-Length, or failing ok(bytes), e.g. half a JSON file) is tried again like a timeout."""
+    import http.client, time, urllib.request
+    for k in range(3):  # portals time out or cut big files now and then: two more tries, a minute apart
         try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=t) as r: return r.read()
-        except OSError:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=t) as r:
+                b, n = r.read(), r.headers.get('Content-Length')
+            if n and n.isdigit() and len(b) < int(n): raise http.client.IncompleteRead(b, int(n) - len(b))
+            if ok: ok(b)
+            return b
+        except (OSError, http.client.HTTPException, ValueError):
             if k == 2: raise
-            time.sleep(60)
+            time.sleep(wait)
+
+
+def closed(b):
+    """Cheap check that a JSON download wasn't cut (parsing 330 MB just to check would cost gigabytes of memory)."""
+    if b.rstrip()[-1:] not in (b']', b'}'): raise ValueError(f'cut at {len(b)} bytes')
 
 
 def fetch(d):
@@ -183,7 +193,7 @@ def fetch(d):
             b = fn(); assert len(b) > 200, 'empty'; open(os.path.join(d, name), 'wb').write(b); print(name, len(b), 'bytes')
         except Exception as e: print(name, 'skipped:', e); open(os.path.join(d, 'fetch.log'), 'a').write(f'{name}: {e!r}\n')
     def an():  # JSON keeps each value under its field name; the CSV shifts the campsite rows' columns
-        try: return get('https://datos.juntadeandalucia.es/api/v0/openrta/all?format=json', 600)
+        try: return get('https://datos.juntadeandalucia.es/api/v0/openrta/all?format=json', 600, closed)
         except Exception as e: open(os.path.join(d, 'fetch.log'), 'a').write(f'es-an json: {e!r}\n'); return get('https://datos.juntadeandalucia.es/api/v0/openrta/all?format=csv', 600)
     save('es-an.json', an)
     def vc():  # newest CSV of the campings dataset (the file name carries its date)
@@ -370,6 +380,13 @@ def selftest():
     with tempfile.TemporaryDirectory() as d:  # a decimal comma in an unquoted CSV coordinate
         open(os.path.join(d, 'x.csv'), 'w').write('name,coord_x,coord_y,group\nCamping A,575328,78,4111043,16,Camping\nCamping B,575000.5,4111000.1,Camping\nCamping C,1,2\n')
         assert [(r['name'], r['coord_x'], r['coord_y']) for r in rows(os.path.join(d, 'x.csv'))] == [('Camping A', '575328.78', '4111043.16'), ('Camping B', '575000.5', '4111000.1'), ('Camping C', '1', '2')]
+    import urllib.request
+    real, sent = urllib.request.urlopen, iter([(b'{"data": [', '9999'), (b'{"data": [1', None), (b'{"data": [1]}', None)])
+    class R(io.BytesIO):
+        def __init__(s, b, n): super().__init__(b); s.headers = {'Content-Length': n} if n else {}
+    urllib.request.urlopen = lambda *a, **k: R(*next(sent))
+    try: assert get('https://x', ok=closed, wait=0) == b'{"data": [1]}'  # cut short of its length, then half a JSON file: both fetched again
+    finally: urllib.request.urlopen = real
     print('registers selftest ok')
 
 
