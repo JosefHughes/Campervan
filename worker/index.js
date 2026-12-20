@@ -108,7 +108,7 @@ function services(url, ctx) {
 // Posts land here first: shape and size checked, rate-limited per pseudonym and per network, kept 2 days.
 // tools/community.py reads them with GET /api/posts (same lines as ntfy) and does the full validation and merge.
 // The app falls back to the public ntfy topic only when this server can't be reached.
-const KINDS = new Set(['r', 's', 'p', 'f', 'o', 'x']);
+const KINDS = new Set(['r', 's', 'p', 'f', 'o', 'x', 'g']);
 export async function limited(db, key, max, windowMs) {
   const now = Date.now(), r = await db.prepare('SELECT count(*) AS n FROM hits WHERE k = ? AND t > ?').bind(key, now - windowMs).first();
   if (r.n >= max) return true;

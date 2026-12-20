@@ -271,7 +271,8 @@ async function planRoute(st) {
 // ----- trip builder: N days from a start, round trip through the best sights (js/quests.js LM + SEE) -----
 // A day has 9 active hours and the chosen driving distance (15% more to finish a leg rather than sleep short of it);
 // roads are 1.2 x the straight line at 70 km/h.
-// Sights earn 10 (must-see) or 6 (gem) for a day there (more for longer stays), +60% for each kind you love, scaled by the forecast when it is known.
+// Sights earn 10 (must-see) or 6 (gem) for a day there (more for longer stays), +60% for each kind you love, +30/15/5% for a
+// gold/silver/bronze medal from travellers, scaled by the forecast when it is known.
 // Greedy: must-sees first, then gems; each time the sight with the most value per added hour, where it fits best, until none fits.
 const ROAD = 1.2, KMH = 70, DAYH = 9;
 function tripDays(from, tour, dayKm) {
@@ -298,7 +299,7 @@ function buildTour(from, n, dayKm, likes, mon, wet) {
   // Reachable by road: no ferry-only island (kind x), and no leg across open sea (two of three points on the way in no country).
   const sea = (a, b) => countryFeats.length && [.25, .5, .75].filter(f => !countryAt(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f)).length >= 2;
   const cand = Object.values(C.LM).map(L => ({L, see: C.SEE[L.id] || [1, 8, '']})).filter(x => !x.see[2].includes('x') && inSeason(x.see) && hav(from, x.L) <= R)
-    .map(x => ({...x, h: x.see[1], val: (x.see[0] === 1 ? 10 : 6) * (x.see[1] / 8) ** .7 * (1 + .6 * [...x.see[2]].filter(k => likes.includes(k)).length) * (wet?.[x.L.id] ?? 1)}));
+    .map(x => ({...x, h: x.see[1], val: (x.see[0] === 1 ? 10 : 6) * (x.see[1] / 8) ** .7 * (1 + .6 * [...x.see[2]].filter(k => likes.includes(k)).length) * (wet?.[x.L.id] ?? 1) * ({Gold: 1.3, Silver: 1.15, Bronze: 1.05}[medalOf(x.L.id)?.name] || 1)}));
   const wet2 = new Map(), water = (a, b) => { const k = a.id + '|' + b.id; if (!wet2.has(k)) wet2.set(k, sea(a, b)); return wet2.get(k); };
   const cost = t => { const ps = [from, ...t.map(x => x.L), from]; for (let i = 1; i < ps.length; i++) if (water(ps[i - 1], ps[i])) return null; const ds = tripDays(from, t, dayKm); return ds.length > n ? null : ds.length * DAYH * 2 - ds.at(-1).h + ds.reduce((a, d) => a + d.km, 0) / KMH; };
   // Must-sees first, then gems fill the time left (Josef: the trip centres on the top places, smaller gems around them).
@@ -338,7 +339,7 @@ async function planDays(st) {
     const night = i < days.length - 1 ? nightNear(nights[i], mon - 1) : null, last = i === days.length - 1;
     return `<h3 style="margin:16px 0 4px"><span>Day ${i + 1}</span> · <span>${fmtDate(date)}</span></h3>
       <p class="small" style="margin:0">${d.km >= 5 ? `<span>${fmt(d.km * k)} km, about ${(d.km * k / KMH).toFixed(1)} h driving</span>` : '<span>No driving</span>'}${sun ? ' · ' + sun : ''}</p>
-      ${d.see.length ? `<p style="margin:6px 0 0"><span>See:</span> ${d.see.map(L => `<b translate="no">${esc(L.name)}</b>`).join(', ')}</p>` : ''}
+      ${d.see.length ? `<p style="margin:6px 0 0"><span>See:</span> ${d.see.map(L => `<b translate="no">${esc(L.name)}</b>${medalChip(L.id)}`).join(', ')}</p>` : ''}
       ${last ? '<p class="small muted" style="margin:6px 0 0">Back where you started.</p>' : night ? `<p class="small muted" style="margin:6px 0 0">${d.near ? `Sleep near <b translate="no">${esc(d.near.name)}</b>` : 'Sleep on the way'}</p>${item(night, `<span>${esc(C.TYPES[night.t].label)}</span> · <span>${kmTxt(hav(nights[i], night))} away</span>${feeInfo(night)[0] === 'free' ? ' · <span>free</span>' : ''}${hasWc(night.g || {}) ? ' · <span>toilets</span>' : ''}`)}` : '<p class="small muted" style="margin:6px 0 0">No sleep spot within 15 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.</p>'}`;
   });
   st.stops = nights.map(p => nightNear(p, mon - 1)?.k).filter(Boolean);
