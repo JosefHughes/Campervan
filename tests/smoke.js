@@ -133,6 +133,12 @@ for (const [name, device] of Object.entries(PHONES)) {
   const oneway = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, to = {lat: 55.68, lon: 12.57}, t = buildTour(from, 7, 4, [], 7, null, to), ds = tripDays(from, t, 4, to);
     return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), end: ds.at(-1).to === to || ds.at(-1).see.length === 0 && ds.at(-1).to === to}; });
   check(oneway.n <= 7 && oneway.ids.length >= 2 && oneway.h <= 4.4 + 1e-6 && oneway.end, '7 days from Stockholm one way to Copenhagen: sights on the way, at most 4 h a day, ends there: ' + JSON.stringify(oneway));
+  // Ferries (Josef: some crossings are short enough): Gotland's sights need a ferry of about 3 h, so they come only with long ferries on;
+  // each crossing gets a note to book it, and a ferry lands on the day that drives that part of the leg.
+  const boat = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, ids = lf => tripPool(from, 7, 4, 7, from, lf).map(L => L.id);
+    const t = [{L: C.LM.siljan, h: 4}], ds = tripDays(from, t, 4), day = ds.findIndex(d => (d.parts || []).some(([l, a, b]) => l === 1 && .5 >= a && .5 <= b));
+    return {off: ids(false).includes('faro'), on: ids(true).includes('faro'), sandhamn: ids(true).includes('sandhamn'), long: ferryNote([0, 'Oskarshamn - Visby', 2.9, .5, 100]), short: ferryNote([0, 'Fårösund - Fårö', .15, .5, 10]), day, days: ds.length}; });
+  check(!boat.off && boat.on && !boat.sandhamn && /Book ahead\./.test(boat.long) && /about 2\.9 h/.test(boat.long) && /turn up and go/.test(boat.short) && boat.day > 0, 'Fårö only with long ferries on, car-free Sandhamn never, every ferry has a booking note and sits on the day it is crossed: ' + JSON.stringify(boat));
   await page.goBack(); await page.waitForTimeout(400);
   await page.locator('nav button[data-v=me]').click(); await page.locator('#meOut [data-view=quests]').click(); await page.waitForTimeout(300);
   const meOn = await page.locator('nav button.on').innerText();

@@ -37,6 +37,8 @@
       new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes') { const o = m.target.getAttribute(m.attributeName), v = o && tr(o); if (v !== o) m.target.setAttribute(m.attributeName, v); } else if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(fix); } }).observe(root, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR});
     };
     start();
+    // Phrases of a screen loaded on first use (data/<screen>.<lang>.json), kept off the first screen.
+    window.StillMore = more => { Object.assign(D, more); fix(document.body); };
   };
   document.write(`<script src="js/lang/${lang}.js"><\/script>`);
 })();

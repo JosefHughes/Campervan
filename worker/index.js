@@ -95,6 +95,11 @@ function services(url, ctx) {
     const c = decodeURIComponent(p.slice(11)); if (!TABLE.test(c)) return fail(400, 'bad points');
     return relay(ctx, url.origin + '/api/table/' + c, `https://router.project-osrm.org/table/v1/driving/${c}?annotations=duration,distance`, 30 * 86400);
   }
+  // Ferries on a trip: the same route with its steps, so the app can name each crossing, its time and a booking note.
+  if (p.startsWith('/api/ferry/')) {
+    const c = decodeURIComponent(p.slice(11)); if (!COORDS.test(c)) return fail(400, 'bad points');
+    return relay(ctx, url.origin + '/api/ferry/' + c, `https://router.project-osrm.org/route/v1/driving/${c}?overview=false&steps=true`, 7 * 86400);
+  }
   // Place search (Photon by komoot), kept 30 days per search text.
   if (p === '/api/geo') {
     const q = (url.searchParams.get('q') || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 100); if (q.length < 2) return fail(400, 'short');
