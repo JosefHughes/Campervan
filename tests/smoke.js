@@ -394,13 +394,17 @@ console.log('Offline');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.locator('#oNear').click(); // the welcome screen does not come back after this
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  const len0 = await page.evaluate(() => history.length);
   await page.reload(); // now the worker controls the page and caches what it fetches
   // The answer, not an app: a returning traveller sees tonight's best place and Navigate without a single tap.
   check(await page.waitForFunction(() => document.querySelector('#pick a.btn')?.getBoundingClientRect().bottom <= innerHeight, null, { timeout: 10000 }).then(() => true, () => false), 'a returning traveller opens onto tonight\'s best place with Navigate on screen, zero taps'); // once the sheet has slid up
   // The region ahead works offline: planning a trip keeps every place area within 15 km of the road, and the road itself.
   await ctx.route(/\/api\/route\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { type: 'LineString', coordinates: [[-7.93, 37.02], [-8.3, 37.08], [-8.67, 37.1]] }, distance: 75000, duration: 3600 }] }) }));
   const plan = async () => { await page.locator('#routeBtn').click(); await page.locator('#rgo').click(); return page.locator('#rout .card').first().waitFor({ timeout: 15000 }).then(() => page.locator('#rout').innerText(), () => ''); };
-  await page.keyboard.press('Escape');
+  // It opened before any tap: no Back entry until one (Chrome and Safari skip a page that pushes history untouched, so X or Back left the app).
+  const pushed = await page.evaluate(n => history.length > n, len0);
+  await page.locator('#sheet.on .x').click(); await page.waitForTimeout(600);
+  check(!pushed && page.url().startsWith(BASE) && await page.locator('#sheet.on').count() === 0 && await page.evaluate(n => history.length === n, len0), 'X on the list that opens by itself closes it and stays in the app');
   await page.evaluate(() => { route = { id: 'ahead', from: { name: 'Faro', lat: 37.02, lon: -7.93 }, to: { name: 'Lagos', lat: 37.1, lon: -8.67 }, via: [], day: 150, start: today() }; });
   const online = await plan();
   check(/Road route by OSRM/.test(online) && await page.locator('#rkept').count() === 1 && await page.evaluate(() => Array.isArray(tiles.get('36_-8'))), 'planning a trip keeps the places within 15 km of the road, including the next area over, and says so');
@@ -413,6 +417,7 @@ console.log('Offline');
   await page.reload();
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
   check(await page.locator('#sheet [data-k]').count() > 5, 'app opens offline straight onto nearby sleep spots');
+  await page.locator('#sheet.on h2').first().click(); await page.waitForTimeout(100); // the first tap gives the list its Back entry
   await page.goBack(); await page.waitForTimeout(400);
   check(await page.locator('#sheet.on').count() === 0 && page.url().startsWith(BASE), 'Back closes the list and stays in the app');
   await page.locator('#tonightBtn').click({ timeout: 10000 });

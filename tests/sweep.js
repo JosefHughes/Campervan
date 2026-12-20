@@ -118,10 +118,11 @@ const axe = async page => {
     for (const [what, open] of await screens(page)) {
       const before = page.errors.length;
       await page.goto(BASE); await page.locator('#tonightBtn').waitFor();
-      // A returning traveller opens onto tonight's list (js/tonight.js tonightOnOpen); Back closes it for good, even while places
+      // A returning traveller opens onto tonight's list (js/tonight.js tonightOnOpen); X closes it for good, even while places
       // still load, then each screen opens from the map.
       await page.waitForFunction(() => LAZY.tonight, null, { timeout: 15000 }).catch(() => {});
-      if (await page.waitForFunction(() => document.querySelector('#sheet.on') && history.state?.rqLayer, null, { timeout: 4000 }).then(() => true, () => false)) await page.goBack();
+      // It opened before any tap, so it has no Back entry yet (an entry pushed then makes browsers skip the app on Back): close it with X.
+      if (await page.waitForFunction(() => document.querySelector('#sheet.on'), null, { timeout: 4000 }).then(() => true, () => false)) await page.locator('#sheet.on .x').click();
       await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300);
       if (process.env.LIST) console.log(`  ${size} ${l} ${text}: ${what}`);
       try { await open(); await check(what); } catch (e) { found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
