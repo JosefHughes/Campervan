@@ -89,7 +89,8 @@ for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of O
     await page.locator('#routeBtn').click(); await page.locator('#rgo').waitFor();
   });
   await journey('plan a trip', async () => {
-    await page.locator('[data-set="from"][data-how="me"]').click();
+    await page.locator('#rkind [data-v="ab"]').click(); await page.locator('[data-set="to"]').waitFor();
+    await page.locator('[data-set="from"][data-how="me"]').click(); await page.waitForFunction(() => route?.from);
     await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 });
     await page.locator('#rgo').scrollIntoViewIfNeeded(); await must(reachable(page, '#rgo'), 'Plan button is covered');
     await page.locator('#rgo').click();
