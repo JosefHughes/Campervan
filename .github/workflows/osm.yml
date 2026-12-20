@@ -1,6 +1,7 @@
 name: OSM extras
 # Monthly: scan the OpenStreetMap planet on AWS open data for dump stations, motorhome water points, LPG,
-# caravan sites and motorhome car parks (points and areas), and merge them into the map tiles. Free, no keys.
+# caravan sites, motorhome car parks and road rest areas (points and areas), and merge them into the map tiles; marks
+# motorhome parkings and rest areas with a public toilet within 150 m. Free, no keys.
 on:
   schedule:
     - cron: '41 3 2 * *'
@@ -19,6 +20,7 @@ jobs:
       - run: pip install pyarrow numpy
       - run: python3 tools/osm_scan.py 16 /tmp/osm_found.json
       - run: python3 tools/merge_osm.py /tmp/osm_found.json
+      - run: python3 tools/toilets.py
       - run: python3 tools/clean_places.py
       - name: Commit
         run: |

@@ -28,7 +28,7 @@ AZ = np.radians(np.arange(0, 360, 5.0))
 D = np.concatenate([np.arange(45, 1000, 30.0), 1000 * 1.03 ** np.arange(0, 94)])
 D = D[D <= MAXD]
 DROP = D ** 2 / (2 * R) * (1 - 0.13)   # earth curve minus refraction
-SLEEP = ('camp', 'mh')
+SLEEP = ('camp', 'mh', 'rest')
 
 
 def mpx(lon, lat):

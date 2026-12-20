@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'stillspot-data-'));
 const cp = f => { fs.mkdirSync(path.dirname(path.join(T, f)), {recursive: true}); fs.copyFileSync(path.join(ROOT, f), path.join(T, f)); };
-['tools/merge_osm.py', 'tools/clean_places.py', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
+['tools/merge_osm.py', 'tools/reach.py', 'tools/toilets.py', 'tools/clean_places.py', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
 const tile = [
   ['camp', 18.1, 59.3, 'Overture camp', {}, 'ov', 50],          // gets the caravan site's date
   ['mh', 18.2, 59.3, 'Quiet aire', {}, 'ov', 40],               // only a car park nearby: stays undated
@@ -17,7 +17,11 @@ fs.writeFileSync(path.join(T, 'found.json'), JSON.stringify([
   [18.1003, 59.3002, {tourism: 'caravan_site', name: 'Same camp', _ed: '2026-08-14'}],
   [18.2003, 59.3002, {amenity: 'parking', motorhome: 'yes', _ed: '2026-09-01'}],
   [18.5, 59.35, {amenity: 'sanitary_dump_station', _ed: '2024-03-02'}],
+  [18.7, 59.4, {highway: 'rest_area', toilets: 'yes', _ed: '2026-05-01'}],   // a rastplats: Sweden is in reach
+  [18.9, 59.45, {highway: 'rest_area', _ed: '2026-05-01'}],                  // gets the public toilet next to it
+  [-3.5, 40.4, {highway: 'rest_area', _ed: '2026-05-01'}],                   // Spain: not in reach yet
 ]));
+fs.writeFileSync(path.join(T, 'data/t/59_18.json'), JSON.stringify([...tile, ['wc', 18.9008, 59.4503, '']]));
 execFileSync('python3', [path.join(T, 'tools/merge_osm.py'), path.join(T, 'found.json')], {stdio: 'inherit'});
 const out = JSON.parse(fs.readFileSync(path.join(T, 'data/t/59_18.json')));
 const fails = [], ok = (c, m) => c || fails.push(m);
@@ -26,8 +30,13 @@ ok(!out[1][4]._ed, 'a car park does not date the aire next to it');
 ok(out[2][4]._ed === '2025-06-01', 'an OSM spot keeps its own date');
 ok(out.some(r => r[0] === 'dump' && r[5] === 'osmx' && r[4]._ed === '2024-03-02'), 'new dump station keeps its edit date');
 ok(out.filter(r => r[0] === 'camp' || r[0] === 'mh').length === 3, 'duplicates are not added twice');
+ok(out.filter(r => r[0] === 'rest').length === 2 && out.find(r => r[0] === 'rest').at(-1) > 0, 'rest areas in reach are added as sleep spots with a rank');
+ok(!fs.existsSync(path.join(T, 'data/t/40_-4.json')), 'rest areas outside the reached countries wait');
+execFileSync('python3', [path.join(T, 'tools/toilets.py')], {stdio: 'ignore'});
+const wcd = JSON.parse(fs.readFileSync(path.join(T, 'data/t/59_18.json'))).filter(r => r[0] === 'rest').map(r => r[4]._wc);
+ok(wcd.includes(60) && wcd.includes(undefined), 'a rest area 60 m from a public toilet is marked, one without stays unmarked');
 // The map's zoomed-out spots (data/ov.json) say exactly what data/sleep.json says, in the fixture and in the real data.
-const unpack = ({t, a, o, g}) => { let la = 0, lo = 0; const gs = new Set(g); return a.map((d, i) => [t[i] === 'm' ? 'mh' : 'camp', (lo += o[i]) / 1000, (la += d) / 1000, gs.has(i)]); };
+const unpack = ({t, a, o, g}) => { let la = 0, lo = 0; const gs = new Set(g); return a.map((d, i) => [{m: 'mh', r: 'rest'}[t[i]] || 'camp', (lo += o[i]) / 1000, (la += d) / 1000, gs.has(i)]); };
 const same = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 'data', f))), key = r => [r[0], Math.round(r[1] * 1000), Math.round(r[2] * 1000), !!r[3]].join();
   const a = rd('sleep.json').map(r => key([r[0], r[1], r[2], r[4] >= 50])).sort(), b = unpack(rd('ov.json')).map(key).sort(); return a.length > 0 && a.join('|') === b.join('|'); };
 ok(same(T), 'merge writes data/ov.json with the same spots as data/sleep.json');

@@ -7,7 +7,7 @@
   // Ask in plain words, in any app language: "free spot near Tavira with water, dogs ok, 30 km" becomes filters, a radius and a place.
   // Words we cannot honestly filter on yet (quiet, by the sea) are dropped rather than guessed.
   const ASK = [['free', 'Free', 'free|gratis|gratuit[oae]?s?|kostenlos|umsonst|gratuitement|grátis'], ['dog', 'Dogs OK', 'dogs?|hund(e|ar)?|chiens?|hond(en)?|perros?|c[aã](o|es)'],
-    ['dump', 'Dump', 'dump|tömning|entsorgung|vidange|lozen|vaciado|despejo'], ['shower', 'Showers', 'showers?|dusch(e|ar)?|douches?|duchas?|duches?'],
+    ['wc', 'Toilets', 'toilets?|wc|toalett(er)?|toiletten?|toilettes?|aseos?|baños?|wc-?s|sanit[aá]rios?|bagni|servizi'], ['dump', 'Dump', 'dump|tömning|entsorgung|vidange|lozen|vaciado|despejo'], ['shower', 'Showers', 'showers?|dusch(e|ar)?|douches?|duchas?|duches?'],
     ['power', 'Power', 'power|electricity|strom|[ée]lectricit[ée]|stroom|electricidad|luz|ele(c)?tricidade'], ['water', 'Water', 'water|vatten|wasser|eau|[aá]gua'],
     ['acc', 'Step-free', 'wheelchair|step-free|rullstol|rollstuhl|fauteuil|rolstoel'], ['sig', 'Good signal', 'signal|täckning|netz|r[ée]seau|bereik|cobertura|[45]g|internet|wifi|wi-fi'],
     ['kids', 'Families', 'famil(y|ies|j|ie|le|ia|ias|ília|ílias)|kids|children|barn|kinder|enfants|gezin|kinderen|niños|crianças'], ['ver', 'Verified', 'verified|verifierade?|verifiziert(e|en)?|vérifiée?s?|geverifieerd(e)?|verificad[oa]s?'], ['best', 'Top spots', 'best|top|bästa|beste|meilleurs?|mejor(es)?|melhor(es)?']]
