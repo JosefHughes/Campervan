@@ -19,11 +19,11 @@ const rowFacts = (p, mine) => { const winter = [10, 11, 0, 1, 2].includes(new Da
 const pickCard = (p, d) => { const T = C.TYPES[p.t], fs = rowFacts(p, 1), you = fits(p); return `<div class="card pick" id="pick"><p class="small"><b>${you ? 'Picked for you tonight' : 'Best bet tonight'}</b>${you ? ` · <span class="muted">learned from your ${tst.n} check-ins</span>` : ''}</p>
   <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>
   <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div></div>`; };
-let tf = new Set(), tbest = false, tscroll = 0;
+let tf = new Set(), tbest = false, tscroll = 0, tseq = 0;
 // A searched place is named in the title; its name sits in its own element so translations swap the words around it.
 const nearTitle = (at, c) => `<h2>${at?.name ? `Sleep spots near <span>${esc(at.name)}</span>` : `Sleep spots near ${at && !at.self ? 'there' : me && (c === me || at?.self) ? 'you' : 'here'}`}</h2>`;
 async function openTonight(at) {
-  const c = at || here(), R = at?.r || 80; draft = null; selKey = null; setSel();
+  const c = at || here(), R = at?.r || 80, seq = ++tseq; draft = null; selKey = null; setSel();
   // A plain-words ask from the search bar arrives with its filters; they apply once, then the chips take over.
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
@@ -31,7 +31,8 @@ async function openTonight(at) {
   await Promise.all([loadAround(c.lat, c.lon, 1), countriesReady.catch(() => {}), new Promise(r => setTimeout(r))]);
   // Place tiles read before the service worker took over were never saved: save them now, so the next answer works offline too.
   window.caches?.open('still-tiles').then(t => tiles.forEach((v, id) => Array.isArray(v) && t.match('data/t/' + id + '.json').then(h => h || t.add('data/t/' + id + '.json')))).catch(() => {});
-  if (!sheet.classList.contains('on') || !$('tLoad')) return; // closed with Back, or another screen opened, while places loaded
+  // Closed with Back, another screen opened, or a newer list asked for (a town searched while the last one loaded): this answer is stale.
+  if (seq !== tseq || !sheet.classList.contains('on') || !$('tLoad')) return;
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
   const all = near.filter(p => !noFit(p)).map(p => [p, hav(c, p)]), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
