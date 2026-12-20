@@ -103,8 +103,15 @@ rows = json.load(sys.stdin); d = repeats(rows); print(json.dumps([sorted(d), row
   ['camp', 3.1, 46.1, 'Camping GCU', {website: 'http://gcu.asso.fr/'}, 'ov', 50],
   ['camp', 3.15, 46.1, 'Camping GCU', {website: 'http://gcu.asso.fr/terrains'}, 'ov', 50],
   ['camp', 9, 50, 'Place under tents', {}, 'osm'], ['camp', 9.01, 50, 'Place under tents', {}, 'osm'],
+  // An Overture copy far from the mapped place with its website goes; a restaurant namesake or two far Overture copies prove nothing
+  ['camp', 8.1, 59.1, 'Sandnesodden Camping', {website: 'https://sandnesodden.no'}, 'ov', 50],
+  ['camp', 8.6, 59.2, 'Sandnesodden Camping', {website: 'https://sandnesodden.no/'}, 'osm'],
+  ['camp', 9.1, 41.1, 'Camping le Damier', {website: 'https://ledamier.fr'}, 'ov', 50],
+  ['camp', 9.11, 41.1, 'Restaurant Le Damier', {website: 'https://ledamier.fr'}, 'ov', 50],
+  ['camp', 9.6, 39.29, 'Tiliguerta Camping Village', {website: 'http://www.tiliguerta.com'}, 'ov', 78],
+  ['camp', 9.01, 39.28, 'Tiliguerta Glamping & Camping Village', {website: 'http://www.tiliguerta.com/'}, 'ov', 35],
 ])}));
-ok(JSON.stringify(rep[0]) === '[1]', `only the repeated campsite is dropped, got ${JSON.stringify(rep[0])}`);
+ok(JSON.stringify(rep[0]) === '[1,8]', `only the repeated campsite and the far copy are dropped, got ${JSON.stringify(rep[0])}`);
 ok(rep[1][4]._reg?.id === 'AL-1' && !rep[1][4]._view, 'the kept campsite takes the register match, not the terrain view');
 fs.rmSync(T, {recursive: true, force: true});
 if (fails.length) { console.error('FAIL\n' + fails.join('\n')); process.exit(1); }
