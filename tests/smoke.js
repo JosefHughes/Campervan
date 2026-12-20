@@ -164,6 +164,11 @@ for (const [name, device] of Object.entries(PHONES)) {
   const rest = await page.evaluate(async () => { await countriesReady; const se = {k: 'r1', t: 'rest', lat: 59.3, lon: 18.1, g: {_wc: 60}}, es = {k: 'r2', t: 'rest', lat: 40.4, lon: -3.5, g: {}};
     return [overnightInfo(se)[0], overnightInfo(se)[1].join(' '), feeInfo(se)[0], overnightOf(es)].join('|'); });
   check(rest === 'likely|Rest area rule: Trafikverket, up to 24 h unless signed|free|unknown', 'a Swedish rest area is likely OK by the official rule and free, a Spanish one stays unknown: ' + rest);
+  // Medals only from travellers' ratings: five raters or more (one each, latest wins), gold 4.5+, silver 4+, bronze 3.5+.
+  const medals = await page.evaluate(() => { const d = new Date().toISOString(), g = (sight, ...st) => st.map((stars, i) => ({id: sight + i, sight, stars, device: 'd' + i, created_at: d}));
+    COMM.grades = [...g('siljan', 5, 5, 4, 5, 5), ...g('tiveden', 4, 4, 5, 4, 4), ...g('smogen', 5, 5, 5, 5), ...g('kullaberg', 3, 4, 3, 4, 4), {id: 'z', sight: 'smogen', stars: 1, device: 'd0', created_at: d}];
+    const r = ['siljan', 'tiveden', 'smogen', 'kullaberg'].map(id => medalOf(id)?.name || '-').join(); COMM.grades = []; return r; });
+  check(medals === 'Gold,Silver,-,Bronze', 'gold, silver and bronze come only from five or more travellers\' ratings: ' + medals);
   const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });
   check(!clash, 'map buttons sit below the filter chips, in thumb reach');
   // phone feel: Android back closes the sheet, a swipe down closes it too
