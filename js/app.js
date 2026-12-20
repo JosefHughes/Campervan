@@ -634,7 +634,15 @@ let layers = 0, skipPop = false;
 const picking = () => $('pickHint').style.display === 'block', dialOpen = () => $('mapbtns').classList.contains('open'), found = () => !$('qres').hidden;
 const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 + sheetStack.length : 0) + picking() + dialOpen() + found();
 // Wait for a history.go() in flight before pushing, or it takes the new entry.
-const syncLayers = () => { if (skipPop) return; const n = openLayers(); while (layers < n) history.pushState({rqLayer: ++layers}, ''); if (n < layers) { skipPop = true; history.go(n - layers); layers = n; } };
+// Never push before the first tap: Chrome and Safari then mark the app's own page as skippable, so going back from a sheet that opened
+// by itself (tonight's answer on open) leaves Stillspot and closes the app. Closing only steps back over entries that are really ours.
+const syncLayers = () => {
+  if (skipPop) return; const n = openLayers();
+  if (navigator.userActivation?.hasBeenActive !== false) while (layers < n) history.pushState({rqLayer: ++layers}, '');
+  if (n < layers) { if (history.state?.rqLayer === layers) { skipPop = true; history.go(n - layers); } layers = n; }
+};
+// A sheet that opened by itself gets its Back entry at the first tap, so Back still closes it after that.
+for (const t of ['pointerup', 'keydown']) addEventListener(t, () => setTimeout(syncLayers), true);
 new MutationObserver(syncLayers).observe(sheet, {attributes: true, attributeFilter: ['class']});
 new MutationObserver(syncLayers).observe(modal, {attributes: true, attributeFilter: ['class']});
 new MutationObserver(syncLayers).observe($('mapbtns'), {attributes: true, attributeFilter: ['class']});
