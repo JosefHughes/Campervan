@@ -2,7 +2,7 @@
 // been, change the order, undo. Each change keeps the rest of the trip as it is and works without signal where it can.
 const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past'];
 const tripSnap = st => JSON.stringify([TRIP.map(k => st[k] ?? null), S.been || {}]);
-function tripBack(st, snap) { const [v, been] = JSON.parse(snap); TRIP.forEach((k, i) => { if (v[i] === null) delete st[k]; else st[k] = v[i]; }); S.been = been; ideas = null; }
+function tripBack(st, snap) { const [v, been] = JSON.parse(snap); TRIP.forEach((k, i) => { if (v[i] === null) delete st[k]; else st[k] = v[i]; }); S.been = been; refresh(); refreshRoute(); }
 // Runs one change: the old plan stays on screen until the new one is ready, at the same scroll position, and comes back if it fails.
 async function replan(st, how, top) {
   sheetStack.length = 0; syncLayers(); openRoute(); sheet.scrollTop = top; $('rout').classList.add('busy');
@@ -18,14 +18,26 @@ function undoTrip(st) { const {snap} = st.note; delete st.note; tripBack(st, sna
 // The bar that follows a change: what went, what came, whether it still fits the days, and Undo.
 function tripNote(st) {
   const x = st.note, over = st.len - st.n, names = ids => ids.map(id => `<b translate="no">${esc(shortName(sightOf(st, id)))}</b>`).join(', ');
+  // Places seen since this trip was planned, on days still ahead: offer new ones, never change the trip unasked.
+  const old = x || S.settings.again ? [] : st.pick.filter(id => C.LM[id] && been(id) && !st.must?.includes(id) && !dayCame(st, id));
+  if (old.length) return `<div class="tnote" role="status"><p><span>You have already been to</span> ${names(old)}.</p><div class="row"><button class="btn small" id="tNew">Find somewhere new</button><button class="btn small alt" id="tKeep">Keep in the trip</button></div></div>`;
   if (!x && over <= 0) return '';
   const gone = x ? x.before.filter(id => !st.pick.includes(id)) : [], came = x ? st.pick.filter(id => !x.before.includes(id)) : [], line = (l, ids) => ids.length ? `<span>${l}</span> ${names(ids)}` : '';
-  const been = gone.length && gone.every(id => S.been?.[id]);
-  return `<div class="tnote" role="status"><p>${[line(been ? 'Been there:' : 'Out:', gone), line('New:', came)].filter(Boolean).join(' · ') || (x ? '<span>Trip updated.</span>' : '')}</p><p>${over > 0 ? `<span>These places take ${st.len} days, you planned ${st.n}.</span>` : x && over < 0 && -over > x.free ? `<span>${over === -1 ? 'One day is free now.' : `${-over} days are free now.`}</span>` : ''}</p>
+  const left = gone.length && gone.every(id => C.LM[id] && been(id));
+  return `<div class="tnote" role="status"><p>${[line(left ? 'Been there:' : 'Out:', gone), line('New:', came)].filter(Boolean).join(' · ') || (x ? '<span>Trip updated.</span>' : '')}</p><p>${over > 0 ? `<span>These places take ${st.len} days, you planned ${st.n}.</span>` : x && over < 0 && -over > x.free ? `<span>${over === -1 ? 'One day is free now.' : `${-over} days are free now.`}</span>` : ''}</p>
     <div class="row">${over > 0 ? `<button class="btn small" id="tMore">Make it ${st.len} days</button><button class="btn small alt" id="tFit">Fit into ${st.n} days</button>` : x && over < 0 && -over > x.free ? '<button class="btn small" id="tFill">Fill with the best places</button>' : ''}${x ? '<button class="btn small alt" id="tUndo">Undo</button>' : ''}${over > 0 ? '' : '<button class="btn small ghost" id="tOk">Done</button>'}</div></div>`;
 }
+// Its day in this trip is today or behind you: "I have been here" then ticks it off instead of taking it out.
+const dayCame = (st, id) => st.start <= today() && st.dayOf?.[id] <= st.gone;
+// Home again: one card asks which places you really saw, all of them ticked to begin with, and they join your collection.
+const tripOver = st => st.done || !st.gone || st.gone < st.len ? '' : `<div class="card ask" id="tOver"><h3>Welcome back. What did you see?</h3><p class="small muted">Untick what you missed: a later trip can take you there.</p><div class="seg" id="oSeen">${st.pick.filter(id => C.LM[id]).map(id => `<button data-v="${id}" class="on" aria-pressed="true" translate="no">${esc(shortName(C.LM[id]))}</button>`).join('')}</div><button class="btn wide" id="oSave">Save to my places</button></div>`;
+const chip = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
 function bindTrip(st) {
   const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+  on('oSeen', e => { const b = e.target.closest('button'); if (b) chip(b, !b.classList.contains('on')); });
+  on('oSave', () => { const ids = v => [...$('oSeen').children].filter(b => b.classList.contains('on') === v).map(b => b.dataset.v), saw = ids(true); setBeen(saw); setBeen(ids(false), false); st.done = 1; replan(st, '', 0); toast(`${saw.length} ${saw.length === 1 ? 'place' : 'places'} saved<small>Find them in your Journal, under Places.</small>`); });
+  on('tNew', () => tweak(st, () => { const out = st.pick.filter(id => C.LM[id] && been(id) && !st.must?.includes(id) && !dayCame(st, id)); st.pick = st.pick.filter(id => !out.includes(id)); }, 'fill'));
+  on('tKeep', () => { st.must = [...new Set([...st.must || [], ...st.pick.filter(id => C.LM[id] && been(id))])]; saveTrip(st); sheet.querySelector('.tnote').remove(); });
   sheet.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => openStop(st, b.dataset.stop));
   on('tUndo', () => undoTrip(st)); on('tOk', () => { delete st.note; sheet.querySelector('.tnote').remove(); });
   on('tMore', () => tweak(st, () => { st.n = st.len; })); on('tFit', () => tweak(st, () => {}, 'fit')); on('tFill', () => tweak(st, () => {}, 'fill'));
@@ -36,17 +48,17 @@ function bindTrip(st) {
 const STAYH = [[2, '2 h'], [4, 'Half a day'], [8, '1 day'], [16, '2 days'], [24, '3 days']];
 function openStop(st, id) {
   const L = sightOf(st, id), i = st.pick.indexOf(id), h = hoursAt(st, id), near = STAYH.reduce((a, x) => Math.abs(x[0] - h) < Math.abs(a[0] - h) ? x : a)[0], stays = STAYH.map(x => x[0] === near ? h < 8 && h !== 4 ? [h, h + ' h'] : [h, x[1]] : x), drop = () => { st.pick = st.pick.filter(x => x !== id); st.must = st.must?.filter(x => x !== id); };
-  const move = d => tweak(st, () => { const p = [...st.pick]; [p[i], p[i + d]] = [p[i + d], p[i]]; st.pick = p; });
+  const came = dayCame(st, id), move = d => tweak(st, () => { const p = [...st.pick]; [p[i], p[i + d]] = [p[i + d], p[i]]; st.pick = p; });
   drill();
   openSheet(`${shot(L, `{name}${whyOf(id)}`, 'big')}<label>Time here</label><div class="seg" id="sStay">${stays.map(([v, l]) => `<button data-v="${v}" class="${v === h ? 'on' : ''}" aria-pressed="${v === h}">${l}</button>`).join('')}</div>
     <button class="btn wide" id="sSwap" style="margin-top:16px">Swap for another place</button>
-    <div class="acts">${C.LM[id] ? '<button class="btn alt" id="sBeen">I have been here</button>' : ''}<button class="btn alt" id="sOut">Remove from the trip</button>
+    <div class="acts">${C.LM[id] ? `<button class="btn alt" id="sBeen">${came && been(id) ? 'Not been here after all' : 'I have been here'}</button>` : ''}<button class="btn alt" id="sOut">Remove from the trip</button>
     ${i > 0 ? '<button class="btn alt" id="sUp">Go here earlier</button>' : ''}${i < st.pick.length - 1 ? '<button class="btn alt" id="sDown">Go here later</button>' : ''}
     ${C.LM[id] ? '<button class="btn alt" id="sInfo">About this place</button>' : ''}<a class="btn alt" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a></div>${credits([id])}`);
   $('sStay').onclick = e => { const b = e.target.closest('button'); if (b) tweak(st, () => { st.hrs = {...st.hrs, [id]: +b.dataset.v}; st.must = [...new Set([...st.must || [], id])]; }); };
   $('sSwap').onclick = () => openSwap(st, id);
   $('sOut').onclick = () => tweak(st, () => { drop(); st.no = [...st.no || [], id]; }, st.pick.length > 1 ? '' : 'new');
-  if ($('sBeen')) $('sBeen').onclick = () => tweak(st, () => { drop(); S.been = {...S.been, [id]: Date.now()}; ideas = null; }, 'fill');
+  if ($('sBeen')) $('sBeen').onclick = () => { if (!came) return tweak(st, () => { drop(); setBeen(id); }, 'fill'); const y = !been(id), top = sheetStack[0].top; setBeen(id, y); replan(st, '', top); if (y) { toast(SAVED); standBy(id); } };
   if ($('sUp')) $('sUp').onclick = () => move(-1);
   if ($('sDown')) $('sDown').onclick = () => move(1);
   if ($('sInfo')) $('sInfo').onclick = () => { drill(); need('play').then(ok => ok && openLandmark(id)); };
@@ -91,17 +103,16 @@ function openNights(st, i) {
 }
 // On the road plans slip: what is seen is ticked off, the rest is planned again from where the van is, in the days that are left.
 function openRest(st) {
-  const left = Math.max(1, st.len - st.gone), seen = new Set(st.pick.filter(id => st.lastOf[id] < st.gone || C.LM[id] && S.checkins.some(c => c.date >= st.start && hav(c, C.LM[id]) <= 15))); let n = left;
+  const left = Math.max(1, st.len - st.gone), seen = new Set(st.pick.filter(id => st.lastOf[id] < st.gone || C.LM[id] && been(id) && dayCame(st, id) || C.LM[id] && S.checkins.some(c => c.date >= st.start && hav(c, C.LM[id]) <= 15))); let n = left;
   drill();
   openSheet(`<h2>Plan the rest from here</h2><p class="small muted" style="margin:4px 0 0">Late, early or somewhere else? We plan the days you have left from where you are now.</p>
     <label>Tap what you have already seen</label><div class="seg" id="eSeen">${st.pick.map(id => `<button data-v="${esc(id)}" class="${seen.has(id) ? 'on' : ''}" aria-pressed="${seen.has(id)}" translate="no">${esc(shortName(sightOf(st, id)))}</button>`).join('')}</div>
     <label>Days left, today included</label><div class="seg" id="eDays">${[...new Set([Math.max(1, left - 2), Math.max(1, left - 1), left, left + 1, left + 2])].map(d => `<button data-v="${d}" class="${d === left ? 'on' : ''}" aria-pressed="${d === left}">${d} days</button>`.replace('>1 days', '>1 day')).join('')}</div>
     <button class="btn wide" id="eGo" style="margin-top:18px">${ICON.pin} <span>Plan from where I am</span></button>`);
-  const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
-  $('eSeen').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.v; if (!seen.delete(id)) seen.add(id); mark(b, seen.has(id)); };
-  $('eDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.v; $('eDays').querySelectorAll('button').forEach(x => mark(x, x === b)); };
+  $('eSeen').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.v; if (!seen.delete(id)) seen.add(id); chip(b, seen.has(id)); };
+  $('eDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.v; $('eDays').querySelectorAll('button').forEach(x => chip(x, x === b)); };
   $('eGo').onclick = () => locate(m => tweak(st, () => {
-    st.no = [...st.no || [], ...seen]; st.pick = st.pick.filter(id => !seen.has(id)); st.must = st.must?.filter(id => !seen.has(id));
+    setBeen([...seen].filter(id => C.LM[id])); st.no = [...st.no || [], ...seen]; st.pick = st.pick.filter(id => !seen.has(id)); st.must = st.must?.filter(id => !seen.has(id));
     if (!st.oneway || !st.to) { st.oneway = true; st.to = {...st.from, home: true}; }
     st.past = (st.past || 0) + st.gone; st.start = today(); st.n = n; st.from = {name: 'My location', lat: m.lat, lon: m.lon};
   }, 'rest', 0));

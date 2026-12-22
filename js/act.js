@@ -74,12 +74,12 @@ function countNight(k, how) {
 }
 const NIGHTS = {well: ['yes', {quiet: 5}], noisy: ['yes', {quiet: 2}], moved: ['no', {note: ''}]};
 function morningAsk(k) {
-  const p = getPoi(k); if (!p) return;
+  const p = getPoi(k), sn = p && sightNear(p)?.[0]; if (!p) return;
   openSheet(`<h2 style="margin-bottom:4px">How was the night?</h2><p style="margin:0 0 4px">${p.n ? `<b translate="no">${esc(p.n)}</b>` : `<b>${esc(C.TYPES[p.t]?.label || '')}</b>`}</p><p class="small muted" style="margin:0 0 12px">One tap helps the next van.</p>
     <div class="morning"><button class="btn" data-night="well">Slept well</button><button class="btn alt" data-night="noisy">Noisy night</button><button class="btn alt" data-night="moved">Moved on or not allowed</button></div>
-    <div class="row" style="margin-top:10px"><button class="btn ghost small" data-more>More details</button><button class="btn ghost small" data-close>Not now</button></div>`);
+    ${sn ? askSeen(sn.id) : ''}<div class="row" style="margin-top:10px"><button class="btn ghost small" data-more>More details</button><button class="btn ghost small" data-close>Not now</button></div>`);
   sheet.querySelectorAll('[data-night]').forEach(b => b.onclick = () => { const [v, x] = NIGHTS[b.dataset.night]; countNight(k, b.dataset.night); quickReport(p, v, x, 'Thank you. The next van will know.'); });
-  sheet.querySelector('[data-more]').onclick = () => openVerify(k);
+  sheet.querySelector('[data-more]').onclick = () => openVerify(k); bindAsk();
 }
 
 // ----- verify -----
@@ -230,7 +230,7 @@ function submitCheckin() {
   save(); refresh(); closeSheet();
   if (!d.editId) celebrate(before, ST, rec.name, 1); else toast('Check-in updated');
   // A star rating of the sight nearby feeds its medal (gold, silver, bronze) for everyone.
-  if (d.stars && d.sight) { (S.grades ||= {})[d.sight] = d.stars; save(); window.StillSync?.addGrade({sight: d.sight, stars: d.stars, lat: rec.lat, lon: rec.lon, author: S.profile?.name || 'Traveller', lvl: ST.level}); }
+  if (d.stars && d.sight) { (S.grades ||= {})[d.sight] = d.stars; setBeen(d.sight); window.StillSync?.addGrade({sight: d.sight, stars: d.stars, lat: rec.lat, lon: rec.lon, author: S.profile?.name || 'Traveller', lvl: ST.level}); }
   renderAll(); flyTo(rec.lon, rec.lat);
   if (!d.editId && rec.key && !S.reports[rec.key]) setTimeout(() => { openVerify(rec.key); }, 900);
 }

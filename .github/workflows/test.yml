@@ -9,7 +9,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,8 +73,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each part is the start of a "size language text" pattern. Pixel 5 runs every language, so it is split by language and text size.
-        part: ['320px', 'iPhone SE', 'Pixel 5 [a-h]. 100%', 'Pixel 5 [i-z]. 100%', 'Pixel 5 [a-h]. 200%', 'Pixel 5 [i-z]. 200%', 'big phone', 'tablet']
+        # Each part is the start of a "size language text" pattern. Pixel 5 runs every language, so it is split by language and text size. The big screens are slow to draw, so they are split by text size.
+        part: ['320px', 'iPhone SE', 'Pixel 5 [a-h]. 100%', 'Pixel 5 [i-z]. 100%', 'Pixel 5 [a-h]. 200%', 'Pixel 5 [i-z]. 200%', 'big phone .* 100%', 'big phone .* 200%', 'tablet .* 100%', 'tablet .* 200%']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

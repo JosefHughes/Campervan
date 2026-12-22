@@ -29,6 +29,7 @@ async function screens(page) {
     await planner();
     await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
   };
+  const nearSiljan = () => page.evaluate(async () => { await need('trip'); S.checkins.push({ id: 'sw', t: 1, key: null, lat: C.LM.siljan.lat + .08, lon: C.LM.siljan.lon, name: 'Rättvik', cc: 'Sweden', date: today(), nights: 1, km: '', spend: '', stay: 'wild' }); refresh(); });
   const list = [
     ['tonight list', () => page.locator('#tonightBtn').click().then(() => page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }))],
     ['spot page', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); }],
@@ -52,6 +53,12 @@ async function screens(page) {
     ['swap a place', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').click(); await page.locator('[data-opt]').first().waitFor({ timeout: 15000 }); }],
     ['trip changed', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sOut').click(); await page.waitForFunction(() => document.querySelector('#tUndo') && !document.querySelector('.busy'), null, { timeout: 15000 }); }],
     ['other nights', async () => { await tripDays(); await page.locator('[data-night]').first().click(); await page.locator('[data-take]').first().waitFor(); }],
+    // Places you have been to: the collection, a place with its question after a night close by, a planned trip with a place seen since, home again.
+    ['my places', async () => { await me(); await page.locator('#meOut [data-places]').click(); await page.locator('.tick').first().waitFor(); await page.waitForTimeout(500); }],
+    ['a place seen', async () => { await nearSiljan(); await page.evaluate(() => openLandmark('siljan')); await page.locator('[data-ask]').waitFor(); await page.waitForTimeout(500); }],
+    ['a place seen, rated', async () => { await nearSiljan(); await page.evaluate(() => { setBeen('siljan'); openLandmark('siljan'); }); await page.locator('#lmStars').waitFor(); await page.locator('#lmStars').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); }],
+    ['trip with a place seen', async () => { await tripDays(); await page.evaluate(() => { setBeen(route.pick[0]); route.start = addDays(today(), 3); openRoute(); }); await page.locator('#tNew').waitFor(); await page.waitForTimeout(300); }],
+    ['home from a trip', async () => { await tripDays(); await page.evaluate(() => { route.done = 0; route.gone = route.len; openRoute(); }); await page.locator('#oSave').waitFor(); await page.waitForTimeout(300); }],
     ['plan the rest', async () => { await tripDays(); await page.locator('#tRest').click(); await page.locator('#eGo').waitFor(); }],
     ['trip one way', async () => {
       await planner();
@@ -121,7 +128,9 @@ const axe = async page => {
       // A control half under the sheet's fixed top bar is mid-scroll, not small: scroll on until none is cut by the bar's edge.
       await page.evaluate(() => { const s = document.querySelector('#sheet.on'), bar = s?.querySelector('.top'); for (let i = 0; bar && i < 6; i++) { const y = bar.getBoundingClientRect().bottom, cut = [...s.querySelectorAll('button, a[href], input, select, textarea, summary')].filter(e => !bar.contains(e) && e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height && r.top < y - 1 && r.bottom > y + 1); if (!cut.length || !s.scrollTop) break; s.scrollBy({ top: Math.min(...cut.map(r => r.top)) - y - 2, behavior: 'instant' }); }
         // What lies wholly behind the bar is out of sight, like anything scrolled away: axe would still measure it against Close.
-        if (bar) for (const e of s.querySelectorAll('button, a[href], input, select, textarea, summary')) if (!bar.contains(e) && e.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 1) e.dataset.behind = 1; });
+        if (bar) for (const e of s.querySelectorAll('button, a[href], input, select, textarea, summary')) if (!bar.contains(e) && e.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 1) e.dataset.behind = 1;
+        // The same goes for what is scrolled under the trip's Undo bar at the bottom.
+        const note = s?.querySelector('.tnote'), y = note?.getBoundingClientRect().top; if (note) for (const e of s.querySelectorAll('button, a[href], input, select, textarea, summary')) if (!note.contains(e) && e.offsetParent && e.getBoundingClientRect().bottom > y) e.dataset.behind = 1; });
       const bad = [...await looks(page), ...await axe(page), ...(await english(page)).map(t => `English left "${t}"`)];
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) bad.push(`scrolls sideways by ${wide} px`);
       for (const b of bad) { const k = `${what}: ${b}`; if (!found.has(k)) found.set(k, []); found.get(k).push(`${size} ${l} ${text}`); }

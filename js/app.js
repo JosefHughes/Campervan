@@ -331,8 +331,8 @@ function derive() {
   let best = 0, run = 0, last = null; for (const d of [...days].sort()) { run = last && addDays(last, 1) === d ? run + 1 : 1; best = Math.max(best, run); last = d; }
   let cur = 0, d0 = days.has(today()) ? today() : addDays(today(), -1); while (days.has(d0)) { cur++; d0 = addDays(d0, -1); }
   st.streak = cur; st.bestStreak = best;
-  // quests: a landmark counts when you checked in within 15 km of it
-  st.lmSeen = new Set(); for (const id in C.LM) { const L = C.LM[id]; if (cs.some(c => hav(c, L) <= 15)) st.lmSeen.add(id); }
+  // quests: a landmark counts when you checked in within 15 km of it, or ticked it while there
+  st.lmSeen = new Set(); for (const id in C.LM) { const L = C.LM[id]; if (S.stood?.[id] || cs.some(c => hav(c, L) <= 15)) st.lmSeen.add(id); }
   st.ntr = C.QUESTS.filter(q => q.id.startsWith('ntr')).flatMap(q => q.ids).filter(id => st.lmSeen.has(id)).length;
   st.quests = C.QUESTS.map(q => { const got = q.ids.filter(id => st.lmSeen.has(id)); return {q, got, done: got.length >= q.need}; });
   st.questsDone = st.quests.filter(x => x.done).length;
@@ -411,7 +411,7 @@ function refreshRoute() {
   const cs = ST.ordered, feats = cs.map(c => ({type: 'Feature', properties: {id: c.id}, geometry: {type: 'Point', coordinates: [c.lon, c.lat]}}));
   if (cs.length > 1) feats.push({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: cs.map(c => [c.lon, c.lat])}});
   map.getSource('route').setData({type: 'FeatureCollection', features: feats});
-  map.setPaintProperty('lm', 'circle-color', ['case', ['in', ['get', 'id'], ['literal', [...ST.lmSeen]]], '#ffd166', '#0a2126']);
+  map.setPaintProperty('lm', 'circle-color', ['case', ['in', ['get', 'id'], ['literal', C.QUESTS.length ? beenIds() : []]], '#ffd166', '#0a2126']);
 }
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
@@ -461,7 +461,7 @@ const barred = () => { const on = sheet.scrollTop > 48, t = sheet.querySelector(
 sheet.addEventListener('scroll', barred, {passive: true});
 // k: the spot a form opens from, so Back or saving returns to it
 function drill(k = null) { if (sheet.classList.contains('on')) { sheetStack.push({nodes: [...sheet.childNodes], top: sheet.scrollTop, k, trip: sheet.classList.contains('trip')}); syncLayers(); } }
-function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); sheet.replaceChildren(...s.nodes); sheet.classList.toggle('trip', s.trip); selKey = s.k; if (s.k) draft = null; const p = s.k && getPoi(s.k); setSel(p?.lon, p?.lat); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
+function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); if (s.redo) { sheetStack.length = 0; syncLayers(); return s.redo(); } sheet.replaceChildren(...s.nodes); sheet.classList.toggle('trip', s.trip); selKey = s.k; if (s.k) draft = null; const p = s.k && getPoi(s.k); setSel(p?.lon, p?.lat); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
 function closeSheet() { sheetStack.length = 0; sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
 let sunKeep = false;
 sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); else if (e.target.closest('[data-back]')) sheetBack(); });
@@ -524,7 +524,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons']};
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => window.StillWords).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
@@ -601,7 +601,7 @@ function setView(v) {
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
   // Native feel: a tab is one step from the map, so Back returns to the map, not out of the app; quests and van sit past Me.
   const from = location.hash.slice(1) || 'map';
-  if (from !== v) { if (v !== 'map' && (from === 'map' && !layers || from === 'me' && GAME.includes(v) && history.state?.tab)) history.pushState({tab: (history.state?.tab || 0) + 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
+  if (from !== v) { if (v !== 'map' && (from === 'map' || from === 'me' && GAME.includes(v) && history.state?.tab)) history.pushState({tab: (history.state?.tab || 0) + 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
   renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
 }
 function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
@@ -649,7 +649,7 @@ new MutationObserver(syncLayers).observe(modal, {attributes: true, attributeFilt
 new MutationObserver(syncLayers).observe($('dial'), {attributes: true, attributeFilter: ['class']});
 new MutationObserver(syncLayers).observe($('pickHint'), {attributes: true, attributeFilter: ['style']});
 new MutationObserver(syncLayers).observe($('qres'), {attributes: true, attributeFilter: ['hidden']});
-addEventListener('popstate', () => { if (skipPop) { skipPop = false; return syncLayers(); } if (!layers) return; layers--; if (dialOpen()) dial(false); else if (found()) { $('qres').hidden = true; $('q').blur(); } else if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheetStack.length) sheetBack(); else if (sheet.classList.contains('on')) closeSheet(); else if (picking()) $('pickCancel').click(); });
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return syncLayers(); } if (!layers || view !== 'map' && !modal.classList.contains('on')) return; /* a tab closes itself (hashchange); the sheet under it stays */ layers--; if (dialOpen()) dial(false); else if (found()) { $('qres').hidden = true; $('q').blur(); } else if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheetStack.length) sheetBack(); else if (sheet.classList.contains('on')) closeSheet(); else if (picking()) $('pickCancel').click(); });
 function swipeToClose(el, close, ok = () => true) {
   let y0 = null, dy = 0;
   el.addEventListener('touchstart', e => { y0 = innerWidth < 900 && el.scrollTop <= 0 && ok() && !e.target.closest('input,select,textarea,.filters,.seg') ? e.touches[0].clientY : null; dy = 0; }, {passive: true});

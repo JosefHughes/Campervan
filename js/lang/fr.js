@@ -4,6 +4,9 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra":"Andorre","Albania":"Albanie","Austria":"Autriche","Bosnia and Herz.":"Bosnie-Herzégovine","Belgium":"Belgique","Bulgaria":"Bulgarie","Belarus":"Biélorussie","Switzerland":"Suisse","Cyprus":"Chypre","Czechia":"Tchéquie","Germany":"Allemagne","Denmark":"Danemark","Estonia":"Estonie","Spain":"Espagne","Finland":"Finlande","United Kingdom":"Royaume-Uni","Greece":"Grèce","Croatia":"Croatie","Hungary":"Hongrie","Ireland":"Irlande","Iceland":"Islande","Italy":"Italie","Lithuania":"Lituanie","Latvia":"Lettonie","Moldova":"Moldavie","Montenegro":"Monténégro","Macedonia":"Macédoine du Nord","Malta":"Malte","Netherlands":"Pays-Bas","Norway":"Norvège","Poland":"Pologne","Romania":"Roumanie","Serbia":"Serbie","Russia":"Russie","Sweden":"Suède","Slovenia":"Slovénie","Slovakia":"Slovaquie","San Marino":"Saint-Marin","Turkey":"Turquie","Morocco":"Maroc", "France": "France", "Luxembourg": "Luxembourg", "Ukraine": "Ukraine", "Portugal": "Portugal", "Algeria": "Algérie", "Tunisia": "Tunisie"},
   dict: {
+    "You slept here": "Vous avez dormi ici",
+    "you slept here": "vous avez dormi ici",
+    "# stays": "# séjours",
     "Quiet, view, signal and what is here": "Calme, vue, réseau et ce qu'on trouve",
     "Find a place to sleep": "Trouver où dormir",
     "Trip here": "Voyage ici",
@@ -15,7 +18,7 @@ StillI18n({
     "Map filters and tools": "Filtres et outils de la carte",
     "Tools": "Outils",
     "Keep your trips if you lose your phone": "Gardez vos voyages si vous perdez votre téléphone",
-    "I have been here": "J’y suis déjà allé", "Not been here after all": "Finalement jamais venu ici", "Trips will skip it from now on": "Les voyages l’éviteront désormais", "Trips can include it again": "Les voyages peuvent à nouveau l’inclure",
+    "I have been here": "J’y suis déjà allé", "Not been here after all": "Finalement jamais venu ici", 
     "How was the night?": "Comment s'est passée la nuit ?", "One tap helps the next van.": "Un geste aide le prochain van.", "Slept well": "Bien dormi", "Noisy night": "Nuit bruyante", "Moved on or not allowed": "Délogé ou interdit", "More details": "Plus de détails", "Not now": "Pas maintenant", "Thank you. The next van will know.": "Merci. Le prochain van sera prévenu.",
     "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Bien dormir, en règle, ce soir : touchez « Dormir près d’ici ». Gratuit, sans inscription.",
     "Shared mission: help reach # checked spots on the sun coast": "Mission commune : aidez à atteindre # lieux vérifiés sur la côte du soleil",
@@ -153,7 +156,7 @@ StillI18n({
     'Meet in public places and trust your instincts. Emergencies: call #.': "Retrouvez-vous dans des lieux publics et fiez-vous à votre instinct. Urgences : appelez le #.", '# hours': "# heures", '# day': "# jour", '# days': "# jours",
     // quests, journal, van, me
     "This week's missions": "Missions de la semaine", 'Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.': "Les missions hebdo gardent la carte à jour. Les quêtes vous mènent sur les plus belles routes du Nord.",
-    'Quest lines · # of # complete': "Quêtes · # sur # terminées", 'Complete': "Terminé", 'Reached': "Atteint", 'Verify # spots': "Vérifier # lieux", 'Add # missing spots': "Ajouter # lieux manquants",
+    'Quest lines · # of # complete': "Quêtes · # sur # terminées", 'Complete': "Terminé", 'Verify # spots': "Vérifier # lieux", 'Add # missing spots': "Ajouter # lieux manquants",
     'Spend # nights on the road': "Passer # nuits sur la route", 'Discover # map tiles': "Découvrir # cases de carte", 'Write # journal notes': "Écrire # notes de carnet", 'Add # photos': "Ajouter # photos",
     'Sleep at free or wild spots # nights': "Dormir # nuits en bivouac ou lieu gratuit", 'Travel # days in a row': "Voyager # jours d’affilée", 'Make your first check-in': "Enregistrez votre première nuit",
     'No nights logged yet': "Aucune nuit enregistrée", 'Saved places': "Lieux enregistrés", '# places to sleep': "# lieux pour dormir", 'Days on the road in a row': "Jours de route d’affilée",
@@ -413,7 +416,6 @@ StillI18n({
     "Worth # h": "Vaut # h",
     "Worth a day": "Vaut une journée",
     "Worth # days": "Vaut # jours",
-    "No medal yet: travellers rate it when they sleep within 15 km.": "Pas encore de médaille : les voyageurs notent le lieu quand ils dorment à moins de 15 km.",
     "# of 5": "# sur 5",
     "Days from a start": "Des jours depuis un départ",
     "From A to B": "De A à B",

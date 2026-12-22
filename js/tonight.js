@@ -14,16 +14,16 @@ const taste = () => { const cs = S.checkins.filter(c => !/^demo/.test(c.id) && [
 let tst = null;
 const fits = p => !!tst && (p.t === 'camp' && tst.camp >= .5 || p.t === 'mh' && tst.mh >= .5 || tst.free >= .5 && feeInfo(p)[0] === 'free');
 // What a row says about a place beyond its name: price, services, season and how fresh the facts are.
-const rowFacts = (p, mine) => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p); return [mine && fits(p) ? 'like your nights' : '', sn && mine !== 2 ? `near <span translate="no">${esc(shortName(sn[0]))}</span>` : '', viewTag(p), {free: 'free', paid: 'paid'}[feeInfo(p)[0]] || '', p.t !== 'camp' && hasWc(p.g || {}) ? 'toilets' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
+const rowFacts = (p, mine) => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p); return [mine && fits(p) ? 'like your nights' : '', sn && mine !== 2 ? `near <span translate="no">${esc(shortName(sn[0]))}</span>` : '', viewTag(p), {free: 'free', paid: 'paid'}[feeInfo(p)[0]] || '', p.t !== 'camp' && hasWc(p.g || {}) ? 'toilets' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', sleptAt(p.k).length ? 'you slept here' : S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
 // The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there.
 const pickCard = (p, d) => { const T = C.TYPES[p.t], you = fits(p), sn = sightNear(p)?.[0], fs = rowFacts(p, sn && C.PH[sn.id] ? 2 : 1); // the photo already names the sight
   return `<div class="card pick" id="pick">${sn && C.PH[sn.id] ? shot(sn, `{name}<small>${kmTxt(hav(p, sn))} away</small>`) : ''}<p class="small"><b>${you ? 'Picked for you tonight' : 'Best bet tonight'}</b>${you ? ` · <span class="muted">learned from your ${tst.n} check-ins</span>` : ''}</p>
   <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>
   <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div></div>`; };
-// The photographed sights closest to here, must-sees from twice as far as gems, none out of season or by boat only.
+// The photographed sights closest to here that you have not seen, must-sees from twice as far as gems, none out of season or by boat only.
 function sightStrip(c) {
   const m = new Date().getMonth() + 1, d = L => hav(c, L) * (C.SEE[L.id]?.[0] || 1);
-  const ls = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && hav(c, L) < 400; }).sort((a, b) => d(a) - d(b)).slice(0, 8);
+  const ls = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && !been(L.id) && hav(c, L) < 400; }).sort((a, b) => d(a) - d(b)).slice(0, 8);
   return ls.length < 3 ? '' : `<h3 style="margin:20px 0 0">Beautiful places near here</h3><div class="strip">${ls.map(L => `<button data-lm="${L.id}">${shot(L, `{name}<small>${kmTxt(hav(c, L))} away</small>`)}</button>`).join('')}</div>`;
 }
 let tf = new Set(), tbest = false, tscroll = 0, tseq = 0;
@@ -52,7 +52,7 @@ async function openTonight(at) {
   const freeK = p => feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}) ? 8 : 5) : 0;
   // A night within 15 km of a must-see counts 12 km closer, of a smaller gem 8 km: the trip is the places, not the car parks.
   const sightK = p => { const s = sightNear(p); return s ? (s[1] === 1 ? 12 : 8) : 0; };
-  const rank = ([p, d]) => d - freeK(p) - sightK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
+  const rank = ([p, d]) => d + nightK(p) - freeK(p) - sightK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
   const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).slice(0, 50).map(x => x[0]);
   // An empty list says which single filter to turn off, and how many places that brings back.
   const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
