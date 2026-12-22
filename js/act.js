@@ -191,7 +191,7 @@ function openCheckin(c) {
       ${!L.key ? `<label for="cname">Name this place</label><input id="cname"${L.town ? ' translate="no"' : ''} value="${esc(L.label || '')}" placeholder="${esc(L.name)}" maxlength="60">` : ''}`
     : `${d.finding ? '<p class="small muted" id="cFind" role="status">Finding where you are…</p>' : ''}<div class="row"><button class="btn" id="useGps">${ICON.pin} Use my location</button><button class="btn alt" id="pick">Pick on the map</button></div>`}
     ${sn ? `<label><span>Rate this place:</span> <b translate="no">${esc(sn.name)}</b></label><div class="seg" id="fstars" role="group">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" class="${d.stars === n ? 'on' : ''}" aria-pressed="${d.stars === n}" aria-label="${n} of 5">${n} ★</button>`).join('')}</div>` : ''}
-    <details id="fmore" ${d.editId || d.more ? 'open' : ''}><summary style="padding:12px 0;color:var(--mute)">Nights, km, spend, note and photo</summary>
+    <details class="fold" id="fmore" ${d.editId || d.more ? 'open' : ''}><summary>Nights, km, spend, note and photo</summary>
     <div class="grid2"><div><label for="fdate">Date</label><input type="date" id="fdate" value="${esc(d.date)}" max="${today()}"></div>
     <div><label for="fnights">Nights here</label><input type="number" id="fnights" min="0" max="60" value="${esc(d.nights)}"></div>
     <div><label for="fkm">Km driven to get here</label><input type="number" id="fkm" min="0" value="${esc(d.km)}"></div>

@@ -524,7 +524,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
-const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
+const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => window.StillWords).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
 function shareTrip() { return need('trip').then(ok => ok && shareTrip()); }
 function tripCard() { return need('trip').then(ok => ok && tripCard()); }
 function openTrip(raw) { return need('trip').then(ok => ok && openTrip(raw)); }

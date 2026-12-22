@@ -139,8 +139,8 @@ function bindSun() {
   $('sday').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.day = +b.dataset.v; openSun(); };
   $('srad').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.radius = +b.dataset.v; sunState.grid = null; openSun(); };
 }
-// The trip planner's newer phrases live in data/trip.<lang>.json, so the first screen stays fast.
-if (window.StillMore) fetch(`data/trip.${StillLang.lang}.json`).then(r => r.json()).then(StillMore).catch(() => {});
+// The trip planner's newer phrases live in data/trip.<lang>.json, so the first screen stays fast. need() waits for them, so no English flashes by.
+if (window.StillMore) window.StillWords = fetch(`data/trip.${StillLang.lang}.json`).then(r => r.json()).then(StillMore).catch(() => {});
 // ----- route planner (state `route` lives in app.js) -----
 const DRIVE = [2, 3, 4, 6]; // hours of driving a day; six is the most anyone should plan (Josef)
 const KINDS = [['c', 'Coast'], ['l', 'Lakes'], ['m', 'Mountains'], ['f', 'Nature and hikes'], ['t', 'Towns and culture']];
@@ -573,7 +573,7 @@ async function planDays(st, how = st.pick ? '' : 'new') {
     <img class="rmap" src="${routeMap(rt.coords, from, tour.map(x => x.L), end)}" alt="Map of the route" width="720" height="440">
     <button class="btn wide" id="rshare">Share this trip</button>${st.sunny ? `<div class="card" style="margin-top:14px;padding:14px"><b><span>Rain is on its way to</span> <span translate="no">${esc(shortName(st.sunny.wet))}</span>.</b><p class="small muted" style="margin:4px 0 10px">The same places in another order get more sun, by the forecast.</p><button class="btn small" id="tSun">Use the sunnier order</button></div>` : ''}
     <p class="small muted" style="margin:10px 0 0">${one && !st.to.home ? `<span>towards</span> <span translate="no">${esc(st.to.name)}</span>. ` : ''}<span>${likes.length ? 'Chosen for what you love and the season.' : 'Chosen for the season.'}</span>${wet ? ' <span>Sunnier places weigh more in the forecast.</span>' : ''} <span>Driving times are road times for a van.</span>${fr.length ? ` <span>${fr.length === 1 ? 'One ferry on the way, shown on its day.' : fr.length + ' ferries on the way, each shown on its day.'}</span>` : st.lf ? '' : ' <span>No crossing over 2 hours.</span>'} <span>Fuel about</span> ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} <span>at ${S.settings.l100} L/100 km.</span></p>${rows.filter((x, i) => i >= gone && !(live && i === gone)).join('')}
-    ${live ? '' : resume}<button class="btn alt wide" id="tAdd">Add a place</button>${gone ? `<details style="margin-top:16px"><summary>Days behind you</summary>${rows.slice(0, gone).join('')}</details>` : ''}${credits(tour.map(x => x.L.id))}`;
+    ${live ? '' : resume}<button class="btn alt wide" id="tAdd">Add a place</button>${gone ? `<details class="fold"><summary>Days behind you</summary>${rows.slice(0, gone).join('')}</details>` : ''}${credits(tour.map(x => x.L.id))}`;
   st.shown = st.pick; showPlan(st); return true;
 }
 // A place on its day: the photo opens everything you can change about it.

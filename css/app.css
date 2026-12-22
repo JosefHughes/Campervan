@@ -270,3 +270,5 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 @media(prefers-reduced-motion:reduce){.shot img,.shot.wait::after{animation:none}}
 .easy .cap small{font-size:16px}
 .strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}.strip button{flex:0 0 172px;scroll-snap-align:center;padding:0}.strip .shot{height:100%;min-height:150px}.strip .cap{padding:48px 12px 10px}.strip .cap>b{font-size:17px}.pick .shot{margin:0 0 12px;min-height:170px}
+/* with the extras open the form is long: Save waits at its end instead of covering fields */
+#fmore[open] ~ .stick{position:static}

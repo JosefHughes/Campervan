@@ -393,7 +393,7 @@ for (const [name, locale, android] of [['iPhone SE', 'en-GB', false], ['Small An
   const { ctx, page } = await open(browser, PHONES[name], { locale });
   await page.addInitScript(() => { navigator.share = d => { window.shared = d; return Promise.resolve(); }; });
   await page.reload(); await page.locator('#oGo').click();
-  await page.locator('nav button[data-v=me]').click(); await page.locator('#atShare').scrollIntoViewIfNeeded();
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#meTest summary').click();
   check(await page.locator('#atJoin').count() === (android ? 1 : 0), `${name}: Join the test group only on an Android phone`);
   await page.locator('#atShare').click(); await page.waitForFunction(() => window.shared, null, { timeout: 3000 }).catch(() => {});
   const d = await page.evaluate(() => window.shared);
