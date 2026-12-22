@@ -209,7 +209,7 @@ function openRoute() {
     ${days && been ? `<label>Places you have been to</label>${seg('rbeen', [[0, 'Skip them'], [1, 'Gladly again']], v => !!v === !!S.settings.again)}` : ''}</details>
     <button class="btn wide" id="rgo">${st.plan ? 'Update my trip' : days ? `Plan my ${w.n} days` : 'Plan my trip'}</button>${st.plan ? '<button class="btn ghost wide" id="rclr">Delete this trip</button>' : ''}`;
   openSheet(st.plan ? `<h2 class="rp">Your trip</h2>${saved}<div class="row" style="margin-top:8px"><details id="redit"><summary class="btn small alt">Change the trip</summary>${form}</details>${fresh}</div><div id="rout">${st.plan}</div>${st.kind === 'days' ? tripNote(st) : ''}`
-    : `<h2 class="rp">Plan a trip</h2>${saved}${form}<div id="rout"></div>${round ? '<div id="rideas"></div>' : ''}`);
+    : `<h2 class="rp">Plan a trip</h2>${saved}${trips.length || st.to ? `<div class="row" style="margin-top:8px">${fresh}</div>` : ''}${form}<div id="rout"></div>${round ? '<div id="rideas"></div>' : ''}`);
   const on = (id, fn) => { if ($(id)) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { fn(b.dataset.v); edited(); } }; };
   sheet.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { const which = b.dataset.place, top = sheet.scrollTop;
     pickPlace(which, !round, pt => {
