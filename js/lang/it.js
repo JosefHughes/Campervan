@@ -4,6 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra": "Andorra", "Albania": "Albania", "Austria": "Austria", "Bosnia and Herz.": "Bosnia ed Erzegovina", "Belgium": "Belgio", "Bulgaria": "Bulgaria", "Switzerland": "Svizzera", "Cyprus": "Cipro", "Czechia": "Cechia", "Germany": "Germania", "Denmark": "Danimarca", "Estonia": "Estonia", "Spain": "Spagna", "Finland": "Finlandia", "France": "Francia", "United Kingdom": "Regno Unito", "Greece": "Grecia", "Croatia": "Croazia", "Hungary": "Ungheria", "Ireland": "Irlanda", "Iceland": "Islanda", "Italy": "Italia", "Lithuania": "Lituania", "Luxembourg": "Lussemburgo", "Latvia": "Lettonia", "Moldova": "Moldavia", "Montenegro": "Montenegro", "Macedonia": "Macedonia del Nord", "Malta": "Malta", "Netherlands": "Paesi Bassi", "Norway": "Norvegia", "Poland": "Polonia", "Portugal": "Portogallo", "Romania": "Romania", "Serbia": "Serbia", "Russia": "Russia", "Sweden": "Svezia", "Slovenia": "Slovenia", "Slovakia": "Slovacchia", "San Marino": "San Marino", "Turkey": "Turchia", "Ukraine": "Ucraina", "Morocco": "Marocco", "Algeria": "Algeria", "Tunisia": "Tunisia", "Belarus": "Bielorussia"},
   dict: {
+    "I have been here": "Ci sono già stato", "Not been here after all": "In realtà non ci sono stato", "Trips will skip it from now on": "I viaggi lo salteranno d'ora in poi", "Trips can include it again": "I viaggi possono includerlo di nuovo",
     "How was the night?": "Com'è andata la notte?",
     "One tap helps the next van.": "Un tocco aiuta il prossimo camper.",
     "Slept well": "Dormito bene",
@@ -341,7 +342,6 @@ StillI18n({
     "# km off the road": "# km dalla strada",
     "# m off the road": "# m dalla strada",
     "LPG": "GPL",
-    "Clear route": "Cancella percorso",
     "New trip": "Nuovo viaggio",
     "Saved trips": "Viaggi salvati",
     "Stops on the way": "Tappe lungo la strada",

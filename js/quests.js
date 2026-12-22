@@ -2,7 +2,7 @@
 // never weigh on the first paint. Until then StillContent.LM is {} and QUESTS is [].
 window.StillContent.PH = {}; window.StillContent.WHY = {}; window.StillContent.photos = fetch('data/photos.json').then(r => r.json()).then(p => { Object.assign(window.StillContent.PH, p); }).catch(() => {}); // sight id -> [artist, licence, licence link, Commons title] (tools/photos.py)
 // Why each sight is worth the stop, one line in the traveller's language. No line, no sight: tests/accuracy.js checks.
-fetch(`data/why.${window.StillLang?.lang || 'en'}.json`).then(r => r.json()).then(w => { Object.assign(window.StillContent.WHY, w); }).catch(() => {});
+window.StillContent.why = fetch(`data/why.${window.StillLang?.lang || 'en'}.json`).then(r => r.json()).then(w => { Object.assign(window.StillContent.WHY, w); }).catch(() => {});
 Object.assign(window.StillContent, (() => {
   // Landmarks: [id, name, lat, lon]. The point is where a driver arrives (car park, visitor centre,
   // viewpoint), checked 2026-12-18 against OpenStreetMap-based Overture places; tests/accuracy.js keeps them reachable.
