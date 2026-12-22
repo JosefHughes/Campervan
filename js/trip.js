@@ -337,11 +337,13 @@ function tripDays(from, tour, dh, end = from) {
   }
   return days;
 }
-// The sights worth asking the road about: in season, reachable without a ferry (kind x), nearest 40 within a day's reach.
+// The sights worth asking the road about: in season, reachable without a ferry (kind x), the 49 nearest (all one road-time
+// call takes), must-sees from twice as far as gems, so gems close by never crowd the great places out.
 // One way, the sights within a detour of the line to where you are heading.
+const sightTier = L => (C.SEE[L.id] || [1])[0];
 const tripPool = (from, n, dh, mon, end = from, lf = false) => { const B = Math.min(Math.max(dh * KMH * n * .75, hav(from, end) * 1.15), 2400), off = L => hav(from, L) + hav(L, end);
   return Object.values(C.LM).filter(L => { const s = C.SEE[L.id] || [1, 8, '']; return !s[2].includes('x') && (lf || !s[2].includes('y')) && (!s[3] || (s[3] <= s[4] ? mon >= s[3] && mon <= s[4] : mon >= s[3] || mon <= s[4])) && off(L) <= B; })
-    .sort((a, b) => off(a) - off(b)).slice(0, 40); };
+    .sort((a, b) => off(a) * sightTier(a) - off(b) * sightTier(b)).slice(0, 49); };
 function buildTour(from, n, dh, likes, mon, wet, end = from, lf = false) {
   const cand = tripPool(from, n, dh, mon, end, lf).map(L => ({L, see: C.SEE[L.id] || [1, 8, '']})).filter(x => { const g = leg(from, x.L), b = leg(x.L, end); return g && b && g.h + b.h <= n * dh; })
     .map(x => ({...x, h: x.see[1], val: (x.see[0] === 1 ? 10 : 6) * (x.see[1] / 8) ** .7 * (1 + .6 * [...x.see[2]].filter(k => likes.includes(k)).length) * (wet?.[x.L.id] ?? 1) * ({Gold: 1.3, Silver: 1.15, Bronze: 1.05}[medalOf(x.L.id)?.name] || 1)}));

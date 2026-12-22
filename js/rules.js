@@ -81,6 +81,7 @@ window.StillContent.OFFICER = {
 // Typical seasons only; dates move with snow every year.
 window.StillContent.WINTER = {
   trollstigen: [10, 5, 'https://www.vegvesen.no/trafikk/'], strynefjell: [10, 6, 'https://www.vegvesen.no/trafikk/'], sognefjell: [11, 5, 'https://www.vegvesen.no/trafikk/'],
+  kjerag: [11, 5, 'https://www.vegvesen.no/trafikk/'], hamningberg: [11, 5, 'https://www.vegvesen.no/trafikk/'],
   aurland: [11, 6, 'https://www.vegvesen.no/trafikk/'], valdresflye: [12, 4, 'https://www.vegvesen.no/trafikk/'], vildmark: [10, 6, 'https://www.trafikverket.se/trafikinformation/'],
 };
 // The shared sun-coast mission card, shown in the sleep list and on the game screen (both load this file).

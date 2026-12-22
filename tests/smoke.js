@@ -127,8 +127,9 @@ for (const [name, device] of Object.entries(PHONES)) {
     const real = {nagu: [1855, 87923], krakow: [2015, 75887]}, road = (a, b) => real[b.id] && a === from ? real[b.id] : real[a.id] && b === from ? real[a.id] : [hav(a, b) * 1.25, hav(a, b) * 1.25 / 80 * 3600];
     legs = {ids: new Map(ps.map((p, i) => [p, i])), km: ps.map(a => ps.map(b => road(a, b)[0])), h: ps.map(a => ps.map(b => road(a, b)[1] / 3600 * VAN))};
     const t = buildTour(from, 14, 6, [], 7, null), ds = tripDays(from, t, 6); legs = null;
-    return {ids: t.map(x => x.L.id), h: Math.max(...ds.map(d => d.dh)), cc: [...new Set(t.map(x => countryAt(x.L.lat, x.L.lon)))]}; });
+    return {pool: pool.length, must: pool.filter(L => sightTier(L) === 1).length, ids: t.map(x => x.L.id), h: Math.max(...ds.map(d => d.dh)), cc: [...new Set(t.map(x => countryAt(x.L.lat, x.L.lon)))]}; });
   check(far.h <= 6 + 1e-6 && !far.ids.includes('nagu') && !far.ids.includes('krakow'), '14 days from Stockholm use road times (Finland and Poland are a day or more round the sea, so not picked) and drive at most 6 h a day: ' + JSON.stringify(far));
+  check(far.pool <= 49 && far.must >= 25, 'Gems close by never crowd the must-sees out of a long trip: ' + far.must + ' of ' + far.pool);
   // One way (Josef: "heading towards Denmark"): ends there, sights on the way, no day over the hours chosen.
   const oneway = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, to = {lat: 55.68, lon: 12.57}, t = buildTour(from, 7, 4, [], 7, null, to), ds = tripDays(from, t, 4, to);
     return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), end: ds.at(-1).to === to || ds.at(-1).see.length === 0 && ds.at(-1).to === to}; });
@@ -395,6 +396,8 @@ console.log('Offline');
   await page.locator('#oNear').click(); // the welcome screen does not come back after this
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   const len0 = await page.evaluate(() => history.length);
+  // Playwright's own evaluate() calls count as a user gesture in Chrome; only real taps may, as on a phone.
+  await page.addInitScript(() => { let on = false; for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { on = true; }, true); Object.defineProperty(navigator, 'userActivation', { value: { get hasBeenActive() { return on; } } }); });
   await page.reload(); // now the worker controls the page and caches what it fetches
   // The answer, not an app: a returning traveller sees tonight's best place and Navigate without a single tap.
   check(await page.waitForFunction(() => document.querySelector('#pick a.btn')?.getBoundingClientRect().bottom <= innerHeight, null, { timeout: 10000 }).then(() => true, () => false), 'a returning traveller opens onto tonight\'s best place with Navigate on screen, zero taps'); // once the sheet has slid up
@@ -402,6 +405,7 @@ console.log('Offline');
   await ctx.route(/\/api\/route\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { type: 'LineString', coordinates: [[-7.93, 37.02], [-8.3, 37.08], [-8.67, 37.1]] }, distance: 75000, duration: 3600 }] }) }));
   const plan = async () => { await page.locator('#routeBtn').click(); await page.locator('#rgo').click(); return page.locator('#rout .card').first().waitFor({ timeout: 15000 }).then(() => page.locator('#rout').innerText(), () => ''); };
   // It opened before any tap: no Back entry until one (Chrome and Safari skip a page that pushes history untouched, so X or Back left the app).
+  await page.evaluate(() => Promise.all(document.querySelector('#sheet').getAnimations().map(a => a.finished.catch(() => {})))); // a tap on a sheet still sliding up misses the X
   const pushed = await page.evaluate(n => history.length > n, len0);
   await page.locator('#sheet.on .x').click(); await page.waitForTimeout(600);
   check(!pushed && page.url().startsWith(BASE) && await page.locator('#sheet.on').count() === 0 && await page.evaluate(n => history.length === n, len0), 'X on the list that opens by itself closes it and stays in the app');
