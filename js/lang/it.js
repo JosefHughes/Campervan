@@ -735,6 +735,7 @@ StillI18n({
     "Bronze": "Bronzo",
     "# ★ · # ratings": "# ★ · # valutazioni",
     "Must-see": "Da non perdere",
+    "Check in within # km to count it.": "Fai il check-in entro # km per farlo contare.",
     "Worth # h": "Vale # h",
     "Worth a day": "Vale una giornata",
     "Worth # days": "Vale # giorni",

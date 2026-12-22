@@ -398,6 +398,7 @@ StillI18n({
     "Bronze": "Brons",
     "# ★ · # ratings": "# ★ · # beoordelingen",
     "Must-see": "Must-see",
+    "Check in within # km to count it.": "Check in binnen # km om hem mee te tellen.",
     "Worth # h": "# u waard",
     "Worth a day": "Een dag waard",
     "Worth # days": "# dagen waard",
