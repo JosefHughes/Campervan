@@ -42,33 +42,35 @@ function renderQuests() {
   const w = ST.thisWeek;
   $('questsOut').innerHTML = `${BACK_ME}<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.</p></div></div>
   ${sunMission() ? `<div style="margin-bottom:22px">${sunMission()}</div>` : ''}<h3 style="margin:0 0 10px">This week's missions</h3>
-  <div class="cards" style="margin-bottom:22px">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)); const done = v >= m.n; return `<div class="card" style="${done ? 'border-color:var(--good)' : ''}"><div class="qhead"><b>${esc(m.t)}</b><span class="tag" style="${done ? 'background:var(--good);color:#0b2228' : ''}">${done ? 'Done' : v + '/' + m.n}</span></div><div class="qbar"><i style="width:${v / m.n * 100}%;background:var(--good)"></i></div><span class="small" style="color:var(--gold)">+150 XP, +80 coins</span></div>`; }).join('')}</div>
-  <h3 style="margin:0 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
-  <div class="cards">${[...ST.quests].sort((a, b) => qNear(a.q) - qNear(b.q)).map(({q, got, done}) => `<div class="card" style="${done ? 'border-color:' + q.color : ''}">
-    <div class="qhead"><h3 style="color:${q.color}">${esc(q.name)}</h3><span class="tag" style="${done ? `background:${q.color};color:#0b2228` : ''}">${done ? 'Complete' : `${Math.min(got.length, q.need)}/${q.need}`}</span></div>
-    <p class="small muted" style="margin:6px 0 0"><span>${esc(QB[q.id])}</span> <span>Sleep within 15 km of any ${q.need} of ${q.ids.length}.</span></p>
-    <div class="qbar"><i style="width:${Math.min(100, got.length / q.need * 100)}%;background:${q.color}"></i></div>
-    <div class="small"><b style="color:var(--gold)">+${q.xp} XP</b> · <b style="color:var(--gold)">${q.coins} coins</b></div>
-    <div class="stops">${q.ids.map(id => `<button class="stop ${ST.lmSeen.has(id) ? 'done' : ''}" data-lm="${id}">${esc(C.LM[id].name)}</button>`).join('')}</div></div>`).join('')}</div>`;
+  <div class="card missions">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)), done = v >= m.n; return `<div><i class="ring" style="--p:${v / m.n * 100}%" aria-hidden="true">${done ? ICON.check : ''}</i><span><b>${esc(m.t)}</b><small>+150 XP, +80 coins</small></span><span class="tag">${done ? 'Done' : v + '/' + m.n}</span></div>`; }).join('')}</div>
+  <h3 style="margin:28px 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
+  <div class="cards">${[...ST.quests].sort((a, b) => qNear(a.q) - qNear(b.q)).map(({q, got, done}) => { const ids = [...q.ids].sort((a, b) => !!C.PH?.[b] - !!C.PH?.[a] || hav(here(), C.LM[a]) - hav(here(), C.LM[b])), top = C.PH?.[ids[0]] && C.LM[ids[0]];
+    return `<section class="card quest" style="--q:${q.color}">${top ? `<figure class="shot"><img src="data/photos/${top.id}.webp" alt="" decoding="async" loading="lazy"><figcaption class="cap"><b>${esc(q.name)}</b></figcaption></figure>` : `<h3>${esc(q.name)}</h3>`}
+    <div class="qbar"><i style="width:${Math.min(100, got.length / q.need * 100)}%"></i></div>
+    <p class="small" style="margin:0;display:flex;justify-content:space-between;gap:10px"><b>${done ? 'Complete' : `${Math.min(got.length, q.need)}/${q.need}`}</b><span class="muted"><span>+${q.xp} XP</span> · <span>${q.coins} coins</span></span></p>
+    <p class="small muted" style="margin:8px 0 0"><span>${esc(QB[q.id])}</span> <span>Sleep within 15 km of any ${q.need} of ${q.ids.length}.</span></p>
+    <div class="stops">${q.ids.map(id => `<button class="stop ${ST.lmSeen.has(id) ? 'done' : ''}" data-lm="${id}">${esc(shortName(C.LM[id]))}</button>`).join('')}</div></section>`; }).join('')}</div>${credits(ST.quests.flatMap(({q}) => q.ids))}`;
+  if (!C.PH) C.photos?.then(() => view === 'quests' && renderQuests());
 }
 $('questsOut').addEventListener('click', e => { const s = e.target.closest('[data-lm]'); if (!s) return; const L = C.LM[s.dataset.lm]; setView('map'); flyTo(L.lon, L.lat, 9); openLandmark(L.id); });
 
 // ================= journal =================
 function renderJournal() {
   const es = [...ST.per].reverse(), cur = S.settings.cur;
-  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2>${ST.count ? `<p class="muted" style="margin:4px 0 0"><span>${ST.count} check-ins</span> · ${fmt(ST.km)} km · <span>${ST.nights} nights</span> · ${fmt(ST.spend)} ${esc(cur)} <span>spent</span> · <span>${ST.verifies} spots verified</span></p>` : ''}</div><button class="btn" id="jNew">${ICON.pin} Check in</button>${ST.count ? '<button class="btn alt" id="jShare">Share with family</button><button class="btn alt" id="jCard">Trip card</button>' : ''}</div>
+  $('journalOut').innerHTML = `<div class="sectionhead"><div><h2>Journal</h2>${ST.count ? `<p class="muted" style="margin:4px 0 0"><span>${ST.count} check-ins</span> · ${fmt(ST.km)} km · <span>${ST.nights} nights</span> · ${fmt(ST.spend)} ${esc(cur)} <span>spent</span> · <span>${ST.verifies} spots verified</span></p>` : ''}</div>${ST.count ? `<button class="btn" id="jNew">${ICON.pin} Check in</button>` : ''}${ST.count ? '<button class="btn alt" id="jShare">Share with family</button><button class="btn alt" id="jCard">Trip card</button>' : ''}</div>
   ${es.length ? es.map(({c, parts, gained}) => `<div class="entry"><span class="dot"></span><div>
     <div class="row" style="justify-content:space-between"><div><b style="font-size:17px">${esc(c.name)}</b> <span class="muted small">${esc(c.cc || '')}</span></div><span class="small muted">${fmtDate(c.date)}</span></div>
     <div class="small muted">${c.nights} night${c.nights == 1 ? '' : 's'} · ${(STAYS.find(s => s[0] === c.stay) || ['', 'Other'])[1]}${c.km !== '' ? ' · ' + fmt(c.km) + ' km' : ''}${c.spend !== '' ? ' · ' + fmt(c.spend) + ' ' + esc(cur) : ''}</div>
     ${c.note ? `<p style="margin:6px 0;white-space:pre-wrap">${esc(c.note)}</p>` : ''}${c.photo ? `<img data-photo="${esc(c.photo)}" alt="Photo from ${esc(c.name)}">` : ''}
     <div class="xpchips"><span style="background:var(--gold);color:#1a1a1a;font-weight:700">+${gained} XP</span>${parts.map(p => `<span>${esc(p[0])} +${p[1]}</span>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn small ghost" data-edit="${c.id}">Edit</button><button class="btn small ghost" data-del="${c.id}">Delete</button><button class="btn small ghost" data-show="${c.id}">Show on map</button></div></div></div>`).join('')
-  : '<div class="card empty"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Stillspot turns it into a journal, a travel map and XP.</p></div>'}`;
+  : '<div class="card empty"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Stillspot turns it into a journal, a travel map and XP.</p><button class="btn wide" id="jNew">Check in</button><button class="btn alt wide" id="jFind">Find a place to sleep</button></div>'}`;
   fillPhotos($('journalOut'));
 }
 $('journalOut').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'jNew') { draft = null; openCheckin(); return; }
+  if (b.id === 'jFind') { setView('map'); $('tonightBtn').click(); return; }
   if (b.id === 'jShare') { shareTrip(); return; }
   if (b.id === 'jCard') { tripCard(); return; }
   const c = S.checkins.find(x => x.id === (b.dataset.edit || b.dataset.del || b.dataset.show)); if (!c) return;
@@ -214,8 +216,10 @@ function openLandmark(id) {
   openSheet(`${C.PH[id] ? shot(L, '{name}', 'big') : ''}<span class="tag" style="background:var(--gold);color:#1a1a1a">${tier === 2 ? 'Hidden gem' : 'Must-see'}</span>${seen ? ' <span class="tag">Reached</span>' : ''} <span class="tag">${worthOf(id)}</span>
     <h2 style="margin:10px 0 4px">${esc(L.name)}</h2>${whyOf(id, 'p')}<p class="small" style="margin:0 0 6px">${medalChip(id) || '<span class="muted">No medal yet: travellers rate it when they sleep within 15 km.</span>'}</p><p class="muted small" style="margin:0 0 10px"><span>${kmTxt(hav(here(), L))} away</span>. <span>Check in within 15 km to count it.</span></p>
     ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: <span>${esc(QB[q.id])}</span></p>`).join('')}${winterNote(id)}
-    <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a><button class="btn alt" id="lmNear">Sleep spots nearby</button>${seen ? '' : `<button class="btn alt" id="lmBeen" aria-pressed="${!!S.been?.[id]}">${S.been?.[id] ? 'Not been here after all' : 'I have been here'}</button>`}</div>${credits([id])}`);
+    <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
+    <div class="acts4"><button id="lmNear">${ICO.moon}<span>Sleep spots nearby</span></button><button id="lmTrip">${ICO.road}<span>Trip here</span></button>${seen ? '' : `<button id="lmBeen" aria-pressed="${!!S.been?.[id]}">${ICON.check}<span>${S.been?.[id] ? 'Not been here after all' : 'I have been here'}</span></button>`}</div>${credits([id])}`);
   if ($('lmBeen')) $('lmBeen').onclick = () => { S.been ||= {}; if (S.been[id]) delete S.been[id]; else S.been[id] = Date.now(); save(); openLandmark(id); toast(S.been[id] ? 'Trips will skip it from now on' : 'Trips can include it again'); };
+  $('lmTrip').onclick = () => tripTo(L.name, L);
   $('lmNear').onclick = () => { flyTo(L.lon, L.lat, 10); openTonight({lat: L.lat, lon: L.lon}); };
 }
 

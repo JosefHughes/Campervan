@@ -4,9 +4,16 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra":"Andorre","Albania":"Albanie","Austria":"Autriche","Bosnia and Herz.":"Bosnie-Herzégovine","Belgium":"Belgique","Bulgaria":"Bulgarie","Belarus":"Biélorussie","Switzerland":"Suisse","Cyprus":"Chypre","Czechia":"Tchéquie","Germany":"Allemagne","Denmark":"Danemark","Estonia":"Estonie","Spain":"Espagne","Finland":"Finlande","United Kingdom":"Royaume-Uni","Greece":"Grèce","Croatia":"Croatie","Hungary":"Hongrie","Ireland":"Irlande","Iceland":"Islande","Italy":"Italie","Lithuania":"Lituanie","Latvia":"Lettonie","Moldova":"Moldavie","Montenegro":"Monténégro","Macedonia":"Macédoine du Nord","Malta":"Malte","Netherlands":"Pays-Bas","Norway":"Norvège","Poland":"Pologne","Romania":"Roumanie","Serbia":"Serbie","Russia":"Russie","Sweden":"Suède","Slovenia":"Slovénie","Slovakia":"Slovaquie","San Marino":"Saint-Marin","Turkey":"Turquie","Morocco":"Maroc", "France": "France", "Luxembourg": "Luxembourg", "Ukraine": "Ukraine", "Portugal": "Portugal", "Algeria": "Algérie", "Tunisia": "Tunisie"},
   dict: {
+    "Quiet, view, signal and what is here": "Calme, vue, réseau et ce qu'on trouve",
+    "Find a place to sleep": "Trouver où dormir",
+    "Trip here": "Voyage ici",
+    "Near here": "Tout près",
+    "Share": "Partager",
+    "Contact, owner and source": "Contact, exploitant et source",
+    "Previous spot": "Lieu précédent",
+    "Next spot": "Lieu suivant",
     "Map filters and tools": "Filtres et outils de la carte",
     "Tools": "Outils",
-    "Share, owner and source": "Partage, propriétaire et source",
     "Keep your trips if you lose your phone": "Gardez vos voyages si vous perdez votre téléphone",
     "I have been here": "J’y suis déjà allé", "Not been here after all": "Finalement jamais venu ici", "Trips will skip it from now on": "Les voyages l’éviteront désormais", "Trips can include it again": "Les voyages peuvent à nouveau l’inclure",
     "How was the night?": "Comment s'est passée la nuit ?", "One tap helps the next van.": "Un geste aide le prochain van.", "Slept well": "Bien dormi", "Noisy night": "Nuit bruyante", "Moved on or not allowed": "Délogé ou interdit", "More details": "Plus de détails", "Not now": "Pas maintenant", "Thank you. The next van will know.": "Merci. Le prochain van sera prévenu.",

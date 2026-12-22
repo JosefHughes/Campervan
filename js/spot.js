@@ -78,13 +78,14 @@ function facts(g, stay) {
   if (g.seasonal && g.seasonal !== 'no') out.push(`<span>Seasonal${g.seasonal !== 'yes' ? ': ' + esc(g.seasonal) : ''}</span>`);
   if (g.at) out.push(`<span>At ${esc(g.at)}</span>`);
   if (KIDTXT[g._kid]) out.push(`<span class="yes">${KIDTXT[g._kid]}</span>`);
-  return out.join('');
+  return out.sort((a, b) => a.includes('class="no"') - b.includes('class="no"')).join('');
 }
 // "Can I stay here?": the three answers a traveller needs before driving there, each with its source.
 // Unknowns invite whoever is there to answer, for bonus XP.
 function stayBox(p) {
   const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe;
-  const row = (a, col, src, q) => `<li style="--c:${col}"><b style="color:${col}">${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b> ${src[0] === 'Not known yet' ? '' : `<span class="small muted">· ${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<br><span class="small" translate="no">"${esc(q)}"</span>` : ''}</li>`;
+  const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12'};
+  const row = (a, col, src, q) => `<li style="--c:${col}"><i aria-hidden="true">${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i><div><b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>${src[0] === 'Not known yet' ? '' : `<span class="small muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span class="small" translate="no">"${esc(q)}"</span>` : ''}</div></li>`;
   const [tr, , how] = tierOf(p), tw = townAt(p), lv = p.g?._live;
   const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(lv.t)}</span>${lv.all ? ' · <span>Open all year, says its website</span>' : ''}` : `<span>${freshOf(p)[0]}</span>`;
   return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>${how && lv.q ? `<p class="small" style="margin:2px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}<ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
@@ -113,6 +114,10 @@ function commonsPhotos(p) {
     .slice(0, 3).map(i => ({src: i.thumburl, page: i.descriptionurl, by: txt(i.extmetadata?.Artist?.value) || 'Unknown', lic: txt(i.extmetadata?.LicenseShortName?.value) || 'see source'}))).catch(() => []);
   PH.set(p.k, pr); return pr;
 }
+const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICO = {moon: ico('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), road: ico('M6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18c6 0 1-11 7-12'), share: ico('M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7')};
+// A trip to this place, from wherever the traveller is: the planner opens with To filled in, and Back returns here.
+const tripTo = (name, {lat, lon}, k) => need('trip').then(ok => { if (ok) { drill(k); showTrip({...newTrip(), kind: 'ab', oneway: true, to: {name, lat, lon}}); } });
 function openPoi(k) {
   window.StillMetrics?.hit('spot-open');
   const p = getPoi(k); if (!p) return;
@@ -121,22 +126,28 @@ function openPoi(k) {
   const T = C.TYPES[p.t] || {label: p.t, color: '#888'}, g = p.g || {}, from = here(), d = hav(from, p), cc = countryAt(p.lat, p.lon);
   const isSleep = T.group === 'sleep', fav = S.favs.includes(k);
   const site = g.website ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
-  openSheet(`<h2 style="margin:0 0 4px">${nameHtml(p)}</h2>
+  // The spots of the list this one was opened from: step to the next without going back and scrolling to where you were.
+  const row = [...new Set((sheetStack.at(-1)?.nodes || []).flatMap(n => [...n.querySelectorAll?.('[data-k]') || []].map(b => b.dataset.k)))].filter(getPoi), at = row.indexOf(k), sn = isSleep && sightNear(p)?.[0];
+  openSheet(`${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} away</small>`)}</button>` : ''}<h2 style="margin:0 0 4px">${nameHtml(p)}</h2>
     <p class="muted small" style="margin:0"><span>${esc(T.label)}</span>${cc ? ` · <span>${esc(cc)}</span>` : ''} · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}</p>
-    <div class="acts3"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
-    ${isSleep ? '<button class="btn alt" id="pCheck">Sleep here</button>' : ''}
-    <button class="btn alt" id="pFav" aria-pressed="${fav}" aria-label="${fav ? 'Saved' : 'Save'}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}</button></div>
+    <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
+    <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
     ${isSleep ? stayBox(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
-    <div class="wph" id="wph"></div><div class="fresh" id="wx" style="display:none"></div>
+    <div class="wph" id="wph"></div><div id="wx"></div>
     <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>
     <div class="folds">${isSleep ? viewBox(p) : ''}<details class="fold" id="sky" style="display:none"></details>${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') : ''}
-    <details class="fold"><summary>Share, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}
-    <button class="btn small alt" id="pShare" style="margin-top:12px">Share this spot</button>
+    <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
-    <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p></details></div>
+    <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
     <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small alt" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button><button class="btn small ghost" id="pNote">Write a note</button></div></div>
     <p class="small muted" style="margin:16px 0 0"><span>Emergency:</span> <b>112</b> <span>anywhere in Europe.</span></p>`);
+  if (row.length > 1 && at >= 0) {
+    const step = (d, label, svg) => { const b = document.createElement('button'); b.className = 'step1'; b.innerHTML = svg; b.setAttribute('aria-label', label); b.disabled = !row[at + d]; b.onclick = () => { const q = getPoi(row[at + d]); sentTo([q.k]); flyTo(q.lon, q.lat, 13); openPoi(q.k); }; sheet.querySelector('.top .x').before(b); };
+    step(-1, 'Previous spot', ICON.back); step(1, 'Next spot', ICON.back);
+  }
+  if ($('pSight')) $('pSight').onclick = () => { flyTo(sn.lon, sn.lat, 9); drill(k); openLandmark(sn.id); };
+  $('pTrip').onclick = () => tripTo(sheet.querySelector('h2').textContent, p, k);
   if ($('pGap')) $('pGap').onclick = () => { drill(k); openVerify(k); };
   $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
   if ($('pCop')) $('pCop').onclick = () => { drill(k); officerSheet(cc, p); };
@@ -147,7 +158,7 @@ function openPoi(k) {
   if ($('pRate')) $('pRate').onclick = () => { drill(k); openVerify(k, 'view'); };
   if (T.group === 'sleep' || T.group === 'view') commonsPhotos(p).then(ph => { const el = $('wph'); if (el && selKey === k && ph.length) el.innerHTML = ph.map(x => `<a href="${esc(x.page)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="Photo near this spot" loading="lazy"><small>${esc(x.by)} · ${esc(x.lic)}</small></a>`).join('') + '<p class="small muted">Photos taken near here, from Wikimedia Commons. They may not show the spot itself.</p>'; });
   sheet.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickReport(p, b.dataset.quick));
-  weather(p.lat, p.lon).then(w => { const el = $('wx'); if (!w || !el || selKey !== k) return; el.style.display = 'flex'; el.innerHTML = w; });
+  weather(p.lat, p.lon).then(w => { const el = $('wx'); if (!w || !el || selKey !== k) return; el.innerHTML = w; });
   if (isSleep) sky(p.lat, p.lon).then(w => { const el = $('sky'); if (!w || !el || selKey !== k) return; el.style.display = 'block'; el.innerHTML = w; });
   $('pFav').onclick = () => { S.favs = fav ? S.favs.filter(x => x !== k) : [...S.favs, k]; save(); openPoi(k); };
 }

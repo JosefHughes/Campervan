@@ -4,9 +4,16 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österrike","Bosnia and Herz.":"Bosnien och Hercegovina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Cypern","Czechia":"Tjeckien","Germany":"Tyskland","Denmark":"Danmark","Estonia":"Estland","Spain":"Spanien","France":"Frankrike","United Kingdom":"Storbritannien","Greece":"Grekland","Croatia":"Kroatien","Hungary":"Ungern","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Moldavien","Macedonia":"Nordmakedonien","Netherlands":"Nederländerna","Norway":"Norge","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Ryssland","Sweden":"Sverige","Slovenia":"Slovenien","Slovakia":"Slovakien","Turkey":"Turkiet","Ukraine":"Ukraina","Morocco":"Marocko", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algeriet", "Tunisia": "Tunisien"},
   dict: {
+    "Quiet, view, signal and what is here": "Lugn, utsikt, täckning och vad som finns",
+    "Find a place to sleep": "Hitta en plats att sova på",
+    "Trip here": "Resa hit",
+    "Near here": "Nära hit",
+    "Share": "Dela",
+    "Contact, owner and source": "Kontakt, ägare och källa",
+    "Previous spot": "Föregående plats",
+    "Next spot": "Nästa plats",
     "Map filters and tools": "Kartfilter och verktyg",
     "Tools": "Verktyg",
-    "Share, owner and source": "Dela, ägare och källa",
     "Keep your trips if you lose your phone": "Behåll dina resor om du tappar telefonen",
     "I have been here": "Jag har varit här", "Not been here after all": "Har inte varit här ändå", "Trips will skip it from now on": "Resor hoppar över platsen från och med nu", "Trips can include it again": "Resor kan ta med platsen igen",
     "How was the night?": "Hur var natten?", "One tap helps the next van.": "Ett tryck hjälper nästa van.", "Slept well": "Sov gott", "Noisy night": "Stökig natt", "Moved on or not allowed": "Ombedd att flytta eller inte tillåtet", "More details": "Fler detaljer", "Not now": "Inte nu", "Thank you. The next van will know.": "Tack. Nästa van får veta.",

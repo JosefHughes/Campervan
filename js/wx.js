@@ -68,8 +68,14 @@ async function weather(lat, lon) {
   if (!wxCache.has(key)) wxCache.set(key, StillWx.daily([{lat, lon}], 3).then(a => a[0] && {daily: a[0]}));
   const w = await wxCache.get(key); if (!w?.daily) return '';
   const d = w.daily, t = s => (s || '').slice(11, 16);
-  const days = [0, 1, 2].map(i => `<span style="white-space:nowrap"><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°, <span>${d.precipitation_sum[i] ? d.precipitation_sum[i].toFixed(1) + ' mm' : 'dry'}</span>, <span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></span>`);
+  const days = [0, 1, 2].map(i => { const rain = d.precipitation_sum[i], hi = Math.round(d.temperature_2m_max[i]), lo = Math.round(d.temperature_2m_min[i]), up = (Date.parse(d.sunset[i]) - Date.parse(d.sunrise[i])) / 1000 || 1, sun = d.sunshine_duration[i] / up;
+    return `<div><b>${i ? new Date(d.time[i] + 'T12:00').toLocaleDateString(document.documentElement.lang, {weekday: 'short'}) : 'Tonight'}</b>${wxIcon(rain >= 1 ? hi <= 1 ? 'snow' : 'rain' : sun > .6 ? 'sun' : sun > .25 ? 'part' : 'cloud')}<strong>${i ? `${hi}°<small> ${lo}°</small>` : lo + '°'}</strong><span>${rain ? rain.toFixed(1) + ' mm' : 'dry'}</span><span>wind ${Math.round(d.wind_speed_10m_max[i])} m/s</span></div>`; });
   const gust = Math.round(Math.max(...(d.wind_gusts_10m_max || [0]).slice(0, 2))), windy = d.wind_speed_10m_max[0] >= 14 || gust >= 17, cold = d.temperature_2m_min[0] <= -15;
   const storm = gust >= 20 ? `<p style="margin:0 0 6px;color:var(--bad);font-weight:600">Storm warning: gusts up to ${gust} m/s in the next two days. Pick a sheltered spot, park nose into the wind, and keep the awning and roof closed.</p>` : '';
-  return `<i style="background:${windy || cold ? 'var(--bad)' : 'var(--gold)'}"></i><div>${storm}${days.join('<br>')}<br><span class="muted"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <span>strong wind, park sheltered</span>' : ''}${cold ? ' · <span>very cold night</span>' : ''}</span></div>`;
+  return `${storm}<div class="wx3">${days.join('')}</div><p class="small muted" style="margin:8px 0 0"><span>Sun ${t(d.sunrise[0])}–${t(d.sunset[0])}</span>${windy ? ' · <b style="color:var(--bad)">strong wind, park sheltered</b>' : ''}${cold ? ' · <b style="color:var(--bad)">very cold night</b>' : ''}</p>`;
+}
+// Weather as a picture: sun, sun and cloud, cloud, rain or snow.
+function wxIcon(k) {
+  const sun = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd166"/>`, cloud = '<path d="M9 26a6 6 0 0 1 .6-12A8 8 0 0 1 25 15.5a5.3 5.3 0 0 1-.6 10.5z" fill="#a6bcbb"/>', drops = [11, 17, 23];
+  return `<svg viewBox="0 0 34 34" aria-hidden="true">${{sun: sun(17, 17, 8) + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M17 3.5v3" stroke="#ffd166" stroke-width="2.2" stroke-linecap="round" transform="rotate(${a} 17 17)"/>`).join(''), part: sun(23, 11, 6) + cloud, cloud, rain: cloud + drops.map(x => `<path d="M${x} 28l-1.5 4" stroke="#6db7ff" stroke-width="2.2" stroke-linecap="round"/>`).join(''), snow: cloud + drops.map(x => `<circle cx="${x}" cy="30.5" r="1.6" fill="#fff"/>`).join('')}[k]}</svg>`;
 }
