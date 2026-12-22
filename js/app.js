@@ -455,10 +455,13 @@ const here = () => me && Date.now() - me.t < 30 * 60e3 ? me : mapReady ? {lat: m
 const sheet = $('sheet');
 // Sheets stack like native screens: a spot opened from a list goes back to it, scroll and filters kept.
 const sheetStack = [];
-const openSheet = html => { sheet.innerHTML = `<button class="x" data-close aria-label="Close">${ICON.x}</button>${sheetStack.length ? `<button class="back" data-back>${ICON.back}Back</button>` : ''}` + html; sheet.classList.add('on'); sheet.scrollTop = 0; };
+// Back, the title and Close stay at the top of every sheet while it scrolls. A trip's own screens keep Trip lit in the bottom bar.
+const openSheet = html => { sheet.innerHTML = `<div class="top">${sheetStack.length ? `<button class="back" data-back>${ICON.back}Back</button>` : ''}<b translate="no" aria-hidden="true"></b><button class="x" data-close aria-label="Close">${ICON.x}</button></div>` + html; sheet.classList.toggle('trip', !!sheet.querySelector('.rp') || !!sheetStack.at(-1)?.trip); sheet.classList.add('on'); sheet.scrollTop = 0; barred(); };
+const barred = () => { const on = sheet.scrollTop > 48, t = sheet.querySelector('.top b'); if (on && t && !t.textContent) t.textContent = sheet.querySelector('h2')?.textContent || ''; sheet.classList.toggle('s', on); };
+sheet.addEventListener('scroll', barred, {passive: true});
 // k: the spot a form opens from, so Back or saving returns to it
-function drill(k = null) { if (sheet.classList.contains('on')) { sheetStack.push({nodes: [...sheet.childNodes], top: sheet.scrollTop, k}); syncLayers(); } }
-function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); sheet.replaceChildren(...s.nodes); selKey = s.k; if (s.k) draft = null; const p = s.k && getPoi(s.k); setSel(p?.lon, p?.lat); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
+function drill(k = null) { if (sheet.classList.contains('on')) { sheetStack.push({nodes: [...sheet.childNodes], top: sheet.scrollTop, k, trip: sheet.classList.contains('trip')}); syncLayers(); } }
+function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); sheet.replaceChildren(...s.nodes); sheet.classList.toggle('trip', s.trip); selKey = s.k; if (s.k) draft = null; const p = s.k && getPoi(s.k); setSel(p?.lon, p?.lat); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
 function closeSheet() { sheetStack.length = 0; sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
 let sunKeep = false;
 sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); else if (e.target.closest('[data-back]')) sheetBack(); });

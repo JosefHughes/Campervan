@@ -235,7 +235,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(y0 > 0 && !jumps.length && await page.locator('#rmore').evaluate(d => d.open), `the trip form keeps its place on every choice (at ${y0}) ` + jumps.join(', '));
   await page.locator('[data-place=to]').evaluate(b => b.click()); await page.waitForTimeout(200); await page.goBack(); await page.waitForTimeout(400);
   check(await page.locator('.way').count() === 1 && await at() === y0, 'back from choosing a place returns to the form where it was');
-  await page.locator('#rmore summary').click(); await page.locator('#sheet > .x').click(); await page.waitForTimeout(400);
+  await page.locator('#rmore summary').click(); await page.locator('#sheet .top .x').click(); await page.waitForTimeout(400);
   // phone feel: Android back closes the sheet, a swipe down closes it too
   await page.locator('#tonightBtn').click(); await page.waitForSelector('#sheet.on');
   await page.goBack(); await page.waitForTimeout(300);

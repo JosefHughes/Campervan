@@ -104,7 +104,7 @@ const looks = page => page.evaluate(() => {
 });
 const axe = async page => {
   await page.evaluate(AXE);
-  const r = await page.evaluate(() => axe.run({ exclude: [['.maplibregl-canvas'], ['.maplibregl-ctrl-attrib']] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }));
+  const r = await page.evaluate(() => axe.run({ exclude: [['.maplibregl-canvas'], ['[data-behind]'], ['.maplibregl-ctrl-attrib']] }, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], resultTypes: ['violations'] }));
   return r.violations.map(v => `axe ${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);
 };
 
@@ -118,6 +118,10 @@ const axe = async page => {
     if (big) { await page.reload(); await page.waitForSelector('#modal.on', { timeout: 10000 }); }
     const english = l === 'en' ? async () => [] : englishIn(l);
     const check = async what => {
+      // A control half under the sheet's fixed top bar is mid-scroll, not small: scroll on until none is cut by the bar's edge.
+      await page.evaluate(() => { const s = document.querySelector('#sheet.on'), bar = s?.querySelector('.top'); for (let i = 0; bar && i < 6; i++) { const y = bar.getBoundingClientRect().bottom, cut = [...s.querySelectorAll('button, a[href], input, select, textarea, summary')].filter(e => !bar.contains(e) && e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height && r.top < y - 1 && r.bottom > y + 1); if (!cut.length || !s.scrollTop) break; s.scrollBy({ top: Math.min(...cut.map(r => r.top)) - y - 2, behavior: 'instant' }); }
+        // What lies wholly behind the bar is out of sight, like anything scrolled away: axe would still measure it against Close.
+        if (bar) for (const e of s.querySelectorAll('button, a[href], input, select, textarea, summary')) if (!bar.contains(e) && e.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 1) e.dataset.behind = 1; });
       const bad = [...await looks(page), ...await axe(page), ...(await english(page)).map(t => `English left "${t}"`)];
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) bad.push(`scrolls sideways by ${wide} px`);
       for (const b of bad) { const k = `${what}: ${b}`; if (!found.has(k)) found.set(k, []); found.get(k).push(`${size} ${l} ${text}`); }
