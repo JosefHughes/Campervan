@@ -38,7 +38,7 @@ function openStop(st, id) {
   const L = sightOf(st, id), i = st.pick.indexOf(id), h = hoursAt(st, id), near = STAYH.reduce((a, x) => Math.abs(x[0] - h) < Math.abs(a[0] - h) ? x : a)[0], stays = STAYH.map(x => x[0] === near ? h < 8 && h !== 4 ? [h, h + ' h'] : [h, x[1]] : x), drop = () => { st.pick = st.pick.filter(x => x !== id); st.must = st.must?.filter(x => x !== id); };
   const move = d => tweak(st, () => { const p = [...st.pick]; [p[i], p[i + d]] = [p[i + d], p[i]]; st.pick = p; });
   drill();
-  openSheet(`${shot(L, '{name}', 'big')}<label>Time here</label><div class="seg" id="sStay">${stays.map(([v, l]) => `<button data-v="${v}" class="${v === h ? 'on' : ''}" aria-pressed="${v === h}">${l}</button>`).join('')}</div>
+  openSheet(`${shot(L, `{name}${whyOf(id)}`, 'big')}<label>Time here</label><div class="seg" id="sStay">${stays.map(([v, l]) => `<button data-v="${v}" class="${v === h ? 'on' : ''}" aria-pressed="${v === h}">${l}</button>`).join('')}</div>
     <button class="btn wide" id="sSwap" style="margin-top:16px">Swap for another place</button>
     <div class="acts">${C.LM[id] ? '<button class="btn alt" id="sBeen">I have been here</button>' : ''}<button class="btn alt" id="sOut">Remove from the trip</button>
     ${i > 0 ? '<button class="btn alt" id="sUp">Go here earlier</button>' : ''}${i < st.pick.length - 1 ? '<button class="btn alt" id="sDown">Go here later</button>' : ''}
@@ -62,7 +62,7 @@ async function choices(st, put) {
 const mins = h => { const m = Math.round(Math.abs(h) * 6) * 10; return m < 10 ? 'About the same driving' : `${m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' h'} ${h > 0 ? 'more' : 'less'} driving`; };
 async function showChoices(st, box, put) {
   box.innerHTML = '<div class="shot wait"></div>'; await C.photos; const list = await choices(st, put); if (!box.isConnected) return;
-  box.innerHTML = !list ? NOROAD : !list.length ? '<p class="muted">No other place fits this trip. Try more days or longer drives.</p>' : list.map((o, i) => `<button class="shot" data-opt="${i}">${C.PH[o.L.id] ? `<img src="data/photos/${o.L.id}.webp" alt="" decoding="async">` : ''}<span class="cap"><b translate="no">${esc(shortName(o.L))}</b><small><span>${worthOf(o.L.id)}</span> · <span>${mins(o.dh)}</span>${o.n > st.n ? ` · <span>${o.n} days</span>` : ''}</small></span></button>`).join('') + credits(list.map(o => o.L.id));
+  box.innerHTML = !list ? NOROAD : !list.length ? '<p class="muted">No other place fits this trip. Try more days or longer drives.</p>' : list.map((o, i) => `<button class="shot" data-opt="${i}">${C.PH[o.L.id] ? `<img src="data/photos/${o.L.id}.webp" alt="" decoding="async">` : ''}<span class="cap"><b translate="no">${esc(shortName(o.L))}</b>${whyOf(o.L.id)}<small><span>${worthOf(o.L.id)}</span> · <span>${mins(o.dh)}</span>${o.n > st.n ? ` · <span>${o.n} days</span>` : ''}</small></span></button>`).join('') + credits(list.map(o => o.L.id));
   box.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { const o = list[+b.dataset.opt]; tweak(st, () => { st.pick = o.t.map(x => x.L.id); st.must = [...st.must || [], o.L.id]; }); });
 }
 function openSwap(st, id) {

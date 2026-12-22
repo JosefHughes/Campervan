@@ -325,6 +325,8 @@ console.log('Simple mode and Swedish');
 {
   const { ctx, page } = await open(browser, PHONES['Small Android 320px'], { locale: 'sv-SE' });
   check(await page.evaluate(() => document.documentElement.lang) === 'sv', 'Swedish phone gets the Swedish interface');
+  const sight = await page.evaluate(async () => { await need('quests'); await need('spot'); await need('play'); for (let i = 0; i < 50 && !C.WHY.sagres; i++) await new Promise(r => setTimeout(r, 100)); openLandmark('sagres'); await new Promise(r => setTimeout(r, 100)); const t = sheet.innerText, why = sheet.querySelector('.why')?.innerText; closeSheet(); return {t, why}; });
+  check(sight.why?.startsWith('Solnedgång') && !/\b(away|the|and|within|Part of)\b/i.test(sight.t), 'a sight says why it is worth stopping, with no English left over: ' + sight.t.replace(/\s+/g, ' '));
   await page.locator('#oEasy').check();
   await page.locator('#oGo').click();
   await page.waitForTimeout(500);

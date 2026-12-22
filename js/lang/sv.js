@@ -436,6 +436,7 @@ StillI18n({
     "Bronze": "Brons",
     "# ★ · # ratings": "# ★ · # betyg",
     "Must-see": "Måste ses",
+    "Check in within # km to count it.": "Checka in inom # km för att räkna den.",
     "Worth # h": "Värt # h",
     "Worth a day": "Värt en dag",
     "Worth # days": "Värt # dagar",

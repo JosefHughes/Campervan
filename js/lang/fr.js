@@ -398,6 +398,7 @@ StillI18n({
     "Bronze": "Bronze",
     "# ★ · # ratings": "# ★ · # notes",
     "Must-see": "Incontournable",
+    "Check in within # km to count it.": "Enregistrez une étape à moins de # km pour le valider.",
     "Worth # h": "Vaut # h",
     "Worth a day": "Vaut une journée",
     "Worth # days": "Vaut # jours",

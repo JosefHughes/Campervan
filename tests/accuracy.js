@@ -67,6 +67,12 @@ for (const L of Object.values(C.LM)) {
   if (!near && !(L.lat >= 58.5 && L.lon >= 4)) fail(`quest landmark ${L.id} (${L.name}): no campsite or motorhome area within the 15 km check-in distance`);
 }
 const ids = new Set(Object.keys(C.LM));
+// Every stop says in one line why it is worth stopping, in every language; a stop nobody can give a reason for does not ship.
+for (const l of ['en', ...LANGS]) {
+  const why = JSON.parse(fs.readFileSync(path.join(D, `why.${l}.json`), 'utf8'));
+  for (const L of LMS) if (!((why[L.id] || '').length >= 12 && why[L.id].length <= 90)) fail(`landmark ${L.id} (${L.name}): no reason to stop in data/why.${l}.json (12-90 characters)`);
+  for (const id of Object.keys(why)) if (!ids.has(id)) fail(`data/why.${l}.json: unknown landmark ${id}`);
+}
 for (const q of C.QUESTS) {
   for (const id of q.ids) if (!ids.has(id)) fail(`quest ${q.id}: unknown landmark ${id}`);
   if (!(q.need >= 1 && q.need <= q.ids.length)) fail(`quest ${q.id}: needs ${q.need} of ${q.ids.length}`);

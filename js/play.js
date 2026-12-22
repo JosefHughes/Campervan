@@ -222,8 +222,8 @@ function openLandmark(id) {
   draft = null; setSel(L.lon, L.lat);
   const [tier] = C.SEE[id] || [1];
   openSheet(`${C.PH[id] ? shot(L, '{name}', 'big') : ''}<span class="tag" style="background:var(--gold);color:#1a1a1a">${tier === 2 ? 'Hidden gem' : 'Must-see'}</span>${seen ? ' <span class="tag">Reached</span>' : ''} <span class="tag">${worthOf(id)}</span>
-    <h2 style="margin:10px 0 4px">${esc(L.name)}</h2><p class="small" style="margin:0 0 6px">${medalChip(id) || '<span class="muted">No medal yet: travellers rate it when they sleep within 15 km.</span>'}</p><p class="muted small" style="margin:0 0 10px">${kmTxt(hav(here(), L))} away. Check in within 15 km to count it.</p>
-    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: ${esc(QB[q.id])}</p>`).join('')}${winterNote(id)}
+    <h2 style="margin:10px 0 4px">${esc(L.name)}</h2>${whyOf(id, 'p')}<p class="small" style="margin:0 0 6px">${medalChip(id) || '<span class="muted">No medal yet: travellers rate it when they sleep within 15 km.</span>'}</p><p class="muted small" style="margin:0 0 10px"><span>${kmTxt(hav(here(), L))} away</span>. <span>Check in within 15 km to count it.</span></p>
+    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: <span>${esc(QB[q.id])}</span></p>`).join('')}${winterNote(id)}
     <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a><button class="btn alt" id="lmNear">Sleep spots nearby</button>${seen ? '' : `<button class="btn alt" id="lmBeen" aria-pressed="${!!S.been?.[id]}">${S.been?.[id] ? 'Not been here after all' : 'I have been here'}</button>`}</div>${credits([id])}`);
   if ($('lmBeen')) $('lmBeen').onclick = () => { S.been ||= {}; if (S.been[id]) delete S.been[id]; else S.been[id] = Date.now(); save(); openLandmark(id); toast(S.been[id] ? 'Trips will skip it from now on' : 'Trips can include it again'); };
   $('lmNear').onclick = () => { flyTo(L.lon, L.lat, 10); openTonight({lat: L.lat, lon: L.lon}); };

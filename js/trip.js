@@ -490,7 +490,7 @@ function fitDays(st, tour, fits) {
 // how: '' draws the trip with the places it has, 'new' picks them, 'fill' adds what fits, 'rest' does both in the best order from here, 'fit' drops what does not, 'add' puts the
 // last one where it costs the least driving. True when the plan is on screen.
 async function planDays(st, how = st.pick ? '' : 'new') {
-  if (!$('rout')?.classList.contains('busy')) working('Choosing places and nights…'); await countriesReady.catch(() => {});
+  if (!$('rout')?.classList.contains('busy')) working('Choosing places and nights…'); await Promise.all([countriesReady.catch(() => {}), C.photos, C.why]);
   const from = st.from, n = st.n || 7, likes = S.settings.likes || [], start = st.start || today(), mon = new Date(start).getMonth() + 1, picks = /^(new|fill|rest)$/.test(how);
   // Forecast for the nearest sights when the trip starts within two weeks: sunnier sights weigh more (one free call).
   const off = Math.round((Date.parse(start) - Date.parse(today())) / 864e5), ahead = off + n > 0 && off + n <= 16; let wet = null;
@@ -557,7 +557,7 @@ async function planDays(st, how = st.pick ? '' : 'new') {
 const stayTxt = h => h < 8 ? `${h} h here` : h < 16 ? 'A day here' : `${h / 8} days here`;
 function stopCard(st, L, mon) {
   const s = C.SEE[L.id] || [], own = st.hrs?.[L.id];
-  return `<button class="shot" data-stop="${esc(L.id)}">${C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async">` : ''}<span class="edit">Change</span><span class="cap">${medalChip(L.id)}<b translate="no">${esc(shortName(L))}</b><small><span>${own ? stayTxt(own) : worthOf(L.id)}</span>${inSeason(s, mon) ? '' : ` · <span>Best from ${MON[s[3] - 1]} to ${MON[s[4] - 1]}</span>`}</small></span></button>`;
+  return `<button class="shot" data-stop="${esc(L.id)}">${C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async">` : ''}<span class="edit">Change</span><span class="cap">${medalChip(L.id)}<b translate="no">${esc(shortName(L))}</b>${whyOf(L.id)}<small><span>${own ? stayTxt(own) : worthOf(L.id)}</span>${inSeason(s, mon) ? '' : ` · <span>Best from ${MON[s[3] - 1]} to ${MON[s[4] - 1]}</span>`}</small></span></button>`;
 }
 // The day's drive in Google Maps: from where you are, past the day's places, to the night. Phones take three stops on the way.
 const dayLink = (d, i, to) => { const pt = p => p.lat.toFixed(5) + ',' + p.lon.toFixed(5), via = d.see.filter(L => hav(L, to) > .5).slice(0, 3); return d.km < 5 ? '' : `<a class="btn alt small" href="https://www.google.com/maps/dir/?api=1&destination=${pt(to)}${via.length ? '&waypoints=' + via.map(pt).join('%7C') : ''}" target="_blank" rel="noopener">${ICON.nav} <span>Drive day ${i + 1}</span></a>`; };
