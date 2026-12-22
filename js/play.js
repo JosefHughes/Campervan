@@ -8,7 +8,7 @@ const QB = {
   'ntr-fjord': 'Hairpins, glaciers and fjords on the most famous mountain roads.',
   'ntr-south': 'High plateaus, waterfalls and the long sandy coast of Jæren.',
   'se-coast': 'From the cliffs of Skåne to the High Coast and Gotland.',
-  'se-wild': 'Forests, fells and the Inland Road up to Lapland.',
+  'se-wild': 'Forests, fells and the E45 up to Lapland.',
   'fi': 'A thousand lakes, an archipelago and the fells of Lapland.',
   'pt-algarve': 'Golden cliffs, sea caves and the Ria Formosa lagoon, from Europe\'s south-west corner to Spain.',
   'es-andalucia': 'Mountain towns, the Alhambra, the El Chorro gorge walk and the windy beaches of Tarifa.',
