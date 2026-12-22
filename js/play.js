@@ -214,10 +214,11 @@ function openLandmark(id) {
   draft = null; setSel(L.lon, L.lat);
   const [tier] = C.SEE[id] || [1];
   openSheet(`${C.PH[id] ? shot(L, '{name}', 'big') : ''}<span class="tag" style="background:var(--gold);color:#1a1a1a">${tier === 2 ? 'Hidden gem' : 'Must-see'}</span>${seen ? ' <span class="tag">Reached</span>' : ''} <span class="tag">${worthOf(id)}</span>
-    <h2 style="margin:10px 0 4px">${esc(L.name)}</h2>${whyOf(id, 'p')}<p class="small" style="margin:0 0 6px">${medalChip(id) || '<span class="muted">No medal yet: travellers rate it when they sleep within 15 km.</span>'}</p><p class="muted small" style="margin:0 0 10px"><span>${kmTxt(hav(here(), L))} away</span>. <span>Check in within 15 km to count it.</span></p>
-    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: <span>${esc(QB[q.id])}</span></p>`).join('')}${winterNote(id)}
+    <h2 style="margin:10px 0 4px">${esc(L.name)}</h2>${whyOf(id, 'p')}
     <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
-    <div class="acts4"><button id="lmNear">${ICO.moon}<span>Sleep spots nearby</span></button><button id="lmTrip">${ICO.road}<span>Trip here</span></button>${seen ? '' : `<button id="lmBeen" aria-pressed="${!!S.been?.[id]}">${ICON.check}<span>${S.been?.[id] ? 'Not been here after all' : 'I have been here'}</span></button>`}</div>${credits([id])}`);
+    <div class="acts4"><button id="lmNear">${ICO.moon}<span>Sleep spots nearby</span></button><button id="lmTrip">${ICO.road}<span>Trip here</span></button>${seen ? '' : `<button id="lmBeen" aria-pressed="${!!S.been?.[id]}">${ICON.check}<span>${S.been?.[id] ? 'Not been here after all' : 'I have been here'}</span></button>`}</div>
+    <p class="small" style="margin:18px 0 6px">${medalChip(id) || '<span class="muted">No medal yet: travellers rate it when they sleep within 15 km.</span>'}</p><p class="muted small" style="margin:0 0 10px"><span>${kmTxt(hav(here(), L))} away</span>. <span>Check in within 15 km to count it.</span></p>
+    ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: <span>${esc(QB[q.id])}</span></p>`).join('')}${winterNote(id)}${credits([id])}`);
   if ($('lmBeen')) $('lmBeen').onclick = () => { S.been ||= {}; if (S.been[id]) delete S.been[id]; else S.been[id] = Date.now(); save(); openLandmark(id); toast(S.been[id] ? 'Trips will skip it from now on' : 'Trips can include it again'); };
   $('lmTrip').onclick = () => tripTo(L.name, L);
   $('lmNear').onclick = () => { flyTo(L.lon, L.lat, 10); openTonight({lat: L.lat, lon: L.lon}); };
