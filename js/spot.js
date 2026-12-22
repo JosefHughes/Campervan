@@ -130,7 +130,7 @@ function openPoi(k) {
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     <div class="wph" id="wph"></div><div class="fresh" id="wx" style="display:none"></div>
     <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>
-    <div class="folds">${isSleep ? viewBox(p) : ''}<details class="fold" id="sky" style="display:none"></details>${isSleep ? ruleBox(cc) : ''}
+    <div class="folds">${isSleep ? viewBox(p) : ''}<details class="fold" id="sky" style="display:none"></details>${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') : ''}
     <details class="fold"><summary>Share, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}
     <button class="btn small alt" id="pShare" style="margin-top:12px">Share this spot</button>
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
