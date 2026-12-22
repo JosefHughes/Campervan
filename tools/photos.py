@@ -1,115 +1,100 @@
 #!/usr/bin/env python3
 """A real photo of each sight, from Wikimedia Commons, stored with the app (data/photos/<id>.webp, credits in data/photos.json).
 
-Usage: photos.py [id ...]   (runs in .github/workflows/photos.yml)
-Only CC0, public domain, CC BY and CC BY-SA pictures. Every photo is looked at by hand before it ships: a wrong one goes in
-tools/photos_pick.json as {"id": {"skip": [titles], "q": "better search words", "file": "File:exact title.jpg"}} and the job
-runs again. A sight whose pick has "none": true keeps the drawn scene. Sights that already have a photo are left alone
-unless their pick changed. Covers the countries in RING, which grows with tools/reach.py.
+Usage: photos.py   (runs in .github/workflows/photos.yml)
+tools/photos_pick.json names the Wikipedia articles about each sight ("w": ["sv:Siljan", ...]); the article's own lead photo is
+usually the best one. Only CC0, public domain, CC BY and CC BY-SA pictures. Every photo is looked at by hand before it ships: a
+wrong one goes in "skip": [Commons titles], a known better one in "file": "File:exact title.jpg", and the job runs again.
+"none": true keeps the drawn scene. Sights whose photo still fits their pick are left alone.
+Articles and files are asked for 50 at a time, because Commons allows only about ten requests a minute.
 """
-import io, json, re, subprocess, sys, time, urllib.parse, urllib.request
+import io, json, re, time, urllib.error, urllib.parse, urllib.request
+from collections import defaultdict
 from pathlib import Path
 from PIL import Image, ImageOps, ImageStat
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT, META, PICK = ROOT / 'data/photos', ROOT / 'data/photos.json', ROOT / 'tools/photos_pick.json'
-API = 'https://commons.wikimedia.org/w/api.php?'
-UA = {'User-Agent': 'sight-photos/1.0 (monthly batch job)'}
-RING = lambda lat, lon: lat > 54.5 and 4 < lon < 32  # Sweden, Norway, Denmark, Finland
+UA = {'User-Agent': 'sight-photos/1.0 (batch job)'}
 FREE = re.compile(r'^(cc0|public domain|pd\b|cc by(-sa)? \d)', re.I)
-BAD = re.compile(r'\b(map|karta|kart|kort|kartta|logo|plan|sign|skylt|skilt|coat of arms|diagram|train|tåg|locomotive|bus|interior|portrait|stamp|18\d\d|19[0-6]\d|panorama 360|herbarium|specimen|insect|moth|beetle)\b', re.I)
+BAD = re.compile(r'\b(map|karta|kart|kort|kartta|locator|location|logo|flag|vlag|vaakuna|vapen|kommune|coat of arms|plan|diagram|portrait|stamp|1[5-8]\d\d|19[0-7]\d)\b|panorama 360|national museum', re.I)
 
 
-def get(url, raw=False):
-    for i in range(5):
+def get(url):
+    for i in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
-                b = r.read()
-                return b if raw else json.loads(b)
-        except Exception as e:
-            err = e; print('  retry', i, getattr(e, 'code', ''), e, (e.read()[:300] if hasattr(e, 'read') else ''), flush=True); wait = getattr(e, 'headers', None) and e.headers.get('retry-after') or ''
-            time.sleep(min(60, int(wait)) if wait.isdigit() else 3 * 2 ** i)
-    raise err
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r: return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or i == 3: raise
+            wait = e.headers.get('retry-after') or ''; time.sleep(min(int(wait), 120) + 1 if wait.isdigit() else 30)
 
 
-def search(q, n=20):
-    p = dict(action='query', format='json', generator='search', gsrnamespace=6, gsrsearch='filetype:bitmap ' + q, gsrlimit=n,
-             prop='imageinfo', iiprop='url|size|mime|extmetadata', iiurlwidth=1280)
-    time.sleep(.4)
-    return list(get(API + urllib.parse.urlencode(p)).get('query', {}).get('pages', {}).values())
-
-
-def titled(t):
-    p = dict(action='query', format='json', titles=t, prop='imageinfo', iiprop='url|size|mime|extmetadata', iiurlwidth=1280)
-    return list(get(API + urllib.parse.urlencode(p))['query']['pages'].values())
+def ask(site, titles, **p):
+    """pages by title for up to 50 titles a request, following redirects and continuations"""
+    out, alias = defaultdict(dict), {}
+    for i in range(0, len(titles), 50):
+        more = {}
+        while True:
+            j = json.loads(get(f'https://{site}/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'formatversion': 2, 'redirects': 1, 'titles': '|'.join(titles[i:i + 50]), **p, **more})))
+            q = j.get('query', {})
+            for r in q.get('normalized', []) + q.get('redirects', []): alias[r['from']] = r['to']
+            for pg in q.get('pages', []):
+                for k, v in pg.items(): out[pg['title']][k] = out[pg['title']].get(k, []) + v if isinstance(v, list) else v
+            time.sleep(6); more = j.get('continue')
+            if not more: break
+    def page(t):
+        for _ in range(3): t = alias.get(t, t)
+        return out.get(t, {})
+    return page
 
 
 def meta(im, k):
     return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', str(im['extmetadata'].get(k, {}).get('value', '')))).strip()
 
 
-def words(name):
-    return [w for w in re.findall(r'\w{4,}', name.lower()) if w not in ('tourist', 'route', 'national', 'park', 'coast', 'road', 'lake', 'viewpoint')]
-
-
-def score(pg, name):
-    im = (pg.get('imageinfo') or [{}])[0]
-    if im.get('mime') not in ('image/jpeg', 'image/png') or not im.get('thumburl') or BAD.search(pg['title']): return None
-    if not FREE.match(meta(im, 'LicenseShortName')): return None
-    w, h = im['width'], im['height']
-    if w < 1600 or not 1.15 < w / h < 2.3: return None
-    a = meta(im, 'Assessments'); t = pg['title'].lower()
-    return ('featured' in a) * 30 + ('quality' in a) * 15 + ('valued' in a) * 8 + 14 * any(x in t for x in words(name)) - pg.get('index', 0) * .8
-
-
-def best(id, name, lat, lon, pick):
-    if pick.get('file'): return titled(pick['file'])[0]
-    q = pick.get('q') or re.sub(r'\(.*?\)', '', name).split(',')[0].strip()
-    good, near = 'haswbstatement:P6731', lambda km: f'nearcoord:{km}km,{lat},{lon}'
-    seen = {}
-    for bonus, s in ((10, f'{q} {near(20)} {good}'), (6, f'{near(6)} {good}'), (6, f'{q} {near(15)}'), (0, q)):
-        for pg in search(s):
-            v = score(pg, q)
-            if v is not None and pg['title'] not in pick.get('skip', []): seen.setdefault(pg['title'], (v + bonus, pg))
-        if len(seen) >= 8: break
-    for _, pg in sorted(seen.values(), key=lambda x: -x[0])[:6]:
-        pg['_img'] = load(pg)
-        if ImageStat.Stat(pg['_img'].convert('HSV')).mean[1] > 28: return pg  # not black and white
-    return None
-
-
-def load(pg):
-    return ImageOps.exif_transpose(Image.open(io.BytesIO(get(pg['imageinfo'][0]['thumburl'], True)))).convert('RGB')
-
-
-def main():
-    js = "global.window={StillContent:{LM:{}}};require(process.argv[1]);const C=window.StillContent;console.log(JSON.stringify(Object.values(C.LM).map(l=>[l.id,l.name,l.lat,l.lon])))"
-    sights = json.loads(subprocess.check_output(['node', '-e', js, str(ROOT / 'js/quests.js')]))
-    picks = json.loads(PICK.read_text()) if PICK.exists() else {}
-    done = json.loads(META.read_text()) if META.exists() else {}
-    OUT.mkdir(exist_ok=True); fails = 0
-    for id, name, lat, lon in sights:
-        pick = picks.get(id, {})
-        if sys.argv[1:] and id not in sys.argv[1:] or not RING(lat, lon): continue
-        old = done.get(id)
-        stale = old and (old[3] in pick.get('skip', []) or pick.get('file', old[3]) != old[3])
-        if pick.get('none'): done.pop(id, None); (OUT / f'{id}.webp').unlink(missing_ok=True); continue
-        if old and not stale: continue
-        try: pg = best(id, name, lat, lon, pick)
-        except Exception as e: print(id, 'failed:', e, flush=True); fails += 1
-        else: fails = 0
-        if fails > 2: sys.exit('Commons keeps refusing; stopping')
-        if fails: continue
-        if not pg or not pg.get('imageinfo'): print(id, 'nothing found'); done.pop(id, None); (OUT / f'{id}.webp').unlink(missing_ok=True); continue
-        im = pg['imageinfo'][0]; img = pg.get('_img') or load(pg)
-        img.thumbnail((1000, 1000)); img.save(OUT / f'{id}.webp', quality=74, method=6)
-        done[id] = [meta(im, 'Artist')[:60] or 'Unknown', meta(im, 'LicenseShortName'), meta(im, 'LicenseUrl'), pg['title']]
-        print(id, '|', name, '|', pg['title'], '|', done[id][1], flush=True); write(done)
-    write(done)
+def fits(title, im):
+    return im and im.get('mime') == 'image/jpeg' and im.get('thumburl') and im['width'] >= 1400 and 1.15 < im['width'] / im['height'] < 2.4 \
+        and FREE.match(meta(im, 'LicenseShortName')) and not BAD.search(title)
 
 
 def write(done):
     META.write_text(json.dumps(done, ensure_ascii=False, separators=(',', ':'), sort_keys=True).replace('],"', '],\n"') + '\n')
+
+
+def main():
+    picks, done = json.loads(PICK.read_text()), json.loads(META.read_text()) if META.exists() else {}
+    OUT.mkdir(exist_ok=True)
+    keep = lambda id, p: id in done and not p.get('none') and done[id][3] not in p.get('skip', []) and p.get('file', done[id][3]) == done[id][3]
+    todo = {id: p for id, p in picks.items() if not keep(id, p)}
+    for id in set(done) - (set(picks) - set(todo)): done.pop(id); (OUT / f'{id}.webp').unlink(missing_ok=True)
+    todo = {id: p for id, p in todo.items() if not p.get('none')}
+    arts = defaultdict(list)
+    for p in todo.values():
+        for a in [] if p.get('file') else p['w']: arts[a[:2]].append(a[3:])
+    pages = {l: ask(f'{l}.wikipedia.org', sorted(set(ts)), prop='pageimages|images', piprop='name', pilimit=50, imlimit=500) for l, ts in arts.items()}
+    cands = {}
+    for id, p in todo.items():
+        # lead photos of the articles first, then the other pictures in them, in order
+        lead, rest = [], []
+        for a in [] if p.get('file') else p['w']:
+            pg = pages[a[:2]](a[3:])
+            if pg.get('pageimage'): lead.append('File:' + pg['pageimage'].replace('_', ' '))
+            rest += ['File:' + x['title'].split(':', 1)[1] for x in pg.get('images', []) if re.search(r'\.jpe?g$', x['title'], re.I)]
+        cands[id] = [p['file']] if p.get('file') else [t for t in dict.fromkeys(lead + rest) if t not in p.get('skip', []) and not BAD.search(t)][:14]
+    files = ask('commons.wikimedia.org', sorted({t for ts in cands.values() for t in ts}), prop='imageinfo', iiprop='url|size|mime|extmetadata', iiurlwidth=1280)
+    for id, ts in cands.items():
+        n = len(ts); info = {t: (files(t).get('imageinfo') or [None])[0] for t in ts}
+        order = ts if todo[id].get('file') else sorted((t for t in ts if fits(t, info[t])), key=lambda t: ts.index(t) - 4 * bool(re.search('featured|quality', meta(info[t], 'Assessments'))))
+        for t in order[:4]:
+            try: img = ImageOps.exif_transpose(Image.open(io.BytesIO(get(info[t]['thumburl'])))).convert('RGB')
+            except Exception as e: print(id, t, 'failed:', e, flush=True); continue
+            time.sleep(1)
+            if not todo[id].get('file') and ImageStat.Stat(img.convert('HSV')).mean[1] < 25: continue  # black and white
+            img.thumbnail((1000, 1000)); img.save(OUT / f'{id}.webp', quality=74, method=6)
+            done[id] = [meta(info[t], 'Artist')[:60] or 'Unknown', meta(info[t], 'LicenseShortName'), meta(info[t], 'LicenseUrl'), t]; write(done)
+            print(id, '|', t, '|', done[id][1], '| others:', [x for x in order if x != t][:6], flush=True); break
+        else: print(id, 'nothing found of', n, flush=True)
+    write(done)
 
 
 if __name__ == '__main__': main()
