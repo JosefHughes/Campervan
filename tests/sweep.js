@@ -48,6 +48,8 @@ async function screens(page) {
     ['a place of the trip', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').waitFor(); }],
     ['swap a place', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').click(); await page.locator('[data-opt]').first().waitFor({ timeout: 15000 }); }],
     ['trip changed', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sOut').click(); await page.waitForFunction(() => document.querySelector('#tUndo') && !document.querySelector('.busy'), null, { timeout: 15000 }); }],
+    ['other nights', async () => { await tripDays(); await page.locator('[data-night]').first().click(); await page.locator('[data-take]').first().waitFor(); }],
+    ['plan the rest', async () => { await tripDays(); await page.locator('#tRest').click(); await page.locator('#eGo').waitFor(); }],
     ['trip one way', async () => {
       await planner(); await page.locator('#rkind [data-v="days"]').click(); await page.locator('[data-set="from"][data-how="me"]').click();  await page.waitForFunction(() => route?.from);
       await page.locator('#rend [data-v="1"]').click(); await page.locator('#rq2').fill('Lofoten'); await page.locator('#rres2 button').first().click(); await page.waitForFunction(() => route?.to);
