@@ -1,6 +1,6 @@
 // Make a planned trip your own (js/trip.js builds and draws it): swap, add or remove a place, stay longer, skip where you have
 // been, change the order, undo. Each change keeps the rest of the trip as it is and works without signal where it can.
-const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road'];
+const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past'];
 const tripSnap = st => JSON.stringify([TRIP.map(k => st[k] ?? null), S.been || {}]);
 function tripBack(st, snap) { const [v, been] = JSON.parse(snap); TRIP.forEach((k, i) => { if (v[i] === null) delete st[k]; else st[k] = v[i]; }); S.been = been; ideas = null; }
 // Runs one change: the old plan stays on screen until the new one is ready, at the same scroll position, and comes back if it fails.
@@ -9,7 +9,7 @@ async function replan(st, how, top) {
   const ok = await planDays(st, how); if (ok && route === st) sheet.scrollTop = top; return ok;
 }
 async function tweak(st, change, how = '', top = sheetStack[0]?.top ?? sheet.scrollTop) {
-  const snap = tripSnap(st), old = st.note, before = st.pick; st.note = {snap, before}; change(st);
+  const snap = tripSnap(st), old = st.note, before = st.pick; st.note = {snap, before, free: st.n - st.len}; change(st);
   if (await replan(st, how, top)) return;
   tripBack(st, snap); st.note = old; saveTrip(st); if (route === st) { openRoute(); sheet.scrollTop = top; }
   toast(navigator.onLine ? 'That does not work by road<small>Your trip is as it was.</small>' : 'You are offline<small>Try again when you have signal.</small>');
@@ -21,15 +21,16 @@ function tripNote(st) {
   if (!x && over <= 0) return '';
   const gone = x ? x.before.filter(id => !st.pick.includes(id)) : [], came = x ? st.pick.filter(id => !x.before.includes(id)) : [], line = (l, ids) => ids.length ? `<span>${l}</span> ${names(ids)}` : '';
   const been = gone.length && gone.every(id => S.been?.[id]);
-  return `<div class="tnote" role="status"><p>${[line(been ? 'Been there:' : 'Out:', gone), line('New:', came)].filter(Boolean).join(' · ') || (x ? '<span>Trip updated.</span>' : '')}</p><p>${over > 0 ? `<span>These places take ${st.len} days, you planned ${st.n}.</span>` : x && over < 0 ? `<span>${over === -1 ? 'One day is free now.' : `${-over} days are free now.`}</span>` : ''}</p>
-    <div class="row">${over > 0 ? `<button class="btn small" id="tMore">Make it ${st.len} days</button><button class="btn small alt" id="tFit">Fit into ${st.n} days</button>` : x && over < 0 ? '<button class="btn small" id="tFill">Fill with the best places</button>' : ''}${x ? '<button class="btn small alt" id="tUndo">Undo</button>' : ''}${over > 0 ? '' : '<button class="btn small ghost" id="tOk">Done</button>'}</div></div>`;
+  return `<div class="tnote" role="status"><p>${[line(been ? 'Been there:' : 'Out:', gone), line('New:', came)].filter(Boolean).join(' · ') || (x ? '<span>Trip updated.</span>' : '')}</p><p>${over > 0 ? `<span>These places take ${st.len} days, you planned ${st.n}.</span>` : x && over < 0 && -over > x.free ? `<span>${over === -1 ? 'One day is free now.' : `${-over} days are free now.`}</span>` : ''}</p>
+    <div class="row">${over > 0 ? `<button class="btn small" id="tMore">Make it ${st.len} days</button><button class="btn small alt" id="tFit">Fit into ${st.n} days</button>` : x && over < 0 && -over > x.free ? '<button class="btn small" id="tFill">Fill with the best places</button>' : ''}${x ? '<button class="btn small alt" id="tUndo">Undo</button>' : ''}${over > 0 ? '' : '<button class="btn small ghost" id="tOk">Done</button>'}</div></div>`;
 }
 function bindTrip(st) {
   const on = (id, f) => { if ($(id)) $(id).onclick = f; };
   sheet.querySelectorAll('[data-stop]').forEach(b => b.onclick = () => openStop(st, b.dataset.stop));
   on('tUndo', () => undoTrip(st)); on('tOk', () => { delete st.note; sheet.querySelector('.tnote').remove(); });
   on('tMore', () => tweak(st, () => { st.n = st.len; })); on('tFit', () => tweak(st, () => {}, 'fit')); on('tFill', () => tweak(st, () => {}, 'fill'));
-  on('tAdd', () => openAdd(st));
+  on('tAdd', () => openAdd(st)); on('tRest', () => openRest(st)); on('tSun', () => tweak(st, () => { st.pick = st.sunny.ids; }));
+  sheet.querySelectorAll('[data-night]').forEach(b => b.onclick = () => openNights(st, +b.dataset.night));
 }
 // One place of the trip: how long to stay, and everything you may want to do with it.
 const STAYH = [[2, '2 h'], [4, 'Half a day'], [8, '1 day'], [16, '2 days'], [24, '3 days']];
@@ -79,4 +80,40 @@ function openAdd(st) {
     st.no = st.no?.filter(x => x !== id); st.must = [...st.must || [], id]; st.pick = [...st.pick.filter(x => x !== id), id];
   }, 'add'));
   showChoices(st, $('sList'), (t, x, from, end) => insertBest(from, t, x, st.dh, end));
+}
+// Another night for the same stretch: the next best ones, one tap to take it.
+function openNights(st, i) {
+  const pt = st.nightAt[i], mon = new Date(st.start).getMonth(), now = nightFor(st, pt, mon), list = nightsNear(pt, mon).filter(p => p.k !== now?.k).slice(0, 8);
+  drill();
+  openSheet(`<h2>Other nights here</h2><p class="small muted" style="margin:4px 0 8px">${list.length ? 'Tap one to sleep there instead.' : 'No other night within 15 km on our map yet.'}</p><ul class="list">${list.map(p => nightRow(p, pt, 'data-take')).join('')}</ul>${now ? `<h3 style="margin:18px 0 4px">Now in your trip</h3><ul class="list">${nightRow(now, pt)}</ul>` : ''}`);
+  bindPlanList();
+  sheet.querySelectorAll('[data-take]').forEach(b => b.onclick = () => tweak(st, () => { st.nights = {...st.nights, [nightKey(pt)]: b.dataset.take}; }));
+}
+// On the road plans slip: what is seen is ticked off, the rest is planned again from where the van is, in the days that are left.
+function openRest(st) {
+  const left = Math.max(1, st.len - st.gone), seen = new Set(st.pick.filter(id => st.lastOf[id] < st.gone || C.LM[id] && S.checkins.some(c => c.date >= st.start && hav(c, C.LM[id]) <= 15))); let n = left;
+  drill();
+  openSheet(`<h2>Plan the rest from here</h2><p class="small muted" style="margin:4px 0 0">Late, early or somewhere else? We plan the days you have left from where you are now.</p>
+    <label>Tap what you have already seen</label><div class="seg" id="eSeen">${st.pick.map(id => `<button data-v="${esc(id)}" class="${seen.has(id) ? 'on' : ''}" aria-pressed="${seen.has(id)}" translate="no">${esc(shortName(sightOf(st, id)))}</button>`).join('')}</div>
+    <label>Days left, today included</label><div class="seg" id="eDays">${[...new Set([Math.max(1, left - 2), Math.max(1, left - 1), left, left + 1, left + 2])].map(d => `<button data-v="${d}" class="${d === left ? 'on' : ''}" aria-pressed="${d === left}">${d} days</button>`.replace('>1 days', '>1 day')).join('')}</div>
+    <button class="btn wide" id="eGo" style="margin-top:18px">${ICON.pin} <span>Plan from where I am</span></button>`);
+  const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+  $('eSeen').onclick = e => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.v; if (!seen.delete(id)) seen.add(id); mark(b, seen.has(id)); };
+  $('eDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.v; $('eDays').querySelectorAll('button').forEach(x => mark(x, x === b)); };
+  $('eGo').onclick = () => locate(m => tweak(st, () => {
+    st.no = [...st.no || [], ...seen]; st.pick = st.pick.filter(id => !seen.has(id)); st.must = st.must?.filter(id => !seen.has(id));
+    if (!st.oneway || !st.to) { st.oneway = true; st.to = {...st.from, home: true}; }
+    st.past = (st.past || 0) + st.gone; st.start = today(); st.n = n; st.from = {name: 'My location', lat: m.lat, lon: m.lon};
+  }, 'rest', 0));
+}
+// Rain on its way: the same places, days and about the same driving, in an order that meets more sun. Only days a week ahead count, further
+// forecasts change too much. Null unless a rainy day (3 mm) is ahead at a place and the gain is clear: six hours of sun, rain counted against it.
+function sunnier(st, tour, days, sky, off, end) {
+  const fixed = tour.filter(x => st.dayOf[x.L.id] <= Math.max(0, -off) - (off > 0 ? 1 : 0)), rest = tour.slice(fixed.length); if (rest.length < 2 || rest.length > 6) return null;
+  const at = (L, i) => { const w = sky.get(L), j = off + i; return w && j >= 0 && j < 8 && w.sunshine_duration[j] != null ? {sun: w.sunshine_duration[j] / 3600, rain: w.precipitation_sum[j] || 0} : null; };
+  const score = ds => { const met = new Set(); let s = 0; ds.forEach((d, i) => d.see.forEach(L => { if (met.has(L)) return; met.add(L); const w = at(L, i); if (w) s += Math.min(10, w.sun) - 1.5 * Math.min(10, w.rain); })); return s; }, drive = ds => ds.reduce((a, d) => a + d.dh, 0);
+  const wet = rest.filter(x => at(x.L, st.dayOf[x.L.id])?.rain >= 3).sort((a, b) => at(b.L, st.dayOf[b.L.id]).rain - at(a.L, st.dayOf[a.L.id]).rain)[0]; if (!wet) return null;
+  const now = score(days), h0 = drive(days); let best = null;
+  const walk = (t, left) => { if (left.length) return left.forEach(x => walk([...t, x], left.filter(y => y !== x))); const ds = tripDays(st.from, t, st.dh, end); if (!ds || ds.length > days.length || drive(ds) > h0 + 1.5) return; const v = score(ds); if (v >= now + 6 && (!best || v > best[0])) best = [v, t]; };
+  walk(fixed, rest); return best && {ids: best[1].map(x => x.L.id), wet: wet.L};
 }
