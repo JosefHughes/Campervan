@@ -27,7 +27,7 @@ def get(url, raw=False):
                 b = r.read()
                 return b if raw else json.loads(b)
         except Exception as e:
-            err = e; wait = getattr(e, 'headers', None) and e.headers.get('retry-after') or ''
+            err = e; print('  retry', i, getattr(e, 'code', ''), e, (e.read()[:300] if hasattr(e, 'read') else ''), flush=True); wait = getattr(e, 'headers', None) and e.headers.get('retry-after') or ''
             time.sleep(min(60, int(wait)) if wait.isdigit() else 3 * 2 ** i)
     raise err
 
@@ -87,7 +87,7 @@ def main():
     sights = json.loads(subprocess.check_output(['node', '-e', js, str(ROOT / 'js/quests.js')]))
     picks = json.loads(PICK.read_text()) if PICK.exists() else {}
     done = json.loads(META.read_text()) if META.exists() else {}
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(exist_ok=True); fails = 0
     for id, name, lat, lon in sights:
         pick = picks.get(id, {})
         if sys.argv[1:] and id not in sys.argv[1:] or not RING(lat, lon): continue
@@ -96,7 +96,10 @@ def main():
         if pick.get('none'): done.pop(id, None); (OUT / f'{id}.webp').unlink(missing_ok=True); continue
         if old and not stale: continue
         try: pg = best(id, name, lat, lon, pick)
-        except Exception as e: print(id, 'failed:', e); continue
+        except Exception as e: print(id, 'failed:', e, flush=True); fails += 1
+        else: fails = 0
+        if fails > 2: sys.exit('Commons keeps refusing; stopping')
+        if fails: continue
         if not pg or not pg.get('imageinfo'): print(id, 'nothing found'); done.pop(id, None); (OUT / f'{id}.webp').unlink(missing_ok=True); continue
         im = pg['imageinfo'][0]; img = pg.get('_img') or load(pg)
         img.thumbnail((1000, 1000)); img.save(OUT / f'{id}.webp', quality=74, method=6)
