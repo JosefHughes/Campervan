@@ -48,6 +48,16 @@ Object.assign(window.StillContent, (() => {
     ['rovaniemi','Rovaniemi',66.4996,25.7304],
     ['grenen','Grenen, Skagen',57.739,10.6341],['rabjerg','Råbjerg Mile',57.6486,10.4067],['thy','Thy National Park',56.9586,8.3688],
     ['mons','Møns Klint',54.9642,12.5522],
+    // Denmark beyond the quest line, checked 2026-12-22 the same way.
+    ['kobenhavn','København',55.6601,12.558],['ribe','Ribe',55.3244,8.7574],['romo','Rømø, Lakolk Strand',55.1454,8.4936],
+    ['kronborg','Kronborg, Helsingør',56.0405,12.6151],['stevns','Stevns Klint, Boesdal',55.2601,12.3999],['rubjerg','Rubjerg Knude',57.4512,9.7941],
+    ['molsbjerge','Mols Bjerge, Trehøje',56.2047,10.5321],['jelling','Jelling',55.7564,9.4172],['hammershus','Hammershus, Bornholm',55.2722,14.7614],
+    ['aarhus','Aarhus, Den Gamle By',56.1626,10.2189],['kalo','Kalø slotsruin',56.2987,10.484],['bulbjerg','Bulbjerg',57.1561,9.0266],
+    ['himmelbjerget','Himmelbjerget',56.1023,9.6862],['egeskov','Egeskov Slot',55.171,10.4851],['bovbjerg','Bovbjerg Fyr',56.5131,8.1202],
+    ['blavandshuk','Blåvandshuk Fyr',55.5562,8.0841],['tirpitz','Tirpitz, Blåvand',55.5495,8.1719],['roskilde','Vikingeskibsmuseet, Roskilde',55.6497,12.0777],
+    ['fynshoved','Fyns Hoved',55.6104,10.5953],['mariager','Mariager',56.6542,9.9754],['lindholm','Lindholm Høje',57.0784,9.9126],
+    ['rebild','Rebild Bakker',56.8313,9.8421],['fyrkat','Fyrkat, Hobro',56.6249,9.7812],['dybbol','Dybbøl Banke',54.9065,9.7522],
+    ['aeroskobing','Ærøskøbing',54.8945,10.4014],
     ['sagres','Cabo de São Vicente',37.023,-8.9965],['piedade','Ponta da Piedade, Lagos',37.0813,-8.6694],['benagil','Benagil',37.0873,-8.4267],
     ['riaformosa','Ria Formosa, Olhão',37.0237,-7.841],['tavira','Tavira',37.1233,-7.644],['odeceixe','Odeceixe',37.441,-8.7977],
     ['ronda','Ronda',36.7406,-5.1659],['grazalema','Grazalema',36.7582,-5.3644],['caminito','Caminito del Rey (north entrance)',36.9317,-4.8019],
@@ -130,6 +140,11 @@ Object.assign(window.StillContent, (() => {
     henningsvaer: [2, 4, 'ct'], nusfjord: [2, 2, 'ct'], innerdalen: [2, 8, 'mf', 6, 9], kongsberg: [2, 3, 't', 5, 9], gamlebyen: [2, 3, 't'], loen: [2, 4, 'm'],
     ryfylke: [1, 8, 'cm'], jaeren: [1, 6, 'c'], koli: [1, 8, 'lf'], nuuksio: [2, 5, 'lf'], nagu: [1, 8, 'c'], hossa: [1, 8, 'lf'],
     saariselka: [1, 8, 'mfa'], kilpis: [1, 8, 'mfa'], rovaniemi: [1, 8, 'ta'], grenen: [1, 4, 'c'], rabjerg: [1, 4, 'c'], thy: [1, 8, 'cf'], mons: [1, 6, 'cf'],
+    kobenhavn: [1, 8, 'ct'], ribe: [1, 5, 't'], romo: [1, 6, 'cf'], kronborg: [1, 4, 'ct'], stevns: [1, 4, 'cf'], rubjerg: [1, 3, 'cf'],
+    molsbjerge: [1, 5, 'cf'], jelling: [1, 3, 't'], hammershus: [1, 8, 'ct'], aarhus: [2, 5, 't'], kalo: [2, 2, 'ct'], bulbjerg: [2, 2, 'cf'],
+    himmelbjerget: [2, 3, 'lf'], egeskov: [2, 4, 't', 4, 10], bovbjerg: [2, 2, 'c'], blavandshuk: [2, 2, 'c'], tirpitz: [2, 3, 't'], roskilde: [2, 4, 't'],
+    fynshoved: [2, 3, 'cf'], mariager: [2, 2, 't'], lindholm: [2, 2, 't'], rebild: [2, 3, 'f'], fyrkat: [2, 2, 't', 5, 9], dybbol: [2, 2, 't'],
+    aeroskobing: [2, 6, 'ct'],
   };
   const LM = Object.fromEntries(L.map(([id,name,lat,lon]) => [id,{id,name,lat,lon}]));
   const Q = (id,name,need,ids,color) => ({id,name,need,ids,color,xp:300+need*80,coins:120+need*30});
