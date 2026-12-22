@@ -178,7 +178,7 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .modal .card{max-width:480px;width:100%;max-height:92vh;overflow:auto;background:var(--panel);padding:22px;border-radius:28px;box-shadow:0 30px 80px -20px #000}
 .hero{background:url(../icons/scene.svg) center bottom/100% auto no-repeat,#0f1b33;border-radius:22px;padding:22px 20px 64px;margin:-6px -6px 16px;color:#fff;text-shadow:0 1px 12px #0f1b3399}
 .hero h1{font-size:42px;letter-spacing:-.025em}.hero p{margin:6px 0 0;font-weight:600}
-.hero.photo{display:flex;flex-direction:column;justify-content:flex-end;min-height:46vh;padding:20px;background:linear-gradient(#0a171b00 40%,#0a171be6),url(../icons/welcome.webp) center/cover no-repeat,url(../icons/scene.svg) center bottom/cover no-repeat,#0f1b33}.hero.photo p{font-size:19px;line-height:1.35}
+.hero.photo{display:flex;flex-direction:column;justify-content:flex-end;min-height:46vh;padding:20px;background:linear-gradient(#0a171b00 40%,#0a171be6),url(../data/photos/lofoten.webp) 40% 50%/cover no-repeat,url(../icons/scene.svg) center bottom/cover no-repeat,#0f1b33}.hero.photo p{font-size:19px;line-height:1.35}
 .wide{width:100%;font-size:18px;padding:14px;margin-top:10px}
 .impact{margin-top:14px;padding-top:12px;border-top:1px solid #fff5}.impact b,.impact span{display:block}.impact b{font-size:18px}.impact span{font-weight:500;opacity:.92}
 .jump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 4px;padding:0 16px}.jump::-webkit-scrollbar{display:none}.jump button{flex:none}

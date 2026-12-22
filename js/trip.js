@@ -230,8 +230,9 @@ let ideas = null; // {at, mon, list} kept while the traveller stays within 20 km
 const IDEAS = [[3, 'A long weekend'], [7, 'A week on the road'], [5, 'Five days, other places']];
 async function tripIdeas(st) {
   const box = $('rideas'), at = st.from || here() === me && {name: 'My location', lat: me.lat, lon: me.lon}, mon = new Date(st.start).getMonth() + 1, mine = () => $('rideas') === box;
+  await C.photos; if (!mine()) return;
   if (!at) {
-    box.innerHTML = `<button class="shot big" id="rnear"><img src="icons/welcome.webp" alt=""><span class="cap"><b>Three trips from where you are</b><small>Real places, nights close to them and the drive between, ready in seconds.</small><span class="btn">${ICON.pin} <span>Use my location</span></span></span></button>`;
+    box.innerHTML = `<button class="shot big" id="rnear"><img src="data/photos/lofoten.webp" alt=""><span class="cap"><b>Three trips from where you are</b><small>Real places, nights close to them and the drive between, ready in seconds.</small><span class="btn">${ICON.pin} <span>Use my location</span></span></span></button>${credits(['lofoten'])}`;
     $('rnear').onclick = () => locate(m => { st.from = {name: 'My location', lat: m.lat, lon: m.lon}; saveTrip(st); openRoute(); }, () => $('rq')?.focus());
     if ((await navigator.permissions?.query({name: 'geolocation'}).then(x => x.state, () => '')) === 'granted' && mine()) locate(() => { if (mine() && !st.from) tripIdeas(st); }, null, true);
     return;

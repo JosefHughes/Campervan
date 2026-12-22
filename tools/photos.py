@@ -91,7 +91,7 @@ def main():
             time.sleep(1)
             if not todo[id].get('file') and ImageStat.Stat(img.convert('HSV')).mean[1] < 25: continue  # black and white
             img.thumbnail((1000, 1000)); img.save(OUT / f'{id}.webp', quality=74, method=6)
-            done[id] = [meta(info[t], 'Artist')[:60] or 'Unknown', meta(info[t], 'LicenseShortName'), meta(info[t], 'LicenseUrl'), t]; write(done)
+            done[id] = [re.split(r' [\[(](?:user|mail)', meta(info[t], 'Artist'))[0][:60] or 'Unknown', meta(info[t], 'LicenseShortName'), meta(info[t], 'LicenseUrl'), t]; write(done)
             print(id, '|', t, '|', done[id][1], '| others:', [x for x in order if x != t][:6], flush=True); break
         else: print(id, 'nothing found of', n, flush=True)
     write(done)
