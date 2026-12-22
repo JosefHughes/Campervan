@@ -66,13 +66,19 @@ async function morningAfter() {
   S.nudged = [...(S.nudged || []).slice(-20), c.id]; save();
   map.once('moveend', () => morningAsk(c.key)); flyTo(c.lon, c.lat, 13); return true;
 }
+// Good nights, the number Stillspot is run by: each night is counted once, with no place or name, as well, noisy or moved on, and as
+// "pick" when Stillspot sent the traveller there or "own" when they found it themselves (js/metrics.js, shown on metrics.html).
+function countNight(k, how) {
+  const c = lastNight(k); if (!c || c.told) return;
+  c.told = how; window.StillMetrics?.hit(`night-${how}-${c.pick ? 'pick' : 'own'}`);
+}
 const NIGHTS = {well: ['yes', {quiet: 5}], noisy: ['yes', {quiet: 2}], moved: ['no', {note: ''}]};
 function morningAsk(k) {
   const p = getPoi(k); if (!p) return;
   openSheet(`<h2 style="margin-bottom:4px">How was the night?</h2><p style="margin:0 0 4px">${p.n ? `<b translate="no">${esc(p.n)}</b>` : `<b>${esc(C.TYPES[p.t]?.label || '')}</b>`}</p><p class="small muted" style="margin:0 0 12px">One tap helps the next van.</p>
     <div class="morning"><button class="btn" data-night="well">Slept well</button><button class="btn alt" data-night="noisy">Noisy night</button><button class="btn alt" data-night="moved">Moved on or not allowed</button></div>
     <div class="row" style="margin-top:10px"><button class="btn ghost small" data-more>More details</button><button class="btn ghost small" data-close>Not now</button></div>`);
-  sheet.querySelectorAll('[data-night]').forEach(b => b.onclick = () => { const [v, x] = NIGHTS[b.dataset.night]; quickReport(p, v, x, 'Thank you. The next van will know.'); });
+  sheet.querySelectorAll('[data-night]').forEach(b => b.onclick = () => { const [v, x] = NIGHTS[b.dataset.night]; countNight(k, b.dataset.night); quickReport(p, v, x, 'Thank you. The next van will know.'); });
   sheet.querySelector('[data-more]').onclick = () => openVerify(k);
 }
 
@@ -109,6 +115,7 @@ function openVerify(k, focus) {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value ? $('vAmt').value + ' ' + curAt(p) : ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
     const gap = (unk.overnight && /^(yes|no)$/.test(v.overnight)) || (unk.dog && v.dog) || (unk.price && v.price);
+    if (v.overnight === 'no' || v.quiet) countNight(k, v.overnight === 'no' ? 'moved' : v.quiet < 3 ? 'noisy' : 'well');
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p), ...(gap && {gap: 1})}); save();
     posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.dog && {dog: v.dog}), ...(v.view && {view: v.view}), ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
@@ -219,7 +226,7 @@ function submitCheckin() {
   const d = draft; if (!d?.loc) return;
   const before = ST;
   const rec = {id: d.editId || uid(), t: Date.now(), key: d.loc.key || null, lat: d.loc.lat, lon: d.loc.lon, name: (d.loc.label || d.loc.name || '').slice(0, 60) || 'Unnamed spot', cc: d.loc.cc || countryAt(d.loc.lat, d.loc.lon), date: d.date || today(), nights: Math.max(0, Math.min(60, +d.nights || 0)), km: d.km === '' ? '' : Math.max(0, +d.km || 0), spend: d.spend === '' ? '' : Math.max(0, +d.spend || 0), stay: d.stay, note: (d.note || '').slice(0, 2000), photo: d.photo};
-  if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) { rec.t = S.checkins[i].t; S.checkins[i] = rec; } } else S.checkins.push(rec);
+  if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) S.checkins[i] = {...S.checkins[i], ...rec, t: S.checkins[i].t}; } else S.checkins.push({...rec, ...(S.sent?.[rec.key] && {pick: 1})});
   save(); refresh(); closeSheet();
   if (!d.editId) celebrate(before, ST, rec.name, 1); else toast('Check-in updated');
   // A star rating of the sight nearby feeds its medal (gold, silver, bronze) for everyone.

@@ -64,7 +64,7 @@ async function openTonight(at) {
   // Filters are one row that scrolls sideways, so places show first; it keeps its scroll when a filter is tapped.
   $('tfil').scrollLeft = tscroll;
   $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; tscroll = $('tfil').scrollLeft; if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
-  sheet.querySelectorAll('.list, #pick').forEach(el => el.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); flyTo(p.lon, p.lat, 13); drill(); openPoi(p.k); });
+  sheet.querySelectorAll('.list, #pick').forEach(el => el.onclick = e => { if (e.target.closest('a')) return sentTo([list[0][0].k]); const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); sentTo([p.k]); flyTo(p.lon, p.lat, 13); drill(); openPoi(p.k); });
 }
 
 // The answer, not an app: a returning traveller opens straight onto tonight's best places near them, with Navigate one tap away.

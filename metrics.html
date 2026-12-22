@@ -58,6 +58,8 @@ const LABEL = {
   oDemo: 'First run: sample trip', fbOpen: 'Feedback (Me)', tfb: 'Feedback (sleep list)', mLvl: 'Measured slope', mDb: 'Measured noise', lmNear: 'Sleep spots near a quest', 'filter-best': 'Top spots filter',
   'tonight-empty': 'Sleep list came back empty', plusM: 'Plus: would pay €1.99 a month', plusY: 'Plus: would pay €12.99 a year', plusL: 'Plus: would pay €39 once', plusN: 'Plus: not for me',
   pOwn: 'Owner: opened the listing form', oSend: 'Owner: sent their details', 'js-error': 'App errors',
+  'night-well-pick': 'Slept well at our pick', 'night-noisy-pick': 'Noisy night at our pick', 'night-moved-pick': 'Moved on from our pick',
+  'night-well-own': 'Slept well, own find', 'night-noisy-own': 'Noisy night, own find', 'night-moved-own': 'Moved on, own find',
 };
 const RATE = ['', 'Bad', 'OK', 'Good', 'Great'];
 let M = {days: {}, feedback: []}, CM = {reports: []}, REQ = {}, days = 30;
@@ -85,7 +87,10 @@ function render() {
   const rates = sumMap(ds, 'rate'), nRate = Object.values(rates).reduce((a, b) => a + b, 0), avgRate = nRate ? Object.entries(rates).reduce((a, [k, n]) => a + k * n, 0) / nRate : 0;
   const back = sumMap(ds, 'back');
   const pv = [...prev].reduce((a, d) => a + (M.days[d]?.visits || 0), 0);
+  const ev = sumMap(ds, 'ev'), good = ev['night-well-pick'] || 0, told = good + (ev['night-noisy-pick'] || 0) + (ev['night-moved-pick'] || 0);
   $('tiles').innerHTML = [
+    [fmt(good), 'good nights: slept where Stillspot sent them, not moved on, slept well'],
+    [pct(good, told), `of the ${fmt(told)} nights we sent travellers to went well (target 95%)`],
     [fmt(visits), `visits${pv ? ` (${visits >= pv ? '+' : ''}${pct(visits - pv, pv)} vs previous ${days} days)` : ''}`],
     [visits ? fmt(sum(ds, 'active') / days) : '–', `phones a day, ${fmt(back.new || 0)} new in total`],
     [pct((back['1'] || 0) + (back['7'] || 0), sum(ds, 'active') - (back.new || 0)), 'of returning phones were back within a week'],
