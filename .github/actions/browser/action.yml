@@ -1,0 +1,16 @@
+name: Browser
+description: Node and the test browser. The runner image already has every library Chromium needs, so apt (which once took 10 minutes) is left out.
+inputs:
+  packages:
+    description: Extra npm packages
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - shell: bash
+      run: |
+        npm i --no-save --no-package-lock playwright@1.63.0 ${{ inputs.packages }}
+        for i in 1 2 3; do timeout 60 npx playwright install --only-shell chromium && exit 0; done; exit 1

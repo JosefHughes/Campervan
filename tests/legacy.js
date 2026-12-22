@@ -1,5 +1,5 @@
 // Checks the one-time move from the app's old name (roamquest) to stillspot: nobody loses their journey,
-// device secret or photos. Run: python3 -m http.server 8765 & node tests/legacy.js
+// device secret or photos. Run: python3 tests/serve.py & node tests/legacy.js
 const { chromium, devices } = require('playwright');
 const zlib = require('zlib');
 

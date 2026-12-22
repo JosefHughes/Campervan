@@ -1,7 +1,7 @@
 // Every screen, on 5 screen sizes, in every app language, at normal and 200% text (standards 2 and 6 of the 10x bar).
 // Each screen must have: zero script errors, no sideways scrolling, no English left (outside English), no text cut off
 // or squeezed out of its box, every control named for screen readers, buttons at least 44 px, and zero WCAG 2.2 AA
-// violations from axe-core. Run: python3 -m http.server 8765 & node tests/sweep.js
+// violations from axe-core. Run: python3 tests/serve.py & node tests/sweep.js
 // ONLY is a pattern on "size language text" (ONLY=pt, ONLY='320px en 200%') to narrow a run while fixing; SHOTS=dir saves a screenshot of every failing screen.
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
@@ -23,8 +23,8 @@ const want = (size, l, text) => (!ONLY || new RegExp(ONLY).test(`${size} ${l} ${
 async function screens(page) {
   const more = async () => { if (!await page.locator('#dial.open').count()) await page.locator('#moreBtn').click(); await page.waitForTimeout(400); };
   // A trip planned by an earlier screen opens as it was, so these start a new one.
-  const planner = async () => { await page.locator('#routeBtn').click(); await page.locator('#rnew, .way').first().waitFor(); if (await page.locator('#rnew').count()) await page.locator('#rnew').click(); await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.waitForFunction(() => route?.from); };
-  const goTo = async q => { await page.locator('[data-place=to]').click(); await page.fill('#rq', q); await page.locator('#rres button').first().click({ timeout: 5000 }); await page.locator('#rkind').waitFor(); };
+  const planner = async () => { await page.locator('#routeBtn').click(); await page.locator('#rnew:visible, .way:visible').first().waitFor(); if (await page.locator('#rnew').count()) await page.locator('#rnew').click(); await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.waitForFunction(() => route?.from); };
+  const goTo = async q => { await page.locator('[data-place=to]').click(); await page.fill('#rq', q); await page.locator('#rres button').first().click({ timeout: 15000 }); await page.locator('#rkind').waitFor(); };
   const tripDays = async () => {
     await planner();
     await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
@@ -35,7 +35,7 @@ async function screens(page) {
     ['spot page', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); }],
     ['check a spot', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').click(); await page.locator('#vSave').waitFor(); }],
     ['check in', () => more().then(() => page.locator('#checkBtn').click()).then(() => page.locator('#fsave').waitFor({ timeout: 15000 }))],
-    ['search', async () => { await page.fill('#q', 'Montpellier'); await page.locator('#qres button').first().waitFor({ timeout: 5000 }); }],
+    ['search', async () => { await page.fill('#q', 'Montpellier'); await page.locator('#qres button').first().waitFor({ timeout: 15000 }); }],
     ['More menu', more],
     // Second-level screens and the parts of long screens below the fold: the checks only look at what is on screen.
     ['spot page, folds open', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); await page.waitForTimeout(500); await page.evaluate(() => { document.querySelectorAll('.folds details').forEach(d => { d.open = true; }); document.querySelector('.folds').scrollIntoView(); }); await page.waitForTimeout(300); }],
@@ -67,11 +67,11 @@ async function screens(page) {
     }],
     // Forms that only open after a second step: a spot placed on the map, the pin form low on Help, the morning-after ask.
     // The add-spot tap lands on open map, clear of the bars that grow at 200% text.
-    ['add a spot form', async () => { await more(); await page.locator('#addBtn').click(); await page.locator('#pickHint').waitFor(); await page.mouse.click(...await page.evaluate(() => { for (let y = innerHeight / 2; y > 0; y -= 20) if (document.elementFromPoint(innerWidth / 3, y)?.matches('.maplibregl-canvas')) return [innerWidth / 3, y]; })); await page.locator('#aN').waitFor({ timeout: 5000 }); }],
-    ['help pin form', async () => { await more(); await page.locator('#helpBtn').click(); await page.locator('#pk').waitFor({ timeout: 5000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
+    ['add a spot form', async () => { await more(); await page.locator('#addBtn').click(); await page.locator('#pickHint').waitFor(); await page.locator('.maplibregl-canvas').waitFor(); await page.mouse.click(...await page.evaluate(() => { for (let y = innerHeight / 2; y > 0; y -= 20) if (document.elementFromPoint(innerWidth / 3, y)?.matches('.maplibregl-canvas')) return [innerWidth / 3, y]; })); await page.locator('#aN').waitFor({ timeout: 15000 }); }],
+    ['help pin form', async () => { await more(); await page.locator('#helpBtn').click(); await page.locator('#pk').waitFor({ timeout: 15000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
     ['morning after', async () => {
       await page.locator('#tonightBtn').click(); const k = await page.locator('#sheet [data-k]').first().getAttribute('data-k', { timeout: 10000 });
-      await page.goBack(); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night]').first().waitFor({ timeout: 5000 }); await page.waitForTimeout(600); // let the sheet finish sliding up over the map buttons
+      await page.goBack(); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night]').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(600); // let the sheet finish sliding up over the map buttons
     }],
     // Parts that only show once something arrives or is unfolded: sky tonight on a spot, the check-in extras.
     ['sky tonight', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#sky[style*=block]').waitFor({ timeout: 10000 }); await page.locator('#sky summary').click(); await page.locator('#sky').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
@@ -118,8 +118,9 @@ const axe = async page => {
 (async () => {
   const browser = await chromium.launch(), found = new Map();
   let screensRun = 0;
-  for (const [size, device] of Object.entries(SIZES)) for (const [l, locale] of Object.entries(LANGS)) for (const [text, big] of Object.entries(TEXT)) {
-    if (!want(size, l, text)) continue;
+  const passes = Object.keys(SIZES).flatMap(size => Object.keys(LANGS).flatMap(l => Object.keys(TEXT).map(text => [size, l, text]))).filter(p => want(...p));
+  const sweep = async ([size, l, text]) => {
+    const device = { ...SIZES[size], reducedMotion: 'reduce' }, locale = LANGS[l], big = TEXT[text];
     const { ctx, page } = await phone(browser, device, { at: FARO, locale });
     if (big) await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{-webkit-text-size-adjust:200%;text-size-adjust:200%}'; document.head.append(s); }));
     if (big) { await page.reload(); await page.waitForSelector('#modal.on', { timeout: 10000 }); }
@@ -141,19 +142,23 @@ const axe = async page => {
     await page.locator('#modal #oGo').click(); // the welcome screen does not come back after this
     for (const [what, open] of await screens(page)) {
       const before = page.errors.length;
-      await page.goto(BASE); await page.locator('#tonightBtn').waitFor();
-      // A returning traveller opens onto tonight's list (js/tonight.js tonightOnOpen); X closes it for good, even while places
-      // still load, then each screen opens from the map.
-      await page.waitForFunction(() => LAZY.tonight, null, { timeout: 15000 }).catch(() => {});
-      // It opened before any tap, so it has no Back entry yet (an entry pushed then makes browsers skip the app on Back): close it with X.
-      if (await page.waitForFunction(() => document.querySelector('#sheet.on'), null, { timeout: 4000 }).then(() => true, () => false)) await page.locator('#sheet.on .x').click();
-      await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(300);
-      if (process.env.LIST) console.log(`  ${size} ${l} ${text}: ${what}`);
-      try { await open(); await check(what); } catch (e) { found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
+      try {
+        await page.goto(BASE); await page.locator('#tonightBtn').waitFor();
+        // A returning traveller opens onto tonight's list (js/tonight.js tonightOnOpen); X closes it for good, even while places
+        // still load, then each screen opens from the map.
+        await page.waitForFunction(() => LAZY.tonight, null, { timeout: 15000 }).catch(() => {});
+        // It opened before any tap, so it has no Back entry yet (an entry pushed then makes browsers skip the app on Back): close it with X.
+        if (await page.waitForFunction(() => document.querySelector('#sheet.on'), null, { timeout: 10000 }).then(() => true, () => false)) await page.locator('#sheet.on .x').click();
+        await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
+        if (process.env.LIST) console.log(`  ${size} ${l} ${text}: ${what}`);
+        await open(); await check(what);
+      } catch (e) { found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
       if (page.errors.length > before) found.set(`${what}: script error ${page.errors.slice(before).join(' | ').slice(0, 120)}`, [`${size} ${l} ${text}`]);
     }
     await ctx.close();
-  }
+  };
+  // Several phones at once (AT_ONCE): one phone leaves most of a machine idle. Checks are made on still screens, so motion is off.
+  await Promise.all(Array.from({ length: +process.env.AT_ONCE || 4 }, async () => { while (passes.length) await sweep(passes.shift()); }));
   await browser.close();
   // Problems are counted by kind; a kind may not grow past its budget, and every budget only ever goes down to 0.
   const kinds = {};
@@ -165,5 +170,5 @@ const axe = async page => {
   }
   for (const [kind, max] of Object.entries(BUDGET)) if ((kinds[kind] || []).length < max) console.log(`  lower the budget: ${kind} is now ${(kinds[kind] || []).length}, budget ${max}`);
   console.log(over ? `${over} kind(s) of problem over budget on ${screensRun} screens` : `${screensRun} screens checked, nothing new`);
-  process.exit(over ? 1 : 0);
+  process.exit(over || !screensRun ? 1 : 0); // a pattern that matches nothing must not pass
 })();
