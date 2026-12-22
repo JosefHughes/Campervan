@@ -507,6 +507,21 @@ console.log('Offline');
   await ctx.close();
 }
 
+// Weak signal: the map's tiles never arrive. "Tap where the spot is" must still take the tap, at the place the map shows.
+{ console.log('Map tiles that never arrive');
+  const { ctx, page } = await open(browser, devices['Pixel 5']);
+  await ctx.route(/tiles\.openfreemap\.org/, r => { if (r.request().url().endsWith('/liberty')) r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ version: 8, sources: { t: { type: 'vector', tiles: ['https://tiles.openfreemap.org/{z}/{x}/{y}.pbf'] } }, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#a9cfdc' } }, { id: 'r', type: 'line', source: 't', 'source-layer': 'r' }] }) }); });
+  await page.locator('#modal #oGo').click(); await page.reload();
+  await page.locator('#sheet.on .x').click({ timeout: 10000 }); await page.locator('.maplibregl-canvas').waitFor({ timeout: 10000 });
+  await page.locator('#moreBtn').click(); await page.locator('#addBtn').click(); await page.locator('#pickHint').waitFor();
+  await page.waitForFunction(() => document.elementFromPoint(130, 330)?.matches('.maplibregl-canvas')); // the More menu has faded away
+  await page.mouse.click(130, 330);
+  const form = await page.locator('#aN').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const [ready, km] = await page.evaluate(() => { const c = map.getCenter(); return [mapReady, Math.round(hav({ lat: c.lat, lon: c.lng }, { lat: 59.33, lon: 18.06 }))]; });
+  check(form && !ready && km < 20 && !page.errors.length, `a tap on a map still loading places the spot, near the traveller (${km} km) ` + page.errors.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
 process.exit(failed ? 1 : 0);

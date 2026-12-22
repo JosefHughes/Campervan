@@ -47,8 +47,10 @@ async function startMap() {
   hasGlyphs = !!style.glyphs;
   // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer.
   const winterView = [10, 11, 0, 1, 2].includes(new Date().getMonth());
-  map = new maplibregl.Map({container: 'map', style, center: winterView ? [-3.5, 38.6] : [15, 62.5], zoom: winterView ? 5 : 3.6, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
-  map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
+  // The map opens where it will stay, and takes a tap for a place at once: on weak signal its tiles can take many seconds to load.
+  const [zoom, ...center] = flyPend ? [flyPend[2] ?? 11, flyPend[0], flyPend[1]] : ST.last ? [8, ST.last.lon, ST.last.lat] : winterView ? [5, -3.5, 38.6] : [3.6, 15, 62.5];
+  map = new maplibregl.Map({container: 'map', style, center, zoom, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
+  map.on('click', onMapClick); map.touchZoomRotate.disableRotation(); map.on('dragstart', () => { panned = true; });
   map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps · Weather ' + (WX_CREDIT === 'MET Norway' ? '<a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a>' : '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>') + ' · <a href="legal.html">Privacy, terms and credits</a>'}), 'bottom-left'); // the right edge holds the thumb buttons
   // MapLibre opens the credits box on first load; on a phone it hides the map, so start it folded.
   const foldCredits = () => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
@@ -83,12 +85,9 @@ async function startMap() {
     map.addLayer({id: 'me-halo', type: 'circle', source: 'me', paint: {'circle-color': '#3aa0ff', 'circle-radius': 22, 'circle-opacity': .18, 'circle-stroke-color': '#3aa0ff', 'circle-stroke-width': 1, 'circle-stroke-opacity': .35}});
     map.addLayer({id: 'me', type: 'circle', source: 'me', paint: {'circle-color': '#1a8cff', 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
     for (const l of ['poi-icons', 'pois', 'ov-pts', 'clusters', 'lm', 'checkins', 'pins']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
-    map.on('click', onMapClick);
     map.on('moveend', onMoveEnd);
     map.on('render', () => drawFog()); // late-bound: js/play.js replaces drawFog
     refreshOverview(); refreshDetail(); refreshRoute(); refreshPins();
-    if (ST.last) map.jumpTo({center: [ST.last.lon, ST.last.lat], zoom: 8});
-    if (flyPend) { map.jumpTo({center: flyPend.slice(0, 2), zoom: flyPend[2] ?? 11}); flyPend = null; refreshDetail(); } // places loaded before the map
     onMoveEnd();
   });
 }

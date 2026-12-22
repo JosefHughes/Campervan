@@ -67,7 +67,7 @@ async function screens(page) {
     }],
     // Forms that only open after a second step: a spot placed on the map, the pin form low on Help, the morning-after ask.
     // The add-spot tap lands on open map, clear of the bars that grow at 200% text.
-    ['add a spot form', async () => { await more(); await page.locator('#addBtn').click(); await page.locator('#pickHint').waitFor(); await page.mouse.click(...await page.evaluate(() => { for (let y = innerHeight / 2; y > 0; y -= 20) if (document.elementFromPoint(innerWidth / 3, y)?.matches('.maplibregl-canvas')) return [innerWidth / 3, y]; })); await page.locator('#aN').waitFor({ timeout: 15000 }); }],
+    ['add a spot form', async () => { await more(); await page.locator('#addBtn').click(); await page.locator('#pickHint').waitFor(); await page.locator('.maplibregl-canvas').waitFor(); await page.mouse.click(...await page.evaluate(() => { for (let y = innerHeight / 2; y > 0; y -= 20) if (document.elementFromPoint(innerWidth / 3, y)?.matches('.maplibregl-canvas')) return [innerWidth / 3, y]; })); await page.locator('#aN').waitFor({ timeout: 15000 }); }],
     ['help pin form', async () => { await more(); await page.locator('#helpBtn').click(); await page.locator('#pk').waitFor({ timeout: 15000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
     ['morning after', async () => {
       await page.locator('#tonightBtn').click(); const k = await page.locator('#sheet [data-k]').first().getAttribute('data-k', { timeout: 10000 });

@@ -369,6 +369,7 @@ const mlCss = () => document.querySelector('link[href="vendor/maplibre-gl.css"]'
 const initMap = () => Promise.all([window.maplibregl || new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r}))), mlCss(), load('icons'), load('map')]).then(() => startMap());
 function onMapClick(e) {
   if (pickMode) { const {lng, lat} = e.lngLat; const fn = pickMode; endPick(); fn(lat, lng); return; }
+  if (!mapReady) return; // nothing of ours to tap yet
   const f = map.queryRenderedFeatures([[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]], {layers: ['pins', 'poi-icons', 'pois', 'lm', 'clusters', 'ov-pts', 'checkins'].filter(l => map.getLayer(l))});
   if (!f.length) { if ($('sheet').classList.contains('on') && !draft) closeSheet(); return; }
   const top = f.find(x => x.layer.id === 'pins') || f.find(x => /^poi/.test(x.layer.id)) || f.find(x => x.layer.id === 'lm') || f[0];
@@ -436,7 +437,7 @@ const inviteLink = async () => location.origin + location.pathname + '?ref=' + (
 const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + p.lat + ',' + p.lon + lq();
 // Asked before the map has loaded (tonight's answer comes first), the map opens there instead.
 let flyPend = null;
-function flyTo(lon, lat, z) { if (!mapReady) { flyPend = [lon, lat, z]; return; } map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
+function flyTo(lon, lat, z) { if (!map) { flyPend = [lon, lat, z]; return; } if (!mapReady) return map.jumpTo({center: [lon, lat], zoom: z ?? 11}); map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
 function drawFog() { if (fogOn) need('play').then(ok => ok && drawFog()); } // explorer view (fog of war) draws in js/play.js
 let pickUndo = null; // where Cancel returns to
 function startPick(label, fn, undo) { pickMode = fn; pickUndo = undo; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
