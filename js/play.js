@@ -220,11 +220,11 @@ async function saveOffline(cc) {
 function openLandmark(id) {
   const L = C.LM[id], qs = C.QUESTS.filter(q => q.ids.includes(id)), seen = ST.lmSeen.has(id);
   draft = null; setSel(L.lon, L.lat);
-  const [tier, h] = C.SEE[id] || [1, 8], worth = h < 8 ? `Worth ${h} h` : h < 16 ? 'Worth a day' : `Worth ${h / 8} days`;
-  openSheet(`<span class="tag" style="background:var(--gold);color:#1a1a1a">${tier === 2 ? 'Hidden gem' : 'Must-see'}</span>${seen ? ' <span class="tag">Reached</span>' : ''} <span class="tag">${worth}</span>
+  const [tier] = C.SEE[id] || [1];
+  openSheet(`${C.PH[id] ? shot(L, '{name}', 'big') : ''}<span class="tag" style="background:var(--gold);color:#1a1a1a">${tier === 2 ? 'Hidden gem' : 'Must-see'}</span>${seen ? ' <span class="tag">Reached</span>' : ''} <span class="tag">${worthOf(id)}</span>
     <h2 style="margin:10px 0 4px">${esc(L.name)}</h2><p class="small" style="margin:0 0 6px">${medalChip(id) || '<span class="muted">No medal yet: travellers rate it when they sleep within 15 km.</span>'}</p><p class="muted small" style="margin:0 0 10px">${kmTxt(hav(here(), L))} away. Check in within 15 km to count it.</p>
     ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: ${esc(QB[q.id])}</p>`).join('')}${winterNote(id)}
-    <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a><button class="btn alt" id="lmNear">Sleep spots nearby</button></div>`);
+    <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${L.lat},${L.lon}" target="_blank" rel="noopener">${ICON.nav} Navigate</a><button class="btn alt" id="lmNear">Sleep spots nearby</button></div>${credits([id])}`);
   $('lmNear').onclick = () => { flyTo(L.lon, L.lat, 10); openTonight({lat: L.lat, lon: L.lon}); };
 }
 

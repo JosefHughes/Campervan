@@ -23,5 +23,21 @@
 "No crossing over 2 hours.": "Ingen överfart över 2 timmar.",
 "Getting there needs a long ferry (over 2 hours). Turn on long ferries to plan it, or pick a place on this side of the sea.": "Dit behövs en lång färja (över 2 timmar). Slå på långa färjor för att planera det, eller välj en plats på den här sidan havet.",
 "We found no way there by road or car ferry. Pick another place.": "Vi hittade ingen väg dit med bil eller bilfärja. Välj en annan plats.",
-"about # h": "cirka # h"
+"about # h": "cirka # h",
+"Your trip": "Din resa",
+"Change this trip": "Ändra resan",
+"Or make your own": "Eller gör din egen",
+"Three trips from where you are": "Tre resor härifrån där du är",
+"Real places, nights close to them and the drive between, ready in seconds.": "Riktiga platser, nätter nära dem och körningen däremellan, klart på några sekunder.",
+"Finding the best places near you…": "Letar upp de bästa platserna nära dig…",
+"A long weekend": "En långhelg",
+"A week on the road": "En vecka på vägen",
+"Five days, other places": "Fem dagar, andra platser",
+"day": "dag",
+"days": "dagar",
+"place": "plats",
+"places": "platser",
+"More time at": "Mer tid vid",
+"Drive day #": "Kör dag #",
+"Map of the route": "Karta över rutten"
 }

@@ -53,6 +53,12 @@ function medalOf(id) {
   return m && {name: m[1], c: m[2], avg, n: v.length};
 }
 const medalChip = id => { const m = medalOf(id); return m ? ` <span class="small" style="white-space:nowrap"><span style="color:${m.c}" aria-hidden="true">●</span> <span>${m.name}</span> <span>${m.avg.toFixed(1)} ★ · ${m.n} ratings</span></span>` : ''; };
+// A sight as a photo with its name on it (inner: more lines under the name); the drawn landscape shows until the photo is in, or
+// where there is none yet. credits() names the photographers, as their licences ask, once per screen.
+const shortName = L => L.name.replace(/ \(.*\)/, '');
+const worthOf = id => { const h = (C.SEE[id] || [1, 8])[1]; return h < 8 ? `Worth ${h} h` : h < 16 ? 'Worth a day' : `Worth ${h / 8} days`; };
+const shot = (L, inner = '', cls = '') => `<figure class="shot ${cls}">${C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async">` : ''}<figcaption class="cap">${inner.replace('{name}', `<b translate="no">${esc(shortName(L))}</b>`)}</figcaption></figure>`;
+const credits = ids => { const ps = [...new Set(ids)].filter(id => C.PH[id]); return ps.length ? `<details class="small muted" style="margin-top:14px"><summary>Photos from Wikimedia Commons</summary>${ps.map(id => { const [by, lic, url, file] = C.PH[id]; return `<p style="margin:6px 0 0" translate="no"><a class="tap" href="https://commons.wikimedia.org/wiki/${encodeURIComponent(file.replace(/ /g, '_'))}" target="_blank" rel="noopener">${esc(C.LM[id].name)}</a>: ${esc(by)}, ${url ? `<a class="tap" href="${esc(url)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</p>`; }).join('')}</details>` : ''; };
 // The sight (quest landmark, js/quests.js) within 15 km of a place: [landmark, tier 1 must-see / 2 gem], nearest first, or null.
 function sightNear(p) {
   if (p._sn !== undefined && C.SEE) return p._sn; let best = null, bd = 15;

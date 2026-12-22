@@ -574,18 +574,20 @@ const closeModal = () => modal.classList.remove('on');
 // First run goes straight to value: one tap finds sleep spots nearby. Name and van can wait.
 function onboarding(edit) {
   const p = S.profile || {name: '', van: ''};
-  openModal(`<div class="hero"><h1>Stillspot</h1><p style="margin:6px 0 0;font-weight:600">Sleep somewhere good tonight. Know if it is allowed before you park.</p></div>
+  openModal(`<div class="hero${edit ? '' : ' photo'}"><h1>Stillspot</h1><p>${edit ? 'Sleep somewhere good tonight. Know if it is allowed before you park.' : 'The most beautiful places on the road, and where to sleep near them.'}</p></div>
     ${edit ? `<label for="oName">Your traveller name</label><input id="oName" maxlength="30" value="${esc(p.name)}" placeholder="Roaming Jo"><p class="small muted" style="margin:4px 0 0">Shown next to what you share. A nickname is best.</p>
     <label for="oVan">Your van's name</label><input id="oVan" maxlength="30" value="${esc(p.van)}" placeholder="The Biscuit Tin">
     <div class="row" style="margin-top:16px"><button class="btn" id="oGo">Save</button></div>`
-    : `<ol class="steps"><li><span><b>Can I sleep here?</b> Every place says yes, no or unsure, with where that comes from and when.</span></li><li><span><b>Checked by travellers.</b> Two taps after your night keep it right for the next van.</span></li><li><span><b>Made for the road.</b> Water, toilets and dump stations too, and places you have opened work without signal.</span></li></ol>
-    <button class="btn" id="oNear" style="width:100%;justify-content:center;font-size:18px;padding:14px">${ICON.pin}Find sleep spots near me</button>
+    : `<button class="btn wide" id="oTrip">Plan a trip from here</button>
+    <button class="btn alt wide" id="oNear">${ICON.pin}Find sleep spots near me</button>
+    <p class="small muted" style="margin:12px 0 0"><b>Can I sleep here?</b> Every place says yes, no or unsure, with where that comes from and when.</p>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="oEasy" style="width:22px;height:22px" ${S.settings.easy ? 'checked' : ''}> Large text, no game</label>
     <div class="row" style="margin-top:10px"><button class="btn alt" id="oGo">Just browse the map</button><button class="btn ghost" id="oDemo">See a sample trip</button></div>
     <p class="small muted">Free, no sign-up. Your name, van and trips stay on this phone until you share a check. <a href="legal.html" target="_blank">Privacy and terms</a></p>`}`);
   const take = () => { S.profile = {name: $('oName')?.value.trim() || p.name || 'Traveller', van: $('oVan')?.value.trim() || p.van || 'The Van', created: S.profile?.created || today()}; if ($('oEasy')) { S.settings.easy = $('oEasy').checked; applyEasy(); } };
   $('oGo').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); };
   if ($('oNear')) $('oNear').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight()); };
+  if ($('oTrip')) $('oTrip').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); const go = () => $('routeBtn').click(); locate(m => { flyTo(m.lon, m.lat, 8); go(); }, go); };
   if ($('oDemo')) $('oDemo').onclick = () => { take(); closeModal(); loadSample(); };
 }
 

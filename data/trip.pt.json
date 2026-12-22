@@ -23,5 +23,21 @@
 "No crossing over 2 hours.": "Nenhuma travessia com mais de 2 horas.",
 "Getting there needs a long ferry (over 2 hours). Turn on long ferries to plan it, or pick a place on this side of the sea.": "Para lá chegar é preciso um ferry longo (mais de 2 horas). Ative os ferries longos ou escolha um lugar deste lado do mar.",
 "We found no way there by road or car ferry. Pick another place.": "Não encontrámos caminho por estrada nem ferry. Escolha outro lugar.",
-"about # h": "cerca de # h"
+"about # h": "cerca de # h",
+"Your trip": "A tua viagem",
+"Change this trip": "Alterar esta viagem",
+"Or make your own": "Ou cria a tua",
+"Three trips from where you are": "Três viagens a partir de onde estás",
+"Real places, nights close to them and the drive between, ready in seconds.": "Lugares reais, noites perto deles e o caminho entre eles, prontos em segundos.",
+"Finding the best places near you…": "A procurar os melhores lugares perto de ti…",
+"A long weekend": "Um fim de semana prolongado",
+"A week on the road": "Uma semana na estrada",
+"Five days, other places": "Cinco dias, outros lugares",
+"day": "dia",
+"days": "dias",
+"place": "lugar",
+"places": "lugares",
+"More time at": "Mais tempo em",
+"Drive day #": "Conduzir no dia #",
+"Map of the route": "Mapa do percurso"
 }
