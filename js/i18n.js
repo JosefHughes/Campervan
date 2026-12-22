@@ -14,7 +14,7 @@
     for (const k of ['Parking Lot Dreamer', 'Weekend Warrior', 'Road Rookie', 'Van Dweller', 'Spot Scout', 'Trusted Local', 'Full-Time Nomad', 'Trailblazer', 'Road Legend', 'Mythic Wanderer']) {
       if (!D[k]) continue; D[k + ' · # / # XP'] = D[k] + ' · # / # XP'; const L = D['Level # · {t} · # XP to level #']; if (L) D['Level # · ' + k + ' · # XP to level #'] = L.replace('{t}', D[k]);
     }
-    const NUM = /(?<!\w)-?\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g, EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], MRE = new RegExp(`\\b(${EN.join('|')})\\b`, 'g');
+    const NUM = /(?<!\w)-?\d+(?:[\u00a0\u202f]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g, EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], MRE = new RegExp(`\\b(${EN.join('|')})\\b`, 'g');
     const CRE = new RegExp(`(?<![\\w-])(${Object.keys(CN).map(c => c.replace(/[.]/g, '\\.')).join('|') || '$^'})(?![\\w-])`, 'g');
     for (const k of ['%', '%:', '% ·']) D[k] ??= k;
     const tr = s => {
