@@ -73,8 +73,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pixel 5 runs every language, so its normal and 200% text halves run side by side to stay inside the time limit.
-        part: ['320px', 'iPhone SE', 'Pixel 5 100%', 'Pixel 5 200%', 'big phone', 'tablet']
+        # Each part is the start of a "size language text" pattern. Pixel 5 runs every language, so it is split by language and text size.
+        part: ['320px', 'iPhone SE', 'Pixel 5 [a-h]. 100%', 'Pixel 5 [i-z]. 100%', 'Pixel 5 [a-h]. 200%', 'Pixel 5 [i-z]. 200%', 'big phone', 'tablet']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -86,8 +86,7 @@ jobs:
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          P="${{ matrix.part }}"; case "$P" in *%) ONLY="^${P% *} .* ${P##* }\$" ;; *) ONLY="^$P " ;; esac
-          ONLY="$ONLY" node tests/sweep.js
+          ONLY="^${{ matrix.part }}" node tests/sweep.js
   accounts:
     runs-on: ubuntu-latest
     timeout-minutes: 10
