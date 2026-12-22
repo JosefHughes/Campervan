@@ -421,9 +421,9 @@ console.log('Offline');
   await page.reload();
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
   check(await page.locator('#sheet [data-k]').count() > 5, 'app opens offline straight onto nearby sleep spots');
-  await page.locator('#sheet.on h2').first().click(); await page.waitForTimeout(100); // the first tap gives the list its Back entry
+  await page.locator('#sheet.on h2').first().click(); await page.waitForFunction(() => layers > 0, null, { timeout: 5000 }); // the first tap gives the list its Back entry, late when the map code is still starting
   await page.goBack(); await page.waitForTimeout(400);
-  check(await page.locator('#sheet.on').count() === 0 && page.url().startsWith(BASE), 'Back closes the list and stays in the app');
+  check(await page.locator('#sheet.on').count() === 0 && page.url().startsWith(BASE), 'Back closes the list and stays in the app ' + await page.evaluate(() => JSON.stringify([layers, skipPop, history.length, sheet.className, Math.round(performance.now())])));
   await page.locator('#tonightBtn').click({ timeout: 10000 });
   await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   await page.keyboard.press('Escape');
