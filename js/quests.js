@@ -19,7 +19,7 @@ Object.assign(window.StillContent, (() => {
     ['hogakusten','High Coast',62.8037,17.9515],['faro','Fårö, Gotland',57.9158,19.1333],
     ['fulufjallet','Fulufjället, Njupeskär',61.6363,12.7156],['siljan','Lake Siljan, Rättvik',60.8851,15.1171],
     ['tiveden','Tiveden',58.7167,14.6],['vildmark','Wilderness Road (Stekenjokk)',65.0905,14.4587],
-    ['ostersund','Inland Road, Östersund',63.18,14.64],['abisko','Abisko',68.3504,18.8316],
+    ['ostersund','Östersund, Inland Road',63.18,14.64],['abisko','Abisko',68.3504,18.8316],
     ['jukkas','Jukkasjärvi',67.8509,20.5953],
     // Swedish gems outside the big names (Josef 2026-12-20: "places outside the top top places, e.g. Stendörren"):
     // the naturum, entrance car park or visitor point of each, from Overture places (OSM-based), checked 2026-12-20.

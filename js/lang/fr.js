@@ -618,7 +618,7 @@ StillI18n({
     "High Coast": "Haute Côte",
     "Lake Siljan": "Lac Siljan",
     "Wilderness Road (Stekenjokk)": "Route de la nature sauvage (Stekenjokk)",
-    "Inland Road, Östersund": "Route de l'intérieur, Östersund",
+    "Östersund, Inland Road": "Östersund, Route de l'intérieur",
     "Archipelago Trail, Nagu": "Route de l'archipel, Nagu",
     "Thy National Park": "Parc national de Thy",
     "Desert sand": "Sable du désert",
