@@ -27,7 +27,8 @@ def get(url, raw=False):
                 b = r.read()
                 return b if raw else json.loads(b)
         except Exception as e:
-            err = e; time.sleep(3 * 2 ** i)
+            err = e; wait = getattr(e, 'headers', None) and e.headers.get('retry-after') or ''
+            time.sleep(min(60, int(wait)) if wait.isdigit() else 3 * 2 ** i)
     raise err
 
 
@@ -100,7 +101,11 @@ def main():
         im = pg['imageinfo'][0]; img = pg.get('_img') or load(pg)
         img.thumbnail((1000, 1000)); img.save(OUT / f'{id}.webp', quality=74, method=6)
         done[id] = [meta(im, 'Artist')[:60] or 'Unknown', meta(im, 'LicenseShortName'), meta(im, 'LicenseUrl'), pg['title']]
-        print(id, '|', name, '|', pg['title'], '|', done[id][1])
+        print(id, '|', name, '|', pg['title'], '|', done[id][1], flush=True); write(done)
+    write(done)
+
+
+def write(done):
     META.write_text(json.dumps(done, ensure_ascii=False, separators=(',', ':'), sort_keys=True).replace('],"', '],\n"') + '\n')
 
 
