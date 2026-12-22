@@ -57,7 +57,7 @@ async function choices(st, put, most) {
   const pool = [...new Set([...keep, ...tripPool(from, st.n, st.dh, mon, end, st.lf, st.no)])].slice(0, 49); await fetchLegs([from, ...pool, ...end === from ? [] : [end]]); if (!legs) return null;
   const tour = keep.map(L => asStop(L, st)), drive = t => tripDays(from, t, st.dh, end)?.reduce((a, d) => a + d.dh, 0), h0 = drive(tour);
   return pool.filter(L => !keep.includes(L)).map(L => { const t = put(tour, asStop(L, st), from, end), ds = t && tripDays(from, t, st.dh, end); return ds && {L, t, dh: drive(t) - h0, n: ds.length, v: asStop(L, st).val - 2 * (drive(t) - h0) - (ds.length > Math.max(st.n, st.len) ? 20 : 0)}; })
-    .filter(o => o && o.dh <= most).sort((a, b) => b.v - a.v).slice(0, 5);
+    .filter(Boolean).sort((a, b) => (a.dh > most) - (b.dh > most) || b.v - a.v).slice(0, 5);
 }
 const mins = h => { const m = Math.round(Math.abs(h) * 6) * 10; return m < 10 ? 'About the same driving' : `${m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' h'} ${h > 0 ? 'more' : 'less'} driving`; };
 async function showChoices(st, box, put, most = 99) {
@@ -73,13 +73,13 @@ function openSwap(st, id) {
 // Add a sight, or any town or address of your own: it goes where it costs the least driving.
 function openAdd(st) {
   drill();
-  openSheet(`<h2>Add a place</h2><p class="small muted" style="margin:4px 0 10px">A sight, a town or a friend's address. It goes where it costs the least driving.</p><input id="aq" placeholder="Search a place" aria-label="Search a place" autocomplete="off"><div class="results" id="ares"></div><h3 style="margin:18px 0 0">Good places near your route</h3><div id="sList"></div>`);
+  openSheet(`<h2>Add a place</h2><p class="small muted" style="margin:4px 0 10px">A sight, a town or a friend's address. It goes where it costs the least driving.</p><input id="aq" placeholder="Search a place" aria-label="Search a place" autocomplete="off"><div class="results" id="ares"></div><h3 style="margin:18px 0 0">Good places for this trip</h3><div id="sList"></div>`);
   geoBox('aq', 'ares', pt => tweak(st, () => {
     const L = Object.values(C.LM).find(L => L.lat === pt.lat && L.lon === pt.lon), id = L ? L.id : 'o' + uid();
     if (!L) { st.own = {...st.own, [id]: {id, name: pt.name, lat: pt.lat, lon: pt.lon}}; st.hrs = {...st.hrs, [id]: 4}; }
     st.no = st.no?.filter(x => x !== id); st.must = [...st.must || [], id]; st.pick = [...st.pick.filter(x => x !== id), id];
   }, 'add'));
-  showChoices(st, $('sList'), (t, x, from, end) => insertBest(from, t, x, st.dh, end), 2); // near means at most 2 h more driving
+  showChoices(st, $('sList'), (t, x, from, end) => insertBest(from, t, x, st.dh, end), 2); // those within 2 h more driving come first
 }
 // Another night for the same stretch: the next best ones, one tap to take it.
 function openNights(st, i) {
