@@ -4,6 +4,7 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra": "Andorra", "Albania": "Albania", "Austria": "Austria", "Bosnia and Herz.": "Bosnia y Herzegovina", "Belgium": "Bélgica", "Bulgaria": "Bulgaria", "Switzerland": "Suiza", "Cyprus": "Chipre", "Czechia": "Chequia", "Germany": "Alemania", "Denmark": "Dinamarca", "Estonia": "Estonia", "Spain": "España", "Finland": "Finlandia", "France": "Francia", "United Kingdom": "Reino Unido", "Greece": "Grecia", "Croatia": "Croacia", "Hungary": "Hungría", "Ireland": "Irlanda", "Iceland": "Islandia", "Italy": "Italia", "Lithuania": "Lituania", "Luxembourg": "Luxemburgo", "Latvia": "Letonia", "Moldova": "Moldavia", "Montenegro": "Montenegro", "Macedonia": "Macedonia del Norte", "Malta": "Malta", "Netherlands": "Países Bajos", "Norway": "Noruega", "Poland": "Polonia", "Portugal": "Portugal", "Romania": "Rumanía", "Serbia": "Serbia", "Russia": "Rusia", "Sweden": "Suecia", "Slovenia": "Eslovenia", "Slovakia": "Eslovaquia", "San Marino": "San Marino", "Turkey": "Turquía", "Ukraine": "Ucrania", "Morocco": "Marruecos", "Algeria": "Argelia", "Tunisia": "Túnez", "Belarus": "Bielorrusia"},
   dict: {
+    "I have been here": "Ya he estado aquí", "Not been here after all": "Al final no he estado aquí", "Trips will skip it from now on": "Los viajes lo saltarán a partir de ahora", "Trips can include it again": "Los viajes pueden incluirlo otra vez",
     "How was the night?": "¿Qué tal la noche?", "One tap helps the next van.": "Un toque ayuda a la próxima furgo.", "Slept well": "Dormí bien", "Noisy night": "Noche ruidosa", "Moved on or not allowed": "Me hicieron irme o no está permitido", "More details": "Más detalles", "Not now": "Ahora no", "Thank you. The next van will know.": "Gracias. La próxima furgo lo sabrá.",
     "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Duerme bien y en regla esta noche: toca «Dormir cerca». Gratis, sin registro.",
     "Shared mission: help reach # checked spots on the sun coast": "Misión común: ayuda a llegar a # lugares comprobados en la costa del sol",
@@ -332,7 +333,6 @@ StillI18n({
     "# km off the road": "A # km de la carretera",
     "# m off the road": "A # m de la carretera",
     "LPG": "GLP",
-    "Clear route": "Borrar ruta",
     "New trip": "Nuevo viaje",
     "Saved trips": "Viajes guardados",
     "Stops on the way": "Paradas por el camino",
