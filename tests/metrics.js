@@ -26,6 +26,20 @@ const stats = () => fetch(BASE + 'api/metrics?t=' + Date.now()).then(r => r.json
   check(after.feedback.some(f => f.r === 4 && /\[email\]/.test(f.t) && !/example\.com/.test(f.t)), 'feedback is stored with the e-mail address removed');
   const bad = await page.evaluate(b => fetch('/api/m', { method: 'POST', body: JSON.stringify({ v: 1, k: 'u', d: '1999-01-01' }) }).then(r => r.status), BASE);
   check(bad === 400, 'a tally for a far-off day is refused');
+  // A good night: pick from the sleep list, check in there, say "Slept well" the next morning. The clock is moved by ageing the check-in.
+  await page.locator('#nav [data-v=map]').click();
+  await page.evaluate(() => { flyTo(-7.93, 37.02, 11); return openTonight({ lat: 37.02, lon: -7.93 }); });
+  await page.locator('#pick .btn.alt').click(); await page.locator('#pCheck').click(); await page.locator('#fsave:enabled').click(); await page.locator('#vSave').waitFor();
+  const pick = await page.evaluate(() => { const c = S.checkins.at(-1); c.t -= 10 * 36e5; save(); morningAsk(c.key); return c.pick; });
+  await page.locator('[data-night=well]').click(); await page.waitForTimeout(500);
+  await page.evaluate(() => { countNight(S.checkins.at(-1).key, 'moved'); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(800);
+  const nights = await stats(), ev = nights.days[day].ev || {}, was = before.ev || {};
+  check(pick === 1 && ev['night-well-pick'] === (was['night-well-pick'] || 0) + 1 && !ev['night-moved-pick'], 'a pick, a check-in and Slept well count as one good night, once');
+  const dash = await browser.newContext(); const board = await dash.newPage();
+  await dash.route(u => !u.href.startsWith(BASE), r => r.request().url().startsWith('https://stillspot.app/api/metrics') ? r.fulfill({ json: nights, headers: { 'access-control-allow-origin': '*' } }) : r.abort());
+  await board.goto(BASE + 'metrics.html'); const tiles = await board.locator('#tiles .tile').first().waitFor({ timeout: 10000 }).then(() => board.locator('#tiles .tile').allInnerTexts(), () => []);
+  check(new RegExp(`^${ev['night-well-pick']}\\s+good nights`).test(tiles[0]) && /^100%\s+of nights at our picks went well \(\d+ answers/.test(tiles[1]), 'the public dashboard opens with good nights and their success rate: ' + tiles.slice(0, 2).join(' | '));
   const burst = await page.evaluate(() => Promise.all(Array.from({ length: 25 }, () => fetch('/api/m', { method: 'POST', body: '{}' }).then(r => r.status))));
   check(burst.includes(429), 'a flood of posts from one address is slowed down');
   check(errors.length === 0, 'no script errors ' + errors.join(' | '));

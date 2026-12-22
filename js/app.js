@@ -415,7 +415,8 @@ function refreshRoute() {
 }
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
-const morningDue = () => { const c = S.checkins.filter(x => x.key && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1); return c && !(S.reports[c.key] || []).some(r => r.t > c.t) && !(S.nudged || []).includes(c.id) ? c : null; };
+const lastNight = k => S.checkins.filter(x => x.key && (!k || x.key === k) && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1);
+const morningDue = () => { const c = lastNight(); return c && !(S.reports[c.key] || []).some(r => r.t > c.t + 6 * 36e5) && !(S.nudged || []).includes(c.id) ? c : null; };
 // Links with a query (?s= ?at= ?trip= ?go= ?ref= ?src= ?partner=) are handled by js/link.js.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
@@ -500,6 +501,8 @@ const dbWord = db => db < 35 ? 'very quiet' : db < 45 ? 'quiet' : db < 55 ? 'som
 
 
 // ----- check-in -----
+// Places Stillspot sent you to (picked from the sleep list, or a night in a trip plan), kept 30 days on this phone: a check-in there is ours.
+const sentTo = ks => { S.sent = Object.fromEntries([...Object.entries(S.sent || {}).filter(x => Date.now() - x[1] < 30 * 864e5), ...ks.map(k => [k, Date.now()])]); save(); };
 const STAYS = [['wild', 'Free or wild spot'], ['aire', 'Motorhome parking'], ['campsite', 'Campsite'], ['host', 'Friend or host'], ['other', 'Other']];
 function newDraft(c) {
   draft = c ? {editId: c.id, loc: {key: c.key, lat: c.lat, lon: c.lon, name: c.name, cc: c.cc}, date: c.date, nights: c.nights, km: c.km, spend: c.spend, stay: c.stay, note: c.note || '', photo: c.photo || null}
