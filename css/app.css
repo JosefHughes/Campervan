@@ -232,6 +232,7 @@ button:active,.btn:active{transform:scale(.97)}
 .stats{display:flex;justify-content:space-around;gap:8px;margin:0;padding:12px 8px;background:var(--deep);border-radius:0 0 22px 22px;font-size:14px;color:var(--mute)}.stats b{font:600 22px var(--fh);color:var(--ink)}
 .rmap{display:block;width:100%;height:auto;margin-top:12px;border-radius:22px}
 .day{margin-top:26px}.day h3{font-size:22px;margin:0 0 4px}
+.light{margin:10px 0 2px}.light svg{display:block;width:100%;max-width:520px}.light p{margin:4px 0 0}.bit{display:inline-block;margin-right:10px}
 #redit>summary{list-style:none}#redit[open]{flex-basis:100%;order:1}
 /* Folds: a quiet row that opens where it stands. Used for everything that is not the main answer of a screen. */
 .folds{margin-top:20px}

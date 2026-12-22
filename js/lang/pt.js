@@ -1014,7 +1014,6 @@ StillI18n({
     "night #°": "noite #°",
     "gusts # m/s": "rajadas de # m/s",
     "sunset": "pôr do sol",
-    "you'd arrive after dark if you leave at #": "chegarias depois de escurecer se saíres às #",
     "No sleep spot found near this stretch. Add one when you find it.": "Nenhum local para dormir neste troço. Adiciona um quando o encontrares.",
     // road charges on the trip plan
     "Low-emission zones (ZFE) in Paris, Lyon, Grenoble, Strasbourg and other cities need a Crit'Air sticker. Order it only from the official site, it takes days to arrive. Many motorways are tolled, pay at the booth.": "As zonas de baixas emissões (ZFE) de Paris, Lyon, Grenoble, Estrasburgo e outras cidades exigem o dístico Crit'Air. Encomenda-o só no site oficial, demora dias a chegar. Muitas autoestradas têm portagem, paga-se na cabine.",

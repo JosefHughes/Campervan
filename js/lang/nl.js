@@ -717,7 +717,6 @@ StillI18n({
     "night #°": "nacht #°",
     "gusts # m/s": "windstoten # m/s",
     "sunset": "zonsondergang",
-    "you'd arrive after dark if you leave at #": "je komt aan na donker als je om # uur vertrekt",
     "No sleep spot found near this stretch. Add one when you find it.": "Geen slaapplek gevonden op dit stuk. Voeg er een toe als je er een vindt.",
     // road charges on the trip plan
     "Low-emission zones (ZFE) in Paris, Lyon, Grenoble, Strasbourg and other cities need a Crit'Air sticker. Order it only from the official site, it takes days to arrive. Many motorways are tolled, pay at the booth.": "Milieuzones (ZFE) in Parijs, Lyon, Grenoble, Straatsburg en andere steden vereisen een Crit'Air-vignet. Bestel het alleen op de officiële site, het duurt dagen voor het er is. Veel snelwegen hebben tol, betaal bij het tolhuisje.",
