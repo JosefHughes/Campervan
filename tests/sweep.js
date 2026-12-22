@@ -23,7 +23,7 @@ const want = (size, l, text) => (!ONLY || new RegExp(ONLY).test(`${size} ${l} ${
 async function screens(page) {
   const more = async () => { if (!await page.locator('#dial.open').count()) await page.locator('#moreBtn').click(); await page.waitForTimeout(400); };
   // A trip planned by an earlier screen opens as it was, so these start a new one.
-  const planner = async () => { await page.locator('#routeBtn').click(); await page.locator('#rnew, .way').first().waitFor(); if (await page.locator('#rnew').count()) await page.locator('#rnew').click(); await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.waitForFunction(() => route?.from); };
+  const planner = async () => { await page.locator('#routeBtn').click(); await page.locator('#rnew:visible, .way:visible').first().waitFor(); if (await page.locator('#rnew').count()) await page.locator('#rnew').click(); await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.waitForFunction(() => route?.from); };
   const goTo = async q => { await page.locator('[data-place=to]').click(); await page.fill('#rq', q); await page.locator('#rres button').first().click({ timeout: 15000 }); await page.locator('#rkind').waitFor(); };
   const tripDays = async () => {
     await planner();
@@ -168,5 +168,5 @@ const axe = async page => {
   }
   for (const [kind, max] of Object.entries(BUDGET)) if ((kinds[kind] || []).length < max) console.log(`  lower the budget: ${kind} is now ${(kinds[kind] || []).length}, budget ${max}`);
   console.log(over ? `${over} kind(s) of problem over budget on ${screensRun} screens` : `${screensRun} screens checked, nothing new`);
-  process.exit(over ? 1 : 0);
+  process.exit(over || !screensRun ? 1 : 0); // a pattern that matches nothing must not pass
 })();
