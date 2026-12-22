@@ -470,10 +470,12 @@ async function pickTour(from, end, n, dh, likes, mon, wet, lf, own = {}) {
 }
 // The road times between a trip's own places stay with the trip, so it opens, and takes most changes, without signal.
 const roadAt = st => JSON.stringify([st.from, st.oneway && st.to].map(p => p && [p.lat, p.lon]));
-const tripEnds = st => [st.from, st.oneway && st.to ? st.road?.end && st.road.at === roadAt(st) ? st.road.end : st.to : st.from];
+// Kept as one string, so an account merge of two phones takes one side whole and never mixes the tables.
+const roads = new Map(), roadOf = st => { if (!st.road) return null; if (!roads.has(st.road)) roads.set(st.road, JSON.parse(st.road)); const r = roads.get(st.road); return r.at === roadAt(st) ? r : null; };
+const tripEnds = st => [st.from, st.oneway && st.to ? roadOf(st)?.end || st.to : st.from];
 function useRoad(st, from, keep, end) {
   const all = [from, ...keep, end]; if (legs && all.every(p => legs.ids.has(p))) return true;
-  const r = st.road, at = keep.map(L => r?.ids.indexOf(L.id)); if (!r || r.at !== roadAt(st) || at.includes(-1)) return false;
+  const r = roadOf(st), at = r && keep.map(L => r.ids.indexOf(L.id)); if (!r || at.includes(-1)) return false;
   legs = {ids: new Map([[end, end === from ? 0 : r.h.length - 1], [from, 0], ...keep.map((L, i) => [L, at[i] + 1])]), h: r.h, km: r.km}; return true;
 }
 // The most a trip can keep within its days: places the traveller chose first, then what is worth most. Up to 12 places every
@@ -516,10 +518,9 @@ async function planDays(st, how = st.pick ? '' : 'new') {
   const days = tripDays(from, tour, dh, end) || [];
   if (!tour.length && !one) return fail(`<p class="muted">No sight we know of fits ${n} days from here yet. We are adding places from Sweden outwards; try more days or longer drives.</p>`);
   if (!days.length) return fail(`<p class="muted">We found no way there by road or car ferry. Pick another place.</p>`);
-  const stops = [from, ...tour.map(x => x.L), end], seq = tour.map(x => x.L.id).join(), old = st.road?.at === roadAt(st) && st.road.seq === seq ? st.road.fr : null;
+  const stops = [from, ...tour.map(x => x.L), end], seq = tour.map(x => x.L.id).join(), old = roadOf(st)?.seq === seq ? roadOf(st).fr : null;
   fr ||= old || await ferriesOn(stops); const ix = (one ? stops : stops.slice(0, -1)).map(p => legs.ids.get(p)), cut = (m, k) => ix.map(a => ix.map(b => m[a][b] == null ? null : +m[a][b].toFixed(k)));
-  st.road = {at: roadAt(st), ids: tour.map(x => x.L.id), seq, h: cut(legs.h, 2), km: cut(legs.km, 0), fr, ...(one ? {end} : {})}; fr ||= [];
-  st.pick = st.road.ids; st.len = days.length; st.liked = [...likes];
+  st.pick = tour.map(x => x.L.id); const kept = {at: roadAt(st), ids: st.pick, seq, h: cut(legs.h, 2), km: cut(legs.km, 0), fr, ...(one ? {end} : {})}; st.road = JSON.stringify(kept); roads.set(st.road, kept); fr ||= []; st.len = days.length; st.liked = [...likes];
   const rt = await fetchRoute(...stops); saveTrip(st);
   if (mapReady) { map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: rt.coords}}]}); const b = rt.coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(rt.coords[0], rt.coords[0])); map.fitBounds(b, {padding: 60, duration: 600}); }
   const nights = days.slice(0, -1).map(d => d.near || d.sleep || d.to || from), m0 = mon - 1, gone = Math.min(Math.max(0, -off), days.length), live = off < 0 && gone < days.length; // gone: days of this trip already behind

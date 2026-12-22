@@ -10,6 +10,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] The trip planner bends to the traveller: swap, add or remove a place, been there already, stay longer, Undo; the trip stays saved and opens on today; plan the rest from where you are, a sunnier order when rain is coming, other nights, water stops (js/edit.js)
 - [x] The 10x bar: every screen is swept on 5 screen sizes, in every language, at normal and 200% text, with an accessibility scan (tests/sweep.js); every button and box is at least 44 px and the map buttons stay clear at large text
 - [x] The sweep also opens the add-spot form, the pin form on Help and the morning-after ask (27 screens a pass); the add-spot form is fully translated and its Quiet and Flat choices are kept and shown on the spot
 - [x] The sweep also opens sky tonight on a spot, the check-in extras and every fold on Me (badges, overnight rules, backup), 33 screens a pass; locked badges were faded to unreadable grey and now keep readable text with a dashed frame and a faded icon; a screen file can no longer run before the files it needs (planning a trip on a slow line could stop with an error)
