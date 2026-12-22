@@ -41,6 +41,8 @@ const report = dev => ({v: 1, k: 'r', d: {created_at: new Date().toISOString(), 
   check((await og('?ref=habc&l=fr')).t === 'Une invitation pour Stillspot', 'an invite link says so');
   const trip = Buffer.from(JSON.stringify({n: 'Anna', c: [[36.7, -4.4, '2026-12-01', 2, 'A'], [37.1, -3.6, '2026-12-03', 1, 'B']]})).toString('base64url');
   check((await og('?trip=' + trip)).t === 'Anna · 2 places, 3 nights on the road', 'a trip link counts places and nights');
+  const plan = await og('?trip=' + Buffer.from(JSON.stringify({n: 'High Coast', d: 3, f: [59.3, 18.1], p: ['hogakusten', 'siljan']})).toString('base64url'));
+  check(plan.t === 'High Coast · 2 places, 2 nights on the road' && /og:image" content="[^"]*data\/photos\/hogakusten\.webp"/.test(plan.h) && !/og:image:width/.test(plan.h), 'a planned trip shows its places, nights and a photo of the first place');
   check((await og('?s=camp,1,2"><script>')).t === plain.t, 'malformed links change nothing');
 
   console.log(failed ? `${failed} failed` : 'all passed');

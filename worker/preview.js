@@ -43,6 +43,7 @@ async function spot(env, url, raw) {
 function trip(raw) {
   try {
     const tr = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    if (Array.isArray(tr.p) && tr.p.length) return {n: clean(tr.n) || 'Stillspot', p: tr.p.length, k: Math.max(1, Math.min(30, +tr.d || 1) - 1), img: /^[a-z]+$/.test(tr.p[0]) && tr.p[0]}; // a planned trip (js/trip.js sharePlan)
     const c = Array.isArray(tr.c) ? tr.c : []; if (!c.length) return null;
     return {n: clean(tr.n) || 'Stillspot', p: c.length, k: c.reduce((s, x) => s + (Math.max(1, Math.min(365, +x[3] || 1))), 0)};
   } catch (e) { return null; }
@@ -51,19 +52,23 @@ function trip(raw) {
 // Returns the app page with its preview tags rewritten, or null when the address isn't a shared link.
 export async function preview(req, env, url) {
   const q = url.searchParams, L = T[langOf(q, req)];
-  let title, desc;
+  let title, desc, img;
   if (q.get('s')) { const s = await spot(env, url, q.get('s')).catch(() => null); if (!s) return null; title = (s.n || L[s.t]) + ' · ' + L[s.t] + (s.free ? ' · ' + L.free : ''); desc = L.spot; }
-  else if (q.get('trip')) { const t = trip(q.get('trip')); if (!t) return null; title = L.trip(t.n, t.p, t.k); desc = L.tripD; }
+  else if (q.get('trip')) { const t = trip(q.get('trip')); if (!t) return null; title = L.trip(t.n, t.p, t.k); desc = L.tripD; img = t.img; }
   else if (q.has('ref')) { title = L.inv; desc = L.invD; }
   else return null;
   const page = await env.ASSETS.fetch(new Request(new URL('/', url), req));
   if (!page.ok) return page;
   const set = v => ({element: e => e.setAttribute('content', v)});
+  // A planned trip previews with the photo of its first place, when there is one.
+  const pic = img && await env.ASSETS.fetch(new URL(`/data/photos/${img}.webp`, url)).then(r => /image/.test(r.headers.get('content-type')) && r.ok, () => false) ? new URL(`/data/photos/${img}.webp`, url).href : '';
   return new HTMLRewriter()
     .on('title', {element: e => e.setInnerContent(title + ' | Stillspot')})
     .on('meta[property="og:title"]', set(title))
     .on('meta[property="og:description"]', set(desc))
     .on('meta[name="description"]', set(desc))
+    .on('meta[property="og:image"]', {element: e => { if (pic) e.setAttribute('content', pic); }})
+    .on('meta[property^="og:image:"]', {element: e => { if (pic) e.remove(); }})
     .on('meta[property="og:url"]', set(url.href))
     .transform(new Response(page.body, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache'}}));
 }

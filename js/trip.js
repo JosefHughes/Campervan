@@ -63,8 +63,21 @@ async function tripCard() {
   try { if (navigator.canShare?.({files: [file]})) return await navigator.share({files: [file], text: 'Our trip on Stillspot'}); } catch (e) { return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'stillspot-trip.png'; a.click(); toast('Trip card saved');
 }
+// A planned trip as a link: its places, days and dates. The start is rounded to about 10 km, so a link never gives away a home.
+async function sharePlan(st) {
+  const r1 = p => [+p.lat.toFixed(1), +p.lon.toFixed(1)], ids = st.shown, n = ids.slice(0, 3).map(id => shortName(C.LM[id])).join(' · ');
+  const url = location.origin + location.pathname + '?trip=' + b64(JSON.stringify({n, d: st.n, dh: st.dh, s: st.start, f: r1(st.from), p: ids, ...(st.oneway && st.to ? {to: [...r1(st.to), st.to.name]} : {})})) + lq();
+  try { if (navigator.share) await navigator.share({text: `${n}\n${url}`}); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch (e) {}
+}
+// A friend's planned trip opens as the same story, with nights and weather worked out afresh.
+async function openPlan(tr) {
+  const at = a => ({lat: +a[0], lon: +a[1]}), ids = tr.p.filter(id => C.LM[id]); if (!ids.length || !tr.f?.every(isFinite)) { toast('This trip link is broken'); return; }
+  closeModal(); setView('map'); route = {...newTrip(), n: Math.min(30, Math.max(1, +tr.d || 7)), dh: DRIVE.includes(tr.dh) ? tr.dh : 4, start: /^\d{4}-\d\d-\d\d$/.test(tr.s) && tr.s > today() ? tr.s : today(), from: {name: 'Start', ...at(tr.f)}, pick: ids, ...(tr.to ? {oneway: true, to: {name: String(tr.to[2]).slice(0, 80), ...at(tr.to)}} : {})};
+  openSheet(`<h2>Your trip</h2><div id="rout"></div>`); await planDays(route);
+}
 function openTrip(raw) {
   let tr; try { tr = JSON.parse(unb64(raw)); } catch (e) { toast('This trip link is broken'); return; }
+  if (Array.isArray(tr.p)) return openPlan(tr);
   const cs = (tr.c || []).filter(c => isFinite(c[0]) && isFinite(c[1])); if (!cs.length) return;
   closeModal(); setView('map');
   map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: cs.map(c => [c[1], c[0]])}}]});
@@ -147,7 +160,7 @@ async function fetchRoute(...ps) {
 const newTrip = () => ({id: uid(), kind: 'days', n: 7, from: null, via: [], to: null, dh: 4, start: today()});
 function tripName(st) { return st.kind === 'days' && st.from ? `${st.n} days from ${st.from.name.replace(/^My location$/, 'here')}${st.oneway && st.to ? ' towards ' + st.to.name : ''}` : st.to ? (st.from ? st.from.name.replace(/^My location$/, 'Here') + ' to ' : 'To ') + st.to.name : 'New trip'; }
 function saveTrip(st) {
-  const {plan, stops, ahead, ...keep} = st; S.trips = (S.trips || []).filter(x => x.id !== st.id);
+  const {plan, stops, ahead, shown, ...keep} = st; S.trips = (S.trips || []).filter(x => x.id !== st.id);
   if (st.from || st.to) S.trips.unshift(keep); S.trips = S.trips.slice(0, 12); S.tripId = st.id; save();
 }
 function placeSearch(q) {
@@ -206,7 +219,7 @@ function openRoute() {
   if ($('rnew')) $('rnew').onclick = () => { route = newTrip(); if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: []}); openRoute(); };
   if ($('rclr')) $('rclr').onclick = () => { route = null; if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: []}); openRoute(); };
   $('rgo').onclick = () => days ? planDays(st) : planRoute(st);
-  bindPlanList(); if ($('rideas')) tripIdeas(st);
+  bindPlanList(); if ($('rideas')) tripIdeas(st); if ($('rshare')) $('rshare').onclick = () => sharePlan(st);
 }
 // Shows a finished plan from its top, unless the traveller has left the planner meanwhile.
 const showPlan = st => { if ($('rout') && route === st) openRoute(); };
@@ -460,8 +473,9 @@ async function planDays(st) {
   const names = tour.map(x => shortName(x.L)), top = [...tour].sort((a, b) => !!C.PH[b.L.id] - !!C.PH[a.L.id] || a.see[0] - b.see[0] || b.h - a.h)[0]?.L;
   st.plan = `${top ? `<div class="cover">${shot(top, `<b translate="no">${names.map(esc).join(' · ')}</b>`, 'big')}` : '<div>'}<p class="stats"><span><b>${n}</b> <span>${n === 1 ? 'day' : 'days'}</span></span><span><b>${tour.length}</b> <span>${tour.length === 1 ? 'place' : 'places'}</span></span><span><b>${fmt(rt.km)}</b> km</span></p></div>
     <img class="rmap" src="${routeMap(rt.coords, from, tour.map(x => x.L), end)}" alt="Map of the route" width="720" height="440">
+    <button class="btn wide" id="rshare">Share this trip</button>
     <p class="small muted" style="margin:10px 0 0">${one ? `<span>towards</span> <span translate="no">${esc(st.to.name)}</span>. ` : ''}<span>${likes.length ? 'Chosen for what you love and the season.' : 'Chosen for the season.'}</span>${wet ? ' <span>Sunnier places weigh more in the forecast.</span>' : ''} <span>Driving times are road times for a van.</span>${fr.length ? ` <span>${fr.length === 1 ? 'One ferry on the way, shown on its day.' : fr.length + ' ferries on the way, each shown on its day.'}</span>` : st.lf ? '' : ' <span>No crossing over 2 hours.</span>'}</p>${rows.join('')}${credits(tour.map(x => x.L.id))}`;
-  saveTrip(st); showPlan(st);
+  st.shown = tour.map(x => x.L.id); saveTrip(st); showPlan(st);
 }
 // The day's drive in Google Maps: from where you are, past the day's places, to the night. Phones take three stops on the way.
 const dayLink = (d, i, to) => { const pt = p => p.lat.toFixed(5) + ',' + p.lon.toFixed(5), via = d.see.filter(L => hav(L, to) > .5).slice(0, 3); return d.km < 5 ? '' : `<a class="btn alt small" style="margin-top:10px" href="https://www.google.com/maps/dir/?api=1&destination=${pt(to)}${via.length ? '&waypoints=' + via.map(pt).join('%7C') : ''}" target="_blank" rel="noopener">${ICON.nav} <span>Drive day ${i + 1}</span></a>`; };
