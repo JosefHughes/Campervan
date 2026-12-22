@@ -4,6 +4,9 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österrike","Bosnia and Herz.":"Bosnien och Hercegovina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Cypern","Czechia":"Tjeckien","Germany":"Tyskland","Denmark":"Danmark","Estonia":"Estland","Spain":"Spanien","France":"Frankrike","United Kingdom":"Storbritannien","Greece":"Grekland","Croatia":"Kroatien","Hungary":"Ungern","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Moldavien","Macedonia":"Nordmakedonien","Netherlands":"Nederländerna","Norway":"Norge","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Ryssland","Sweden":"Sverige","Slovenia":"Slovenien","Slovakia":"Slovakien","Turkey":"Turkiet","Ukraine":"Ukraina","Morocco":"Marocko", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algeriet", "Tunisia": "Tunisien"},
   dict: {
+    "You slept here": "Du sov här",
+    "you slept here": "du sov här",
+    "# stays": "# gånger",
     "Quiet, view, signal and what is here": "Lugn, utsikt, täckning och vad som finns",
     "Find a place to sleep": "Hitta en plats att sova på",
     "Trip here": "Resa hit",
@@ -15,7 +18,7 @@ StillI18n({
     "Map filters and tools": "Kartfilter och verktyg",
     "Tools": "Verktyg",
     "Keep your trips if you lose your phone": "Behåll dina resor om du tappar telefonen",
-    "I have been here": "Jag har varit här", "Not been here after all": "Har inte varit här ändå", "Trips will skip it from now on": "Resor hoppar över platsen från och med nu", "Trips can include it again": "Resor kan ta med platsen igen",
+    "I have been here": "Jag har varit här", "Not been here after all": "Har inte varit här ändå", 
     "How was the night?": "Hur var natten?", "One tap helps the next van.": "Ett tryck hjälper nästa van.", "Slept well": "Sov gott", "Noisy night": "Stökig natt", "Moved on or not allowed": "Ombedd att flytta eller inte tillåtet", "More details": "Fler detaljer", "Not now": "Inte nu", "Thank you. The next van will know.": "Tack. Nästa van får veta.",
     "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Sov gott, lagligt, i natt: tryck på \"Sovplatser nära\". Gratis, utan konto.",
     "Shared mission: help reach # checked spots on the sun coast": "Gemensamt uppdrag: hjälp till att nå # kontrollerade platser på solkusten",
@@ -153,7 +156,7 @@ StillI18n({
     'Meet in public places and trust your instincts. Emergencies: call #.': 'Träffas på allmänna platser och lita på magkänslan. Nödläge: ring #.', '# hours': '# timmar', '# day': '# dygn', '# days': '# dagar',
     // quests, journal, van, me
     "This week's missions": 'Veckans uppdrag', 'Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.': 'Veckouppdrag håller kartan färsk. Uppdragslinjer tar dig till nordens bästa vägar.',
-    'Quest lines · # of # complete': 'Uppdragslinjer · # av # klara', 'Complete': 'Klar', 'Reached': 'Nådd', 'Verify # spots': 'Kontrollera # platser', 'Add # missing spots': 'Lägg till # saknade platser',
+    'Quest lines · # of # complete': 'Uppdragslinjer · # av # klara', 'Complete': 'Klar', 'Verify # spots': 'Kontrollera # platser', 'Add # missing spots': 'Lägg till # saknade platser',
     'Spend # nights on the road': 'Tillbringa # nätter på vägen', 'Discover # map tiles': 'Upptäck # kartrutor', 'Write # journal notes': 'Skriv # dagboksanteckningar', 'Add # photos': 'Lägg till # foton',
     'Sleep at free or wild spots # nights': 'Sov gratis eller fritt # nätter', 'Travel # days in a row': 'Res # dagar i rad', 'Make your first check-in': 'Gör din första incheckning',
     'No nights logged yet': 'Inga nätter loggade än', 'Saved places': 'Sparade platser', '# places to sleep': '# sovplatser', 'Days on the road in a row': 'Dagar i rad på vägen',
@@ -451,7 +454,6 @@ StillI18n({
     "Worth # h": "Värt # h",
     "Worth a day": "Värt en dag",
     "Worth # days": "Värt # dagar",
-    "No medal yet: travellers rate it when they sleep within 15 km.": "Ingen medalj än: resenärer betygsätter platsen när de sover inom 15 km.",
     "# of 5": "# av 5",
     "Days from a start": "Dagar från en start",
     "From A to B": "Från A till B",

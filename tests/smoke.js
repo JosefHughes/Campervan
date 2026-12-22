@@ -152,7 +152,7 @@ for (const [name, device] of Object.entries(PHONES)) {
     const t = ['siljan', 'stendorren'].map(id => asStop(C.LM[id])), from = {lat: 59.33, lon: 18.06}, st = {from, dh: 4, dayOf: {}}; await fetchLegs([from, ...t.map(x => x.L)]); const ds = tripDays(from, t, 4); ds.forEach((d, j) => d.see.forEach(L => { st.dayOf[L.id] ??= j; }));
     const w = f => ({sunshine_duration: Array.from({length: 9}, (_, j) => f(j) ? 32400 : 0), precipitation_sum: Array.from({length: 9}, (_, j) => f(j) ? 0 : 9)}), rainFirst = st.dayOf.siljan + 1;
     o.sun = sunnier(st, t, ds, new Map([[t[0].L, w(j => j > rainFirst)], [t[1].L, w(j => j <= rainFirst)]]), 1, from)?.ids; o.dry = sunnier(st, t, ds, new Map(t.map(x => [x.L, w(() => true)])), 1, from);
-    fetchLegs = kept; legs = null; route = null; S.trips = []; save(); openRoute(); return o; });
+    fetchLegs = kept; legs = null; route = null; S.trips = []; S.been = {}; save(); openRoute(); return o; });
   check(/Today/.test(onRoad.today) && /Day 3/.test(onRoad.today) && onRoad.night && onRoad.slept === onRoad.night, 'on day 3 the trip opens on today, and a night picked by the traveller holds: ' + JSON.stringify([onRoad.today, onRoad.night, onRoad.slept]));
   check(onRoad.seen.length > 0 && !onRoad.rest.some(id => onRoad.seen.includes(id)) && onRoad.days <= onRoad.n && onRoad.home, 'the rest is planned again from here: nothing seen twice, within the days left, home at the end: ' + JSON.stringify([onRoad.seen, onRoad.rest, onRoad.days, onRoad.n]));
   check(String(onRoad.sun) === 'stendorren,siljan' && onRoad.dry === null, 'rain at the first place offers the sunnier order, dry weather offers nothing: ' + JSON.stringify([onRoad.sun, onRoad.dry]));
@@ -169,6 +169,28 @@ for (const [name, device] of Object.entries(PHONES)) {
   const oneway = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, to = {lat: 55.68, lon: 12.57}, t = buildTour(from, 7, 4, [], 7, null, to), ds = tripDays(from, t, 4, to);
     return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), end: ds.at(-1).to === to || ds.at(-1).see.length === 0 && ds.at(-1).to === to}; });
   check(oneway.n <= 7 && oneway.ids.length >= 2 && oneway.h <= 4.4 + 1e-6 && oneway.end, '7 days from Stockholm one way to Copenhagen: sights on the way, at most 4 h a day, ends there: ' + JSON.stringify(oneway));
+  // Been to a place (Josef: "If I have been to a place, what should happen?"): one answer on the map, in trips, quests, lists and your collection.
+  const was = await page.evaluate(async () => { const kept = fetchLegs, keep = JSON.stringify([S.checkins, S.been, S.stood, S.trips, S.settings.again]), me0 = me, o = {}; me = null;
+    fetchLegs = async ps => { legs = {ids: new Map(ps.map((p, i) => [p, i])), km: ps.map(a => ps.map(b => hav(a, b) * 1.25)), h: ps.map(a => ps.map(b => hav(a, b) * 1.25 / 65))}; };
+    const idle = async () => { await new Promise(r => setTimeout(r, 20)); for (let i = 0; i < 150 && (!document.querySelector('.day') || document.querySelector('.busy') || !route.plan); i++) await new Promise(r => setTimeout(r, 50)); };
+    const inPool = id => tripPool({lat: 59.33, lon: 18.06}, 7, 4, 7).some(L => L.id === id), night = (id, km) => S.checkins.push({id: 'n' + id, t: 1, key: null, lat: C.LM[id].lat + km / 111.2, lon: C.LM[id].lon, name: 'N', cc: 'Sweden', date: today(), nights: 1, km: '', spend: '', stay: 'wild'});
+    S.been = {}; S.stood = {}; S.checkins = []; night('siljan', 1); night('falugruva', 9); refresh();
+    o.near = [been('siljan'), inPool('siljan')]; o.far = [been('falugruva'), inPool('falugruva'), ST.lmSeen.has('falugruva')]; // 1 km away was a visit; 9 km away counts for the quest, but trips still offer it
+    openLandmark('falugruva'); await new Promise(r => setTimeout(r, 100)); o.ask = !!sheet.querySelector('[data-ask]'); sheet.querySelector('[data-ask] [data-yes]').click(); o.yes = [been('falugruva'), inPool('falugruva'), !!$('lmStars')];
+    $('lmBeen').click(); o.no = [been('falugruva'), S.been.falugruva]; closeSheet();
+    me = {...C.LM.tiveden, t: Date.now()}; setBeen('tiveden'); await standBy('tiveden'); me = {lat: 40, lon: 0, t: Date.now()}; setBeen('kullaberg'); await standBy('kullaberg'); o.there = [ST.lmSeen.has('tiveden'), ST.lmSeen.has('kullaberg'), been('kullaberg')]; me = null;
+    const go = async (start, b) => { S.checkins = []; S.been = b; S.stood = {}; refresh(); route = {...newTrip(), n: 6, start: addDays(today(), start), from: {name: 'Stockholm', lat: 59.33, lon: 18.06}, pick: ['stendorren', 'falugruva', 'siljan', 'tiveden']}; openRoute(); await idle(); };
+    await go(5, {siljan: 1}); o.asks = !!$('tNew'); $('tKeep').click(); o.keeps = route.pick.includes('siljan') && !$('tNew'); route.must = []; openRoute(); $('tNew').click(); await idle(); o.fresh = !route.pick.includes('siljan') && route.pick.includes('stendorren');
+    await go(-2, {}); document.querySelector('[data-stop=stendorren]').click(); $('sBeen').click(); await idle(); o.ticked = been('stendorren') && route.pick.length === 4 && !!document.querySelector('[data-stop=stendorren] .seen');
+    await go(-30, {}); o.home = $('oSeen').children.length; $('oSeen').children[1].click(); $('oSave').click(); await idle(); o.saved = [beenIds().length, been('falugruva'), !!$('tOver')];
+    openPlaces(); await new Promise(r => setTimeout(r, 400)); const n = +sheet.querySelector('[data-n]').textContent, b = sheet.querySelector('.tile:not(.on) .tick'), id = b.dataset.been; b.click(); o.tick = [+sheet.querySelector('[data-n]').textContent - n, been(id), b.getAttribute('aria-pressed')];
+    fetchLegs = kept; legs = null; route = null; [S.checkins, S.been, S.stood, S.trips, S.settings.again] = JSON.parse(keep).map(x => x ?? undefined); me = me0; save(); refresh(); refreshRoute(); closeSheet(); await new Promise(r => setTimeout(r, 300)); openRoute(); return o; });
+  check(String(was.near) === 'true,false' && String(was.far) === 'false,true,true', 'a night beside a place means you have been; one 9 km away counts for the quest but trips still offer it: ' + JSON.stringify([was.near, was.far]));
+  check(was.ask && String(was.yes) === 'true,false,true' && String(was.no) === 'false,0', 'the place asks "Did you see it?"; yes keeps it out of new trips and opens your stars, and it can be taken back: ' + JSON.stringify([was.yes, was.no]));
+  check(String(was.there) === 'true,false,true', 'a tick on the spot counts for the quest line, a tick from home only for your places: ' + JSON.stringify(was.there));
+  check(was.asks && was.keeps && was.fresh, 'a planned trip with a place seen since asks: keep it or find somewhere new: ' + JSON.stringify([was.asks, was.keeps, was.fresh]));
+  check(was.ticked && was.home === 4 && String(was.saved) === '3,false,false', 'on the road a place is ticked off and stays in the trip; home again, one card saves what you saw: ' + JSON.stringify([was.ticked, was.home, was.saved]));
+  check(String(was.tick) === '1,true,true', 'the collection ticks a place in one tap: ' + JSON.stringify(was.tick));
   // Ferries (Josef: some crossings are short enough): Gotland's sights need a ferry of about 3 h, so they come only with long ferries on;
   // each crossing gets a note to book it, and a ferry lands on the day that drives that part of the leg.
   const boat = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, ids = lf => tripPool(from, 7, 4, 7, from, lf).map(L => L.id);
@@ -345,7 +367,7 @@ console.log('Simple mode and Swedish');
   check(await page.evaluate(() => document.documentElement.classList.contains('easy')), 'simple mode turns on from the welcome screen');
   for (const v of ['me', 'map']) { await page.locator(`nav button[data-v=${v}]`).click(); check(await overflow(page) <= 0, `big text fits at 320 px on ${v}`); }
   await page.locator('nav button[data-v=me]').click();
-  check(await page.locator('#meOut .xpb').isHidden() && await page.locator('#meOut .game').evaluateAll(es => es.every(e => !e.offsetParent)), 'simple mode hides levels, badges, season, quests and the van on Me');
+  check(await page.locator('#meOut .xpb').first().isHidden() && await page.locator('#meOut .game').evaluateAll(es => es.every(e => !e.offsetParent)), 'simple mode hides levels, badges, season, quests and the van on Me');
   await page.locator('nav button[data-v=map]').click();
   check(page.errors.length === 0, 'no script errors ' + page.errors.join(' | '));
   await ctx.close();

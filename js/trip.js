@@ -144,8 +144,6 @@ function bindSun() {
   $('sday').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.day = +b.dataset.v; openSun(); };
   $('srad').onclick = e => { const b = e.target.closest('button'); if (!b) return; sunState.radius = +b.dataset.v; sunState.grid = null; openSun(); };
 }
-// The trip planner's newer phrases live in data/trip.<lang>.json, so the first screen stays fast. need() waits for them, so no English flashes by.
-if (window.StillMore) window.StillWords = fetch(`data/trip.${StillLang.lang}.json`).then(r => r.json()).then(StillMore).catch(() => {});
 // ----- route planner (state `route` lives in app.js) -----
 const DRIVE = [2, 3, 4, 6]; // hours of driving a day; six is the most anyone should plan (Josef)
 const KINDS = [['c', 'Coast'], ['l', 'Lakes'], ['m', 'Mountains'], ['f', 'Nature and hikes'], ['t', 'Towns and culture']];
@@ -192,7 +190,7 @@ function openRoute() {
   const w = st.plan ? st.wish ||= Object.fromEntries(['kind', 'n', 'dh', 'start', 'from', 'to', 'via', 'oneway', 'lf'].map(k => [k, k === 'via' ? [...st.via] : st[k]])) : st;
   // No place to go to is a round trip. With one, the trip is either the road there or days through the best places towards it.
   const round = !w.to || w.kind === 'days' && !w.oneway || !!w.to.home; if (!w.to) { w.kind = 'days'; w.oneway = false; }
-  const days = w.kind === 'days', been = new Set([...Object.keys(S.been || {}), ...ST.lmSeen]).size;
+  const days = w.kind === 'days', seen = beenIds().length;
   // Every choice redraws the form where it stands: same scroll, same button in focus.
   const edited = (top = sheet.scrollTop) => {
     const a = document.activeElement, at = a?.dataset?.v != null && a.parentElement.id ? `#${a.parentElement.id} [data-v="${a.dataset.v}"]` : a?.dataset?.place ? `[data-place="${a.dataset.place}"]` : '';
@@ -211,9 +209,9 @@ function openRoute() {
     <label for="rstart">Start date</label><input id="rstart" type="date" value="${esc(w.start)}" min="${today()}">
     <label>Driving per day, at most</label>${seg('rday', DRIVE.map(h => [h, h + ' h']), h => w.dh === h)}
     ${days ? `<label>Ferries</label>${seg('rlf', [[0, 'Short crossings only'], [1, 'Long ones too (over 2 h)']], v => !!v === !!w.lf)}` : ''}
-    ${days && been ? `<label>Places you have been to</label>${seg('rbeen', [[0, 'Skip them'], [1, 'Gladly again']], v => !!v === !!S.settings.again)}` : ''}</details>
+    ${days ? `<label>Places you have been to</label>${seen ? seg('rbeen', [[0, 'Skip them'], [1, 'Gladly again']], v => !!v === !!S.settings.again) : ''}<button class="link" data-places>Tick off where you have been</button>` : ''}</details>
     <button class="btn wide" id="rgo">${st.plan ? 'Update my trip' : days ? `Plan my ${w.n} days` : 'Plan my trip'}</button>${st.plan ? '<button class="btn ghost wide" id="rclr">Delete this trip</button>' : ''}`;
-  openSheet(st.plan ? `<h2 class="rp">Your trip</h2>${saved}<div class="row" style="margin-top:8px"><details id="redit"><summary class="btn small alt">Change the trip</summary>${form}</details>${fresh}</div><div id="rout">${st.plan}</div>${st.kind === 'days' ? tripNote(st) : ''}`
+  openSheet(st.plan ? `<h2 class="rp">Your trip</h2>${saved}<div class="row" style="margin-top:8px"><details id="redit"><summary class="btn small alt">Change the trip</summary>${form}</details>${fresh}</div>${tripOver(st)}<div id="rout">${st.plan}</div>${st.kind === 'days' ? tripNote(st) : ''}`
     : `<h2 class="rp">Plan a trip</h2>${saved}${(trips.length || st.to) && !sheetStack.length ? `<div class="row" style="margin-top:8px">${fresh}</div>` : ''}${form}<div id="rout"></div>${round ? '<div id="rideas"></div>' : ''}`);
   const on = (id, fn) => { if ($(id)) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { fn(b.dataset.v); edited(); } }; };
   sheet.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { const which = b.dataset.place, top = sheet.scrollTop;
@@ -226,9 +224,10 @@ function openRoute() {
   on('rn', v => { w.n += +v; });
   on('rlike', k => { S.settings.likes = likes.includes(k) ? likes.filter(x => x !== k) : [...likes, k]; });
   on('rlf', v => { w.lf = v === '1'; });
-  on('rbeen', v => { S.settings.again = v === '1'; ideas = null; });
+  on('rbeen', v => { S.settings.again = v === '1'; });
   on('rday', v => { w.dh = +v; });
   $('rstart').onchange = e => { w.start = e.target.value || today(); edited(); };
+  sheet.querySelectorAll('#rmore [data-places]').forEach(b => b.onclick = openPlaces);
   $('rmore').ontoggle = e => { moreOpen = e.target.open; };
   sheet.querySelectorAll('[data-unvia]').forEach(b => b.onclick = () => { w.via.splice(+b.dataset.unvia, 1); edited(); });
   bindTrips();
@@ -256,7 +255,7 @@ async function pickPlace(which, clear, done, undo) {
   const leave = () => { sheetStack.pop(); syncLayers(); }, seen = new Set(), last = (S.trips || []).flatMap(x => [x.to, ...(x.via || []), x.from]).filter(p => p?.name && !p.home && !/^(My location|Point in )/.test(p.name) && !seen.has(p.name) && seen.add(p.name)).slice(0, 5);
   const row = (at, icon, txt) => `<button ${at}>${icon}<span>${txt}</span></button>`, base = route?.from || here(), favs = S.favs.map(getPoi).filter(Boolean).slice(0, 5), m1 = new Date(route?.start || Date.now()).getMonth() + 1;
   // Somewhere to dream of, not an empty page: the finest places in season, nearest first, must-sees from twice as far.
-  const fine = which === 'from' ? [] : Object.keys(C.PH || {}).map(id => C.LM[id]).filter(L => L && C.SEE[L.id] && !C.SEE[L.id][2].includes('x') && inSeason(C.SEE[L.id], m1) && hav(base, L) > 25).sort((a, b) => hav(base, a) * sightTier(a) - hav(base, b) * sightTier(b)).slice(0, 12);
+  const fine = which === 'from' ? [] : Object.keys(C.PH || {}).map(id => C.LM[id]).filter(L => L && C.SEE[L.id] && !C.SEE[L.id][2].includes('x') && inSeason(C.SEE[L.id], m1) && !beenTo(L.id) && hav(base, L) > 25).sort((a, b) => hav(base, a) * sightTier(a) - hav(base, b) * sightTier(b)).slice(0, 12);
   drill(); openSheet(`<h2>${{from: 'Where do you start?', to: 'Where to?', via: 'Add a stop on the way'}[which]}</h2><input id="rq" type="search" placeholder="Town, region or sight" aria-label="Town, region or sight" autocomplete="off" enterkeyhint="search" style="margin-top:14px"><div class="places" id="rres"></div>
     <div class="places" id="rquick">${which === 'from' ? row('data-how="me"', ICON.nav, 'My location') : clear && which === 'to' ? row('data-how="home"', ICON.back, 'Back to the start') : ''}${row('data-how="pick"', ICON.pin, 'Pick on map')}
     ${last.length ? `<h3>From your trips</h3>${last.map((p, i) => row(`data-last="${i}"`, ICON.pin, `<span translate="no">${esc(p.name)}</span>`)).join('')}` : ''}
@@ -296,18 +295,20 @@ async function tripIdeas(st) {
     if ((await navigator.permissions?.query({name: 'geolocation'}).then(x => x.state, () => '')) === 'granted' && mine()) locate(() => { if (mine() && !st.from) tripIdeas(st); }, null, true);
     return;
   }
-  if (!ideas || hav(ideas.at, at) > 20 || ideas.mon !== mon) {
+  const seenNow = beenIds().filter(beenTo).join();
+  if (!ideas || hav(ideas.at, at) > 20 || ideas.mon !== mon || ideas.seen !== seenNow) {
     box.innerHTML = '<div class="shot big wait"></div><p class="small muted" style="margin:8px 0 0">Finding the best places near you…</p>';
     await need('trip'); const pool = tripPool(at, 7, 4, mon); await fetchLegs([at, ...pool]); if (!mine()) return;
     if (!legs) { box.innerHTML = ''; return; }
     const seen = {}, list = [];
     for (const [n, title] of IDEAS) { const {tour} = await pickTour(at, at, n, 4, S.settings.likes || [], mon, seen, false); if (!mine()) return; if (!tour?.length) continue;
       tour.forEach(x => { seen[x.L.id] = .25; }); const km = [at, ...tour.map(x => x.L), at].reduce((a, p, i, ps) => i ? a + leg(ps[i - 1], p).km : 0, 0); list.push({n, title, km, ids: tour.map(x => x.L.id)}); }
-    ideas = {at, mon, list};
+    ideas = {at, mon, list, seen: seenNow};
   }
   // The finest place of a trip gives it its picture: a must-see with a photo first, then the longest stay.
   const face = ids => ids.map(id => C.LM[id]).sort((a, b) => !!C.PH[b.id] - !!C.PH[a.id] || sightTier(a) - sightTier(b) || C.SEE[b.id]?.[1] - C.SEE[a.id]?.[1])[0];
-  box.innerHTML = (ideas.list.length ? '<h3 style="margin:28px 0 0">Or take a ready trip</h3>' : '') + ideas.list.map((x, i) => { const f = face(x.ids), rest = x.ids.filter(id => id !== f.id).slice(0, 3); return `<button class="shot${i ? '' : ' big'}" data-idea="${i}">${C.PH[f.id] ? `<img src="data/photos/${f.id}.webp" alt="">` : ''}<span class="cap"><small><b>${x.title}</b></small><b translate="no">${esc(shortName(f))}</b><small><span>${x.n} days</span> · <span>${fmt(x.km)} km</span>${rest.length ? ` · <span translate="no">${rest.map(id => `<span>${esc(shortName(C.LM[id]))}</span>`).join(', ')}</span>` : ''}</small></span></button>`; }).join('') + credits(ideas.list.map(x => face(x.ids).id));
+  box.innerHTML = (ideas.list.length ? '<h3 style="margin:28px 0 0">Or take a ready trip</h3><p class="small muted" style="margin:4px 0 0">Seen some of these? <button class="link" data-places>Tick off where you have been</button></p>' : '') + ideas.list.map((x, i) => { const f = face(x.ids), rest = x.ids.filter(id => id !== f.id).slice(0, 3); return `<button class="shot${i ? '' : ' big'}" data-idea="${i}">${C.PH[f.id] ? `<img src="data/photos/${f.id}.webp" alt="">` : ''}<span class="cap"><small><b>${x.title}</b></small><b translate="no">${esc(shortName(f))}</b><small><span>${x.n} days</span> · <span>${fmt(x.km)} km</span>${rest.length ? ` · <span translate="no">${rest.map(id => `<span>${esc(shortName(C.LM[id]))}</span>`).join(', ')}</span>` : ''}</small></span></button>`; }).join('') + credits(ideas.list.map(x => face(x.ids).id));
+  box.querySelector('[data-places]')?.addEventListener('click', openPlaces);
   box.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => { const x = ideas.list[+b.dataset.idea]; Object.assign(st, {from: st.from || at, n: x.n, dh: 4, oneway: false, pick: x.ids}); b.classList.add('wait'); planDays(st, ''); });
 }
 function bindPlanList() { sheet.querySelectorAll('[data-see]').forEach(b => b.onclick = () => { drill(); openLandmark(b.dataset.see); }); sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); if (p) { flyTo(p.lon, p.lat, 12); drill(); openPoi(p.k); } }); if ($('rahead')) $('rahead').onclick = () => locate(openAhead, () => openAhead(null)); if ($('rre')) $('rre').onclick = () => locate(m => { route.from = {name: 'My location', lat: m.lat, lon: m.lon}; openRoute(); planRoute(route); }); }
@@ -459,7 +460,7 @@ function tripDays(from, tour, dh, end = from) {
 // call takes), must-sees from twice as far as gems, so gems close by never crowd the great places out.
 // One way, the sights within a detour of the line to where you are heading.
 const sightTier = L => (C.SEE[L.id] || [1])[0];
-const beenTo = id => !S.settings.again && (S.been?.[id] || ST.lmSeen.has(id));
+const beenTo = id => !S.settings.again && been(id);
 const inSeason = (s, mon) => !s[3] || (s[3] <= s[4] ? mon >= s[3] && mon <= s[4] : mon >= s[3] || mon <= s[4]);
 const tripPool = (from, n, dh, mon, end = from, lf = false, no = []) => { const B = Math.min(Math.max(dh * KMH * n * .75, hav(from, end) * 1.15), 2400), off = L => hav(from, L) + hav(L, end);
   return Object.values(C.LM).filter(L => { const s = C.SEE[L.id] || [1, 8, '']; return !s[2].includes('x') && (lf || !s[2].includes('y')) && inSeason(s, mon) && !beenTo(L.id) && !no?.includes(L.id) && off(L) <= B; })
@@ -492,7 +493,7 @@ function buildTour(from, n, dh, likes, mon, wet, end = from, lf = false, {st = {
 // Nights within 15 km of a point, best first: likely or confirmed overnight, open, fits the van; free (with toilets), cross-checked and great views count.
 function nightsNear(pt, mon) {
   const ok = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && Math.abs(p.lat - pt.lat) < .14 && !NOGO.has(overnightOf(p)) && !closedNow(p, mon) && !noFit(p)).map(p => [p, hav(pt, p)]).filter(([, d]) => d <= 15);
-  const sc = ([p, d]) => d + (overnightOf(p) === 'unknown' ? 8 : 0) + (p.g?._dir ? 12 : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6;
+  const sc = ([p, d]) => d + nightK(p) + (overnightOf(p) === 'unknown' ? 8 : 0) + (p.g?._dir ? 12 : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6;
   return ok.sort((a, b) => sc(a) - sc(b)).map(x => x[0]);
 }
 // A night the traveller picked holds for that stretch of the trip, whatever else changes.
@@ -600,7 +601,7 @@ async function planDays(st, how = st.pick ? '' : 'new') {
 const stayTxt = h => h < 8 ? `${h} h here` : h < 16 ? 'A day here' : `${h / 8} days here`;
 function stopCard(st, L, mon) {
   const s = C.SEE[L.id] || [], own = st.hrs?.[L.id];
-  return `<button class="shot" data-stop="${esc(L.id)}">${C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async">` : ''}<span class="edit">Change</span><span class="cap">${medalChip(L.id)}<b translate="no">${esc(shortName(L))}</b>${whyOf(L.id)}<small><span>${own ? stayTxt(own) : worthOf(L.id)}</span>${inSeason(s, mon) ? '' : ` · <span>Best from ${MON[s[3] - 1]} to ${MON[s[4] - 1]}</span>`}</small></span></button>`;
+  return `<button class="shot" data-stop="${esc(L.id)}">${C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async">` : ''}${been(L.id) ? `<span class="seen">${ICON.check}<span>Been here</span></span>` : ''}<span class="edit">Change</span><span class="cap">${medalChip(L.id)}<b translate="no">${esc(shortName(L))}</b>${whyOf(L.id)}<small><span>${own ? stayTxt(own) : worthOf(L.id)}</span>${inSeason(s, mon) ? '' : ` · <span>Best from ${MON[s[3] - 1]} to ${MON[s[4] - 1]}</span>`}</small></span></button>`;
 }
 // The day's drive in Google Maps: from where you are, past the day's places, to the night. Phones take three stops on the way.
 const dayLink = (d, i, to) => { const pt = p => p.lat.toFixed(5) + ',' + p.lon.toFixed(5), via = d.see.filter(L => hav(L, to) > .5).slice(0, 3); return d.km < 5 ? '' : `<a class="btn alt small" href="https://www.google.com/maps/dir/?api=1&destination=${pt(to)}${via.length ? '&waypoints=' + via.map(pt).join('%7C') : ''}" target="_blank" rel="noopener">${ICON.nav} <span>Drive day ${i + 1}</span></a>`; };

@@ -199,4 +199,16 @@ Object.assign(window.StillContent, (() => {
   ];
   return {LM, QUESTS, SEE};
 })());
+// Have you been to a sight? Your own word first (S.been: when you said so, 0 for "not yet"), else a night within 3 km of it. A night 3 to 15 km
+// away still counts for its quest line, but proves no visit: the app asks (js/been.js) instead of quietly leaving the place out of every trip.
+const nightBy = (id, km) => S.checkins.filter(c => hav(c, C.LM[id]) <= km).at(-1);
+const been = id => S.been?.[id] != null ? S.been[id] > 0 : !!C.LM[id] && !!nightBy(id, 3);
+const beenIds = () => Object.keys(C.LM).filter(been);
+// One way in and out for every screen, so the map, trips, quests and your collection always agree. A trip further back redraws when you return to it.
+function setBeen(ids, yes = true) {
+  const b = {...S.been}, st = {...S.stood};
+  for (const id of [ids].flat()) if (yes) b[id] ||= Date.now(); else { delete st[id]; if (nightBy(id, 15)) b[id] = 0; else delete b[id]; }
+  S.been = b; S.stood = st; save(); refresh(); refreshRoute();
+  for (const s of sheetStack) if (s.trip) s.redo = () => { if (route?.plan && route.pick) replan(route, '', s.top); else { openRoute(); sheet.scrollTop = s.top; } };
+}
 if (typeof questsLoaded === 'function') questsLoaded();

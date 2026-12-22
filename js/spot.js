@@ -99,6 +99,13 @@ function crossLine(p) {
   const n = s.filter(x => x === 'traveller').length, list = [...new Set(s)].map(x => x === 'traveller' && n > 1 ? n + ' travellers who stayed' : XSRC[x]);
   return `<p class="small" style="margin:4px 0 0">${isTop(p) ? '<b style="color:var(--gold)">★ <span>Top spot</span></b> · ' : ''}<span>${s.length} sources agree:</span> ${list.map(x => `<span>${esc(x)}</span>`).join(', ')}${isTop(p) ? '' : ' <span class="muted">· <span>A top spot needs 3, one of them a traveller who stayed.</span></span>'}</p>`;
 }
+// Your own nights at a spot. One you slept well at comes 5 km closer in every list, a noisy one 15 km further away.
+const sleptAt = k => S.checkins.filter(c => c.key === k);
+const nightK = p => { const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
+function sleptBox(p) {
+  const cs = sleptAt(p.k), c = cs.at(-1), k = nightK(p); if (!c) return '';
+  return `<div class="fresh"><i style="background:var(--gold)"></i><div><b><span>You slept here</span> <span>${fmtDate(c.date)}</span></b>${cs.length > 1 || k ? '<br>' : ''}${[cs.length > 1 ? cs.length + ' stays' : '', k > 0 ? 'Noisy night' : k ? 'Slept well' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}${c.note ? `<br><span class="muted" translate="no">"${esc(c.note.slice(0, 160))}"</span>` : ''}</div></div>`;
+}
 function reportSummary(k) {
   const rs = S.reports[k]; if (!rs?.length) return '';
   const r = rs.at(-1), ok = {yes: 'Overnight OK', no: 'No overnight', unsure: 'Overnight unclear'}[r.overnight] || '';
@@ -115,7 +122,7 @@ function commonsPhotos(p) {
   PH.set(p.k, pr); return pr;
 }
 const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const ICO = {moon: ico('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), road: ico('M6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18c6 0 1-11 7-12'), share: ico('M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7')};
+const ICO = {moon: ico('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), road: ico('M6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18c6 0 1-11 7-12'), share: ico('M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7'), pic: ico('M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5h.01')};
 // A trip to this place, from wherever the traveller is: the planner opens with To filled in, and Back returns here.
 const tripTo = (name, {lat, lon}, k) => need('trip').then(ok => { if (ok) { drill(k); showTrip({...newTrip(), kind: 'ab', oneway: true, to: {name, lat, lon}}); } });
 function openPoi(k) {
@@ -132,7 +139,7 @@ function openPoi(k) {
     <p class="muted small" style="margin:0"><span>${esc(T.label)}</span>${cc ? ` · <span>${esc(cc)}</span>` : ''} · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}</p>
     <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
     <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
-    ${isSleep ? stayBox(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
+    ${sleptBox(p)}${isSleep ? stayBox(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     <div class="wph" id="wph"></div><div id="wx"></div>
     <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>

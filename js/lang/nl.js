@@ -4,6 +4,9 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanië","Austria":"Oostenrijk","Bosnia and Herz.":"Bosnië en Herzegovina","Belgium":"België","Bulgaria":"Bulgarije","Switzerland":"Zwitserland","Czechia":"Tsjechië","Germany":"Duitsland","Denmark":"Denemarken","Estonia":"Estland","Spain":"Spanje","France":"Frankrijk","United Kingdom":"Verenigd Koninkrijk","Greece":"Griekenland","Croatia":"Kroatië","Hungary":"Hongarije","Ireland":"Ierland","Iceland":"IJsland","Italy":"Italië","Lithuania":"Litouwen","Luxembourg":"Luxemburg","Latvia":"Letland","Moldova":"Moldavië","Macedonia":"Noord-Macedonië","Netherlands":"Nederland","Norway":"Noorwegen","Poland":"Polen","Romania":"Roemenië","Serbia":"Servië","Russia":"Rusland","Sweden":"Zweden","Slovenia":"Slovenië","Slovakia":"Slowakije","Turkey":"Turkije","Ukraine":"Oekraïne","Morocco":"Marokko", "Cyprus": "Cyprus", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerije", "Tunisia": "Tunesië"},
   dict: {
+    "You slept here": "Je sliep hier",
+    "you slept here": "je sliep hier",
+    "# stays": "# keer",
     "Quiet, view, signal and what is here": "Rust, uitzicht, bereik en wat er is",
     "Find a place to sleep": "Slaapplek zoeken",
     "Trip here": "Reis hierheen",
@@ -15,7 +18,7 @@ StillI18n({
     "Map filters and tools": "Kaartfilters en hulpmiddelen",
     "Tools": "Hulpmiddelen",
     "Keep your trips if you lose your phone": "Houd je reizen als je je telefoon verliest",
-    "I have been here": "Ik ben hier geweest", "Not been here after all": "Toch niet hier geweest", "Trips will skip it from now on": "Reizen slaan deze plaats voortaan over", "Trips can include it again": "Reizen kunnen deze plaats weer meenemen",
+    "I have been here": "Ik ben hier geweest", "Not been here after all": "Toch niet hier geweest", 
     "How was the night?": "Hoe was de nacht?", "One tap helps the next van.": "Eén tik helpt de volgende bus.", "Slept well": "Goed geslapen", "Noisy night": "Lawaaierige nacht", "Moved on or not allowed": "Weggestuurd of niet toegestaan", "More details": "Meer details", "Not now": "Niet nu", "Thank you. The next van will know.": "Bedankt. De volgende bus weet het nu.",
     "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Goed en legaal slapen, vannacht: tik op \"Slaapplekken hier\". Gratis, zonder account.",
     "Shared mission: help reach # checked spots on the sun coast": "Gezamenlijke missie: help mee naar # gecontroleerde plekken aan de zonkust",
@@ -153,7 +156,7 @@ StillI18n({
     'Meet in public places and trust your instincts. Emergencies: call #.': 'Spreek af op openbare plekken en vertrouw op je gevoel. Noodgeval: bel #.', '# hours': '# uur', '# day': '# dag', '# days': '# dagen',
     // quests, journal, van, me
     "This week's missions": 'Missies van deze week', 'Weekly missions keep the map fresh. Quest lines take you to the best roads in the north.': 'Weekmissies houden de kaart actueel. Questreeksen brengen je naar de mooiste wegen in het noorden.',
-    'Quest lines · # of # complete': 'Questreeksen · # van # voltooid', 'Complete': 'Voltooid', 'Reached': 'Bereikt', 'Verify # spots': 'Controleer # plekken', 'Add # missing spots': 'Voeg # ontbrekende plekken toe',
+    'Quest lines · # of # complete': 'Questreeksen · # van # voltooid', 'Complete': 'Voltooid', 'Verify # spots': 'Controleer # plekken', 'Add # missing spots': 'Voeg # ontbrekende plekken toe',
     'Spend # nights on the road': 'Breng # nachten onderweg door', 'Discover # map tiles': 'Ontdek # kaartvakjes', 'Write # journal notes': 'Schrijf # dagboekaantekeningen', 'Add # photos': "Voeg # foto's toe",
     'Sleep at free or wild spots # nights': 'Slaap # nachten op gratis of vrije plekken', 'Travel # days in a row': 'Reis # dagen achter elkaar', 'Make your first check-in': 'Doe je eerste check-in',
     'No nights logged yet': 'Nog geen nachten vastgelegd', 'Saved places': 'Bewaarde plekken', '# places to sleep': '# slaapplekken', 'Days on the road in a row': 'Dagen achter elkaar onderweg',
@@ -413,7 +416,6 @@ StillI18n({
     "Worth # h": "# u waard",
     "Worth a day": "Een dag waard",
     "Worth # days": "# dagen waard",
-    "No medal yet: travellers rate it when they sleep within 15 km.": "Nog geen medaille: reizigers beoordelen de plek als ze binnen 15 km slapen.",
     "# of 5": "# van 5",
     "Days from a start": "Dagen vanaf een start",
     "From A to B": "Van A naar B",

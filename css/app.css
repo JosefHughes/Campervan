@@ -114,7 +114,6 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .stat{background:linear-gradient(#ffffff06,#ffffff00),var(--panel);border:1px solid var(--hair);border-radius:18px;padding:14px 16px;box-shadow:var(--lift)}
 .stat b{display:block;font:600 28px var(--fh);color:var(--gold)}
 .stat span{font-size:13px;color:var(--mute)}
-.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .badge{background:radial-gradient(120% 80% at 50% 0,#ffd16614,#ffd16600 60%),var(--panel);border-radius:18px;padding:14px 12px;text-align:center;border:1px solid var(--hair)}
 .badge svg{width:46px;height:46px}
@@ -122,9 +121,6 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .badge p{margin:0;font-size:12px;color:var(--mute)}
 .badge.lock{border:1px dashed var(--line);background:var(--panel)}.badge.lock svg{opacity:.45;filter:grayscale(1)}.badge.lock h4{color:var(--mute)}
 .empty{padding:calc(54% + 4px) 18px 18px;background:url(../icons/scene.svg) center top/100% auto no-repeat,var(--panel);text-align:center}
-.entry{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--hair)}
-.dot{width:14px;height:14px;border-radius:50%;margin-top:5px;background:var(--gold);box-shadow:0 0 0 4px #ffd16633}
-.entry img{max-width:240px;width:100%;border-radius:12px;display:block;margin-top:8px}
 .xpchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .xpchips span{font-size:12px;padding:2px 8px;border-radius:99px;background:#ffd16614;color:var(--gold)}
 .garage{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
@@ -176,7 +172,6 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .hero.photo{display:flex;flex-direction:column;justify-content:flex-end;min-height:46vh;padding:20px;background:linear-gradient(#0a171b00 40%,#0a171be6),url(../data/photos/lofoten.webp) 40% 50%/cover no-repeat,url(../icons/scene.svg) center bottom/cover no-repeat,#0f1b33}.hero.photo p{font-size:19px;line-height:1.35}
 .wide{width:100%;font-size:18px;padding:14px;margin-top:10px}
 .impact{margin:0 2px 18px}.impact b,.impact span{display:block}.impact b{font-size:18px}.impact span{color:var(--mute)}
-#meOut h3{scroll-margin-top:12px}
 .toasts{position:fixed;top:70px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:30;width:min(420px,calc(100% - 24px));pointer-events:none}
 .toast{background:var(--gold);color:#1a1a1a;border-radius:18px;padding:12px 16px;font-weight:600;box-shadow:0 1px 0 #fff8 inset,0 16px 40px -10px #000c;animation:pop .4s var(--ease)}
 .toast.lv{background:url(../icons/scene.svg) center 70%/cover,#2c2852;color:#fff;text-shadow:0 1px 8px #0009;font:600 20px var(--fh)}
@@ -306,3 +301,27 @@ input[type=file]{padding:8px}input::file-selector-button{margin-right:12px;paddi
 .warn{margin:4px 0 0;color:var(--bad);font-weight:600}.warn::first-letter{text-transform:uppercase}
 .stick .btn:first-child{flex:1;min-height:52px}
 .sheet>.shot.big{min-height:min(300px,30vh)}
+/* Places you have been to: a photo opens the place, its round tick says "I have been here" */
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px}
+.cap>h2{font-size:28px;margin:0}.tags+h2{margin:0 0 6px}
+.tile{position:relative}.tile .tick{position:absolute;top:0;right:0;width:52px;height:52px;display:grid;place-items:center}
+.tick svg{box-sizing:content-box;width:20px;height:20px;padding:6px;border-radius:50%;color:#fff;background:#0a171bb3;box-shadow:0 0 0 2px #ffffffa6 inset;transition:background .2s}
+.tick path{opacity:0}.tile.on .tick svg{background:var(--good);color:#0b1a1f;box-shadow:none}.tile.on .tick path{opacity:1}
+.count p{margin:0}.count b{font:600 30px var(--fh);color:var(--gold)}.count .qbar i{background:var(--good);transition:width .4s var(--ease)}
+.fold>summary>.ring{width:34px;height:34px;background:radial-gradient(var(--bg) 58%,#0000 60%),conic-gradient(var(--good) var(--p),var(--panel2) 0)}
+.sheet .fold>summary>.ring{background:radial-gradient(var(--panel) 58%,#0000 60%),conic-gradient(var(--good) var(--p),var(--deep) 0)}
+.ask{margin-top:14px;border-color:#ffd16673}.ask p{margin:0 0 10px}.ask h3{font-size:20px}.ask h3+p{margin-top:4px}.ask .btn.small{min-width:88px}
+.seen{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:5px;padding:5px 11px 5px 8px;border-radius:99px;background:var(--good);color:#0b1a1f;font-size:13px;font-weight:600}.seen svg{width:16px;height:16px}
+.acts4 [aria-pressed=true]{background:var(--good);color:#0b1a1f}.acts4 [aria-pressed=true] svg{color:inherit}
+.stop.been{border-color:var(--gold);color:var(--gold)}
+/* Journal: nights as cards, places as the second half */
+.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 16px;border-radius:16px;background:var(--deep)}.tabs2 button{min-height:44px;border-radius:12px;font-weight:600;color:var(--mute)}.tabs2 .on{background:var(--panel2);color:var(--ink);box-shadow:var(--lift)}
+.night{margin-top:12px;padding-bottom:4px}.night .row b{font:600 19px/1.2 var(--fh)}.night>img{width:calc(100% + 32px);max-width:none;margin:-16px -16px 14px;aspect-ratio:16/9;object-fit:cover;border-radius:19px 19px 0 0;display:block}
+.night .fold{border:0;padding-bottom:0}.night .fold[open]{padding-bottom:12px}.night summary{min-height:48px!important;font-size:14px}.night summary .xpb{color:var(--gold)}
+/* Me: who you are, what you have done, then quiet rows in three groups */
+.hero.me{margin:0 0 12px;padding:20px 18px 92px}.hero.me .row{justify-content:space-between}.hero.me h1{font-size:34px;overflow-wrap:anywhere}.hero.me .bar{margin-top:10px;max-width:260px;background:#0a171b99}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:8px}.nums .stat{padding:12px 6px;text-align:center}.nums .stat span{display:block;line-height:1.2;overflow-wrap:anywhere}
+.me4{margin:10px 0 22px}#meMenu h3,#meFav{margin:28px 0 4px}#meMenu{margin-top:8px}
+.fold>summary>.mi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--gold);background:var(--panel2)}.mi svg{width:20px;height:20px}
+.kv{list-style:none;margin:4px 0 0;padding:0}.kv li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px}.kv span{color:var(--mute)}.kv b{color:var(--gold)}
+@media(max-width:340px){.acts4 button{font-size:11.5px;padding:8px 0}}
