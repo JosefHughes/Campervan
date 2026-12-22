@@ -73,7 +73,7 @@ function openSwap(st, id) {
 // Add a sight, or any town or address of your own: it goes where it costs the least driving.
 function openAdd(st) {
   drill();
-  openSheet(`<h2>Add a place</h2><p class="small muted" style="margin:4px 0 10px">A sight, a town or a friend's address. It goes where it costs the least driving.</p><input id="aq" placeholder="Search a place" aria-label="Search a place" autocomplete="off"><div class="results" id="ares"></div><h3 style="margin:18px 0 0">Good places for this trip</h3><div id="sList"></div>`);
+  openSheet(`<h2>Add a place</h2><p class="small muted" style="margin:4px 0 10px">A sight, a town or a friend's address. It goes where it costs the least driving.</p><input id="aq" placeholder="Search a place" aria-label="Search a place" autocomplete="off"><div class="places" id="ares"></div><h3 style="margin:18px 0 0">Good places for this trip</h3><div id="sList"></div>`);
   geoBox('aq', 'ares', pt => tweak(st, () => {
     const L = Object.values(C.LM).find(L => L.lat === pt.lat && L.lon === pt.lon), id = L ? L.id : 'o' + uid();
     if (!L) { st.own = {...st.own, [id]: {id, name: pt.name, lat: pt.lat, lon: pt.lon}}; st.hrs = {...st.hrs, [id]: 4}; }

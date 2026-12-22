@@ -12,7 +12,7 @@ function writeNote(p) {
     const note = $('nTx').value.trim().replace(/\s+\n/g, '\n').slice(0, 280); if (note.length < 3) return toast('Write a few words first');
     const before = ST; S.tips = [...(S.tips || []).slice(-300), {k: p.k, t: Date.now(), note}]; save(); closeModal();
     posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: 'unsure', price: '', amount: '', quiet: 0, has: [], note, author: S.profile?.name || 'Traveller', lvl: ST.level});
-    refresh(); renderHeader(); celebrate(before, ST, 'Note shared with other travellers'); openPoi(p.k);
+    refresh(); celebrate(before, ST, 'Note shared with other travellers'); openPoi(p.k);
   };
 }
 
@@ -57,7 +57,7 @@ function quickReport(p, v, x = {}, line) {
   const before = ST, rec = {overnight: v === 'yes' ? 'yes' : 'no', price: '', amount: '', quiet: 0, has: [], note: v === 'no' ? 'Closed or no overnight' : '', ...x, t: Date.now(), date: today(), sparse: sparseAt(p)};
   (S.reports[p.k] ||= []).push(rec); save();
   posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: rec.overnight, price: '', amount: '', quiet: rec.quiet, has: [], note: rec.note, author: S.profile?.name || 'Traveller', lvl: ST.level});
-  refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, line || (v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers')); openPoi(p.k);
+  refresh(); refreshDetail(); celebrate(before, ST, line || (v === 'yes' ? 'Confirmed for other travellers' : 'Warning saved for other travellers')); openPoi(p.k);
 }
 // The morning after a check-in: one tap says how the night went, and it counts as a check of the spot.
 async function morningAfter() {
@@ -117,7 +117,7 @@ function openVerify(k, focus) {
     const gap = (unk.overnight && /^(yes|no)$/.test(v.overnight)) || (unk.dog && v.dog) || (unk.price && v.price);
     if (v.overnight === 'no' || v.quiet) countNight(k, v.overnight === 'no' ? 'moved' : v.quiet < 3 ? 'noisy' : 'well');
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p), ...(gap && {gap: 1})}); save();
-    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.dog && {dog: v.dog}), ...(v.view && {view: v.view}), ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); renderHeader(); refreshDetail();
+    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.dog && {dog: v.dog}), ...(v.view && {view: v.view}), ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
 }
@@ -162,7 +162,7 @@ function startAdd() {
       const before = ST, k = keyOf(t, lon, lat) + ':u';
       S.added.push({k, t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), n: $('aN').value.trim().slice(0, 60), g, date: today(), tm: Date.now()});
       posted(); window.StillSync?.addSpot({key: k, type: t, lat: +lat.toFixed(5), lon: +lon.toFixed(5), name: $('aN').value.trim().slice(0, 60), tags: g, author: S.profile?.name || 'Traveller', lvl: ST.level});
-      save(); refresh(); renderHeader(); refreshDetail(); celebrate(before, ST, 'New spot on the map'); openPoi(k);
+      save(); refresh(); refreshDetail(); celebrate(before, ST, 'New spot on the map'); openPoi(k);
     };
   });
 }

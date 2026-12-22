@@ -52,7 +52,7 @@ const browser = await chromium.launch();
   const en2 = await english(page); if (en2.length) note(who, 'English left on the Swedish spot page: ' + en2.join(' | '));
   await tap(page, '[data-quick="yes"]');
   check(page.posts.some(p => p.k === 'r' && p.d?.overnight === 'yes'), 'their "still good" check is shared with other travellers');
-  await tap(page, 'nav button[data-v="me"]'); await tap(page, '#fbOpen');
+  await tap(page, 'nav button[data-v="me"]'); await tap(page, '#meFb summary'); await tap(page, '#fbOpen');
   await tap(page, '#fbR [data-v="3"]'); await page.fill('#fbT', 'Bra men större knappar tack'); await tap(page, '#fbSend');
   check(page.posts.some(p => p.k === 'f' && p.r === 3), 'feedback reaches the team');
   await done(who, page, ctx);
@@ -72,11 +72,10 @@ const browser = await chromium.launch();
   check(await page.locator('#tfil [data-f="sig"]').count() === 1, 'sleep list has a Good signal filter for remote work');
   await tap(page, '[data-close]');
   await tap(page, '#routeBtn');
-  await tap(page, '#rkind [data-v="ab"]'); await page.locator('[data-set="to"]').waitFor();
-  await tap(page, '[data-set="from"][data-how="me"]'); await page.waitForFunction(() => route?.from);
+  await tap(page, '[data-place=from]'); await tap(page, '[data-how=me]'); await tap(page, '[data-place=to]');
   page.taps++; await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().waitFor({ timeout: 5000 });
   await tap(page, '#rres button');
-  await tap(page, '#rday [data-v="400"]').catch(() => tap(page, '#rday button >> nth=-1'));
+  await tap(page, '#rmore summary'); await tap(page, '#rday [data-v="6"]');
   await tap(page, '#rgo'); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 }).catch(() => {});
   await snap(page, 'maya', 'trip');
   const plan = await page.locator('#rout').innerText();
@@ -88,12 +87,12 @@ const browser = await chromium.launch();
   for (const s of ['[data-q="overnight"] [data-v="yes"]', '[data-q="price"] [data-v="free"]', '[data-q="quiet"] [data-v="4"]', '[data-q="view"] [data-v="wow"]', '[data-q="sig"] [data-v="2"]']) await tap(page, s);
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');
   check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor' && p.d?.view === 'wow'), 'her signal report (Telenor, good) and her wake-up view rating are shared');
-  // Nightly check-in in two taps: the sheet finds where she is by itself, the details stay folded away.
-  await tap(page, '[data-close]'); const t0 = page.taps; await tap(page, '#checkBtn');
+  // Nightly check-in in three taps from the map: the sheet finds where she is by itself, the details stay folded away.
+  await tap(page, '[data-close]'); const t0 = page.taps; await tap(page, '#moreBtn'); await tap(page, '#checkBtn');
   await page.locator('#fsave:enabled').waitFor({ timeout: 15000 }).catch(() => {});
   check(await page.locator('#fsave').isVisible() && await page.locator('#fsave').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), 'Check in is on screen without scrolling');
   await tap(page, '#fsave');
-  check(page.taps - t0 === 2 && await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal in two taps');
+  check(page.taps - t0 === 3 && await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins.length) === 1, 'nightly check-in is saved to her journal in three taps');
   const night = await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).checkins[0]);
   check(night.key || night.name === 'Svolvær', `a night away from any spot is named after the town, not the country (${night.name})`);
   await done(who, page, ctx);
@@ -106,7 +105,7 @@ const browser = await chromium.launch();
   await tap(page, '#oGo');
   await page.evaluate(() => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
   await tap(page, 'nav button[data-v="me"]');
-  page.taps += 2; await page.fill('#sVL', '7.4'); await page.locator('#sVL').dispatchEvent('change'); await page.fill('#sVH', '3.1'); await page.locator('#sVH').dispatchEvent('change');
+  page.taps += 2; await page.locator('#meSet summary').click(); await page.fill('#sVL', '7.4'); await page.locator('#sVL').dispatchEvent('change'); await page.fill('#sVH', '3.1'); await page.locator('#sVH').dispatchEvent('change');
   await tap(page, 'nav button[data-v="map"]'); await tap(page, '#tonightBtn'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   const filters = await page.locator('#tfil button').allInnerTexts();
   for (const [want, re] of [['families', /famil/i], ['showers', /dusch|shower/i], ['power', /strom|power/i], ['dogs', /hund|dog/i]]) {
@@ -164,13 +163,13 @@ const browser = await chromium.launch();
   await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
   if (!check(await page.locator('#pOwn').count() === 1, 'her spot page offers "add your details for free"')) { await done(who, page, ctx); }
   else {
-    await tap(page, '#pOwn');
+    await page.locator('.folds > details').last().locator('summary').click(); await tap(page, '#pOwn');
     page.taps += 3; await page.fill('#oN', 'Motorhomes welcome all year, pay at the honesty box.'); await page.fill('#oP', '250 kr'); await page.fill('#oW', 'https://osterskog.se/');
     check(/stillspot\.app\/\?s=(camp|mh),\d+\.\d{4},\d+\.\d{4}/.test(await page.inputValue('#oB')), 'she gets badge code that links to her spot');
     await tap(page, '#oSend');
     const o = page.posts.find(p => p.k === 'o');
     check(o?.d?.web === 'https://osterskog.se/' && o?.d?.price === '250 kr', 'her details are sent for verification');
-    await tap(page, 'nav button[data-v="me"]'); await tap(page, '#plusY');
+    await tap(page, 'nav button[data-v="me"]'); await tap(page, '#mePlus summary'); await tap(page, '#plusY');
     check(/€12.99/.test(await page.locator('#meOut').innerText()), 'she can say what she would pay for Plus, and nothing is charged');
     await done(who, page, ctx);
   }

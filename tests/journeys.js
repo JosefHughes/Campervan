@@ -75,7 +75,7 @@ for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of O
   });
   await close();
   await journey('check in', async () => {
-    await must(reachable(page, '#checkBtn'), 'Check in button is not on screen');
+    await page.locator('#moreBtn').click(); await page.waitForTimeout(400); await must(reachable(page, '#checkBtn'), 'Check in button is not on screen');
     await page.locator('#checkBtn').click();
     await page.locator('#fsave:enabled').waitFor({ timeout: 15000 });
     await must(reachable(page, '#fsave'), 'Check in (second tap) is not on screen without scrolling');
@@ -84,14 +84,12 @@ for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of O
   });
   await close();
   await journey('open the trip planner', async () => {
-    if (!await page.locator('#routeBtn').isVisible()) await page.locator('#moreBtn').click();
     await must(reachable(page, '#routeBtn'), 'Plan a trip button is not on screen');
     await page.locator('#routeBtn').click(); await page.locator('#rgo').waitFor();
   });
   await journey('plan a trip', async () => {
-    await page.locator('#rkind [data-v="ab"]').click(); await page.locator('[data-set="to"]').waitFor();
-    await page.locator('[data-set="from"][data-how="me"]').click(); await page.waitForFunction(() => route?.from);
-    await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 });
+    await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.locator('[data-place=to]').click();
+    await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 }); await page.locator('#rkind').waitFor();
     await page.locator('#rgo').scrollIntoViewIfNeeded(); await must(reachable(page, '#rgo'), 'Plan button is covered');
     await page.locator('#rgo').click();
     await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });

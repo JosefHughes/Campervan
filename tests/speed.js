@@ -86,6 +86,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js/lang')).sort()) await welcome
     'X closes the spot page': () => tap(page, '#sheet [data-close]'),
     'Me tab': () => tap(page, 'nav [data-v=me]'),
     'Map tab': () => tap(page, 'nav [data-v=map]'),
+    'the map menu opens': () => tap(page, '#moreBtn', '#checkBtn'),
     'Check in opens': () => tap(page, '#checkBtn', '#fsave'),
   };
   for (const [what, fn] of Object.entries(taps)) { const d = Math.round(await fn()); check(d <= TAP_MS, `tap handled in ${d} ms: ${what} (budget ${TAP_MS} ms)`); }

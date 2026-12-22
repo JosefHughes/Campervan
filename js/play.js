@@ -112,12 +112,12 @@ $('garageOut').addEventListener('click', e => {
   if (c.season) return toast(`Reach season tier ${c.season} to unlock`);
   if (ST.level < c.lvl) return toast(`Reach level ${c.lvl} to unlock`);
   if (ST.coins < c.price) return toast(`You need ${fmt(c.price - ST.coins)} more coins`);
-  S.unlocked.push(c.id); S.equipped[c.slot] = c.id; save(); refresh(); renderHeader(); renderGarage(); beep([523, 784]); toast(`Unlocked ${esc(c.name)}`);
+  S.unlocked.push(c.id); S.equipped[c.slot] = c.id; save(); refresh(); renderGarage(); beep([523, 784]); toast(`Unlocked ${esc(c.name)}`);
 });
 // ================= me =================
 const badgeSVG = (b, got) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L42 13 V35 L24 45 L6 35 V13 Z" fill="hsl(${b.hue} 70% ${got ? 60 : 40}%)" stroke="#0b2228" stroke-width="2.5"/><path d="M24 13 L27 21 L35 21 L29 26 L31 34 L24 29 L17 34 L19 26 L13 21 L21 21 Z" fill="#fff" opacity=".9"/></svg>`;
 // Demand test for Plus (business plan prices): taps are counted anonymously by id, nothing is sold.
-let gameOpen = false;
+const meOpen = new Set(); // parts of Me the traveller has unfolded, kept over a redraw
 const PLUS = {plusM: '€1.99 a month', plusY: '€12.99 a year', plusL: '€39 once', plusN: 'Not for me'};
 function renderMe() {
   const s = S.settings, se = ST.season, avg = ST.budgetDays ? ST.spend / ST.budgetDays : 0;
@@ -125,27 +125,22 @@ function renderMe() {
   // Impact first: what your checks did for others, then the way in for a new traveller. Levels stay one quiet line.
   const n = ST.verifies, impact = COMM.helped ? `<b>${COMM.helped} traveller${COMM.helped > 1 ? 's' : ''} followed your checks</b><span>They used and checked spots after you did.</span>`
     : n ? `<b>You checked ${n} spot${n > 1 ? 's' : ''} for the next van</b><span>Thank you. Every check keeps the map honest.</span>`
-    : `<b>Your first check helps the next van</b><span>Tell others a place is still good, in two taps.</span><button class="btn small dark" style="margin-top:10px" id="meCheck">Find a spot to check</button>`;
-  // Every part of Me in one tap from the top, instead of a long scroll.
-  const jump = [favs.length && ['meFav', 'Saved places'], ['meSet', 'Settings'], ['meOff', 'Offline'], ['meBak', 'Backup'], ['meRules', 'Overnight rules'], ['meFb', 'Feedback']].filter(Boolean);
+    : `<b>Your first check helps the next van</b><span>Tell others a place is still good, in two taps.</span><button class="btn small alt" style="margin-top:10px" id="meCheck">Find a spot to check</button>`;
+  // Me is one short list: each part unfolds where it stands.
+  const part = (id, title, body, cls = '') => `<details class="fold ${cls}" id="${id}" ${meOpen.has(id) ? 'open' : ''}><summary>${title}</summary>${body}</details>`;
   const stats = [[ST.countries.size, 'countries'], [ST.km, 'km driven'], [ST.nights, 'nights on the road'], [ST.verifies, 'spots verified'], [ST.adds, 'spots added'], [ST.tiles.size, 'map tiles found'], [ST.bestStreak, 'best streak (days)'], [avg, 'average per day']].filter(([b]) => b > 0);
-  $('meOut').innerHTML = `<div class="hero" style="margin:0 0 12px"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><div><h1 style="font-size:34px">${esc(S.profile?.name || 'Traveller')}</h1><p class="xpb" style="margin:4px 0 0;font-weight:600">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p></div><button class="btn small dark" style="flex:none" id="editProf">Edit profile</button></div>
-  <div class="impact">${impact}</div></div>
-  <div class="seg jump" role="navigation" aria-label="Parts of this screen">${jump.map(([id, l]) => `<button data-j="${id}">${l}</button>`).join('')}<button class="game" data-view="quests">Quests</button><button class="game" data-view="garage">Van</button></div>
+  $('meOut').innerHTML = `<div class="hero" style="margin:0 0 12px"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><div><h1 style="font-size:34px">${esc(S.profile?.name || 'Traveller')}</h1><p class="xpb" style="margin:4px 0 0;font-weight:600">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p></div><button class="btn small dark" style="flex:none" id="editProf">Edit profile</button></div></div>
+  <div class="impact">${impact}</div>
   ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Stillspot</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
   ${stats.length ? `<div class="stats">${stats.map(([b, l]) => `<div class="stat"><b>${l === 'average per day' ? fmt(b) + ' ' + s.cur : fmt(b)}</b><span>${l}</span></div>`).join('')}</div>` : ''}
   ${favs.length ? `<h3 style="margin:22px 0 4px" id="meFav">Saved places</h3><ul class="list">${favs.map(p => `<li><button data-fav="${esc(p.k)}">${typeIcon(p.t)}<span><b>${esc(p.n || C.TYPES[p.t].label)}</b><small>${esc(C.TYPES[p.t].label)}</small></span><span class="km">${kmTxt(hav(here(), p))}</span></button></li>`).join('')}</ul>` : ''}
-  <details class="card game" style="margin-top:22px" ${gameOpen ? 'open' : ''}><summary><b>Badges and season</b> <span class="muted">${ST.badges.length}/${BADGES.length}</span></summary>
-  <h3 style="margin:14px 0 4px">Season: <span>${esc(se.name)}</span></h3><p class="small muted" style="margin:0 0 10px"><span>${fmtDate(se.start)}</span> – <span>${fmtDate(se.end)}</span>. <span>${fmt(ST.seasonXp)} season XP, tier ${ST.tier} of ${C.SEASON_TIERS.length}. Every ${TIER_XP} XP this season unlocks a tier.</span></p>
+  <div class="folds" id="meMenu">${AC?.on ? part('meAcc', `<span>Your account<small>${AC.signedIn ? 'Your journey is safe.' : 'Keep your trips if you lose your phone'}</small></span>`, accountCard()) : ''}<button class="fold game" data-view="quests">Quests</button><button class="fold game" data-view="garage">The Van</button>
+  ${part('meBadges', `<span>Badges and season</span> <span class="muted">${ST.badges.length}/${BADGES.length}</span>`, `<h3 style="margin:14px 0 4px">Season: <span>${esc(se.name)}</span></h3><p class="small muted" style="margin:0 0 10px"><span>${fmtDate(se.start)}</span> – <span>${fmtDate(se.end)}</span>. <span>${fmt(ST.seasonXp)} season XP, tier ${ST.tier} of ${C.SEASON_TIERS.length}. Every ${TIER_XP} XP this season unlocks a tier.</span></p>
   <div class="season" tabindex="0" aria-label="Season tiers">${C.SEASON_TIERS.map((r, i) => `<div class="tier ${ST.tier > i ? 'got' : ''}"><b>${i + 1}</b>${typeof r === 'number' ? r + ' coins' : esc(COS[r].name.replace(' (season)', ''))}</div>`).join('')}</div>
   <h3 style="margin:18px 0 10px">Badges · ${ST.badges.length} of ${BADGES.length}</h3>
-  <div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>
-  </details>
-  <h3 style="margin:22px 0 8px" id="meRules">Overnight rules</h3>${Object.keys(C.RULES).sort((a, b) => (b === cc) - (a === cc)).map(ruleBox).join('')}
-  <h3 style="margin:22px 0 8px">Invite a friend</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">When a friend joins through your link and checks their first spot, you both get 100 coins and the Convoy badge.${COMM.convoy ? ` ${COMM.convoy} friend${COMM.convoy > 1 ? 's' : ''} joined so far.` : ''}</p><button class="btn alt" id="inv">Share invite link</button></div>
-  <h3 style="margin:22px 0 8px" id="meSet">Settings</h3>
-  <div class="card"><div class="grid2"><div><label for="sCur">Currency</label><select id="sCur">${['kr', '€', '£', '$', 'CHF'].map(c => `<option ${c === s.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+  <div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>`, 'game')}
+  ${part('meRules', 'Overnight rules', `${Object.keys(C.RULES).sort((a, b) => (b === cc) - (a === cc)).map(ruleBox).join('')}`)}
+  ${part('meSet', 'Settings', `<div class="grid2"><div><label for="sCur">Currency</label><select id="sCur">${['kr', '€', '£', '$', 'CHF'].map(c => `<option ${c === s.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
   <div><label for="sBud">Daily budget</label><input id="sBud" type="number" min="0" value="${s.budget}"></div>
   <div><label for="sL">Fuel use (L/100 km)</label><input id="sL" type="number" min="1" step="0.1" value="${s.l100}"></div>
   <div><label for="sF">Fuel price per litre</label><input id="sF" type="number" min="0" step="0.01" value="${s.fuel}"></div></div>
@@ -154,43 +149,38 @@ function renderMe() {
   <div><label for="sVH">Vehicle height (m)</label><input id="sVH" type="number" min="0" step="0.1" placeholder="Not set" value="${s.vHt || ''}"></div></div>
   <p class="small muted" style="margin:4px 0 8px">Places with a lower height or length limit are left out of your sleep list.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>
-  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label></div>
-  <h3 style="margin:22px 0 8px" id="meOff">Offline</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.</p>
-  <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p></div>
-  ${accountCard()}
-  <h3 style="margin:22px 0 8px" id="meBak">Backup</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label>`)}
+  ${part('meOff', 'Offline', `<p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.</p>
+  <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p>`)}
+  ${part('meBak', 'Backup', `<p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
   <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
   <div class="row"><button class="btn" id="bFile">Save backup file</button><label class="btn alt" for="bOpen" style="cursor:pointer">Restore from file</label><input type="file" id="bOpen" accept=".json,application/json" hidden></div>
   <details style="margin-top:12px"><summary class="small">Copy and paste instead</summary><div class="row" style="margin-top:8px"><button class="btn small alt" id="bCopy">Copy backup</button></div>
   <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></details>
-  <div class="row" style="margin-top:12px"><button class="btn small ghost" id="bReset">Reset everything</button></div></div>
-  ${window.STILL_CONFIG?.androidTest ? `<h3 style="margin:22px 0 8px" id="meTest">Help Stillspot reach Google Play</h3>
-  <div class="card"><p class="small muted" style="margin-top:0" id="atWhy">Google lets a new app into the Play Store only after at least 12 people have tested it for 14 days.</p>${/Android/.test(navigator.userAgent) && !/src=android/.test(location.search) && !document.referrer.startsWith('android-app://') ? `<p class="small muted">Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.${window.STILL_CONFIG.androidTestLive ? '' : '<br>We email the group the day it opens.'}</p><div class="row"><a class="btn alt" id="atJoin" href="${esc(window.STILL_CONFIG.androidTest)}" target="_blank" rel="noopener">1. Join the test group</a>${window.STILL_CONFIG.androidTestLive ? '<a class="btn alt" id="atPlay" href="https://play.google.com/apps/testing/app.stillspot" target="_blank" rel="noopener">2. Install from Google Play</a>' : ''}</div>` : ''}
-  <p class="small muted">Know someone with an Android phone? Send them the tester page: two minutes, no cost.</p><button class="btn" id="atShare">Send the tester page</button></div>` : ''}
-  <h3 style="margin:22px 0 8px">Stillspot Plus</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: offline map backgrounds, more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
-  ${S.plusVote ? `<p class="small" style="margin:0">Thanks, you answered: <b>${esc(PLUS[S.plusVote])}</b>. Nothing is charged, Plus isn't on sale yet.</p>` : `<div class="row" id="plusR">${Object.entries(PLUS).map(([id, l]) => `<button class="btn small ${id === 'plusN' ? 'ghost' : 'alt'}" id="${id}">${l}</button>`).join('')}</div>`}</div>
-  <h3 style="margin:22px 0 8px" id="meFb">Feedback</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button></div>
-  <h3 style="margin:22px 0 8px">Privacy</h3>
-  <div class="card"><p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
+  <div class="row" style="margin-top:12px"><button class="btn small ghost" id="bReset">Reset everything</button></div>`)}
+  ${part('meInv', 'Invite a friend', `<p class="small muted" style="margin-top:0">When a friend joins through your link and checks their first spot, you both get 100 coins and the Convoy badge.${COMM.convoy ? ` ${COMM.convoy} friend${COMM.convoy > 1 ? 's' : ''} joined so far.` : ''}</p><button class="btn alt" id="inv">Share invite link</button>`)}
+  ${window.STILL_CONFIG?.androidTest ? `<details class="fold" id="meTest"><summary>Help Stillspot reach Google Play</summary><p class="small muted" style="margin-top:0" id="atWhy">Google lets a new app into the Play Store only after at least 12 people have tested it for 14 days.</p>${/Android/.test(navigator.userAgent) && !/src=android/.test(location.search) && !document.referrer.startsWith('android-app://') ? `<p class="small muted">Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.${window.STILL_CONFIG.androidTestLive ? '' : '<br>We email the group the day it opens.'}</p><div class="row"><a class="btn alt" id="atJoin" href="${esc(window.STILL_CONFIG.androidTest)}" target="_blank" rel="noopener">1. Join the test group</a>${window.STILL_CONFIG.androidTestLive ? '<a class="btn alt" id="atPlay" href="https://play.google.com/apps/testing/app.stillspot" target="_blank" rel="noopener">2. Install from Google Play</a>' : ''}</div>` : ''}
+  <p class="small muted">Know someone with an Android phone? Send them the tester page: two minutes, no cost.</p><button class="btn" id="atShare">Send the tester page</button></details>` : ''}
+  ${part('mePlus', 'Stillspot Plus', `<p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: offline map backgrounds, more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
+  ${S.plusVote ? `<p class="small" style="margin:0">Thanks, you answered: <b>${esc(PLUS[S.plusVote])}</b>. Nothing is charged, Plus isn't on sale yet.</p>` : `<div class="row" id="plusR">${Object.entries(PLUS).map(([id, l]) => `<button class="btn small ${id === 'plusN' ? 'ghost' : 'alt'}" id="${id}">${l}</button>`).join('')}</div>`}`)}
+  ${part('meFb', 'Feedback', `<p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button>`)}
+  ${part('mePriv', 'Privacy', `<p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.StillMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a class="tap" href="metrics.html">See the numbers</a></label>
-  <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div></div>
+  <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div>`)}
+  </div>
   <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by ${WX_CREDIT} (CC BY 4.0). Stillspot is in early access.</p>`;
-  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); renderHeader(); };
+  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); };
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
   $('editProf').onclick = () => onboarding(true);
-  $('meOut').querySelector('.jump').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.view ? setView(b.dataset.view) : $(b.dataset.j).scrollIntoView({behavior: 'smooth', block: 'start'}); };
-  $('meOut').querySelector('.game').ontoggle = e => gameOpen = e.target.open;
+  $('meMenu').querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+  $('meMenu').querySelectorAll('details[id]').forEach(d => d.ontoggle = () => d.open ? meOpen.add(d.id) : meOpen.delete(d.id));
   if ($('meCheck')) $('meCheck').onclick = () => { setView('map'); $('tonightBtn').click(); };
   $('fbOpen').onclick = () => feedback('me');
   if ($('plusR')) $('plusR').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.plusVote = b.id; save(); renderMe(); toast('Thank you<small>Plus is not on sale yet and nothing is charged. This helps us decide what to build.</small>'); };
   $('sStats').onchange = () => window.StillMetrics?.optOut(!$('sStats').checked);
   $('inv').onclick = async () => { const txt = `Join me on Stillspot, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
-  if ($('atShare')) $('atShare').onclick = async () => { const url = window.STILL_CONFIG.home + 'test.html', text = $('meTest').textContent + '. ' + $('atWhy').textContent; try { if (navigator.share) await navigator.share({text, url}); else { await navigator.clipboard.writeText(text + '\n' + url); toast('Link copied'); } } catch (e) {} };
+  if ($('atShare')) $('atShare').onclick = async () => { const url = window.STILL_CONFIG.home + 'test.html', text = $('meTest').querySelector('summary').textContent + '. ' + $('atWhy').textContent; try { if (navigator.share) await navigator.share({text, url}); else { await navigator.clipboard.writeText(text + '\n' + url); toast('Link copied'); } } catch (e) {} };
   $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
   if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
   $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
@@ -232,11 +222,11 @@ function openLandmark(id) {
 // Account card and sign-in screens (js/account.js does the work; only the Me screen shows them).
 function accountCard() {
   if (!AC?.on) return '';
-  if (!AC.signedIn) return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small muted" style="margin-top:0">Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.</p>
-  <div class="row"><button class="btn" id="acNew">Keep my journey safe</button><button class="btn alt" id="acIn">I have an account</button></div></div>`;
+  if (!AC.signedIn) return `<p class="small muted">Keep your trips, XP and badges safe if you lose or change your phone. Free, with no email and no password: you confirm with your fingerprint, face or screen lock.</p>
+  <div class="row"><button class="btn" id="acNew">Keep my journey safe</button><button class="btn alt" id="acIn">I have an account</button></div>`;
   const when = AC.lastSync && new Date(AC.lastSync), state = AC.pending ? (navigator.onLine ? 'Saving…' : 'Saved on this phone. It goes to your account when you have signal.') : when ? `Last saved ${ymd(when) === today() ? 'today' : fmtDate(ymd(when))} at ${pad(when.getHours())}:${pad(when.getMinutes())}.` : 'Saving…';
-  return `<h3 style="margin:22px 0 8px">Your account</h3><div class="card"><p class="small" style="margin-top:0"><b>Your journey is safe.</b> It saves itself to your account, and comes back when you sign in on a new phone.</p><p class="small muted" id="acState">${state}</p>
-  <details><summary class="small">Account settings</summary><div class="row" style="margin-top:8px">${AC.canPasskey() ? '<button class="btn small alt" id="acKey">Add a passkey on this phone</button>' : ''}<button class="btn small alt" id="acCode">New recovery code</button><button class="btn small alt" id="acDl">Download my data</button><button class="btn small alt" id="acOut">Sign out</button><button class="btn small ghost" id="acDel">Delete account</button></div></details></div>`;
+  return `<p class="small"><b>Your journey is safe.</b> It saves itself to your account, and comes back when you sign in on a new phone.</p><p class="small muted" id="acState">${state}</p>
+  <details><summary class="small">Account settings</summary><div class="row" style="margin-top:8px">${AC.canPasskey() ? '<button class="btn small alt" id="acKey">Add a passkey on this phone</button>' : ''}<button class="btn small alt" id="acCode">New recovery code</button><button class="btn small alt" id="acDl">Download my data</button><button class="btn small alt" id="acOut">Sign out</button><button class="btn small ghost" id="acDel">Delete account</button></div></details>`;
 }
 const acErr = e => toast(e?.name === 'NotAllowedError' || e?.name === 'AbortError' ? 'Cancelled' : /unknown passkey/.test(e?.message) ? 'That passkey has no account<small>It may belong to an account that was deleted.</small>' : /unknown code/.test(e?.message) ? "That code doesn't match an account<small>Check the letters and try again.</small>" : navigator.onLine ? 'That did not work<small>Please try again in a minute.</small>' : 'You are offline<small>Try again when you have signal.</small>');
 function showCode(code, first) {
@@ -291,4 +281,4 @@ function winterNote(id, date = new Date()) {
   const now = closedIn(w, date.getMonth() + 1), soon = !now && closedIn(w, (date.getMonth() + 1) % 12 + 1);
   return `<p class="small" style="margin:8px 0;${now || soon ? 'color:var(--bad);font-weight:600' : ''}">${now ? 'Usually closed for winter right now' : soon ? 'Usually closes for winter next month' : 'Closes for winter'}: typically ${MON[w[0] - 1]} to ${MON[w[1] - 1]}. <a href="${w[2]}" target="_blank" rel="noopener">Check road status</a> before you drive.</p>`;
 }
-function toggleFog() { fogOn = !fogOn; $('fogBtn').classList.toggle('on', fogOn); $('fogBtn').setAttribute('aria-checked', fogOn); if (fogOn && !ST.count) toast('Explorer view<small>Fog clears where you check in. Your first night lifts the first patch.</small>'); if (mapReady) map.triggerRepaint(); };
+function toggleFog() { fogOn = !fogOn; $('fogBtn').classList.toggle('on', fogOn); $('fogBtn').setAttribute('aria-pressed', fogOn); if (fogOn && !ST.count) toast('Explorer view<small>Fog clears where you check in. Your first night lifts the first patch.</small>'); if (mapReady) map.triggerRepaint(); };
