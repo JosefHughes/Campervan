@@ -426,7 +426,7 @@ async function communityStats(afterPost) {
   const st = await StillSync.stats(mine); COMM.convoy = st.convoy; COMM.helped = st.helped; if (st.sun != null) COMM.sun = st.sun;
   if (st.helped > (S.helped || 0)) { if (S.helped != null) toast(`${st.helped} traveller${st.helped > 1 ? 's' : ''} followed your checks<small>They checked spots after you did. That is how the map stays honest.</small>`); S.helped = st.helped; save(); }
   if (afterPost && !S.founder && st.devices <= 1000) { S.founder = today(); save(); toast('Founding Roamer<small>You are one of the first 1,000 travellers keeping this map honest.</small>'); }
-  refresh(); renderHeader();
+  refresh();
 }
 // Shared mission for the winter sun coast launch: 300 checked spots between the Algarve and Valencia.
 const SUNGOAL = 300, inSunCoast = c => c.lat >= 36 && c.lat <= 39.8 && c.lon >= -9.1 && c.lon <= .6;
@@ -438,9 +438,10 @@ const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + 
 let flyPend = null;
 function flyTo(lon, lat, z) { if (!mapReady) { flyPend = [lon, lat, z]; return; } map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
 function drawFog() { if (fogOn) need('play').then(ok => ok && drawFog()); } // explorer view (fog of war) draws in js/play.js
-function startPick(label, fn) { pickMode = fn; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
+let pickUndo = null; // where Cancel returns to
+function startPick(label, fn, undo) { pickMode = fn; pickUndo = undo; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
 function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
-$('pickCancel').onclick = () => { endPick(); if (draft) openCheckin(); };
+$('pickCancel').onclick = () => { endPick(); draft ? openCheckin() : pickUndo?.(); };
 // Last fix, kept on this phone only, for tonight on open.
 const HERE = 'stillspot.here';
 function locate(cb, fail, quiet) {
@@ -509,14 +510,10 @@ function newDraft(c) {
     : {loc: null, date: today(), nights: 1, km: '', spend: '', stay: 'wild', note: '', photo: null};
 }
 
-// ================= header =================
-function renderHeader() {
-  const l = ST.level, a = xpFor(l), b = xpFor(l + 1), f = (ST.xp - a) / (b - a);
-  $('lvlNum').textContent = l; $('lvlBtn').setAttribute('aria-label', `Level ${l} · ${ST.title} · ${fmt(b - ST.xp)} XP to level ${l + 1}`);
-  $('ringArc').setAttribute('stroke-dashoffset', (113 * (1 - f)).toFixed(1));
-}
+// ================= map filters =================
 function renderFilters() {
   $('filters').innerHTML = `<button data-g="top" aria-pressed="${!!S.filters.top}"><i style="background:#ffd166"></i>Top spots only</button><button data-g="gem" aria-pressed="${!!S.filters.gem}"><i style="background:#ff8a5b"></i>Great views only</button>` + C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
+  const usual = fresh().filters; $('moreBtn').classList.toggle('on', Object.keys(S.filters).some(k => !!S.filters[k] !== !!usual[k])); // a dot says the map is filtered
 }
 $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); refreshDetail(); if (/^(sleep|top|gem)$/.test(b.dataset.g)) refreshOverview(); if (b.dataset.g === 'top' && S.filters.top) need('tonight').then(ok => ok && topToast()); };
 
@@ -527,7 +524,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
-const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
+const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => window.StillWords).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
 function shareTrip() { return need('trip').then(ok => ok && shareTrip()); }
 function tripCard() { return need('trip').then(ok => ok && tripCard()); }
 function openTrip(raw) { return need('trip').then(ok => ok && openTrip(raw)); }
@@ -605,23 +602,21 @@ function setView(v) {
   renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
 }
 function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
-function renderAll() { renderHeader(); renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
+function renderAll() { renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
 $('nav').onclick = e => { const b = e.target.closest('button'); if (!b?.dataset.v) return; if (b.dataset.v === 'map' && view !== 'map' && history.state?.tab) return history.go(-history.state.tab); setView(b.dataset.v); };
 // Starting something new from the map buttons or the bottom bar clears the way back through earlier sheets.
-for (const el of [document.querySelector('.mapbtns'), document.querySelector('.bottom')]) el.addEventListener('click', () => { if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } }, true);
+for (const el of [document.querySelector('.tools'), document.querySelector('.bottom')]) el.addEventListener('click', () => { if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } }, true);
 $('q').addEventListener('focus', () => need('search'), {once: true});
-$('lvlBtn').onclick = () => setView('me');
 addEventListener('hashchange', () => setView(location.hash.slice(1)));
 $('checkBtn').onclick = () => { draft = null; openCheckin(); };
 // Until the map is moved, "near here" means near the traveller, not the map's default view.
 $('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
-// More: rarer map tools as labelled buttons; a choice or a tap elsewhere folds them away.
-// With large text the menu can outgrow the map; it then scrolls below the filter row instead of running off the top.
-const dial = open => { const d = $('dial'); $('mapbtns').classList.toggle('open', open); $('moreBtn').setAttribute('aria-expanded', open); d.style.maxHeight = d.style.overflowY = ''; const over = $('filters').getBoundingClientRect().bottom - d.getBoundingClientRect().top; if (open && over > 0) { d.style.maxHeight = d.offsetHeight - over + 'px'; d.style.overflowY = 'auto'; } };
-$('moreBtn').onclick = () => dial(!$('mapbtns').classList.contains('open'));
-$('dial').addEventListener('click', () => dial(false));
-document.addEventListener('pointerdown', e => { if (!e.target.closest('#mapbtns')) dial(false); });
+// One button by the search holds what the map shows and the rarer tools; a tool or a tap elsewhere folds it away.
+const dialOpen = () => $('dial').classList.contains('open'), dial = open => { $('dial').classList.toggle('open', open); $('moreBtn').setAttribute('aria-expanded', open); };
+$('moreBtn').onclick = () => dial(!dialOpen());
+$('dial').addEventListener('click', e => { if (e.target.closest('.tools button, .x')) dial(false); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#dial, #moreBtn')) dial(false); });
 // Trip in the bottom bar opens the planner over the map, from any screen.
 $('routeBtn').onclick = () => {
   const go = () => { if (view !== 'map') setView('map'); if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } openRoute(); };
@@ -629,14 +624,12 @@ $('routeBtn').onclick = () => {
 };
 $('helpBtn').onclick = openHelp;
 $('sunBtn').onclick = openSun;
-// Map buttons sit just above Sleep spots and Check in, however tall large text makes them.
-new ResizeObserver(([e]) => $('mapbtns').style.setProperty('--bh', e.target.offsetHeight + 'px')).observe(document.querySelector('.bottom'));
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
 $('fogBtn').onclick = () => need('play').then(ok => ok && toggleFog());
 // ----- phone feel: Android back and swipe down close the top layer, like a native app -----
 // Each open layer (sheet, modal, More, map pick, search results) gets a history entry: Back closes it, never the app.
 let layers = 0, skipPop = false;
-const picking = () => $('pickHint').style.display === 'block', dialOpen = () => $('mapbtns').classList.contains('open'), found = () => !$('qres').hidden;
+const picking = () => $('pickHint').style.display === 'block', found = () => !$('qres').hidden;
 const openLayers = () => (modal.classList.contains('on') && S.profile ? 1 : 0) + (sheet.classList.contains('on') ? 1 + sheetStack.length : 0) + picking() + dialOpen() + found();
 // Wait for a history.go() in flight before pushing, or it takes the new entry.
 // Never push before the first tap: Chrome and Safari then mark the app's own page as skippable, so going back from a sheet that opened
@@ -650,10 +643,10 @@ const syncLayers = () => {
 for (const t of ['pointerup', 'keydown']) addEventListener(t, () => setTimeout(syncLayers), true);
 new MutationObserver(syncLayers).observe(sheet, {attributes: true, attributeFilter: ['class']});
 new MutationObserver(syncLayers).observe(modal, {attributes: true, attributeFilter: ['class']});
-new MutationObserver(syncLayers).observe($('mapbtns'), {attributes: true, attributeFilter: ['class']});
+new MutationObserver(syncLayers).observe($('dial'), {attributes: true, attributeFilter: ['class']});
 new MutationObserver(syncLayers).observe($('pickHint'), {attributes: true, attributeFilter: ['style']});
 new MutationObserver(syncLayers).observe($('qres'), {attributes: true, attributeFilter: ['hidden']});
-addEventListener('popstate', () => { if (skipPop) { skipPop = false; return syncLayers(); } if (!layers) return; layers--; if (found()) { $('qres').hidden = true; $('q').blur(); } else if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheetStack.length) sheetBack(); else if (sheet.classList.contains('on')) closeSheet(); else if (picking()) $('pickCancel').click(); else if (dialOpen()) dial(false); });
+addEventListener('popstate', () => { if (skipPop) { skipPop = false; return syncLayers(); } if (!layers) return; layers--; if (dialOpen()) dial(false); else if (found()) { $('qres').hidden = true; $('q').blur(); } else if (modal.classList.contains('on') && S.profile) closeModal(); else if (sheetStack.length) sheetBack(); else if (sheet.classList.contains('on')) closeSheet(); else if (picking()) $('pickCancel').click(); });
 function swipeToClose(el, close, ok = () => true) {
   let y0 = null, dy = 0;
   el.addEventListener('touchstart', e => { y0 = innerWidth < 900 && el.scrollTop <= 0 && ok() && !e.target.closest('input,select,textarea,.filters,.seg') ? e.touches[0].clientY : null; dy = 0; }, {passive: true});
@@ -661,6 +654,7 @@ function swipeToClose(el, close, ok = () => true) {
   el.addEventListener('touchend', () => { if (y0 == null) return; el.style.transition = el.style.transform = ''; y0 = null; if (dy > 90) close(); });
 }
 swipeToClose(sheet, closeSheet);
+swipeToClose($('dial'), () => dial(false));
 swipeToClose(mcard, closeModal, () => !!S.profile);
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (modal.classList.contains('on') && S.profile) closeModal(); else if (pickMode) { endPick(); } else closeSheet(); });
 modal.addEventListener('click', e => { if (e.target === modal && S.profile) closeModal(); });
@@ -674,7 +668,7 @@ async function boot(hot) {
   S = loadState(hot || {}); refresh(); renderFilters(); applyEasy();
   AC?.bind({get: () => S, set: o => { S = loadStateFrom(o); route = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refresh(); renderAll(); }, changed: () => { if ($('v-me').classList.contains('on') && !modal.classList.contains('on')) renderMe(); }});
   if (AC?.carried) setTimeout(() => toast('Welcome to Stillspot<small>Your journey moved here with you. If you added the app to your home screen, add it again from this address.</small>'), 1500);
-  setView(location.hash.slice(1) || 'map'); renderHeader();
+  setView(location.hash.slice(1) || 'map');
   if (!S.profile) onboarding();
   // A returning traveller's tonight answer needs the index and tiles, not the map (a new one's welcome leads there).
   const back = !!S.profile, soon = back && location.search.length < 2 && !morningDue(); if (soon) need('tonight');

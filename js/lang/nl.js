@@ -4,6 +4,10 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanië","Austria":"Oostenrijk","Bosnia and Herz.":"Bosnië en Herzegovina","Belgium":"België","Bulgaria":"Bulgarije","Switzerland":"Zwitserland","Czechia":"Tsjechië","Germany":"Duitsland","Denmark":"Denemarken","Estonia":"Estland","Spain":"Spanje","France":"Frankrijk","United Kingdom":"Verenigd Koninkrijk","Greece":"Griekenland","Croatia":"Kroatië","Hungary":"Hongarije","Ireland":"Ierland","Iceland":"IJsland","Italy":"Italië","Lithuania":"Litouwen","Luxembourg":"Luxemburg","Latvia":"Letland","Moldova":"Moldavië","Macedonia":"Noord-Macedonië","Netherlands":"Nederland","Norway":"Noorwegen","Poland":"Polen","Romania":"Roemenië","Serbia":"Servië","Russia":"Rusland","Sweden":"Zweden","Slovenia":"Slovenië","Slovakia":"Slowakije","Turkey":"Turkije","Ukraine":"Oekraïne","Morocco":"Marokko", "Cyprus": "Cyprus", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerije", "Tunisia": "Tunesië"},
   dict: {
+    "Map filters and tools": "Kaartfilters en hulpmiddelen",
+    "Tools": "Hulpmiddelen",
+    "Share, owner and source": "Delen, eigenaar en bron",
+    "Keep your trips if you lose your phone": "Houd je reizen als je je telefoon verliest",
     "I have been here": "Ik ben hier geweest", "Not been here after all": "Toch niet hier geweest", "Trips will skip it from now on": "Reizen slaan deze plaats voortaan over", "Trips can include it again": "Reizen kunnen deze plaats weer meenemen",
     "How was the night?": "Hoe was de nacht?", "One tap helps the next van.": "Eén tik helpt de volgende bus.", "Slept well": "Goed geslapen", "Noisy night": "Lawaaierige nacht", "Moved on or not allowed": "Weggestuurd of niet toegestaan", "More details": "Meer details", "Not now": "Niet nu", "Thank you. The next van will know.": "Bedankt. De volgende bus weet het nu.",
     "Sleep well, legally, tonight: tap \"Sleep spots near here\". Free, no sign-up.": "Goed en legaal slapen, vannacht: tik op \"Slaapplekken hier\". Gratis, zonder account.",
@@ -112,7 +116,7 @@ StillI18n({
     'Could not get your location': 'Kon je locatie niet ophalen', 'Location is not available in this browser': 'Locatie is niet beschikbaar in deze browser',
     'Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.': 'Sta locatie toe voor deze site, of open Stillspot via het eigen webadres. Je kunt ook gewoon een plek op de kaart kiezen.',
     // route and sun
-    'From': 'Van', 'To': 'Naar', 'Driving per day': 'Rijden per dag', 'Find sleep spots on the way': 'Slaapplekken onderweg zoeken', 'Get a place to sleep at the end of every driving day.': 'Een slaapplek aan het eind van elke rijdag.',
+    'From': 'Vanaf', 'To': 'Naar', 'Driving per day': 'Rijden per dag', 'Find sleep spots on the way': 'Slaapplekken onderweg zoeken', 'Get a place to sleep at the end of every driving day.': 'Een slaapplek aan het eind van elke rijdag.',
     'Open all year': 'Het hele jaar open', 'Seasonal: may be closed in winter': 'Seizoensgebonden: in de winter mogelijk dicht', 'Open @ to @': 'Open van @ tot @', 'Likely closed in @. Usually open @ to @': 'Waarschijnlijk dicht in @. Meestal open van @ tot @',
     'Usually closed for winter right now: typically @ to @.': 'Nu meestal winterdicht: gewoonlijk van @ tot @.', 'Usually closes for winter next month: typically @ to @.': 'Gaat meestal volgende maand winterdicht: gewoonlijk van @ tot @.', 'Closes for winter: typically @ to @.': 'Winterdicht: gewoonlijk van @ tot @.', 'Check road status': 'Bekijk de wegsituatie', 'before you drive.': 'voordat je gaat rijden.',
     'Stickers, vignettes and tolls': 'Stickers, vignetten en tol', 'Official site': 'Officiële website',

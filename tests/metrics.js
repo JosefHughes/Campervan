@@ -15,7 +15,7 @@ const stats = () => fetch(BASE + 'api/metrics?t=' + Date.now()).then(r => r.json
   const posts = []; page.on('request', r => { if (r.method() === 'POST') posts.push(r.url()); });
   await page.goto(BASE); await page.waitForSelector('#modal.on');
   await page.locator('#oGo').click();
-  await page.locator('#nav [data-v=me]').click(); await page.locator('#fbOpen').click();
+  await page.locator('#nav [data-v=me]').click(); await page.locator('#meFb summary').click(); await page.locator('#fbOpen').click();
   await page.locator('#fbR [data-v="4"]').click(); await page.fill('#fbT', 'Lovely, write to me at test@example.com'); await page.locator('#fbSend').click();
   await page.waitForTimeout(500);
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });

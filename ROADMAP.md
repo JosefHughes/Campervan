@@ -128,6 +128,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 ## Later
 - [x] Overnight rules for Germany, France, Spain, Portugal, Italy and the Netherlands (app + guide pages)
 - [x] World-class look: night palette, glass controls floating over the map, dusk-landscape art, calm warm base map with shadowed pins, map code loads beside the map library
+- [x] Calmer screens: the map carries four controls, a trip starts with From and To and never jumps back to the top, details on spots and Me fold away
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

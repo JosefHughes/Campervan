@@ -91,13 +91,14 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.waitForTimeout(800);
   check(await page.locator('#sheet a', { hasText: 'Navigate' }).evaluate(a => a.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'spot page shows Navigate without scrolling');
   check(await page.locator('#wx').isVisible() && /Tonight/.test(await page.locator('#wx').innerText()), 'MET Norway forecast shows on the spot page');
+  await page.locator('#wph').scrollIntoViewIfNeeded(); // the photo loads when it comes into view
   check(await page.locator('#wph img').count() === 1 && await page.locator('#wph img').evaluate(i => i.decode().then(() => i.naturalWidth > 0, () => false)) && /Jane Doe · CC BY-SA 4\.0/.test(await page.locator('#wph').innerText()), 'nearby Wikimedia photo shows with author and licence');
   check(await page.locator('#viewBox svg polygon').count() === 1 && /Wake-up view/.test(await page.locator('#viewBox').innerText()), 'spot page draws the skyline of the wake-up view');
   check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));
   if (name === 'Pixel 5') {
     // Written traveller notes: anyone can leave a short dated note on a spot; it is shared but never counts as a fresh check.
     const fresh0 = await page.locator('#sheet').innerText();
-    check(/Traveller notes/.test(fresh0) && /No notes yet/.test(fresh0), 'spot page has a traveller notes section');
+    check(/Write a note/.test(fresh0) && !/Traveller notes/.test(fresh0), 'a spot without notes only offers to write one');
     await page.locator('#pNote').click();
     await page.locator('#nTx').fill('Barrier closes at 22. Flat spots by the lake.');
     await page.locator('#nOk').click(); await page.waitForTimeout(500);
@@ -115,8 +116,8 @@ for (const [name, device] of Object.entries(PHONES)) {
   }
   // The bottom bar says what the app is for: the map, a trip, your journal, you. The game waits one tap past Me, with its own way back.
   check((await page.locator('nav button').allInnerTexts()).map(t => t.trim()).join(',') === 'Map,Trip,Journal,Me', 'bottom bar is Map, Trip, Journal, Me');
-  await page.locator('nav button[data-v=journal]').click(); await page.locator('#routeBtn').click(); await page.locator('#rgo, #rq').first().waitFor({ timeout: 5000 }).catch(() => {});
-  check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet.on #rq').count() === 1, 'Trip in the bottom bar opens the trip planner over the map from another screen');
+  await page.locator('nav button[data-v=journal]').click(); await page.locator('#routeBtn').click(); await page.locator('#rgo').first().waitFor({ timeout: 5000 }).catch(() => {});
+  check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet.on .way').count() === 1, 'Trip in the bottom bar opens the trip planner over the map from another screen');
   // Josef's trip: 7 days from Stockholm, loving lakes. A round trip through must-sees, each day at most the chosen hours of driving.
   const seven = await page.evaluate(async () => { await need('trip'); const from = {lat: 59.33, lon: 18.06}, t = buildTour(from, 7, 4, ['l'], 7, null), ds = tripDays(from, t, 4);
     return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), far: Math.max(...t.map(x => hav(from, x.L)))}; });
@@ -185,7 +186,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(await page.locator('#v-map.on').count() === 1 && /#map$|\/$/.test(page.url()), 'Map in the bottom bar returns to the map after going Me > Quests > Me');
   await page.locator('[data-close]').first().click().catch(() => {});
   await page.waitForTimeout(300);
-  const covered = await page.evaluate(() => ['tonightBtn', 'checkBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
+  const covered = await page.evaluate(() => ['tonightBtn', 'gpsBtn', 'moreBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
   if (name === 'Pixel 5') { // explorer view (fog of war) loads with the game screens and darkens the map
     await page.locator('#moreBtn').click(); await page.locator('#fogBtn').click(); // the explorer view sits in the More menu
@@ -206,10 +207,11 @@ for (const [name, device] of Object.entries(PHONES)) {
   const honest = await page.evaluate(() => [scoreBox({k: 'x6', t: 'camp', q: 97, g: {toilets: 'yes', shower: 'yes', drinking_water: 'yes', website: 'x'}}), scoreBox({k: 'x7', t: 'camp', q: 90, g: {}}), loadStateFrom({v: 2, filters: {top: true}}).filters.top, loadStateFrom({v: 3, filters: {top: true}}).filters.top].join('|'));
   check(/^<p[^>]*><b>From the map:<\/b> <span>good facilities<\/span>, <span>website or phone listed<\/span><\/p>\|\|false\|true$/.test(honest) && !/better than|score/i.test(await page.locator('#sheet').innerText()), 'no spot is scored against others, map facts are labelled, an old Top spots filter is reset once: ' + honest);
   if (name === 'Pixel 5') {
-    await page.locator('#filters [data-g=top]').click(); await page.waitForTimeout(500);
+    await page.locator('#moreBtn').click(); await page.locator('#filters [data-g=top]').click(); await page.waitForTimeout(500);
+    check(await page.locator('#moreBtn.on').count() === 1, 'a dot on the button says the map is filtered');
     const tt = await page.locator('#toasts').innerText();
     check(/No top spot here yet/.test(tt) && !/85|15%/.test(tt), 'the Top spots chip says honestly that no place here is cross-checked yet');
-    await page.locator('#filters [data-g=top]').click(); await page.waitForTimeout(200);
+    await page.locator('#filters [data-g=top]').click(); await page.locator('#dialX').click(); await page.waitForTimeout(400);
   }
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
   check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
@@ -222,8 +224,18 @@ for (const [name, device] of Object.entries(PHONES)) {
     COMM.grades = [...g('siljan', 5, 5, 4, 5, 5), ...g('tiveden', 4, 4, 5, 4, 4), ...g('smogen', 5, 5, 5, 5), ...g('kullaberg', 3, 4, 3, 4, 4), {id: 'z', sight: 'smogen', stars: 1, device: 'd0', created_at: d}];
     const r = ['siljan', 'tiveden', 'smogen', 'kullaberg'].map(id => medalOf(id)?.name || '-').join(); COMM.grades = []; return r; });
   check(medals === 'Gold,Silver,-,Bronze', 'gold, silver and bronze come only from five or more travellers\' ratings: ' + medals);
-  const clash = await page.evaluate(() => { const a = document.querySelector('.mapbtns').getBoundingClientRect(), f = document.querySelector('.filters').getBoundingClientRect(); return a.top < f.bottom; });
-  check(!clash, 'map buttons sit below the filter chips, in thumb reach');
+  // Calm map: search, its one button, one main action and your location. Everything else is one tap away.
+  const onMap = await page.evaluate(() => [...document.querySelectorAll('.app button, .app input')].filter(b => b.checkVisibility({visibilityProperty: true}) && !b.closest('nav, .maplibregl-map, #sheet')).map(b => b.id).sort().join());
+  check(onMap === 'gpsBtn,moreBtn,q,tonightBtn', 'the map carries four controls, no more: ' + onMap);
+  // The trip form stays where it is: choosing a place or an option never throws the traveller back to the top.
+  await page.locator('#routeBtn').click(); await page.locator('#rmore summary').click();
+  const jumps = [], at = () => page.locator('#sheet').evaluate(e => Math.round(e.scrollTop));
+  await page.locator('#sheet').evaluate(e => e.scrollTo(0, 200)); const y0 = await at();
+  for (const sel of ['#rday [data-v="6"]', '#rlike [data-v=l]', '#rlf [data-v="1"]', '#rday [data-v="4"]', '#rlike [data-v=l]', '#rlf [data-v="0"]']) { await page.locator(sel).evaluate(b => b.click()); if (await at() !== y0) jumps.push(sel); }
+  check(y0 > 0 && !jumps.length && await page.locator('#rmore').evaluate(d => d.open), `the trip form keeps its place on every choice (at ${y0}) ` + jumps.join(', '));
+  await page.locator('[data-place=to]').evaluate(b => b.click()); await page.waitForTimeout(200); await page.goBack(); await page.waitForTimeout(400);
+  check(await page.locator('.way').count() === 1 && await at() === y0, 'back from choosing a place returns to the form where it was');
+  await page.locator('#rmore summary').click(); await page.locator('#sheet > .x').click(); await page.waitForTimeout(400);
   // phone feel: Android back closes the sheet, a swipe down closes it too
   await page.locator('#tonightBtn').click(); await page.waitForSelector('#sheet.on');
   await page.goBack(); await page.waitForTimeout(300);
@@ -264,7 +276,7 @@ console.log('Finding your way like a native app');
   // and a form opened from a spot returns to that spot (after saving too, with no stale copy left beneath it).
   const inApp = () => page.url().startsWith(BASE) && page.evaluate(() => !!document.getElementById('map')).catch(() => false);
   await page.locator('#moreBtn').click(); await page.goBack(); await page.waitForTimeout(400);
-  check(await inApp() && !(await page.locator('#mapbtns.open').count()), 'back folds the More menu away and stays in the app');
+  check(await inApp() && !(await page.locator('#dial.open').count()), 'back folds the More menu away and stays in the app');
   await page.locator('#moreBtn').click(); await page.locator('#addBtn').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
   check(await inApp() && await page.locator('#pickHint').isHidden(), 'back cancels "tap the map to place it" and stays in the app');
   // Every choice on the add-spot form is kept: Quiet and Flat used to be thrown away on save.
@@ -365,12 +377,11 @@ console.log('Me: impact first, every part one tap away');
   await page.locator('nav button[data-v=me]').click();
   await page.locator('#meCheck').waitFor({ timeout: 5000 });
   const vh = page.viewportSize().height, top = sel => page.locator(sel).evaluate(e => e.getBoundingClientRect().top);
-  check(await top('#meCheck') < vh - 140 && await top('.jump') < vh - 140, 'a new traveller sees how their first check helps, and every part of Me, without scrolling');
-  check(!(await page.locator('#meOut .stat').count()) && !(await page.locator('#meOut details.game').evaluate(e => e.open)), 'no wall of zero stats, badges fold away until opened');
-  check(/Portugal/.test(await page.locator('#meOut .rules summary').first().innerText()), 'in the Algarve the Portuguese overnight rules come first');
-  await page.locator('.jump button', { hasText: 'Backup' }).click(); await page.waitForTimeout(900);
-  const y = await top('#meBak');
-  check(y >= 0 && y < 200, 'Backup in the jump row brings its section to the top: ' + Math.round(y));
+  check(await top('#meCheck') < vh - 140 && await top('#meMenu') < vh - 140, 'a new traveller sees how their first check helps, and every part of Me, without scrolling');
+  check(!(await page.locator('#meOut .stat').count()) && !(await page.locator('#meBadges').evaluate(e => e.open)), 'no wall of zero stats, badges fold away until opened');
+  check(/Portugal/.test(await page.locator('#meOut .rules summary').first().textContent()), 'in the Algarve the Portuguese overnight rules come first');
+  const folds = await page.locator('#meMenu > details[open]').count(); await page.locator('#meBak summary').first().click();
+  check(!folds && await page.locator('#bFile').isVisible(), 'Me opens as a short list, and Backup unfolds where it stands');
   await page.locator('#meCheck').click();
   await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
   check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet .list [data-k]').count() > 0 && !page.errors.length, 'Find a spot to check opens the sleep list on the map ' + page.errors.join(' | '));
@@ -382,7 +393,7 @@ for (const [name, locale, android] of [['iPhone SE', 'en-GB', false], ['Small An
   const { ctx, page } = await open(browser, PHONES[name], { locale });
   await page.addInitScript(() => { navigator.share = d => { window.shared = d; return Promise.resolve(); }; });
   await page.reload(); await page.locator('#oGo').click();
-  await page.locator('nav button[data-v=me]').click(); await page.locator('#atShare').scrollIntoViewIfNeeded();
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#meTest summary').click();
   check(await page.locator('#atJoin').count() === (android ? 1 : 0), `${name}: Join the test group only on an Android phone`);
   await page.locator('#atShare').click(); await page.waitForFunction(() => window.shared, null, { timeout: 3000 }).catch(() => {});
   const d = await page.evaluate(() => window.shared);
