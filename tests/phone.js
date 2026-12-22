@@ -27,7 +27,8 @@ const PLACES = { montpellier: [43.61, 3.88, 'Montpellier', 'Occitania', 'France'
 const photon = u => { const q = new URL(u).searchParams.get('q').toLowerCase(), hit = Object.entries(PLACES).filter(([k]) => k.startsWith(q.slice(0, 5))); return { features: hit.map(([, [lat, lon, name, state, country]]) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, state, country, type: 'city' } })) }; };
 
 async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
-  const ctx = await browser.newContext({ ...device, locale, geolocation: { latitude: at[0], longitude: at[1] }, permissions: ['geolocation'] });
+  // One pixel per CSS pixel: every size measured is the same, and a machine without a graphics card draws the map 7 times faster.
+  const ctx = await browser.newContext({ ...device, deviceScaleFactor: 1, locale, geolocation: { latitude: at[0], longitude: at[1] }, permissions: ['geolocation'] });
   const posts = [];
   await ctx.route(/\/api\/wx\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(met()) }));
   await ctx.route(u => !u.href.startsWith(BASE), r => {

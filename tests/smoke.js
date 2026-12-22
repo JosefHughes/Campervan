@@ -11,7 +11,7 @@ let failed = 0;
 const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) failed++; };
 
 async function open(browser, device, opts = {}) {
-  const ctx = await browser.newContext({ ...device, geolocation: HOME, permissions: ['geolocation'], ...opts });
+  const ctx = await browser.newContext({ ...device, deviceScaleFactor: 1, geolocation: HOME, permissions: ['geolocation'], ...opts });
   await ctx.route(u => !u.href.startsWith(BASE), r => r.abort());
   // The community archive, with one traveller check on the winter sun coast (for the shared mission counter).
   await ctx.route(/\/api\/community(\?|$)|community\.json/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ reports: [{ id: 'x1', spot_key: 'camp:-8.2500:37.0900', lat: 37.09, lon: -8.25, overnight: 'yes', created_at: new Date().toISOString(), device: 'hzz', author: 'T' }], spots: [], pins: [], flags: [] }) }));

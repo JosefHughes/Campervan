@@ -12,9 +12,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      - uses: ./.github/actions/browser
       - name: Check scripts parse
         run: for f in js/*.js sw.js tools/*.js worker/*.js; do node --check "$f"; done
       - name: Website reader self-test
@@ -29,27 +27,18 @@ jobs:
         run: "! git grep -n -i 'roam[q]uest' -- . ':!js/legacy.js' ':!tests/legacy.js'"
       - name: Spot data and quest accuracy
         run: node tests/accuracy.js
-      - name: Install browser
-        run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Run phone tests
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          node tests/smoke.js
-          node tests/personas.js
-          node tests/legacy.js
-          node tests/data.js
+          bad=0; for t in smoke legacy data; do node tests/$t.js || bad=1; done; exit $bad
   # Its own job so smoke stays well inside its time limit (together they took ~10 min and timed out).
   speed:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install browser
-        run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
+      - uses: ./.github/actions/browser
       - name: Native speed on a slow phone (slow 4G, 4x slower CPU)
         run: node tests/speed.js
   journeys:
@@ -57,31 +46,25 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install browser
-        run: npm i --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps chromium
-      - name: 8 core journeys on 3 phones in 7 languages
+      - uses: ./.github/actions/browser
+      - name: 8 core journeys on 3 phones in every language, then real travellers through a whole trip
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
-          node tests/journeys.js
+          bad=0; for t in journeys personas; do node tests/$t.js || bad=1; done; exit $bad
   sweep:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # Each part is the start of a "size language text" pattern. Pixel 5 runs every language, so it is split by language and text size. The big screens are slow to draw, so they are split by text size.
-        part: ['320px', 'iPhone SE', 'Pixel 5 [a-h]. 100%', 'Pixel 5 [i-z]. 100%', 'Pixel 5 [a-h]. 200%', 'Pixel 5 [i-z]. 200%', 'big phone .* 100%', 'big phone .* 200%', 'tablet .* 100%', 'tablet .* 200%']
+        # Each part is the start of a "size language text" pattern, about 250 screens. Pixel 5 runs every language, so it is split by language and text size.
+        part: ['320px', 'iPhone SE', 'Pixel 5 [a-h]. 100%', 'Pixel 5 [i-z]. 100%', 'Pixel 5 [a-h]. 200%', 'Pixel 5 [i-z]. 200%', 'big phone', 'tablet']
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/browser
         with:
-          node-version: 22
-      - name: Install browser and accessibility checker
-        run: npm i --no-save --no-package-lock playwright@1.63.0 axe-core@4.14.1 && npx playwright install --with-deps chromium
+          packages: axe-core@4.14.1
       - name: Every screen in every language at normal and 200% text
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
@@ -94,11 +77,9 @@ jobs:
       WRANGLER_SEND_METRICS: false
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/browser
         with:
-          node-version: 22
-      - name: Install browser and Wrangler
-        run: npm i --no-save --no-package-lock playwright@1.63.0 wrangler@4.175.0 && npx playwright install --with-deps chromium
+          packages: wrangler@4.175.0
       - name: Run accounts tests against the real Worker and a local database
         run: |
           mkdir _cf && cp -r index.html partners.html legal.html metrics.html manifest.webmanifest sw.js css js vendor data icons *.txt _cf/

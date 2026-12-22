@@ -49,7 +49,7 @@ tools/                 scripts that rebuild data/ from Overture Maps
 
 Run locally: `python3 -m http.server` in this folder, then open http://localhost:8000.
 
-Tests: with the server on port 8765, `node tests/smoke.js` drives the app on three phone sizes (welcome, nearby spots, spot page, every tab, Swedish, simple mode, offline). CI runs it on every pull request. `node tests/live.js` runs the same traveller journey against the real stillspot.app. `node tests/speed.js` (own HTTP/2 server) holds native speed on a slow phone on slow 4G: welcome in 2 s, map for a returning traveller in 3 s, core taps handled in 100 ms.
+Tests: with the server on port 8765, `node tests/smoke.js` drives the app on three phone sizes (welcome, nearby spots, spot page, every tab, Swedish, simple mode, offline). CI runs it, `journeys.js`, `personas.js` and `sweep.js` (every screen, size, language and text size) on every pull request, in under 10 minutes. `node tests/live.js` runs the same traveller journey against the real stillspot.app. `node tests/speed.js` (own HTTP/2 server) holds native speed on a slow phone on slow 4G: welcome in 2 s, map for a returning traveller in 3 s, core taps handled in 100 ms.
 
 Rebuild the data: `pip install pyarrow`, run `tools/fetch_places.py` and `tools/fetch_infra.py` (they read the public Overture Maps release on S3), then `tools/build_data.py`.
 

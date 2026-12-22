@@ -34,7 +34,8 @@ const clipped = page => page.evaluate(() => {
 
 (async () => {
 const browser = await chromium.launch();
-for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of Object.entries(LANGS)) {
+// The three phones run at once; on each, English comes first because the other languages are compared with it.
+await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (const [l, locale] of Object.entries(LANGS)) {
   if (ONLY && !name.includes(ONLY) && l !== ONLY && !(l === 'en' && LANGS[ONLY])) continue; // English always runs: other languages are compared with it
   const { ctx, page } = await phone(browser, device, { at: FARO, locale });
   const english = l === 'en' ? async () => [] : englishIn(l), same = sameAsEnglish(l), bad = [];
@@ -89,7 +90,7 @@ for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of O
   });
   await journey('plan a trip', async () => {
     await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.locator('[data-place=to]').click();
-    await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 5000 }); await page.locator('#rkind').waitFor();
+    await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 15000 }); await page.locator('#rkind').waitFor();
     await page.locator('#rgo').scrollIntoViewIfNeeded(); await must(reachable(page, '#rgo'), 'Plan button is covered');
     await page.locator('#rgo').click();
     await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
@@ -97,7 +98,7 @@ for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of O
   });
   await close();
   await journey('search a town', async () => {
-    await page.fill('#q', 'Montpellier'); const town = page.locator('#qres button', { hasText: 'Occitania' }).first(); await town.waitFor({ timeout: 5000 });
+    await page.fill('#q', 'Montpellier'); const town = page.locator('#qres button', { hasText: 'Occitania' }).first(); await town.waitFor({ timeout: 15000 });
     await must(reachable(page, '#qres button:has-text("Occitania")'), 'the town is not on screen');
     await town.click();
     await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 });
@@ -113,7 +114,7 @@ for (const [name, device] of Object.entries(PHONES)) for (const [l, locale] of O
   });
   if (bad.length) bad.forEach(b => fail(`${name} ${l}: ${b}`)); else { passed++; console.log(`  ok   ${name} ${l}: all 8 journeys`); }
   await ctx.close();
-}
+} }));
 await browser.close();
 console.log(failed ? `${failed} journey(s) failed, ${passed} phone and language pairs passed` : `All 8 journeys pass on ${passed} phone and language pairs`);
 process.exit(failed ? 1 : 0);

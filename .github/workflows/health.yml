@@ -59,14 +59,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: env.DEPLOYED == 'true'
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/browser
         if: env.DEPLOYED == 'true'
-        with:
-          node-version: 22
       - name: Check
         if: env.DEPLOYED == 'true'
         run: |
-          npm i --no-save --no-package-lock playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
           export WANT_V=$(sed -n "s/^const V = '\([^']*\)'.*/\1/p" sw.js) PROBLEMS=problems.txt
           # The site can take a few minutes to pick up a deploy (the other deploy may still be running), so try for ~5 minutes.
           for try in 1 2 3 4; do rm -f problems.txt; node tests/live.js && break; [ $try = 4 ] || sleep 90; done
