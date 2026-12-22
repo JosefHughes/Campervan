@@ -127,8 +127,9 @@ for (const [name, device] of Object.entries(PHONES)) {
     const real = {nagu: [1855, 87923], krakow: [2015, 75887]}, road = (a, b) => real[b.id] && a === from ? real[b.id] : real[a.id] && b === from ? real[a.id] : [hav(a, b) * 1.25, hav(a, b) * 1.25 / 80 * 3600];
     legs = {ids: new Map(ps.map((p, i) => [p, i])), km: ps.map(a => ps.map(b => road(a, b)[0])), h: ps.map(a => ps.map(b => road(a, b)[1] / 3600 * VAN))};
     const t = buildTour(from, 14, 6, [], 7, null), ds = tripDays(from, t, 6); legs = null;
-    return {ids: t.map(x => x.L.id), h: Math.max(...ds.map(d => d.dh)), cc: [...new Set(t.map(x => countryAt(x.L.lat, x.L.lon)))]}; });
+    return {pool: pool.length, must: pool.filter(L => sightTier(L) === 1).length, ids: t.map(x => x.L.id), h: Math.max(...ds.map(d => d.dh)), cc: [...new Set(t.map(x => countryAt(x.L.lat, x.L.lon)))]}; });
   check(far.h <= 6 + 1e-6 && !far.ids.includes('nagu') && !far.ids.includes('krakow'), '14 days from Stockholm use road times (Finland and Poland are a day or more round the sea, so not picked) and drive at most 6 h a day: ' + JSON.stringify(far));
+  check(far.pool <= 49 && far.must >= 25, 'Gems close by never crowd the must-sees out of a long trip: ' + far.must + ' of ' + far.pool);
   // One way (Josef: "heading towards Denmark"): ends there, sights on the way, no day over the hours chosen.
   const oneway = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, to = {lat: 55.68, lon: 12.57}, t = buildTour(from, 7, 4, [], 7, null, to), ds = tripDays(from, t, 4, to);
     return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), end: ds.at(-1).to === to || ds.at(-1).see.length === 0 && ds.at(-1).to === to}; });

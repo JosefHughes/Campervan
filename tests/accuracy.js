@@ -71,6 +71,10 @@ for (const q of C.QUESTS) {
   for (const id of q.ids) if (!ids.has(id)) fail(`quest ${q.id}: unknown landmark ${id}`);
   if (!(q.need >= 1 && q.need <= q.ids.length)) fail(`quest ${q.id}: needs ${q.need} of ${q.ids.length}`);
 }
+for (const [id, s] of Object.entries(C.SEE)) {
+  if (!ids.has(id)) fail(`trip builder row for unknown landmark ${id}`);
+  if (![1, 2].includes(s[0]) || !(s[1] > 0) || !/^[clmftaxy]+$/.test(s[2]) || (s[3] && !(s[3] >= 1 && s[3] <= 12 && s[4] >= 1 && s[4] <= 12))) fail(`trip builder row ${id}: tier, hours, kinds or months`);
+}
 for (const [id, w] of Object.entries(C.WINTER || {})) {
   if (!ids.has(id)) fail(`winter closure for unknown landmark ${id}`);
   if (!(w[0] >= 1 && w[0] <= 12 && w[1] >= 1 && w[1] <= 12) || !/^https:\/\//.test(w[2] || '')) fail(`winter closure ${id}: months or road-status link`);

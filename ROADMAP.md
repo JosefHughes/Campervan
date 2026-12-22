@@ -117,6 +117,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Metrics on our own Worker + D1, daily health check with an alert near the 100k requests/day cap
 - [x] Live health: real-site phone journey after every deploy and every 3 h, issue for any workflow failing on main
 - [x] Route planner with a sleep spot for each driving day
+- [x] Norway for the trip builder: 9 more must-sees (Geiranger, Preikestolen, Nordkapp, Besseggen...) and 22 gems, each at the car park a van can use; long trips weigh must-sees before nearby gems
 - [x] Winter closures for mountain passes (typical months, link to official road status) on landmarks and in the route planner
 - [ ] Live road status feed for passes (needs a free open source; vegvesen DATEX needs an account)
 
