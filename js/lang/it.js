@@ -1084,7 +1084,6 @@ StillI18n({
     "night #°": "notte #°",
     "gusts # m/s": "raffiche # m/s",
     "sunset": "tramonto",
-    "you'd arrive after dark if you leave at #": "arriveresti col buio se parti alle #",
     "No sleep spot found near this stretch. Add one when you find it.": "Nessun posto per dormire trovato vicino a questo tratto. Aggiungine uno quando lo trovi.",
     "Low-emission zones (ZFE) in Paris, Lyon, Grenoble, Strasbourg and other cities need a Crit'Air sticker. Order it only from the official site, it takes days to arrive. Many motorways are tolled, pay at the booth.": "Le zone a basse emissioni (ZFE) di Parigi, Lione, Grenoble, Strasburgo e altre città richiedono il bollino Crit'Air. Ordinalo solo dal sito ufficiale, ci vogliono giorni per riceverlo. Molte autostrade sono a pedaggio, si paga al casello.",
     "Brussels, Antwerp and Ghent have low-emission zones. Foreign vehicles must register for free before driving in.": "Bruxelles, Anversa e Gand hanno zone a basse emissioni. I veicoli stranieri devono registrarsi gratis prima di entrare.",

@@ -130,6 +130,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] World-class look: night palette, glass controls floating over the map, dusk-landscape art, calm warm base map with shadowed pins, map code loads beside the map library
 - [x] Calmer screens: the map carries four controls, a trip starts with From and To and never jumps back to the top, details on spots and Me fold away
 - [x] Been to a place: one "I have been here" across map, trips, quests and Journal; a Places collection by country, trips that tick off as you go and ask what you saw when you are home; Me and Journal redesigned
+- [x] Trips by the light: every trip day shows when to leave, when you are at each place and when the sun sets, drawn on a bar of that day's sky; in winter it leaves early so places are seen in daylight. Worked out on the phone from the sun's position, any date, offline (js/light.js)
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
