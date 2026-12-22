@@ -90,7 +90,7 @@ function render() {
   const ev = sumMap(ds, 'ev'), good = ev['night-well-pick'] || 0, told = good + (ev['night-noisy-pick'] || 0) + (ev['night-moved-pick'] || 0);
   $('tiles').innerHTML = [
     [fmt(good), 'good nights: slept where Stillspot sent them, not moved on, slept well'],
-    [pct(good, told), `of the ${fmt(told)} nights we sent travellers to went well (target 95%)`],
+    [pct(good, told), `of nights at our picks went well (${fmt(told)} answers, target 95%)`],
     [fmt(visits), `visits${pv ? ` (${visits >= pv ? '+' : ''}${pct(visits - pv, pv)} vs previous ${days} days)` : ''}`],
     [visits ? fmt(sum(ds, 'active') / days) : '–', `phones a day, ${fmt(back.new || 0)} new in total`],
     [pct((back['1'] || 0) + (back['7'] || 0), sum(ds, 'active') - (back.new || 0)), 'of returning phones were back within a week'],
