@@ -85,7 +85,7 @@ for (const [f, d] of Object.entries(langs)) {
 }
 // Every fixed UI text in the app code has a phrase: text between tags and placeholder/aria-label/title values that no table
 // knows stay English on every screen (the trip planner's "To" did). Code in \${...} and brand or example names are skipped.
-const KEEP = new Set(['km', 'db', 'MET Norway', 'Open-Meteo', 'Stillspot', 'Roaming Jo', 'https://', 'XXXXX-XXXXX-XXXXX-XXXXX']), keys = [...allKeys];
+const KEEP = new Set(['km', 'db', 'MET Norway', 'Open-Meteo', 'Stillspot', 'Roaming Jo', 'Reine, Lofoten ©', 'Lukas Beck, CC BY 4.0', 'https://', 'XXXXX-XXXXX-XXXXX-XXXXX']), keys = [...allKeys];
 const known = t => KEEP.has(t) || allKeys.has(t) || allKeys.has(t.replace(/\d+(?:[.,]\d+)?/g, '#')) || (t.length > 12 && keys.some(k => k.includes(t)));
 const raw = [];
 for (const f of ['index.html', ...fs.readdirSync(path.join(ROOT, 'js')).filter(f => /\.js$/.test(f) && !/^(i18n|legacy|config|metrics)\.js$/.test(f)).map(f => 'js/' + f)]) {

@@ -121,6 +121,14 @@ for (const [name, device] of Object.entries(PHONES)) {
   const seven = await page.evaluate(async () => { await need('trip'); const from = {lat: 59.33, lon: 18.06}, t = buildTour(from, 7, 4, ['l'], 7, null), ds = tripDays(from, t, 4);
     return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), far: Math.max(...t.map(x => hav(from, x.L)))}; });
   check(seven.n <= 7 && seven.ids.length >= 3 && seven.ids.includes('siljan') && seven.h <= 4.4 + 1e-6 && seven.far < 700, '7 days from Stockholm loving lakes visits Siljan and more, at most 4 h driving a day (+10% to finish a leg): ' + JSON.stringify(seven));
+  // The planner opens on finished trips from where you are, not on a form; one tap gives the whole plan, and a friend's link opens the same one.
+  const ready = await page.evaluate(async () => { ideas = null; route = {...newTrip(), start: '2027-07-01', from: {name: 'Stockholm', lat: 59.33, lon: 18.06}}; fetchLegs = async ps => { legs = {ids: new Map(ps.map((p, i) => [p, i])), km: ps.map(a => ps.map(b => hav(a, b) * 1.25)), h: ps.map(a => ps.map(b => hav(a, b) * 1.25 / 65))}; }; openRoute();
+    const until = async f => { for (let i = 0; i < 100 && !f(); i++) await new Promise(r => setTimeout(r, 100)); }; await until(() => document.querySelector('[data-idea]'));
+    const cards = document.querySelectorAll('[data-idea]').length, pick = ideas.list[1]?.ids; document.querySelector('[data-idea="1"]')?.click(); await until(() => document.querySelector('.day'));
+    const one = {days: document.querySelectorAll('.day').length, map: document.querySelector('.rmap')?.src.length, shown: route.shown, plan: $('sheet').innerText}; let link; navigator.share = async o => { link = o.text; }; await sharePlan(route);
+    route = null; openTrip(new URL(link.split('\n')[1]).searchParams.get('trip')); await until(() => document.querySelector('.day')); const two = route.shown, at = route.from; legs = null; route = null; S.trips = []; save(); openRoute(); return {cards, pick, ...one, two, at}; });
+  check(ready.cards === 3 && ready.days >= 5 && ready.days <= 7 && ready.map > 2000 && String(ready.shown) === String(ready.pick), 'the trip planner opens on three finished trips, and a tap shows the same places day by day with a route map: ' + JSON.stringify([ready.cards, ready.days, ready.pick]));
+  check(String(ready.two) === String(ready.pick) && ready.at.lat === 59.3 && ready.at.lon === 18.1, 'a shared plan opens the same places for a friend, with the start rounded to about 10 km');
   // No drives across open sea (Josef: Stockholm to Poland or Finland needs a ferry), and never more than six hours at the wheel.
   const far = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, pool = tripPool(from, 14, 6, 7), ps = [from, ...pool];
     // Road times as OSRM gave them on 2026-12-20: Nagu 1,855 km (round by Haparanda), Kraków 2,015 km; the rest 1.25 x the line at 80 km/h.

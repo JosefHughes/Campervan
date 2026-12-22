@@ -1,0 +1,27 @@
+name: Sight photos
+# A real, openly licensed photo of each sight (tools/photos.py), committed with the app. Runs when the hand-made picks or the
+# tool change on a work branch, so the photos are looked at in the pull request before anyone sees them.
+on:
+  push:
+    branches: ['claude/**']
+    paths: [tools/photos.py, tools/photos_pick.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: photos-${{ github.ref_name }}
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow && timeout 30m python3 tools/photos.py
+      - if: always() # keeps what was found before a time limit; the next run goes on from there
+        run: |
+          git config user.name "stillspot-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/photos data/photos.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Sight photos from Wikimedia Commons"
+          git pull -q --rebase origin ${{ github.ref_name }} && git push -q origin HEAD:${{ github.ref_name }}
