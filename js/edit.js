@@ -52,16 +52,16 @@ function openStop(st, id) {
   if ($('sInfo')) $('sInfo').onclick = () => { drill(); need('play').then(ok => ok && openLandmark(id)); };
 }
 // Places that suit this trip, best first: what they are worth against the driving they add. put(tour, stop) says where one would go.
-async function choices(st, put) {
+async function choices(st, put, most) {
   const [from, end] = tripEnds(st), keep = st.pick.map(id => sightOf(st, id)), mon = new Date(st.start).getMonth() + 1;
   const pool = [...new Set([...keep, ...tripPool(from, st.n, st.dh, mon, end, st.lf, st.no)])].slice(0, 49); await fetchLegs([from, ...pool, ...end === from ? [] : [end]]); if (!legs) return null;
   const tour = keep.map(L => asStop(L, st)), drive = t => tripDays(from, t, st.dh, end)?.reduce((a, d) => a + d.dh, 0), h0 = drive(tour);
   return pool.filter(L => !keep.includes(L)).map(L => { const t = put(tour, asStop(L, st), from, end), ds = t && tripDays(from, t, st.dh, end); return ds && {L, t, dh: drive(t) - h0, n: ds.length, v: asStop(L, st).val - 2 * (drive(t) - h0) - (ds.length > Math.max(st.n, st.len) ? 20 : 0)}; })
-    .filter(Boolean).sort((a, b) => b.v - a.v).slice(0, 5);
+    .filter(o => o && o.dh <= most).sort((a, b) => b.v - a.v).slice(0, 5);
 }
 const mins = h => { const m = Math.round(Math.abs(h) * 6) * 10; return m < 10 ? 'About the same driving' : `${m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' h'} ${h > 0 ? 'more' : 'less'} driving`; };
-async function showChoices(st, box, put) {
-  box.innerHTML = '<div class="shot wait"></div>'; await C.photos; const list = await choices(st, put); if (!box.isConnected) return;
+async function showChoices(st, box, put, most = 99) {
+  box.innerHTML = '<div class="shot wait"></div>'; await C.photos; const list = await choices(st, put, most); if (!box.isConnected) return;
   box.innerHTML = !list ? NOROAD : !list.length ? '<p class="muted">No other place fits this trip. Try more days or longer drives.</p>' : list.map((o, i) => `<button class="shot" data-opt="${i}">${C.PH[o.L.id] ? `<img src="data/photos/${o.L.id}.webp" alt="" decoding="async">` : ''}<span class="cap"><b translate="no">${esc(shortName(o.L))}</b>${whyOf(o.L.id)}<small><span>${worthOf(o.L.id)}</span> · <span>${mins(o.dh)}</span>${o.n > st.n ? ` · <span>${o.n} days</span>` : ''}</small></span></button>`).join('') + credits(list.map(o => o.L.id));
   box.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { const o = list[+b.dataset.opt]; tweak(st, () => { st.pick = o.t.map(x => x.L.id); st.must = [...st.must || [], o.L.id]; }); });
 }
@@ -79,7 +79,7 @@ function openAdd(st) {
     if (!L) { st.own = {...st.own, [id]: {id, name: pt.name, lat: pt.lat, lon: pt.lon}}; st.hrs = {...st.hrs, [id]: 4}; }
     st.no = st.no?.filter(x => x !== id); st.must = [...st.must || [], id]; st.pick = [...st.pick.filter(x => x !== id), id];
   }, 'add'));
-  showChoices(st, $('sList'), (t, x, from, end) => insertBest(from, t, x, st.dh, end));
+  showChoices(st, $('sList'), (t, x, from, end) => insertBest(from, t, x, st.dh, end), 2); // near means at most 2 h more driving
 }
 // Another night for the same stretch: the next best ones, one tap to take it.
 function openNights(st, i) {
