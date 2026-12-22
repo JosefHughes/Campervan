@@ -29,7 +29,7 @@ jobs:
         run: node tests/accuracy.js
       - name: Run phone tests
         run: |
-          python3 -m http.server 8765 >/dev/null 2>&1 &
+          python3 tests/serve.py &
           sleep 1
           bad=0; for t in smoke legacy data; do node tests/$t.js || bad=1; done; exit $bad
   # Its own job so smoke stays well inside its time limit (together they took ~10 min and timed out).
@@ -49,7 +49,7 @@ jobs:
       - uses: ./.github/actions/browser
       - name: 8 core journeys on 3 phones in every language, then real travellers through a whole trip
         run: |
-          python3 -m http.server 8765 >/dev/null 2>&1 &
+          python3 tests/serve.py &
           sleep 1
           bad=0; for t in journeys personas; do node tests/$t.js || bad=1; done; exit $bad
   sweep:
@@ -67,7 +67,7 @@ jobs:
           packages: axe-core@4.14.1
       - name: Every screen in every language at normal and 200% text
         run: |
-          python3 -m http.server 8765 >/dev/null 2>&1 &
+          python3 tests/serve.py &
           sleep 1
           ONLY="^${{ matrix.part }}" node tests/sweep.js
   accounts:

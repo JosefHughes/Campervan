@@ -1,4 +1,4 @@
-// End-to-end checks on phone screens. Run: python3 -m http.server 8765 & node tests/smoke.js
+// End-to-end checks on phone screens. Run: python3 tests/serve.py & node tests/smoke.js
 // Outside hosts (map tiles, weather, ntfy) are blocked so the run is fast, repeatable and proves the app copes without them.
 const { chromium, devices } = require('playwright');
 

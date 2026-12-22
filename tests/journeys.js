@@ -1,7 +1,7 @@
 // The 8 core traveller journeys, on 3 phone sizes, in every app language, near Faro on the winter sun coast:
 // find tonight, open a spot, navigate, verify, check in, plan a trip, search a town, offline.
 // Each journey must finish with zero script errors, no sideways scrolling, its main button on screen (not under the tab bar)
-// and, outside English, no English left on screen. Run: python3 -m http.server 8765 & node tests/journeys.js
+// and, outside English, no English left on screen. Run: python3 tests/serve.py & node tests/journeys.js
 // ONLY=pt or ONLY=iPhone narrows a run while fixing.
 const { chromium, devices } = require('playwright');
 const { phone, englishIn, sameAsEnglish } = require('./phone');

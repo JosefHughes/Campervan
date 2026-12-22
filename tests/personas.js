@@ -1,5 +1,5 @@
 // Real travellers take Stillspot through a whole trip on their own phones.
-// Run: python3 -m http.server 8765 & node tests/personas.js   (SHOTS=dir saves a screenshot per step)
+// Run: python3 tests/serve.py & node tests/personas.js   (SHOTS=dir saves a screenshot per step)
 // Outside services are answered with realistic fakes, so a run is repeatable and needs no network.
 // A FAIL is a traveller who cannot finish their task; a NOTE is friction worth fixing.
 const { chromium, devices } = require('playwright');
