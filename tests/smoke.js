@@ -183,7 +183,7 @@ for (const [name, device] of Object.entries(PHONES)) {
     await go(5, {siljan: 1}); o.asks = !!$('tNew'); $('tKeep').click(); o.keeps = route.pick.includes('siljan') && !$('tNew'); route.must = []; openRoute(); $('tNew').click(); await idle(); o.fresh = !route.pick.includes('siljan') && route.pick.includes('stendorren');
     await go(-2, {}); document.querySelector('[data-stop=stendorren]').click(); $('sBeen').click(); await idle(); o.ticked = been('stendorren') && route.pick.length === 4 && !!document.querySelector('[data-stop=stendorren] .seen');
     await go(-30, {}); o.home = $('oSeen').children.length; $('oSeen').children[1].click(); $('oSave').click(); await idle(); o.saved = [beenIds().length, been('falugruva'), !!$('tOver')];
-    openPlaces(); await new Promise(r => setTimeout(r, 400)); const n = +sheet.querySelector('[data-n]').textContent, b = sheet.querySelector('.tile:not(.on) .tick'), id = b.dataset.been; b.click(); o.tick = [+sheet.querySelector('[data-n]').textContent - n, been(id), b.getAttribute('aria-pressed')];
+    openPlaces(); await new Promise(r => setTimeout(r, 400)); const n = +sheet.querySelector('[data-n]').textContent, b = sheet.querySelector('.tile:not(.on) .tick'), id = b.dataset.been; b.click(); o.tick = [+sheet.querySelector('[data-n]').textContent - n, been(id), b.getAttribute('aria-pressed')]; o.lost = Object.values(C.LM).filter(L => !landOf(L)).map(L => L.id);
     fetchLegs = kept; legs = null; route = null; [S.checkins, S.been, S.stood, S.trips, S.settings.again] = JSON.parse(keep).map(x => x ?? undefined); me = me0; save(); refresh(); refreshRoute(); closeSheet(); await new Promise(r => setTimeout(r, 300)); openRoute(); return o; });
   check(String(was.near) === 'true,false' && String(was.far) === 'false,true,true', 'a night beside a place means you have been; one 9 km away counts for the quest but trips still offer it: ' + JSON.stringify([was.near, was.far]));
   check(was.ask && String(was.yes) === 'true,false,true' && String(was.no) === 'false,0', 'the place asks "Did you see it?"; yes keeps it out of new trips and opens your stars, and it can be taken back: ' + JSON.stringify([was.yes, was.no]));
@@ -191,6 +191,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(was.asks && was.keeps && was.fresh, 'a planned trip with a place seen since asks: keep it or find somewhere new: ' + JSON.stringify([was.asks, was.keeps, was.fresh]));
   check(was.ticked && was.home === 4 && String(was.saved) === '3,false,false', 'on the road a place is ticked off and stays in the trip; home again, one card saves what you saw: ' + JSON.stringify([was.ticked, was.home, was.saved]));
   check(String(was.tick) === '1,true,true', 'the collection ticks a place in one tap: ' + JSON.stringify(was.tick));
+  check(!was.lost.length, 'every place, capes and islands too, is listed under its country: ' + was.lost);
   // Ferries (Josef: some crossings are short enough): Gotland's sights need a ferry of about 3 h, so they come only with long ferries on;
   // each crossing gets a note to book it, and a ferry lands on the day that drives that part of the leg.
   const boat = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, ids = lf => tripPool(from, 7, 4, 7, from, lf).map(L => L.id);

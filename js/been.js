@@ -5,7 +5,9 @@
 // Newer phrases of these screens and the trip planner live in data/trip.<lang>.json, so the first screen stays fast. need() waits for them.
 if (window.StillMore) window.StillWords = fetch(`data/trip.${StillLang.lang}.json`).then(r => r.json()).then(StillMore).catch(() => {});
 
-const landOf = L => L.cc ||= countryAt(L.lat, L.lon);
+// Capes and small islands lie outside the simple country outlines, so these are named (tests/smoke.js checks that none is missing).
+const CAPES = {sandhamn: 'Sweden', henningsvaer: 'Norway', nagu: 'Finland', grenen: 'Denmark', landsend: 'United Kingdom', slea: 'Ireland'};
+const landOf = L => L.cc ||= CAPES[L.id] || countryAt(L.lat, L.lon);
 // Every place by country: where you are now first, then where you have seen most, then the nearest. Must-sees lead each country.
 function placeGroups() {
   const at = here(), home = countryAt(at.lat, at.lon), by = {};

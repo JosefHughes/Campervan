@@ -128,7 +128,9 @@ const axe = async page => {
       // A control half under the sheet's fixed top bar is mid-scroll, not small: scroll on until none is cut by the bar's edge.
       await page.evaluate(() => { const s = document.querySelector('#sheet.on'), bar = s?.querySelector('.top'); for (let i = 0; bar && i < 6; i++) { const y = bar.getBoundingClientRect().bottom, cut = [...s.querySelectorAll('button, a[href], input, select, textarea, summary')].filter(e => !bar.contains(e) && e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height && r.top < y - 1 && r.bottom > y + 1); if (!cut.length || !s.scrollTop) break; s.scrollBy({ top: Math.min(...cut.map(r => r.top)) - y - 2, behavior: 'instant' }); }
         // What lies wholly behind the bar is out of sight, like anything scrolled away: axe would still measure it against Close.
-        if (bar) for (const e of s.querySelectorAll('button, a[href], input, select, textarea, summary')) if (!bar.contains(e) && e.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 1) e.dataset.behind = 1; });
+        if (bar) for (const e of s.querySelectorAll('button, a[href], input, select, textarea, summary')) if (!bar.contains(e) && e.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 1) e.dataset.behind = 1;
+        // The same goes for what is scrolled under the trip's Undo bar at the bottom.
+        const note = s?.querySelector('.tnote'), y = note?.getBoundingClientRect().top; if (note) for (const e of s.querySelectorAll('button, a[href], input, select, textarea, summary')) if (!note.contains(e) && e.offsetParent && e.getBoundingClientRect().bottom > y) e.dataset.behind = 1; });
       const bad = [...await looks(page), ...await axe(page), ...(await english(page)).map(t => `English left "${t}"`)];
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 0) bad.push(`scrolls sideways by ${wide} px`);
       for (const b of bad) { const k = `${what}: ${b}`; if (!found.has(k)) found.set(k, []); found.get(k).push(`${size} ${l} ${text}`); }
