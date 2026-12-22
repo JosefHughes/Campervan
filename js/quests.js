@@ -18,8 +18,8 @@ Object.assign(window.StillContent, (() => {
     ['smogen','Smögen, Bohuslän',58.3588,11.2219],['sandhamn','Sandhamn, Stockholm archipelago',59.2891,18.9062],
     ['hogakusten','High Coast',62.8037,17.9515],['faro','Fårö, Gotland',57.9158,19.1333],
     ['fulufjallet','Fulufjället, Njupeskär',61.6363,12.7156],['siljan','Lake Siljan, Rättvik',60.8851,15.1171],
-    ['tiveden','Tiveden',58.7167,14.6],['vildmark','Wilderness Road (Stekenjokk)',65.0905,14.4587],
-    ['ostersund','Östersund, Inland Road',63.18,14.64],['abisko','Abisko',68.3504,18.8316],
+    ['tiveden','Tiveden',58.7167,14.6],['vildmark','Vildmarksvägen, Stekenjokk',65.0905,14.4587],
+    ['ostersund','Jamtli, Östersund',63.1865,14.6387],['abisko','Abisko',68.3504,18.8316],
     ['jukkas','Jukkasjärvi',67.8509,20.5953],
     // Swedish gems outside the big names (Josef 2026-12-20: "places outside the top top places, e.g. Stendörren"):
     // the naturum, entrance car park or visitor point of each, from Overture places (OSM-based), checked 2026-12-20.
@@ -133,7 +133,7 @@ Object.assign(window.StillContent, (() => {
   const SEE = {
     hogakusten: [1, 16, 'cfm'], siljan: [1, 16, 'lt'], fulufjallet: [1, 8, 'mf', 5, 10], tiveden: [1, 8, 'fl'], kullaberg: [1, 8, 'cf'],
     ales: [2, 3, 'ct'], smogen: [1, 8, 'ct'], sandhamn: [1, 8, 'ctx'], faro: [1, 16, 'cfy'], vildmark: [1, 8, 'm', 6, 9],
-    ostersund: [2, 4, 'tl'], abisko: [1, 16, 'mfa'], jukkas: [2, 4, 'ta'],
+    ostersund: [2, 4, 't'], abisko: [1, 16, 'mfa'], jukkas: [2, 4, 'ta'],
     stendorren: [2, 4, 'cf'], skuleskogen: [2, 6, 'fc'], skuleberget: [2, 4, 'fm'], stenshuvud: [2, 4, 'cf'], hovshallar: [2, 3, 'cf'],
     kosterhavet: [2, 6, 'cf', 5, 9], langejan: [2, 3, 'cf'], byrum: [2, 2, 'c'], hoburgen: [2, 3, 'cy'], storemosse: [2, 4, 'f'],
     soderasen: [2, 5, 'f'], takern: [2, 3, 'lf'], hornborga: [2, 3, 'lf', 3, 5], valadalen: [2, 8, 'mf', 6, 9], glaskogen: [2, 6, 'lf', 5, 10],
