@@ -239,6 +239,7 @@ button:active,.btn:active{transform:scale(.97)}
 .shot .cap{position:relative;align-self:end;padding:72px 18px 16px;background:linear-gradient(#0a171b00,#0a171bcc 55%,#0a171bf2);line-height:1.3}
 .cap>b{display:block;font:600 24px/1.15 var(--fh);text-wrap:balance}.cap small{display:block;font-size:14px;color:#f6efe2}.cap>small:first-child:not(:last-child) b{color:var(--gold)}.cap .btn{margin-top:12px}
 .shot.wait::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,#fff0 30%,#ffffff2e 50%,#fff0 70%) 0 0/220% 100%;animation:sheen 1.3s infinite linear}
+.cap small.why{font-size:16px;margin:3px 0 2px}p.why{margin:0 0 8px}
 .cover .shot{border-radius:22px 22px 0 0}
 .stats{display:flex;justify-content:space-around;gap:8px;margin:0;padding:12px 8px;background:var(--deep);border-radius:0 0 22px 22px;font-size:14px;color:var(--mute)}.stats b{font:600 22px var(--fh);color:var(--ink)}
 .rmap{display:block;width:100%;height:auto;margin-top:12px;border-radius:22px}
