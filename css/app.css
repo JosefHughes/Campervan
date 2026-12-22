@@ -85,7 +85,7 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .top{position:sticky;top:-18px;z-index:5;display:flex;align-items:center;gap:8px;height:52px;margin:-6px -18px -46px;padding:0 10px 0 18px;pointer-events:none}.top>button{pointer-events:auto}
 .top:has(.back){margin-bottom:0}.top .back{margin:0 0 0 -8px}.top .x{float:none;margin:0 0 0 auto;flex:none}
 .top b{flex:1;font:600 17px var(--fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .15s}
-.s .top{background:var(--panel);box-shadow:0 1px 0 var(--hair),0 10px 16px -10px #0008;pointer-events:auto}.s .top b{opacity:1}.s .top .back{font-size:0;gap:0;flex:none}
+.s .top{background:var(--panel);box-shadow:0 1px 0 var(--hair),0 10px 16px -10px #0008;pointer-events:auto}.s .top b{opacity:1}.s .top .back{min-width:44px;font-size:0;gap:0;flex:none}
 .sheet>h2{padding-right:48px}.sheet:has(.back)>h2{padding-right:0}
 .x svg{width:20px;height:20px}
 .btn{background:var(--accb);color:#fff;font-weight:600;border-radius:14px;padding:11px 18px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;box-shadow:0 1px 0 #ffffff33 inset,0 8px 20px -8px #d23f1bcc;transition:transform .12s,filter .15s}
