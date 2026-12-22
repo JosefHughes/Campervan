@@ -91,6 +91,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.waitForTimeout(800);
   check(await page.locator('#sheet a', { hasText: 'Navigate' }).evaluate(a => a.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'spot page shows Navigate without scrolling');
   check(await page.locator('#wx').isVisible() && /Tonight/.test(await page.locator('#wx').innerText()), 'MET Norway forecast shows on the spot page');
+  await page.locator('#wph').scrollIntoViewIfNeeded(); // the photo loads when it comes into view
   check(await page.locator('#wph img').count() === 1 && await page.locator('#wph img').evaluate(i => i.decode().then(() => i.naturalWidth > 0, () => false)) && /Jane Doe · CC BY-SA 4\.0/.test(await page.locator('#wph').innerText()), 'nearby Wikimedia photo shows with author and licence');
   check(await page.locator('#viewBox svg polygon').count() === 1 && /Wake-up view/.test(await page.locator('#viewBox').innerText()), 'spot page draws the skyline of the wake-up view');
   check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));

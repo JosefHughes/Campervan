@@ -26,7 +26,7 @@ const clipped = page => page.evaluate(() => {
   const nav = document.querySelector('nav').getBoundingClientRect().top, out = [];
   for (const e of document.querySelectorAll('button, a, button *, a *, label, .chip, .tier')) {
     const cs = getComputedStyle(e), r = e.getBoundingClientRect();
-    if (cs.display === 'inline' || e instanceof SVGElement || !r.width || r.bottom < 0 || r.top > nav || cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis' || e.closest('[translate=no] svg')) continue;
+    if (!e.checkVisibility() || cs.display === 'inline' || e instanceof SVGElement || !r.width || r.bottom < 0 || r.top > nav || cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis' || e.closest('[translate=no] svg')) continue;
     if (e.scrollWidth > e.clientWidth + 1 && e.textContent.trim()) out.push(e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30));
   }
   return [...new Set(out)];
