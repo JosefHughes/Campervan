@@ -343,4 +343,4 @@ input[type=file]{padding:8px}input::file-selector-button{margin-right:12px;paddi
 .keep>i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);transition:width .3s}
 #kept .keep{margin-bottom:10px;flex-wrap:wrap}
 #gwDay{margin-bottom:14px}#gwBars{display:flex;align-items:flex-end;gap:2px;height:56px;margin:6px 0 0;padding:0 2px}#gwBars i{flex:1;border-radius:4px 4px 0 0;opacity:.45;transition:opacity .15s}#gwBars i.on{opacity:1;box-shadow:0 0 0 2px var(--ink)}
-#gwAt{height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--gold)}.gwok{margin:10px 0 0;color:var(--good);font-weight:600}
+#gwOut .list b{white-space:normal}#gwAt{height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--gold)}.gwok{margin:10px 0 0;color:var(--good);font-weight:600}
