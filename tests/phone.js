@@ -38,7 +38,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     if (u.includes('/table/v1/')) return json(table(u));
     if (u.includes('project-osrm')) return json(osrm(u));
     if (u.includes('photon')) return json(photon(u));
-    if (u.includes('swpc.noaa')) return json([{ time_tag: new Date().toISOString().slice(0, 16).replace('T', ' '), kp: 4 }]);
+    if (u.includes('swpc.noaa')) return json(Array.from({ length: 24 }, (_, i) => ({ time_tag: new Date((Math.floor(Date.now() / 108e5) + i) * 108e5).toISOString().slice(0, 19), kp: 4 })));
     return r.abort();
   });
   // Our own server (worker/index.js) passes routing and search through and takes shared posts.

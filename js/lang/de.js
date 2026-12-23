@@ -4,6 +4,8 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österreich","Bosnia and Herz.":"Bosnien und Herzegowina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Zypern","Czechia":"Tschechien","Germany":"Deutschland","Denmark":"Dänemark","Estonia":"Estland","Spain":"Spanien","Finland":"Finnland","France":"Frankreich","United Kingdom":"Vereinigtes Königreich","Greece":"Griechenland","Croatia":"Kroatien","Hungary":"Ungarn","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Republik Moldau","Macedonia":"Nordmazedonien","Netherlands":"Niederlande","Norway":"Norwegen","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Russland","Sweden":"Schweden","Slovenia":"Slowenien","Slovakia":"Slowakei","Turkey":"Türkei","Morocco":"Marokko", "Ukraine": "Ukraine", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerien", "Tunisia": "Tunesien"},
   dict: {
+    "Find a clear sky nearby": "Klaren Himmel in der Nähe finden",
+    "Northern lights and stars": "Polarlichter und Sterne",
     "You slept here": "Du hast hier geschlafen",
     "you slept here": "du hast hier geschlafen",
     "# stays": "# Aufenthalte",

@@ -233,6 +233,8 @@ button:active,.btn:active{transform:scale(.97)}
 .rmap{display:block;width:100%;height:auto;margin-top:12px;border-radius:22px}
 .day{margin-top:26px}.day h3{font-size:22px;margin:0 0 4px}
 .light{margin:10px 0 2px}.light svg{display:block;width:100%;max-width:520px}.light p{margin:4px 0 0}.bit{display:inline-block;margin-right:10px}
+/* chase the lights: the pick card glows green, and two bars compare the sky here and there hour by hour */
+.aur{border-color:#7cf2a073;background:radial-gradient(140% 100% at 0 0,#7cf2a029,#7cf2a000 60%),var(--panel);box-shadow:0 0 0 1px #7cf2a026,0 18px 40px -18px #7cf2a04d}.aur>p:first-child{color:#7cf2a0}.pick>.look{color:inherit;font-size:16px;margin-bottom:12px}.nights{margin-top:14px}.nights svg{display:block;width:100%;height:16px;border-radius:5px;margin:2px 0 6px}.nights small{color:var(--mute)}.nights p{display:flex;justify-content:space-between;margin:0}
 #redit>summary{list-style:none}#redit[open]{flex-basis:100%;order:1}
 /* Folds: a quiet row that opens where it stands. Used for everything that is not the main answer of a screen. */
 .folds{margin-top:20px}

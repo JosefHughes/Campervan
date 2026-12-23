@@ -182,7 +182,7 @@ function openPoi(k) {
   if (T.group === 'sleep' || T.group === 'view') commonsPhotos(p).then(ph => { const el = $('wph'); if (el && selKey === k && ph.length) el.innerHTML = ph.map(x => `<a href="${esc(x.page)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="Photo near this spot" loading="lazy"><small>${esc(x.by)} · ${esc(x.lic)}</small></a>`).join('') + '<p class="small muted">Photos taken near here, from Wikimedia Commons. They may not show the spot itself.</p>'; });
   sheet.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickReport(p, b.dataset.quick));
   weather(p.lat, p.lon).then(w => { const el = $('wx'); if (!w || !el || selKey !== k) return; el.innerHTML = w; });
-  if (isSleep) sky(p.lat, p.lon).then(w => { const el = $('sky'); if (!w || !el || selKey !== k) return; el.style.display = 'block'; el.innerHTML = w; });
+  if (isSleep) sky(p.lat, p.lon).then(w => { const el = $('sky'); if (!w || !el || selKey !== k) return; el.style.display = 'block'; el.innerHTML = w; if ($('pChase')) $('pChase').onclick = () => { drill(k); openLights({lat: p.lat, lon: p.lon}); }; });
   $('pFav').onclick = () => { S.favs = fav ? S.favs.filter(x => x !== k) : [...S.favs, k]; save(); openPoi(k); };
 }
 // ----- wake-up view: the skyline around a sleep spot, from terrain (tools/views.py, tag _view), then travellers' ratings -----

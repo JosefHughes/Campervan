@@ -34,9 +34,10 @@ async function minutesTo(a, ps) {
 const lateNow = (h = new Date().getHours()) => h >= 21 || h < 7;
 // Ranked in minutes. At night a campsite counts 25 min further away (its gate or reception may be shut), a place that may be out of
 // season 15, one nobody checked 5. Left out: banned, private, closed or too small, moved on lately, only in a directory.
+const mayStay = p => !p.g?._dir && ['yes', 'likely'].includes(overnightOf(p)) && !(townAt(p)?.[4] === 'park' && p.t !== 'camp' && overnightOf(p) !== 'yes') && !noFit(p) && !closedNow(p) && !knocks(p).length;
 function waysOut(from, skip) {
-  const late = lateNow(), can = p => ['yes', 'likely'].includes(overnightOf(p)) && !(townAt(p)?.[4] === 'park' && p.t !== 'camp' && overnightOf(p) !== 'yes');
-  return [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && p.k !== skip && hav(from, p) <= 80 && hav(from, p) > .3 && !p.g?._dir && can(p) && !noFit(p) && !closedNow(p) && !knocks(p).length)
+  const late = lateNow();
+  return [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && p.k !== skip && hav(from, p) <= 80 && hav(from, p) > .3 && mayStay(p))
     .map(p => ({p, d: hav(from, p), late: late && p.t === 'camp', extra: (late && p.t === 'camp' ? 25 : 0) + (openIn(p) === -1 ? 15 : 0) + (tierOf(p)[0] === 'unchecked' ? 5 : 0)}))
     .sort((a, b) => a.d * 1.3 + a.extra - b.d * 1.3 - b.extra).slice(0, 12);
 }

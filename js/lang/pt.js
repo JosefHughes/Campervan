@@ -4,6 +4,8 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra": "Andorra", "Albania": "Albânia", "Austria": "Áustria", "Bosnia and Herz.": "Bósnia e Herzegovina", "Belgium": "Bélgica", "Bulgaria": "Bulgária", "Switzerland": "Suíça", "Cyprus": "Chipre", "Czechia": "Chéquia", "Germany": "Alemanha", "Denmark": "Dinamarca", "Estonia": "Estónia", "Spain": "Espanha", "Finland": "Finlândia", "France": "França", "United Kingdom": "Reino Unido", "Greece": "Grécia", "Croatia": "Croácia", "Hungary": "Hungria", "Ireland": "Irlanda", "Iceland": "Islândia", "Italy": "Itália", "Lithuania": "Lituânia", "Luxembourg": "Luxemburgo", "Latvia": "Letónia", "Moldova": "Moldávia", "Montenegro": "Montenegro", "Macedonia": "Macedónia do Norte", "Malta": "Malta", "Netherlands": "Países Baixos", "Norway": "Noruega", "Poland": "Polónia", "Portugal": "Portugal", "Romania": "Roménia", "Serbia": "Sérvia", "Russia": "Rússia", "Sweden": "Suécia", "Slovenia": "Eslovénia", "Slovakia": "Eslováquia", "San Marino": "São Marinho", "Turkey": "Turquia", "Ukraine": "Ucrânia", "Morocco": "Marrocos", "Algeria": "Argélia", "Tunisia": "Tunísia", "Belarus": "Bielorrússia"},
   dict: {
+    "Find a clear sky nearby": "Encontrar céu limpo por perto",
+    "Northern lights and stars": "Auroras e estrelas",
     "You slept here": "Dormiste aqui",
     "you slept here": "dormiste aqui",
     "# stays": "# estadias",
