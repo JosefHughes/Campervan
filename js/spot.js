@@ -116,6 +116,8 @@ function knockBox(p) {
 }
 // Where you checked in to sleep in the last 14 hours, unless you were moved on from there.
 const bedNow = () => S.checkins.filter(c => Date.now() - c.t < 14 * 36e5 && !/^demo/.test(c.id) && c.told !== 'moved').at(-1);
+// A place that can take you tonight: not banned, private, closed, too small, moved on lately or only in a directory.
+const mayStay = p => !p.g?._dir && ['yes', 'likely'].includes(overnightOf(p)) && !(townAt(p)?.[4] === 'park' && p.t !== 'camp' && overnightOf(p) !== 'yes') && !noFit(p) && !closedNow(p) && !knocks(p).length;
 const nightK = p => { if (knocks(p).length) return 20; const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
 function sleptBox(p) {
   const cs = sleptAt(p.k), c = cs.at(-1), k = knocks(p).length ? 0 : nightK(p); if (!c) return '';

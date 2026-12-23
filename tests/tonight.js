@@ -1,0 +1,32 @@
+// The one place put first tonight is one we have evidence for. Opens "Sleep spots near me" in 16 towns on the real data, offline,
+// and fails when the pick lies across water or a border, or when nobody checked it although a checked place is within 15 km more.
+// Prints the share by tier. Run: python3 tests/serve.py & node tests/tonight.js
+const { chromium, devices } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:8765/';
+const TOWNS = { Mora: [61.005, 14.54], Östersund: [63.18, 14.64], Jokkmokk: [66.61, 19.83], Kiruna: [67.86, 20.23], Sundsvall: [62.39, 17.31], Karlstad: [59.38, 13.5], Göteborg: [57.7, 11.97], Malmö: [55.6, 13], Visby: [57.63, 18.3], Vestby: [59.6, 10.75], Harderwijk: [52.34, 5.62], Mattsee: [47.97, 13.1], Vigevano: [45.32, 8.86], Tavira: [37.13, -7.65], Faro: [37.02, -7.93], Lagos: [37.1, -8.67] };
+let failed = 0;
+const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) failed++; };
+
+(async () => {
+  const browser = await chromium.launch(), ctx = await browser.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 1, locale: 'en-GB' });
+  await ctx.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort());
+  const page = await ctx.newPage(), tiers = {}; page.on('pageerror', e => check(false, e.message));
+  await page.goto(BASE); await page.waitForSelector('#modal.on'); await page.evaluate(() => need('tonight'));
+  for (const [town, [lat, lon]] of Object.entries(TOWNS)) {
+    const r = await page.evaluate(async at => {
+      const t0 = performance.now(); await openTonight(at); const ms = Math.round(performance.now() - t0);
+      const p = getPoi(document.querySelector('#pick .pk').dataset.k), d = hav(at, p), home = countryAt(at.lat, at.lon), tier = tierOf(p)[0];
+      const wet = overWater(at, 80), near = [...POI.values()].filter(q => C.TYPES[q.t]?.group === 'sleep' && hav(at, q) <= Math.min(80, d + 15) && tierOf(q)[0] !== 'unchecked' && openIn(q) !== -1 && mayStay(q) && countryAt(q.lat, q.lon) === home && !wet(q));
+      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), tier, land: countryAt(p.lat, p.lon), home, wet: wet(p), better: near.map(q => q.n).slice(0, 3), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && wet(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), says: !!document.querySelector('#pick #pkRaw'), strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
+    }, { lat, lon });
+    tiers[r.tier] = (tiers[r.tier] || 0) + 1; const raw = r.tier === 'unchecked';
+    check(r.land === r.home && !r.wet && !r.second && !(raw && r.better.length) && raw === r.says, `${town}: ${r.name} (${r.t}), ${r.km} km, ${r.tier}` + (r.says ? ', and the card says nobody confirmed it' : '') + (r.better.length && raw ? '; checked and near: ' + r.better : ''));
+    if (process.env.V) console.log(JSON.stringify(r));
+    check(r.strip.every((k, i) => (r.far ? k <= 250 : k <= 100) && (!i || k >= r.strip[i - 1])), `${town}: beautiful places ${r.far ? 'worth a longer drive' : 'near here'}: ${r.strip.join(', ') || 'none'} km`);
+  }
+  console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
+  // The sea test itself: a strait is across water, a road round a bay or along a coast is not.
+  const sea = await page.evaluate(() => [[55.6, 13, 55.6, 12.65], [57.63, 18.3, 57.76, 16.64], [59.6, 10.75, 59.42, 10.48], [37.1, -8.67, 37.12, -8.53], [55.6, 13, 55.573, 12.908], [59.33, 18.06, 59.437, 17.972], [59.33, 18.06, 59.86, 17.64]].map(([a, b, c, d]) => overWater({ lat: a, lon: b }, 100)({ lat: c, lon: d })));
+  check(sea.join() === 'true,true,true,false,false,false,false', 'Kastrup, Gotland and Horten lie across water; Portimão, Sibbarp, Rösjöbaden and Uppsala do not: ' + sea);
+  await browser.close(); console.log(failed ? `${failed} failed` : 'All good'); process.exit(failed ? 1 : 0);
+})();

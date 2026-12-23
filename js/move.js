@@ -1,4 +1,4 @@
-// Asked to move: the nearest places where a night is allowed or likely, by real driving time, one tap from the drive there. The place
+// Asked to move: the nearest places meant for a night, by real driving time, one tap from the drive there. The place
 // you leave gets a dated "moved on here" for the next van (knocks() in js/spot.js shows it). Works with no signal, by distance.
 // Shares the top-level names of js/app.js (classic scripts, one global scope).
 const KWHO = [['police', 'Police or ranger'], ['owner', 'Owner or guard'], ['other', 'Someone else']], KWHEN = [['evening', 'Evening'], ['night', 'Night'], ['morning', 'Morning']];
@@ -33,8 +33,7 @@ async function minutesTo(a, ps) {
 }
 const lateNow = (h = new Date().getHours()) => h >= 21 || h < 7;
 // Ranked in minutes. At night a campsite counts 25 min further away (its gate or reception may be shut), a place that may be out of
-// season 15, one nobody checked 5. Left out: banned, private, closed or too small, moved on lately, only in a directory.
-const mayStay = p => !p.g?._dir && ['yes', 'likely'].includes(overnightOf(p)) && !(townAt(p)?.[4] === 'park' && p.t !== 'camp' && overnightOf(p) !== 'yes') && !noFit(p) && !closedNow(p) && !knocks(p).length;
+// season 15, one nobody checked 5. Left out: banned, private, closed or too small, moved on lately, only in a directory (mayStay, js/spot.js).
 function waysOut(from, skip) {
   const late = lateNow();
   return [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && p.k !== skip && hav(from, p) <= 80 && hav(from, p) > .3 && mayStay(p))
@@ -55,7 +54,7 @@ async function openMove(k) {
   if (seq !== mvseq || !$('mLoad')) return; // closed, or asked again
   const [first, ...rest] = list.slice(0, 4), far = x => x.min ? `${x.min} min drive` : kmTxt(x.d), go = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
   const said = x => `${TIERCHIP(x.p)} · <span>${esc(C.TYPES[x.p.t].label)}</span>${x.late ? ' · <span>reception may be closed now</span>' : ''}${[{free: 'free', paid: 'paid'}[feeInfo(x.p)[0]], x.p.t !== 'camp' && hasWc(x.p.g || {}) && 'toilets'].filter(Boolean).map(f => ` · <span>${f}</span>`).join('')}`, why = first && overnightInfo(first.p);
-  openSheet(`<h2>Asked to move?</h2><p class="small muted" style="margin:4px 0 0">Stay calm and friendly. These are the nearest places where a night is allowed or likely.</p>
+  openSheet(`<h2>Asked to move?</h2><p class="small muted" style="margin:4px 0 0"><span>Stay calm and friendly. These are the nearest places to try.</span>${list.slice(0, 4).some(x => tierOf(x.p)[0] === 'unchecked') ? ' <span>Unchecked means no night confirmed there lately. Read the signs.</span>' : ''}</p>
     ${first ? `<div class="card pick" id="mPick"><p class="small"><b>Best place to go now</b></p><button class="pk" data-k="${esc(first.p.k)}"><b>${nameHtml(first.p)}</b><small><span class="km">${far(first)}</span> · ${said(first)}</small></button>
       <p class="small" style="color:inherit;margin-bottom:10px"><b>${OVN[why[0]][0]}</b> <span class="muted">${why[1].map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span></p>
       <div class="row"><a class="btn" id="mGo" href="${go(first.p)}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(first.p.k)}">Details</button></div></div>
