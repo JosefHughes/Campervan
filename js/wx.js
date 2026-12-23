@@ -4,7 +4,7 @@
 // daily(points, days) gives, per point, {time, temperature_2m_min, temperature_2m_max, precipitation_sum,
 // wind_speed_10m_max, wind_gusts_10m_max, sunshine_duration (s), sunrise, sunset} with local 'YYYY-MM-DDTHH:MM' times.
 // hourly(lat, lon) gives {time (UTC), cloud_cover, is_day} for the next two days. wind(lat, lon) gives the hours as {t, T: °C, c: cloud %,
-// g: gust m/s, d: degrees the wind comes from}, or null. sunAt gives the sun's height and its bearing from north, in degrees.
+// g: gust m/s, d: degrees the wind comes from, p: rain or snow in mm, long: more than an hour to the next}, or null. sunAt gives the sun's height and its bearing from north, in degrees.
 window.StillWx = (() => {
   const cfg = window.STILL_CONFIG || {}, rad = Math.PI / 180;
   // Sun elevation and bearing in degrees (low-precision solar position, good to a few minutes).
@@ -61,7 +61,7 @@ window.StillWx = (() => {
   }
   async function wind(lat, lon) {
     const o = cfg.api && (await met([{lat, lon}]))[0]; // the fallback has no use for it: only the old address runs without our Worker
-    return o ? o.t.map((h, i) => ({t: o.t0 + h * 36e5, T: o.T[i], c: o.c[i], g: o.g[i], d: o.d?.[i]})) : null;
+    return o ? o.t.map((h, i) => ({t: o.t0 + h * 36e5, T: o.T[i], c: o.c[i], g: o.g[i], d: o.d?.[i], p: o.p[i], long: !(o.t[i + 1] - h <= 1)})) : null;
   }
   return {daily, hourly, wind, sunEl, sunAt};
 })();

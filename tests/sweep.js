@@ -30,6 +30,7 @@ async function screens(page) {
     await planner();
     await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
   };
+  const setOff = async () => { await tripDays(); await page.locator('#rwhen button').click({ timeout: 15000 }); await page.locator('#gwAt').waitFor({ timeout: 15000 }); };
   const tooLowTrip = async () => {
     await tripDays(); await page.locator('#rlow button').waitFor({ timeout: 15000 });
     await page.evaluate(async () => { const c = route.drive.coords, i = Math.floor(c.length * .1), [a, o] = c[i], [a2, o2] = c[i + 1], lat = (o + o2) / 2, lon = (a + a2) / 2, cell = await lowCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`); cell.set(lowSq(lat, lon), [{ lat, lon, h: 2.6, b: (Math.atan2((a2 - a) * Math.cos(o * rad), o2 - o) / rad + 360) % 180 }]); route.low = null; await paintLow(route); });
@@ -65,6 +66,10 @@ async function screens(page) {
     ['water and toilet on the trip', async () => { await tripDays(); await page.locator('#rfill button').click({ timeout: 15000 }); await page.locator('#fl-water summary').click(); await page.waitForTimeout(500); }],
     ['water and toilet, lower part', async () => { await tripDays(); await page.locator('#rfill button').click({ timeout: 15000 }); await page.locator('#stKit summary').click(); await page.locator('#flList').evaluate(e => e.scrollIntoView()); await page.waitForTimeout(500); }],
     ['water runs out on the trip', async () => { await tripDays(); await page.locator('#rfill button').waitFor({ timeout: 15000 }); await page.evaluate(() => { route.fill.out = { water: 2, wc: 3 }; openFill(route); }); await page.waitForTimeout(500); }],
+    // When to set off: on the trip, its own screen, and an hour with trouble on the road.
+    ['when to set off, on the trip', async () => { await tripDays(); await page.locator('#rwhen button').waitFor({ timeout: 15000 }); await page.locator('#rwhen').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
+    ['when to set off', async () => { await setOff(); await page.waitForTimeout(500); }],
+    ['when to set off, windy', async () => { await setOff(); await page.evaluate(() => { const P = { i: 0, date: today(), known: true, miss: ['ice'], meet: ['gale'], gale: true }, p = { lat: 59, lon: 17, km: 40 }, day = { segs: [{ a: 8, b: 12 }] }; P.opts = [{ t: 8, c: 12, day, met: [{ kind: 'gale', a: 8, b: 9, x: 27, from: 1, p }, { kind: 'snow', a: 9, b: 10, x: .6, p }, { kind: 'ice', a: 10, b: 11, x: -2, p }] }, { t: 8.5, c: 14, day, met: [] }]; P.best = P.opts[0]; const d = leaveDays(route)[0]; P.i = d.i; for (const k in d.leave) d.leave[k] = P; closeSheet(); return openLeave(route, d.i); }); await page.locator('#gwOut').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); }],
     // A road too low for the van: on the trip, its own screen before and after a way around was looked for.
     ['too low on the trip', async () => { await tooLowTrip(); await page.locator('#rlow').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
     ['too low on the way to a place', async () => { await lowThere(); await page.waitForTimeout(300); }],
