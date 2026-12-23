@@ -185,5 +185,21 @@
 "Leave": "Partenza",
 "no sunrise, light": "il sole non sorge, c'è luce",
 "the sun is up past midnight": "il sole è ancora su dopo mezzanotte",
-"Little daylight left at": "Poca luce del giorno a"
+"Little daylight left at": "Poca luce del giorno a",
+"Take the map with you": "Porta la mappa con te",
+"Map, places and nights without signal. Up to 50 MB, best on Wi-Fi.": "Mappa, luoghi e notti senza segnale. Al massimo 50 MB, meglio con il Wi-Fi.",
+"Saving the map: #%": "Salvataggio della mappa: #%",
+"Tap to stop": "Tocca per fermare",
+"The map is not all here yet": "La mappa non è ancora completa",
+"Tap to go on when you have signal": "Tocca per continuare quando hai segnale",
+"Your trip has changed": "Il tuo viaggio è cambiato",
+"Tap to save the map for the new places": "Tocca per salvare la mappa dei nuovi luoghi",
+"Ready without signal": "Pronto senza segnale",
+"# MB on this phone.": "# MB su questo telefono.",
+"# MB": "# MB",
+"You can remove it under Me, Offline.": "Puoi rimuoverla in Io, Offline.",
+"Another trip is being saved": "È in corso il salvataggio di un altro viaggio",
+"Try again when it is done.": "Riprova quando ha finito.",
+"Your trip works without signal now": "Il tuo viaggio ora funziona senza segnale",
+"Map, roads, places and nights are on this phone.": "Mappa, strade, luoghi e notti sono su questo telefono."
 }

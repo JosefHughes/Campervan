@@ -185,5 +185,21 @@
 "Leave": "Partida",
 "no sunrise, light": "sem nascer do sol, há luz",
 "the sun is up past midnight": "o sol ainda está acima depois da meia-noite",
-"Little daylight left at": "Pouca luz do dia em"
+"Little daylight left at": "Pouca luz do dia em",
+"Take the map with you": "Leva o mapa contigo",
+"Map, places and nights without signal. Up to 50 MB, best on Wi-Fi.": "Mapa, locais e noites sem rede. No máximo 50 MB, de preferência com Wi-Fi.",
+"Saving the map: #%": "A guardar o mapa: #%",
+"Tap to stop": "Toca para parar",
+"The map is not all here yet": "O mapa ainda não está completo",
+"Tap to go on when you have signal": "Toca para continuar quando tiveres rede",
+"Your trip has changed": "A tua viagem mudou",
+"Tap to save the map for the new places": "Toca para guardar o mapa dos novos locais",
+"Ready without signal": "Pronto sem rede",
+"# MB on this phone.": "# MB neste telemóvel.",
+"# MB": "# MB",
+"You can remove it under Me, Offline.": "Podes removê-lo em Eu, Offline.",
+"Another trip is being saved": "Outra viagem está a ser guardada",
+"Try again when it is done.": "Tenta de novo quando terminar.",
+"Your trip works without signal now": "A tua viagem já funciona sem rede",
+"Map, roads, places and nights are on this phone.": "O mapa, as estradas, os locais e as noites estão neste telemóvel."
 }

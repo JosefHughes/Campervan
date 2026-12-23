@@ -326,3 +326,9 @@ input[type=file]{padding:8px}input::file-selector-button{margin-right:12px;paddi
 .fold>summary>.mi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--gold);background:var(--panel2)}.mi svg{width:20px;height:20px}
 .kv{list-style:none;margin:4px 0 0;padding:0}.kv li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px}.kv span{color:var(--mute)}.kv b{color:var(--gold)}
 @media(max-width:340px){.acts4 button{font-size:11.5px;padding:8px 0}}
+/* A trip's map on the phone (js/keep.js): one line, the bar at its foot is the download */
+#rkeep:not(:empty){margin-top:14px}
+.keep{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;border-radius:18px;background:var(--deep);box-shadow:0 0 0 1px var(--hair) inset;text-align:left;overflow:hidden}
+.keep>svg{flex:none;width:24px;height:24px;color:var(--gold)}div.keep>svg{color:var(--good)}.keep>span{flex:1}.keep b,.keep small{display:block;overflow-wrap:anywhere}.keep b{font-weight:600}.keep b span{display:inline}.keep small{font-size:13px;color:var(--mute)}
+.keep>i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);transition:width .3s}
+#kept .keep{margin-bottom:10px;flex-wrap:wrap}

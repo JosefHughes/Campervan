@@ -185,5 +185,21 @@
 "Leave": "Vertrek",
 "no sunrise, light": "geen zonsopkomst, licht",
 "the sun is up past midnight": "de zon is na middernacht nog op",
-"Little daylight left at": "Weinig daglicht over bij"
+"Little daylight left at": "Weinig daglicht over bij",
+"Take the map with you": "Neem de kaart mee",
+"Map, places and nights without signal. Up to 50 MB, best on Wi-Fi.": "Kaart, plekken en nachten zonder bereik. Hoogstens 50 MB, liefst via wifi.",
+"Saving the map: #%": "Kaart wordt opgeslagen: #%",
+"Tap to stop": "Tik om te stoppen",
+"The map is not all here yet": "De kaart is er nog niet helemaal",
+"Tap to go on when you have signal": "Tik om verder te gaan als je bereik hebt",
+"Your trip has changed": "Je reis is veranderd",
+"Tap to save the map for the new places": "Tik om de kaart voor de nieuwe plekken op te slaan",
+"Ready without signal": "Klaar zonder bereik",
+"# MB on this phone.": "# MB op deze telefoon.",
+"# MB": "# MB",
+"You can remove it under Me, Offline.": "Je kunt hem verwijderen onder Ik, Offline.",
+"Another trip is being saved": "Een andere reis wordt nog opgeslagen",
+"Try again when it is done.": "Probeer het opnieuw als die klaar is.",
+"Your trip works without signal now": "Je reis werkt nu zonder bereik",
+"Map, roads, places and nights are on this phone.": "Kaart, wegen, plekken en nachten staan op deze telefoon."
 }

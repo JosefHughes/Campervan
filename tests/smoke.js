@@ -519,6 +519,45 @@ console.log('Offline');
   await ctx.close();
 }
 
+// A trip's map on the phone: one tap keeps it, then the van is out of signal and the map still draws the road and the night, street by street.
+{ console.log('A trip without signal');
+  const { ctx, page } = await open(browser, PHONES['Pixel 5']);
+  let week = 'w1', left = Infinity; const asked = [], busy = { now: 0, most: 0 }; // one road across every tile, as a real vector tile
+  const tile = Buffer.from([0x1a, 22, 0x0a, 1, 0x72, 0x12, 12, 0x18, 2, 0x22, 8, 9, 0, 0x80, 0x20, 10, 0x80, 0x40, 0, 0x28, 0x80, 0x20, 0x78, 2]);
+  await ctx.route(/tiles\.openfreemap\.org/, async r => {
+    const u = new URL(r.request().url()), send = (contentType, body) => r.fulfill({ contentType, headers: { 'access-control-allow-origin': '*' }, body });
+    if (u.pathname === '/styles/liberty') return send('application/json', JSON.stringify({ version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: { t: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#a9cfdc' } }, { id: 'r', type: 'line', source: 't', 'source-layer': 'r' }] }));
+    if (u.pathname === '/planet') return send('application/json', JSON.stringify({ tilejson: '3.0.0', tiles: [`https://tiles.openfreemap.org/planet/${week}/{z}/{x}/{y}.pbf`], minzoom: 0, maxzoom: 14 }));
+    if (!/^\/planet\//.test(u.pathname)) return send('application/x-protobuf', Buffer.alloc(0));
+    if (left-- <= 0) return r.abort();
+    asked.push(u.pathname); busy.most = Math.max(busy.most, ++busy.now); await new Promise(s => setTimeout(s, 2)); busy.now--; return send('application/x-protobuf', tile);
+  });
+  await ctx.route(/\/api\/route\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { type: 'LineString', coordinates: [[-7.93, 37.02], [-8.3, 37.08], [-8.67, 37.1]] }, distance: 75000, duration: 3600 }] }) }));
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.locator('#modal #oGo').click(); await page.reload();
+  await page.locator('#sheet.on .x').click({ timeout: 10000 }); await page.waitForFunction(() => typeof mapReady !== 'undefined' && mapReady, null, { timeout: 15000 });
+  await page.evaluate(() => { route = { id: 'kept', from: { name: 'Faro', lat: 37.02, lon: -7.93 }, to: { name: 'Lagos', lat: 37.1, lon: -8.67 }, via: [], day: 150, start: today() }; });
+  await page.locator('#routeBtn').click(); await page.locator('#rgo').click();
+  const row = t => page.locator('#rkeep .keep', { hasText: t }).waitFor({ timeout: 60000 }).then(() => true, () => false);
+  check(await row('Take the map with you'), 'a planned trip offers its map in one line');
+  // The signal goes halfway: what came stays, and the next tap goes on from there. The map's weekly version changes in between.
+  await page.waitForTimeout(800); asked.length = busy.most = 0; left = 60;
+  await page.locator('#rkeep button').click();
+  const half = await row('The map is not all here yet'), first = asked.length; left = Infinity; week = 'w2'; asked.length = 0;
+  await page.locator('#rkeep button').click();
+  check(await row('Ready without signal') && half && first > 0 && asked.length > 20 && first + asked.length <= 3000, `the map is on the phone after one tap, and a lost signal only pauses it (${first} + ${asked.length} tiles)`);
+  check(busy.most <= 4, `never more than 4 tiles at once, as the map's owners ask (${busy.most})`);
+  await page.waitForTimeout(500); await ctx.setOffline(true); await page.reload();
+  await page.locator('#sheet.on .x').click({ timeout: 10000 }); await page.waitForFunction(() => typeof mapReady !== 'undefined' && mapReady, null, { timeout: 15000 });
+  const seen = async (lon, lat, zoom) => { await page.evaluate(c => map.jumpTo({ center: [c[0], c[1]], zoom: c[2] }), [lon, lat, zoom]); return page.waitForFunction(() => map.queryRenderedFeatures({ layers: ['r'] }).length > 0, null, { timeout: 8000 }).then(() => true, () => false); };
+  check(await seen(-8.67, 37.1, 14.5) && await seen(-8.3, 37.08, 14.5), 'with no signal the map draws the town at the end street by street, and the road on the way from a wider tile');
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#meOff summary').click();
+  check(/Faro.*Lagos/s.test(await page.locator('#kept').innerText()), 'Me, Offline lists the trip that is on the phone');
+  await page.locator('#kept [data-drop]').click(); await page.waitForFunction(() => !document.querySelector('#kept').children.length);
+  check(await page.evaluate(() => caches.has('still-map-kept')) === false && !page.errors.length, 'Remove takes its map off the phone ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
 // Weak signal: the map's tiles never arrive. "Tap where the spot is" must still take the tap, at the place the map shows.
 { console.log('Map tiles that never arrive');
   const { ctx, page } = await open(browser, devices['Pixel 5']);
