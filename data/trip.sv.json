@@ -395,5 +395,12 @@
 "Battery (Ah)": "Batteri (Ah)",
 "Solar panels (W)": "Solpaneler (W)",
 "Gas (kg)": "Gasol (kg)",
-"An estimate from typical use, the forecast and the sun over this place.": "En uppskattning från vanlig förbrukning, prognosen och solen över platsen."
+"An estimate from typical use, the forecast and the sun over this place.": "En uppskattning från vanlig förbrukning, prognosen och solen över platsen.",
+"if the campsite has": "om campingen har",
+"drinking water": "dricksvatten",
+"a place to empty the toilet": "en plats att tömma toaletten",
+"power": "el",
+"Ask when you arrive.": "Fråga när du kommer fram.",
+"Without:": "Utan:",
+"Counted from six this evening.": "Räknat från klockan sex i kväll."
 }

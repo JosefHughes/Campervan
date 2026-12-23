@@ -32,20 +32,24 @@ const USE = {
   gas: (k, x) => k.heat === 'gas' && x.T == null ? null : .12 / 24 + (k.cool === 'gas' ? .36 / 24 : 0) + (k.heat === 'gas' ? heatW(k, x.T, x.h) / 11500 : 0),
 };
 const roomOf = {water: k => k.water, wc: k => k.wc, power: k => k.ah * (k.li === 'li' ? 12.8 * .9 : 12 * .5), gas: k => k.gas};
-// Every store hour by hour: {r, lv: share left at each hour from now, end: when it is empty (Infinity: lasts a week), at: the place has it}.
-function stayPlan(p, kit, levels, hs, now = Date.now()) {
-  const sky = skyAt(hs), v = viewOf(p), g = p.g || {}, has = {water: YES.has(g.drinking_water), wc: YES.has(g.sanitary_dump_station), power: YES.has(g.power_supply)}, hours = new Map();
+// When the stay begins: now when you sleep here or it is evening, else at six this evening (what you use until then is not used here).
+function arrival(p, at, now = Date.now()) { const h = new Date(now).getHours(), bed = bedNow(); return bed && (bed === at || p.k && bed.key === p.k) || h >= 18 || h < 5 ? now : new Date(now).setHours(18, 0, 0, 0); }
+// Every store hour by hour: {r, lv: share left at each hour from the start, end: when it is empty (Infinity: lasts a week), at: the place
+// has it, ask: a campsite, where it is usual, but nobody has told us}.
+const TAG = {water: 'drinking_water', wc: 'sanitary_dump_station', power: 'power_supply'};
+function stayPlan(p, kit, levels, hs, start = Date.now()) {
+  const sky = skyAt(hs), v = viewOf(p), g = p.g || {}, now = Date.now(), hours = new Map();
   const hour = t => { if (!hours.has(t)) { const h = new Date(t).getHours(), s = sky(t); hours.set(t, {h, day: h >= 7 && h < 23, T: s.T, sun: sunOn(p, v, t + STAY.h / 2, s.c)}); } return hours.get(t); };
   return Object.keys(NEEDS).filter(r => roomOf[r](kit) > 0).map(r => {
     const room = roomOf[r](kit), set = levels[r] || [1, now], lv = []; let left = set[0] * room, end = Infinity;
     // Whole hours back from now, so that what was set two days ago has been used since.
     for (let i = -Math.min(240, Math.round((now - set[1]) / STAY.h)); i < STAY.days * 24; i++) {
       if (i >= 0) lv.push(left / room);
-      const u = USE[r](kit, hour(now + i * STAY.h)); if (u == null) { if (i < 0) continue; return {r, unknown: true, lv: [], end: Infinity}; }
-      left = Math.min(room, Math.max(0, left - u)); if (left <= 0 && i >= 0 && end === Infinity) end = now + (i + 1) * STAY.h;
+      const u = USE[r](kit, hour((i < 0 ? now : start) + i * STAY.h)); if (u == null) { if (i < 0) continue; return {r, unknown: true, lv: [], end: Infinity}; }
+      left = Math.min(room, Math.max(0, left - u)); if (left <= 0 && i >= 0 && end === Infinity) end = start + (i + 1) * STAY.h;
     }
-    if (lv[0] <= 0) end = now;
-    return {r, lv, end: has[r] ? Infinity : end, at: has[r]};
+    if (lv[0] <= 0) end = start;
+    const at = YES.has(g[TAG[r]]); return {r, lv, end: at ? Infinity : end, at, ask: p.t === 'camp' && r in TAG && g[TAG[r]] == null};
   });
 }
 // Nights slept before something runs out: mornings at eight that come first.
@@ -76,18 +80,20 @@ async function openStay(at) {
   const [hs] = await Promise.all([StillWx.wind(p.lat, p.lon), loadAround(p.lat, p.lon, 1)]); if (seq !== stseq || !$('stLoad')) return; // closed, or asked again
   const kit = s.kit, lv = s.level ||= {};
   const draw = (keep = []) => {
-    const now = Date.now(), plan = stayPlan(p, kit, lv, hs, now), first = plan.reduce((a, b) => b.end < a.end ? b : a, plan[0]), end = first?.end ?? Infinity, n = nightsTo(end, now), low = Math.min(99, ...(hs || []).filter(x => x.t > now - STAY.h && x.t < Math.min(end, now + 72 * STAY.h) && x.T != null).map(x => x.T));
+    const now = arrival(p, at), plan = stayPlan(p, kit, lv, hs, now), ends = xs => Math.min(Infinity, ...xs.map(x => x.end));
+    // At a campsite the answer counts on what is usual there but unknown, says so, and gives the answer without it.
+    const sure = plan.filter(x => !x.ask), alone = nightsTo(ends(plan), now), n = nightsTo(ends(sure), now), ask = n > alone ? plan.filter(x => x.ask && nightsTo(x.end, now) < n) : [], count = ask.length ? sure : plan, first = count.reduce((a, b) => b.end < a.end ? b : a, count[0]), end = ends(count), low = Math.min(99, ...(hs || []).filter(x => x.t > now - STAY.h && x.t < Math.min(end, now + 72 * STAY.h) && x.T != null).map(x => x.T));
     const fix = n < STAY.days && refill(first.r, p), ov = p.t && OVN[overnightOf(p)], g = p.g || {}, top = sheet.scrollTop;
     // Going easy on what runs out first, when that buys a night.
-    const key = {water: 'wet', power: 'watt'}[first?.r], easy = key && n < STAY.days && kit[key] !== 'low' ? nightsTo(Math.min(...stayPlan(p, {...kit, [key]: 'low'}, lv, hs, now).map(x => x.end)), now) - n : 0;
+    const key = {water: 'wet', power: 'watt'}[first?.r], easy = key && n < STAY.days && kit[key] !== 'low' ? nightsTo(ends(stayPlan(p, {...kit, [key]: 'low'}, lv, hs, now).filter(x => count.some(y => y.r === x.r))), now) - n : 0;
     const till = x => x.at ? 'Here at the place' : x.unknown ? 'Needs the forecast' : x.end === Infinity ? 'a week or more' : x.end - now < STAY.h ? 'Empty' : null;
     const seg = (id, l, cur, vs) => `<label id="${id}L">${l}</label><div class="seg" id="${id}" role="group" aria-labelledby="${id}L">${vs.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
     const row = x => { const [l, col] = NEEDS[x.r], q = x.unknown ? null : Math.round((x.r === 'wc' ? 1 - x.lv[0] : x.lv[0]) * 4) / 4, t = till(x), say = [[0, 'Empty'], [.25, '¼'], [.5, '½'], [.75, '¾'], [1, 'Full']];
       return `<details class="fold need" id="st-${x.r}"${keep.includes('st-' + x.r) ? ' open' : ''}><summary><span class="nm"><b>${l}</b> <span class="${x === first && n < STAY.days ? 'out' : 'muted'}">${t ? `<span>${t}</span>` : `<span>until</span> <span translate="no">${dayName(x.end, 'long')}</span>`}</span></span>${x.unknown ? '' : weekBar(x, col, p, now)}</summary>${seg('stL-' + x.r, 'How full is it now?', q, say)}</details>`; };
     const num = (id, l, k) => `<div><label for="${id}">${l}</label><input id="${id}" data-num="${k}" type="number" inputmode="numeric" min="0" max="2000" value="${kit[k]}"></div>`, use = [['low', 'Sparing'], ['mid', 'As usual']];
-    openSheet(`${title}<p class="pkway" id="stSay">${nightsSay(n)}</p>${n < STAY.days ? `<p style="margin:4px 0 0" id="stWhy"><span>${{water: 'The water runs out first.', wc: 'The toilet is full first.', power: 'The battery is empty first.', gas: 'The gas runs out first.'}[first.r]}</span></p>` : ''}
+    openSheet(`${title}<p class="pkway" id="stSay">${nightsSay(n)}</p>${ask.length ? `<p style="margin:4px 0 0" id="stAsk"><span>if the campsite has</span> ${ask.map(x => `<b>${{water: 'drinking water', wc: 'a place to empty the toilet', power: 'power'}[x.r]}</b>`).join(', ')}. <span>Ask when you arrive.</span><br><span class="muted"><span>Without:</span> <span>${nightsSay(alone)}</span></span></p>` : ''}${n < STAY.days ? `<p style="margin:4px 0 0" id="stWhy"><span>${{water: 'The water runs out first.', wc: 'The toilet is full first.', power: 'The battery is empty first.', gas: 'The gas runs out first.'}[first.r]}</span></p>` : ''}
       ${easy > 0 ? `<button class="btn small alt" id="stEasy" style="margin-top:12px">${easy > 1 ? `Go easy on it: ${easy} nights more` : 'Go easy on it: one night more'}</button>` : ''}
-      <div class="folds" style="margin-top:12px">${plan.map(row).join('')}</div><p class="small muted" style="margin:10px 0 0">Tap one to say how full it is now. We count down from there.</p>
+      <div class="folds" style="margin-top:12px">${plan.map(row).join('')}</div><p class="small muted" style="margin:10px 0 0">Tap one to say how full it is now. We count down from there.</p>${now > Date.now() ? '<p class="small muted" style="margin:4px 0 0" id="stFrom">Counted from six this evening.</p>' : ''}
       ${n < STAY.days ? `<div class="card ask" id="stFix"><p><b>To stay longer</b>${first.r === 'power' ? '<br><span class="small muted">A longer drive charges the battery, or a night with power:</span>' : first.r === 'gas' ? '<br><span class="small muted">LPG for a fixed tank. Bottles are swapped at many filling stations and campsites.</span>' : ''}</p>${fix ? `<button class="pk" id="stTo"><b>${nameHtml(fix.p)}</b><small><span class="km">${kmTxt(fix.d)}</span> · <span>${esc(C.TYPES[fix.p.t].label)}</span></small></button><a class="btn small" id="stGo" href="https://www.google.com/maps/dir/?api=1&destination=${fix.p.lat},${fix.p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>` : '<p class="small muted">None on our map within 60 km.</p>'}</div>` : ''}
       ${low < 0 ? `<p class="pkl"><i style="background:#6db7ff"></i><span><b>Down to ${Math.round(low)}°.</b> <span>Keep the heating on, or drain the water, so nothing freezes.</span>${kit.gas ? ' <span>Butane gives no gas in frost: use propane.</span>' : ''}</span></p>` : ''}
       ${hs ? '' : '<p class="pkl"><i style="background:var(--mute)"></i><span>No forecast right now: the battery counts on half a sky of cloud.</span></p>'}

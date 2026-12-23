@@ -395,5 +395,12 @@
 "Battery (Ah)": "Batterie (Ah)",
 "Solar panels (W)": "Panneaux solaires (W)",
 "Gas (kg)": "Gaz (kg)",
-"An estimate from typical use, the forecast and the sun over this place.": "Une estimation d'après un usage courant, la météo et le soleil sur ce lieu."
+"An estimate from typical use, the forecast and the sun over this place.": "Une estimation d'après un usage courant, la météo et le soleil sur ce lieu.",
+"if the campsite has": "si le camping a",
+"drinking water": "de l'eau potable",
+"a place to empty the toilet": "une vidange pour les toilettes",
+"power": "l'électricité",
+"Ask when you arrive.": "Demande en arrivant.",
+"Without:": "Sans :",
+"Counted from six this evening.": "Compté à partir de dix-huit heures ce soir."
 }
