@@ -12,7 +12,7 @@ on:
     - cron: '41 */3 * * *'
   workflow_dispatch:
   workflow_run:
-    workflows: [Merge green PRs, Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for dog rules, Store apps]
+    workflows: [Merge green PRs, Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for seasons and dog rules, Store apps]
     types: [completed]
     branches: [main]
 permissions:

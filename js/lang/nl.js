@@ -130,7 +130,7 @@ StillI18n({
     'Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.': 'Sta locatie toe voor deze site, of open Stillspot via het eigen webadres. Je kunt ook gewoon een plek op de kaart kiezen.',
     // route and sun
     'From': 'Vanaf', 'To': 'Naar', 'Driving per day': 'Rijden per dag', 'Find sleep spots on the way': 'Slaapplekken onderweg zoeken', 'Get a place to sleep at the end of every driving day.': 'Een slaapplek aan het eind van elke rijdag.',
-    'Open all year': 'Het hele jaar open', 'Seasonal: may be closed in winter': 'Seizoensgebonden: in de winter mogelijk dicht', 'Open @ to @': 'Open van @ tot @', 'Likely closed in @. Usually open @ to @': 'Waarschijnlijk dicht in @. Meestal open van @ tot @',
+    'Open all year': 'Het hele jaar open', 'Open @ to @': 'Open van @ tot @', 'Likely closed in @. Usually open @ to @': 'Waarschijnlijk dicht in @. Meestal open van @ tot @',
     'Usually closed for winter right now: typically @ to @.': 'Nu meestal winterdicht: gewoonlijk van @ tot @.', 'Usually closes for winter next month: typically @ to @.': 'Gaat meestal volgende maand winterdicht: gewoonlijk van @ tot @.', 'Closes for winter: typically @ to @.': 'Winterdicht: gewoonlijk van @ tot @.', 'Check road status': 'Bekijk de wegsituatie', 'before you drive.': 'voordat je gaat rijden.',
     'Stickers, vignettes and tolls': 'Stickers, vignetten en tol', 'Official site': 'Officiële website',
     'Low-emission zones (Umweltzonen) in about 35 cities need the green Umweltplakette sticker, foreign vans too. Get it at a TÜV or DEKRA station before you go.': 'Milieuzones (Umweltzonen) in zo\'n 35 steden vragen de groene Umweltplakette, ook voor buitenlandse campers. Haal hem vóór vertrek bij een TÜV- of DEKRA-station.',
@@ -401,7 +401,7 @@ StillI18n({
     "Campsite on the map": "Camping op de kaart",
     "Only in a business directory, not yet confirmed": "Alleen in een bedrijvengids, nog niet bevestigd",
     "Official register and its own website agree,": "Officieel register en eigen website komen overeen,",
-    "Open all year, says its website": "Het hele jaar open, volgens de eigen website",
+    "Winter opening: not known yet": "Winteropening: nog niet bekend", "Many campsites close for winter. Ask before you drive there.": "Veel campings sluiten in de winter. Vraag het na voor je erheen rijdt.", "may be closed in winter": "kan 's winters dicht zijn", "It may be closed for winter. Ask before you drive there.": "Hij kan voor de winter gesloten zijn. Vraag het na voor je erheen rijdt.",
     "On the official register": "In het officiële register",
     "Overnight likely, not confirmed yet": "Overnachten waarschijnlijk, nog niet bevestigd",
     "Local rule:": "Lokale regel:",

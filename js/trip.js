@@ -489,7 +489,7 @@ function buildTour(from, n, dh, likes, mon, wet, end = from, lf = false, {st = {
 // Nights within 15 km of a point, best first: likely or confirmed overnight, open, fits the van; free (with toilets), cross-checked and great views count.
 function nightsNear(pt, mon) {
   const ok = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && Math.abs(p.lat - pt.lat) < .14 && !NOGO.has(overnightOf(p)) && !closedNow(p, mon) && !noFit(p)).map(p => [p, hav(pt, p)]).filter(([, d]) => d <= 15);
-  const sc = ([p, d]) => d + nightK(p) + (overnightOf(p) === 'unknown' ? 8 : 0) + (p.g?._dir ? 12 : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6;
+  const sc = ([p, d]) => d + nightK(p) + (overnightOf(p) === 'unknown' ? 8 : 0) + (p.g?._dir ? 12 : 0) + (openIn(p, mon) === -1 ? 12 : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6;
   return ok.sort((a, b) => sc(a) - sc(b)).map(x => x[0]);
 }
 // A night the traveller picked holds for that stretch of the trip, whatever else changes.

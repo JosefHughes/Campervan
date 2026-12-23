@@ -1,13 +1,16 @@
 """Read each campsite's and motorhome area's own website and note whether it says dogs are welcome, welcome
-on a lead, or not allowed. Stores {"t": date, "dog": "yes"|"leashed"|"no", "q": the sentence it says it in}
-as tag "_web" on the spot in data/t, so the app can show "Its own website, checked <month>" with the quote.
+on a lead, or not allowed, and when it is open (tools/season.py). Stores {"t": date, "dog": "yes"|"leashed"|"no",
+"q": the sentence it says it in, "all": 1 or "open": [first month, last month], "oq": the sentence} as tag "_web"
+on the spot in data/t, so the app can show "Its own website, checked <month>" with the quote.
 Polite: obeys robots.txt, one request at a time per site with a pause, at most CAP pages per site per run,
 skips booking platforms and other spot apps (their listings are not ours to read). Standard library only.
-Usage: python3 tools/web_check.py [max_urls]   |   python3 tools/web_check.py --selftest"""
+Usage: python3 tools/web_check.py [max_urls] [--box=lat1,lat2,lon1,lon2]   |   python3 tools/web_check.py --selftest"""
 import json, glob, os, re, sys, time, html, urllib.request, urllib.parse, urllib.robotparser, concurrent.futures as cf
 from html.parser import HTMLParser
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from season import season, names_it
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = 'StillspotBot/1.0 (+https://stillspot.app/legal.html#bot)'
@@ -115,11 +118,11 @@ def robots(host, scheme):
     return rp
 
 
-MORE = re.compile(r'(dog|pet|hund|chien|animaux|hond|huisdier|perro|mascota|cani|koira|lemmik|haustier|rules|regler|regeln|règlement|reglement|faq|praktisk|practical|info|price|priser|preise|tarif|prijz)', re.I)
+MORE = re.compile(r'(dog|pet|hund|chien|animaux|hond|huisdier|perro|mascota|cani|koira|lemmik|haustier|öppet|öppettid|åpning|åbning|öffnung|opening|säsong|sesong|sæson|season|saison|aukiolo|openings|ouvert|rules|regler|regeln|règlement|reglement|faq|praktisk|practical|info|price|priser|preise|tarif|prijz)', re.I)
 
 
-def check_host(host, urls):
-    """{url: (answer, quote) or None when the site could not be read}"""
+def check_host(host, urls, names, today):
+    """{url: what it says, {} when nothing, or None when the site could not be read}"""
     out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme
     rp = robots(host, scheme)
     if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, f'{scheme}://{host}/'): return {u: None for u in urls}
@@ -140,39 +143,44 @@ def check_host(host, urls):
                 try:
                     b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
                 except Exception: pass
-                if len(seen) > 3: break
-        a, q = verdict('\n'.join(texts))
-        out[u] = (a, quote(q)) if a else ('', '')
+                if len(seen) > 4: break
+        txt = '\n'.join(texts); a, q = verdict(txt); out[u] = {'dog': a, 'q': quote(q)} if a else {}
+        # A season only from a page about this one place that names it.
+        if len(names[u]) == 1 and names_it(txt, *names[u]): out[u].update(season(txt, today) or {})
+    if len(urls) > 1:  # a chain's or a town's site: a sentence that stands on several of its pages, or on the only page read, is about no one place
+        n = Counter(v.get('oq') for v in out.values() if v is not None); lone = sum(n.values()) < 2
+        for v in out.values():
+            if v and v.get('oq') and (lone or n[v['oq']] > 1): [v.pop(k, None) for k in ('open', 'all', 'oq')]
     return out
 
 
 OUT = os.environ.get('WEB_OUT', '/tmp/web_answers.json')
 
 
-def main(limit):
-    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); tiles, where = {}, defaultdict(list)
+def main(limit, box):
+    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); where = defaultdict(set)
     for f in files:
-        recs = json.load(open(f)); tiles[f] = recs
-        for i, r in enumerate(recs):
+        la, lo = map(int, os.path.basename(f)[:-5].split('_'))
+        if not (box[0] <= la < box[1] and box[2] <= lo < box[3]): continue
+        for r in json.load(open(f)):
             if r[0] in ('camp', 'mh') and isinstance(r[4], dict) and r[4].get('website'):
                 w = r[4]['website'].split(';')[0].strip(); w = w if re.match(r'https?://', w) else 'https://' + w
-                where[w].append((f, i))
+                where[w].add(r[3])
     hosts = defaultdict(list)
     for u in list(where)[:limit]:
         h = urllib.parse.urlsplit(u).netloc.lower()
         if h and not SKIP.search(h): hosts[h].append(u)
     print('urls', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)
-    res, t0, today = {}, time.time(), date.today().isoformat()
+    res, t0, today = {}, time.time(), date.today()
     with cf.ThreadPoolExecutor(WORKERS) as ex:
-        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us) for h, us in hosts.items()])):
+        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us, where, today) for h, us in hosts.items()])):
             try: res.update(r.result())
             except Exception as e: print('host failed', e)
             if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
-    got = {a: 0 for a in ('yes', 'leashed', 'no', '', None)}
-    for v in res.values(): got[v[0] if v else None] += 1
-    print('done', got, round(time.time() - t0), 's')
+    got = Counter(k for v in res.values() for k in ([v.get('dog') and 'dogs ' + v['dog'], v.get('all') and 'open all year', v.get('open') and 'open for a season'] if v else ['nothing' if v is not None else 'not read']) if k)
+    print('done', dict(got), round(time.time() - t0), 's')
     # Kept apart from the tiles, so a push that clashes with other data changes can re-apply them to fresh tiles.
-    json.dump({'t': today, 'res': res}, open(OUT, 'w'))
+    json.dump({'t': today.isoformat(), 'res': res}, open(OUT, 'w'))
     apply(OUT)
 
 
@@ -185,7 +193,7 @@ def apply(path):
             if r[0] not in ('camp', 'mh') or not isinstance(r[4], dict) or not r[4].get('website'): continue
             w = r[4]['website'].split(';')[0].strip(); v = res.get(w if re.match(r'https?://', w) else 'https://' + w)
             if v is None: continue  # not checked, or unreadable now: keep what we knew
-            if v[0]: r[4]['_web'] = {'t': today, 'dog': v[0], 'q': v[1]}; n += 1
+            if v: r[4]['_web'] = {'t': today, **v}; n += 1
             else: r[4].pop('_web', None)  # the site no longer says
             hit = True
         if hit: json.dump(recs, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
@@ -210,5 +218,5 @@ def selftest():
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:]
-    selftest() if a == ['--selftest'] else apply(OUT) if a == ['--apply'] else main(int(a[0]) if a else 10 ** 9)
+    a = [x for x in sys.argv[1:] if not x.startswith('--box=')]; box = next(([float(v) for v in x[6:].split(',')] for x in sys.argv if x.startswith('--box=')), [-90, 90, -180, 180])
+    selftest() if a == ['--selftest'] else apply(OUT) if a == ['--apply'] else main(int(a[0]) if a else 10 ** 9, box)
