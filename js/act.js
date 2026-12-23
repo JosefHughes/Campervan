@@ -109,8 +109,8 @@ function openVerify(k, focus) {
   sheet.querySelectorAll('.seg[data-q]').forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = sg.dataset.q; if (sg.dataset.multi) { b.classList.toggle('on'); v.has = [...sg.querySelectorAll('.on')].map(x => x.dataset.v); } else { sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); v[q] = q === 'quiet' ? +b.dataset.v : b.dataset.v; } });
   sheet.querySelector('[data-q=price]')?.addEventListener('click', () => { $('vAmt').hidden = v.price !== 'paid'; });
   if (focus) $('vMore').open = true, sheet.querySelector(`[data-q=${focus}]`)?.scrollIntoView({block: 'center'});
-  const mShow = () => { $('mOut').textContent = [v.tilt != null && `Slope ${v.tilt}°${v.lvl || ''}`, v.db != null && `${v.db} dB, ${dbWord(v.db)}`].filter(Boolean).join(' · '); };
-  if ($('mLvl')) $('mLvl').onclick = async () => { $('mOut').textContent = 'Hold still…'; try { const m = await measureLevel(); v.tilt = m.tilt; v.lvl = m.tilt < 1 ? ', level' : `: raise the ${m.b > 0 ? 'rear' : 'front'} about ${m.front} cm${m.side > 2 ? ` and the ${m.g > 0 ? 'right' : 'left'} side ${m.side} cm` : ''}`; mShow(); } catch (e) { $('mOut').textContent = e.message; } };
+  const mShow = () => { $('mOut').innerHTML = measured(v.tilt, v.db); };
+  if ($('mLvl')) $('mLvl').onclick = async () => { $('mOut').textContent = 'Hold still…'; try { await need('level'); v.tilt = await measureLevel(); mShow(); } catch (e) { $('mOut').textContent = e.message; } };
   if ($('mDb')) $('mDb').onclick = async () => { $('mOut').textContent = 'Listening… nothing is recorded or sent, only the level.'; try { v.db = await measureNoise(); mShow(); } catch (e) { $('mOut').textContent = 'Microphone not available'; } };
   $('vSave').onclick = () => {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
@@ -123,16 +123,7 @@ function openVerify(k, focus) {
   };
 }
 
-// ----- measured, not guessed: the phone as a spirit level and a sound meter -----
-async function measureLevel() {
-  const DOE = window.DeviceOrientationEvent; if (!DOE) throw new Error('No tilt sensor on this device');
-  if (DOE.requestPermission) await DOE.requestPermission().catch(() => {}); // iPhone asks; elsewhere readings decide
-  const xs = []; const on = e => e.beta != null && xs.push([e.beta, e.gamma]);
-  addEventListener('deviceorientation', on); await new Promise(r => setTimeout(r, 2500)); removeEventListener('deviceorientation', on);
-  if (xs.length < 3) throw new Error('No tilt readings. Allow motion access, or try on a phone');
-  const [b, g] = [0, 1].map(i => xs.reduce((a, x) => a + x[i], 0) / xs.length), wb = (S.settings.vLen || 6) * .6, cm = (deg, m) => Math.round(Math.tan(Math.abs(deg) * rad) * m * 100);
-  return {tilt: +Math.hypot(b, g).toFixed(1), front: cm(b, wb), side: cm(g, 1.7), b, g};
-}
+// ----- measured, not guessed: the phone as a sound meter (as a spirit level: js/level.js) -----
 async function measureNoise() {
   const st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
   const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), buf = new Float32Array(2048), lv = [];

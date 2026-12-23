@@ -795,6 +795,46 @@ console.log('Offline');
   await ctx.close();
 }
 
+console.log('Level the van');
+{
+  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 37.09, longitude: -8.25 } });
+  // A sensor that keeps talking, as a real one does: front-to-back and side-to-side degrees and the turn, set per case. Tones are counted.
+  await page.addInitScript(() => { window.tilt = null; window.tones = []; setInterval(() => window.tilt && dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: tilt[0], gamma: tilt[1], alpha: tilt[2] || 0 })), 50); const st = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (t) { tones.push(this.frequency.value); return st.call(this, t); }; });
+  await page.reload(); await page.locator('#oGo').click();
+  await page.evaluate(() => { me = { lat: 37.09, lon: -8.25, t: Date.now() }; });
+  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.evaluate(() => { const p = getPoi(selKey); me = { lat: p.lat, lon: p.lon, t: Date.now() }; }); await page.locator('#pLevel').click(); await page.locator('#lvGo').waitFor({ timeout: 15000 });
+  const lies = (...t) => page.evaluate(t => { window.tilt = t; }, t), says = re => page.waitForFunction(re => new RegExp(re).test(document.getElementById('lvSay').innerText), re, { timeout: 8000 }).then(() => true, () => false), body = () => page.locator('#sheet').innerText();
+  // Every way the ground can fall, for a van 6 m long and 2.05 m wide; the turn that leaves the least to lift; the pair under way is kept.
+  const plan = await page.evaluate(() => { const t = d => Math.tan(d * rad), f = (r, u, h) => { const p = levelPlan(t(r), t(u), h); return [p.ok ? 'ok' : p.first.k + p.first.cm, p.then.cm, p.turn && `${p.turn.to}${p.turn.by}${p.turn.k}${p.turn.cm}`, p.over, p.steep].join(); }; return [f(2, 0), f(-2, 0), f(0, 2), f(0, -2), f(.5, .5), f(-1, 3), f(5, 0), f(1, 1.5, 'left'), f(-1, 0, 'left')]; });
+  check(plan.join('|') === 'left6,0,false,false,false|right6,0,false,false,false|rear13,0,left90left6,false,false|front13,0,right90left6,false,false|ok,3,false,false,false|rear19,3,right70right10,false,false|left15,0,false,false,true|left3,9,false,false,false|right3,0,false,true,false', 'the wheels, the lift and the turn for every slope ' + plan.join('|'));
+  await page.locator('#lvGo').click(); await lies(0, 3);
+  check(await says('Raise the right wheels 9 cm') && await page.locator('.whl.up').count() === 2 && /3\.0° slope/.test(await body()) && await overflow(page) <= 0, 'the phone on the floor names the wheels and the height');
+  await settled(page); check(await page.locator('#lvGo').evaluate(b => b.innerText === 'Beep while I drive up' && b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'the answer, the drawing and the beep button fit on a small phone without scrolling');
+  await page.locator('#lvShare button').waitFor({ timeout: 8000 }); const ask = await page.locator('#lvShare').innerText();
+  // Driving up: beeps come faster, one long tone at the top, a word when it is too high.
+  const rate = async g => { await lies(0, g); await page.waitForTimeout(2500); await page.evaluate(() => { tones.length = 0; }); await page.waitForTimeout(1500); return page.evaluate(() => tones.length); };
+  await page.locator('#lvGo').click(); const far = await rate(3), close = await rate(.8); await page.evaluate(() => { tones.length = 0; }); await lies(0, 0);
+  const level = await says('The van is level'); await page.waitForTimeout(1200); const top = await page.evaluate(() => tones.filter(f => f === 880).length + '/' + (tones.at(-1) === 880));
+  await lies(0, -1.5); const high = await says('Too high: come down 5 cm');
+  check(far >= 1 && close > far + 2 && level && top === '1/true' && high, `beeps speed up, then one long tone, and too high is said (${far}, ${close}, ${top}, ${high})`);
+  await lies(2, 0); check(await says('Raise the rear wheels 13 cm') && await page.locator('#lvGo').innerText() === 'Stop beeping', 'with the sides done it goes on to the other pair');
+  await page.locator('#lvGo').click(); await lies(70, 0); check(await says('Lay the phone flat'), 'a phone picked up is not read');
+  // The ground as it was before the ramps goes to the next traveller, only from someone who is there.
+  await page.locator('#lvShare button').click();
+  const sent = await page.evaluate(() => [localStorage.getItem('stillspot.outbox'), ...Object.values(localStorage)].filter(Boolean).join('').match(/tilt\W+([\d.]+)/)?.[1]);
+  check(ask === 'Tell others: 3° slope here' && sent === '3' && /Thank you/.test(await page.locator('#lvShare').innerText()), 'the slope of the place is shared as it was before the ramps ' + ask + ' ' + sent);
+  // A phone that leans 1.2° by itself on ground that slopes 2°: two measurements half a turn apart take its own tilt out.
+  await lies(0, 3.2, 90); await says('Raise the right wheels 10 cm'); await page.locator('#lvMore summary').click(); await page.locator('#lvCalGo').click(); await page.getByText('Second measurement').waitFor({ timeout: 8000 });
+  await page.locator('#lvCalGo').click(); await page.getByText('That did not match').waitFor({ timeout: 8000 }); const same = await page.evaluate(() => localStorage.getItem('stillspot.level'));
+  await page.locator('#lvCalGo').click(); await page.getByText('Second measurement').waitFor({ timeout: 8000 }); await lies(0, -.8, 270); await page.locator('#lvCalGo').click(); await page.getByText('Exact now').waitFor({ timeout: 8000 }); await lies(0, 3.2, 90);
+  check(same === null && await says('Raise the right wheels 6 cm'), 'turning the phone half round takes out its own tilt, and a phone not turned is refused');
+  const gone = await page.evaluate(async () => { await openPark({ lat: 37.1, lon: -8.2 }); const n = tones.length; await new Promise(r => setTimeout(r, 1500)); return tones.length === n; });
+  // No sensor: said within seconds, with a way to try again.
+  await lies(); await page.evaluate(() => { window.tilt = null; return openLevel(); }); await page.locator('#lvGo').click();
+  check(gone && await says('No tilt readings') && await page.locator('#lvGo').innerText() === 'Try again' && !page.errors.length, 'no sensor is said, and nothing sounds once the screen is closed ' + page.errors.join(' '));
+  await ctx.close();
+}
+
 // The flight over a planned trip: the plan's own days, places and hours, over hills when they answer and a flat map when not.
 { console.log('Fly over your trip');
   const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [62.47, 6.15] }), tiles = [], hav = (a, b) => Math.hypot((a[0] - b[0]) * 52, (a[1] - b[1]) * 111); let hills = true;

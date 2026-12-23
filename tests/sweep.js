@@ -21,6 +21,7 @@ const want = (size, l, text) => (!ONLY || new RegExp(ONLY).test(`${size} ${l} ${
 
 // Screens a traveller can reach, each opened from the map. Every nav tab and every More menu item is found from the page itself.
 async function screens(page) {
+  const levelling = async () => { await page.evaluate(async () => { window.lean ||= setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 3, gamma: 4.5, alpha: 0 })), 50); await openLevel({ k: 'camp:-8.2500:37.0900', lat: 37.09, lon: -8.25 }); me = { lat: 37.09, lon: -8.25, t: Date.now() }; }); await page.locator('#lvGo').click({ timeout: 15000 }); await page.locator('#lvShare button').waitFor({ timeout: 15000 }); await page.waitForTimeout(300); };
   const halfwayTo = async () => { await page.evaluate(async () => { await need('meet'); mt = { a: { lat: 59.33, lon: 18.06, name: 'Stockholm' }, b: { lat: 57.71, lon: 11.97, name: 'Göteborg' } }; paintMeet(); }); await page.locator('#mtPick').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); };
   const more = async () => { if (!await page.locator('#dial.open').count()) await page.locator('#moreBtn').click(); await page.waitForTimeout(400); };
   // A trip planned by an earlier screen opens as it was, so these start a new one.
@@ -130,6 +131,10 @@ async function screens(page) {
     // Which way to park, from a spot and lower down with its choices, and the compass talking.
     ['which way to park', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pPark').click(); await page.locator('#pkWay').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
     ['which way to park, lower part', async () => { await page.evaluate(() => openPark({ lat: 68.35, lon: 18.83 })); await page.locator('#pkWay').waitFor({ timeout: 15000 }); await page.locator('#pkLive').click(); await page.locator('#pkDoor').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
+    // Level the van: before, on a slope that needs both pairs and a turn, and lower down.
+    ['level the van, before', async () => { await page.evaluate(() => openLevel({ lat: 37.09, lon: -8.25 })); await page.locator('#lvGo').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
+    ['level the van', async () => { await levelling(); }],
+    ['level the van, lower part', async () => { await levelling(); await page.locator('#lvMore summary').click(); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
     ['check in, more details', async () => { await more(); await page.locator('#checkBtn').click(); await page.locator('#fsave').waitFor({ timeout: 15000 }); await page.locator('#fmore').evaluate(d => { d.open = true; d.scrollIntoView(); }); await page.waitForTimeout(300); }],
   ];
   const me = async () => { await page.locator('#nav [data-v=me]').click(); await page.locator('#meMenu').waitFor(); };
