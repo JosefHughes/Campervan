@@ -10,21 +10,23 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
 (async () => {
   const browser = await chromium.launch(), ctx = await browser.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 1, locale: 'en-GB' });
   await ctx.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort());
-  const page = await ctx.newPage(), tiers = {}; page.on('pageerror', e => check(false, e.message));
+  const page = await ctx.newPage(), tiers = {}; let shut = 0; page.on('pageerror', e => check(false, e.message));
   await page.goto(BASE); await page.waitForSelector('#modal.on'); await page.evaluate(() => need('tonight'));
+  await page.evaluate(() => { Date.prototype.getMonth = () => 0; }); // January, when a wrong answer is a closed gate
   for (const [town, [lat, lon]] of Object.entries(TOWNS)) {
     const r = await page.evaluate(async at => {
       const t0 = performance.now(); await openTonight(at); const ms = Math.round(performance.now() - t0);
       const p = getPoi(document.querySelector('#pick .pk').dataset.k), d = hav(at, p), home = countryAt(at.lat, at.lon), tier = tierOf(p)[0];
       const wet = overWater(at, 80), near = [...POI.values()].filter(q => C.TYPES[q.t]?.group === 'sleep' && hav(at, q) <= Math.min(80, d + 15) && tierOf(q)[0] !== 'unchecked' && openIn(q) !== -1 && mayStay(q) && countryAt(q.lat, q.lon) === home && !wet(q));
-      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), tier, land: countryAt(p.lat, p.lon), home, wet: wet(p), better: near.map(q => q.n).slice(0, 3), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && wet(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), says: !!document.querySelector('#pick #pkRaw'), strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
+      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), tier, land: countryAt(p.lat, p.lon), home, wet: wet(p), better: near.map(q => q.n).slice(0, 3), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && wet(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), open: openIn(p), says: document.querySelector('#pick #pkRaw')?.textContent || '', strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
     }, { lat, lon });
-    tiers[r.tier] = (tiers[r.tier] || 0) + 1; const raw = r.tier === 'unchecked';
-    check(r.land === r.home && !r.wet && !r.second && !(raw && r.better.length) && raw === r.says, `${town}: ${r.name} (${r.t}), ${r.km} km, ${r.tier}` + (r.says ? ', and the card says nobody confirmed it' : '') + (r.better.length && raw ? '; checked and near: ' + r.better : ''));
+    tiers[r.tier] = (tiers[r.tier] || 0) + 1; const raw = r.tier === 'unchecked'; if (r.open === -1) shut++;
+    check(r.land === r.home && !r.wet && !r.second && !(raw && r.better.length) && r.open !== 0 && (raw || r.open === -1) === !!r.says && (r.open === -1) === /closed for winter/.test(r.says), `${town}: ${r.name} (${r.t}), ${r.km} km, ${r.tier}` + (r.says ? ', and the card says: ' + r.says : '') + (r.better.length && raw ? '; checked and near: ' + r.better : ''));
     if (process.env.V) console.log(JSON.stringify(r));
     check(r.strip.every((k, i) => (r.far ? k <= 250 : k <= 100) && (!i || k >= r.strip[i - 1])), `${town}: beautiful places ${r.far ? 'worth a longer drive' : 'near here'}: ${r.strip.join(', ') || 'none'} km`);
   }
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
+  check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
   // The sea test itself: a strait is across water, a road round a bay or along a coast is not.
   const sea = await page.evaluate(() => [[55.6, 13, 55.6, 12.65], [57.63, 18.3, 57.76, 16.64], [59.6, 10.75, 59.42, 10.48], [37.1, -8.67, 37.12, -8.53], [55.6, 13, 55.573, 12.908], [59.33, 18.06, 59.437, 17.972], [59.33, 18.06, 59.86, 17.64]].map(([a, b, c, d]) => overWater({ lat: a, lon: b }, 100)({ lat: c, lon: d })));
   check(sea.join() === 'true,true,true,false,false,false,false', 'Kastrup, Gotland and Horten lie across water; Portimão, Sibbarp, Rösjöbaden and Uppsala do not: ' + sea);

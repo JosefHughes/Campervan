@@ -170,9 +170,11 @@ function monthsIn(txt) {
   while ((m = re.exec(txt))) { const a = MS.indexOf(m[1].slice(0, 3).toLowerCase()) / 3, b = MS.indexOf(m[2].slice(0, 3).toLowerCase()) / 3; if (a % 1 || b % 1 || a < 0 || b < 0) continue; o = span(a, b, o || undefined); }
   return o;
 }
+// What the place's own website says about when it is open (tools/verify.py, tools/season.py): {open: [first, last month]}, {all: 1} or {shut: 'YYYY-MM'}.
+const saysOpen = g => [g._live, g._web].find(x => x && (x.open || x.shut || x.all)) || {};
 function openMonths(p) {
-  if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = g._live || {}; let o = null;
-  // Own website (tools/verify.py) beats the map: its season months, shut until the month it reopens, or open all year
+  if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = saysOpen(g); let o = null;
+  // Own website beats the map: its season months, shut until the month it reopens, or open all year
   const n = new Date().getMonth(), u = lv.shut?.slice(5) - 1; if (lv.open) o = span(lv.open[0] - 1, lv.open[1] - 1); else if (lv.shut > new Date().toISOString().slice(0, 7)) o = [...Array(12)].map((_, i) => (i - n + 12) % 12 >= (u - n + 12) % 12);
   else if (lv.all) o = Array(12).fill(true);
   else if (/^(no|all)$/.test(sv) || /^(24\/7|jan\s*-\s*dec)/i.test(oh.trim())) o = Array(12).fill(true);
@@ -184,21 +186,14 @@ function openMonths(p) {
   if (!o && sv) { o = monthsIn(sv); for (const w of sv.split(/[^a-z]+/)) if (SEAS[w]) o = span(...SEAS[w], o || undefined); }
   return (p._sea = o);
 }
-// 1 open, 0 likely closed, -1 seasonal with unknown months and it's winter, null unknown. m is 0-11.
+// 1 open, 0 likely closed, -1 may be shut for winter: seasonal with unknown months, or a campsite north of the Alps that nobody says is open
+// (November to March), null unknown. m is 0-11.
 function openIn(p, m = new Date().getMonth()) {
-  const o = openMonths(p); if (o) return o[m] ? 1 : 0;
-  return /^yes/.test((p.g || {}).seasonal || '') && (m >= 10 || m <= 2) ? -1 : null;
+  const o = openMonths(p), g = p.g || {}; if (o) return o[m] ? 1 : 0;
+  return (m >= 10 || m <= 2) && (/^yes/.test(g.seasonal || '') || p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !p.mine) && !communityOk(p.k) ? -1 : null;
 }
 const closedNow = (p, m) => openIn(p, m) === 0 && !communityOk(p.k);
 const allYear = p => !!openMonths(p)?.every(Boolean);
-function seasonTxt(p, m = new Date().getMonth()) {
-  const o = openMonths(p), s = openIn(p, m);
-  if (o && o.every(Boolean)) return ['Open all year', 'var(--good)'];
-  if (s === -1) return ['Seasonal: may be closed in winter', 'var(--gold)'];
-  if (!o || !o.some(Boolean)) return null;
-  let a = o.findIndex((x, i) => x && !o[(i + 11) % 12]), b = a; while (o[(b + 1) % 12]) b = (b + 1) % 12;
-  return s ? [`Open ${MON[a]} to ${MON[b]}`, 'var(--good)'] : [`Likely closed in ${MON[m]}. Usually open ${MON[a]} to ${MON[b]}`, 'var(--bad)'];
-}
 // Vehicle fit: a reason the van won't fit, or '' (unknown limits count as fitting).
 const metres = v => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/.exec(v || ''); return m ? +m[1].replace(',', '.') : 0; };
 function noFit(p) {

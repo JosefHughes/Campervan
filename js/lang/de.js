@@ -130,7 +130,7 @@ StillI18n({
     'Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.': 'Erlaube den Standort für diese Seite oder öffne Stillspot über die eigene Webadresse. Du kannst trotzdem einen Platz auf der Karte wählen.',
     // route and sun
     'From': 'Von', 'To': 'Nach', 'Driving per day': 'Fahrstrecke pro Tag', 'Find sleep spots on the way': 'Schlafplätze unterwegs finden', 'Get a place to sleep at the end of every driving day.': 'Am Ende jedes Fahrtags einen Schlafplatz finden.',
-    'Open all year': 'Ganzjährig geöffnet', 'Seasonal: may be closed in winter': 'Saisonal: im Winter evtl. geschlossen', 'Open @ to @': 'Geöffnet @ bis @', 'Likely closed in @. Usually open @ to @': 'Im @ wohl geschlossen. Meist geöffnet @ bis @',
+    'Open all year': 'Ganzjährig geöffnet', 'Open @ to @': 'Geöffnet @ bis @', 'Likely closed in @. Usually open @ to @': 'Im @ wohl geschlossen. Meist geöffnet @ bis @',
     'Usually closed for winter right now: typically @ to @.': 'Jetzt meist wintergesperrt: üblicherweise @ bis @.', 'Usually closes for winter next month: typically @ to @.': 'Ab nächstem Monat meist wintergesperrt: üblicherweise @ bis @.', 'Closes for winter: typically @ to @.': 'Wintersperre: üblicherweise @ bis @.', 'Check road status': 'Straßenzustand prüfen', 'before you drive.': 'vor der Fahrt.',
     'Stickers, vignettes and tolls': 'Plaketten, Vignetten und Maut', 'Official site': 'Offizielle Website',
     'Low-emission zones (Umweltzonen) in about 35 cities need the green Umweltplakette sticker, foreign vans too. Get it at a TÜV or DEKRA station before you go.': 'Umweltzonen in rund 35 Städten verlangen die grüne Umweltplakette, auch für ausländische Fahrzeuge. Hol sie dir vor der Reise bei TÜV oder DEKRA.',
@@ -401,7 +401,7 @@ StillI18n({
     "Campsite on the map": "Campingplatz laut Karte",
     "Only in a business directory, not yet confirmed": "Nur in einem Firmenverzeichnis, noch nicht bestätigt",
     "Official register and its own website agree,": "Amtliches Register und eigene Website stimmen überein,",
-    "Open all year, says its website": "Ganzjährig geöffnet, laut eigener Website",
+    "Winter opening: not known yet": "Im Winter geöffnet: noch nicht bekannt", "Many campsites close for winter. Ask before you drive there.": "Viele Campingplätze schließen im Winter. Frag nach, bevor du hinfährst.", "may be closed in winter": "im Winter evtl. geschlossen", "It may be closed for winter. Ask before you drive there.": "Der Platz ist im Winter vielleicht geschlossen. Frag nach, bevor du hinfährst.",
     "On the official register": "Im amtlichen Register",
     "Overnight likely, not confirmed yet": "Übernachtung wahrscheinlich, noch nicht bestätigt",
     "Local rule:": "Örtliche Regel:",

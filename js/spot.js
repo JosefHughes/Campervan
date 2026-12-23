@@ -80,15 +80,27 @@ function facts(g, stay) {
   if (KIDTXT[g._kid]) out.push(`<span class="yes">${KIDTXT[g._kid]}</span>`);
   return out.sort((a, b) => a.includes('class="no"') - b.includes('class="no"')).join('');
 }
+// Is it open now? [answer, colour, source, quote, links] from its own website or the map; in winter a campsite that says nothing gets
+// a plain "not known" with the way to ask. Nothing to say: null.
+function openRow(p) {
+  const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w.t ? ['Its own website, checked', monTxt(w.t)] : edTxt(g);
+  if (s === null || o && !o.some(Boolean)) return null;
+  const web = siteOf(g), tel = g.phone?.split(/[;,/]/)[0].trim(), ask = s === 1 ? '' : [tel && `<a class="tap" href="tel:${esc(tel.replace(/[^+\d]/g, ''))}" translate="no">${esc(tel)}</a>`, web && `<a class="tap" href="${esc(web)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
+  if (s === -1) return ['Winter opening: not known yet', 'var(--gold)', ['Many campsites close for winter. Ask before you drive there.'], '', ask];
+  if (o.every(Boolean)) return ['Open all year', 'var(--good)', src, w.oq || w.q];
+  let a = o.findIndex((x, i) => x && !o[(i + 11) % 12]), b = a; while (o[(b + 1) % 12]) b = (b + 1) % 12;
+  return s ? [`Open ${MON[a]} to ${MON[b]}`, 'var(--good)', src, w.oq || w.q] : [`Likely closed in ${MON[m]}. Usually open ${MON[a]} to ${MON[b]}`, 'var(--bad)', src, w.oq || w.q, ask];
+}
+const siteOf = g => g.website ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
 // "Can I stay here?": the answers a traveller needs before driving there (overnight, dogs, price, noise), each with its source.
 // Unknowns invite whoever is there to answer, for bonus XP.
 function stayBox(p) {
-  const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe, nz = noiseRow(p);
+  const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe, nz = noiseRow(p), op = openRow(p);
   const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
-  const row = (a, col, src, q) => `<li style="--c:${col}"><i aria-hidden="true">${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i><div><b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>${src[0] === 'Not known yet' ? '' : `<span class="small muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span class="small" translate="no">"${esc(q)}"</span>` : ''}</div></li>`;
+  const row = (a, col, src, q, more) => `<li style="--c:${col}"><i aria-hidden="true">${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i><div><b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>${src[0] === 'Not known yet' ? '' : `<span class="small muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span class="small" translate="no">"${esc(q)}"</span>` : ''}${more ? `<span class="small">${more}</span>` : ''}</div></li>`;
   const [tr, , how] = tierOf(p), tw = townAt(p), lv = p.g?._live;
-  const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(lv.t)}</span>${lv.all ? ' · <span>Open all year, says its website</span>' : ''}` : `<span>${freshOf(p)[0]}</span>`;
-  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>${how && lv.q ? `<p class="small" style="margin:2px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}<ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}${nz ? row(...nz) : ''}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
+  const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(lv.t)}</span>` : `<span>${freshOf(p)[0]}</span>`;
+  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>${how && lv.q && !op ? `<p class="small" style="margin:2px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}<ul class="stay" style="margin-top:6px">${op ? row(...op) : ''}${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}${nz ? row(...nz) : ''}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
 }
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.
 let TWTR = {}; if (window.StillLang?.lang !== 'en') fetch(`data/towns.${StillLang.lang}.json`).then(r => r.json()).then(o => { TWTR = o; for (const e of document.querySelectorAll('[data-tw]')) if (o[e.textContent]) { e.textContent = o[e.textContent]; e.removeAttribute('lang'); } }).catch(() => {});
@@ -175,14 +187,14 @@ function openPoi(k) {
   draft = null; selKey = k; setSel(p.lon, p.lat);
   const T = C.TYPES[p.t] || {label: p.t, color: '#888'}, g = p.g || {}, from = here(), d = hav(from, p), cc = countryAt(p.lat, p.lon);
   const isSleep = T.group === 'sleep', fav = S.favs.includes(k);
-  const site = g.website ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
+  const site = siteOf(g);
   // The spots of the list this one was opened from: step to the next without going back and scrolling to where you were.
   const row = [...new Set((sheetStack.at(-1)?.nodes || []).flatMap(n => [...n.querySelectorAll?.('[data-k]') || []].map(b => b.dataset.k)))].filter(getPoi), at = row.indexOf(k), sn = isSleep && sightNear(p)?.[0];
   openSheet(`${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} away</small>`)}</button>` : ''}<h2 style="margin:0 0 4px">${nameHtml(p)}</h2>
     <p class="muted small" style="margin:0"><span>${esc(T.label)}</span>${cc ? ` · <span>${esc(cc)}</span>` : ''} · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}</p>
     <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
     <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
-    ${sleptBox(p)}${isSleep ? (bedNow()?.key === k ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : '') + knockBox(p) + stayBox(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
+    ${sleptBox(p)}${isSleep ? (bedNow()?.key === k ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : '') + knockBox(p) + stayBox(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     <div class="wph" id="wph"></div><div id="wx"></div>
     <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>

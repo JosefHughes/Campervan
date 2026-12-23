@@ -145,8 +145,12 @@ def check_host(host, urls, names, today):
                 except Exception: pass
                 if len(seen) > 4: break
         txt = '\n'.join(texts); a, q = verdict(txt); out[u] = {'dog': a, 'q': quote(q)} if a else {}
-        # A season only from a page that names the place, on a site of its own: a chain's or a town's page speaks for many.
-        if len(urls) == 1 and len(names[u]) == 1 and names_it(txt, *names[u]): out[u].update(season(txt, today) or {})
+        # A season only from a page about this one place that names it.
+        if len(names[u]) == 1 and names_it(txt, *names[u]): out[u].update(season(txt, today) or {})
+    if len(urls) > 1:  # a chain's or a town's site: a sentence that stands on several of its pages, or on the only page read, is about no one place
+        n = Counter(v.get('oq') for v in out.values() if v is not None); lone = sum(n.values()) < 2
+        for v in out.values():
+            if v and v.get('oq') and (lone or n[v['oq']] > 1): [v.pop(k, None) for k in ('open', 'all', 'oq')]
     return out
 
 

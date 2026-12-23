@@ -130,7 +130,7 @@ StillI18n({
     'Allow location for this site, or open Stillspot from its own web address. You can still pick a spot on the map.': 'Tillåt position för sidan, eller öppna Stillspot från sin egen adress. Du kan fortfarande välja en plats på kartan.',
     // route and sun
     'From': 'Från', 'To': 'Till', 'Driving per day': 'Körning per dag', 'Find sleep spots on the way': 'Hitta sovplatser längs vägen', 'Get a place to sleep at the end of every driving day.': 'Få en sovplats i slutet av varje kördag.',
-    'Open all year': 'Öppet året runt', 'Seasonal: may be closed in winter': 'Säsongsöppet: kan vara stängt på vintern', 'Open @ to @': 'Öppet @ till @', 'Likely closed in @. Usually open @ to @': 'Troligen stängt i @. Brukar ha öppet @ till @',
+    'Open all year': 'Öppet året runt', 'Open @ to @': 'Öppet @ till @', 'Likely closed in @. Usually open @ to @': 'Troligen stängt i @. Brukar ha öppet @ till @',
     'Usually closed for winter right now: typically @ to @.': 'Brukar vara vinterstängt nu: oftast @ till @.', 'Usually closes for winter next month: typically @ to @.': 'Brukar vinterstänga nästa månad: oftast @ till @.', 'Closes for winter: typically @ to @.': 'Vinterstängt: oftast @ till @.', 'Check road status': 'Kolla väglaget', 'before you drive.': 'innan du kör.',
     'Stickers, vignettes and tolls': 'Miljömärken, vinjetter och vägavgifter', 'Official site': 'Officiell webbplats',
     'Low-emission zones (Umweltzonen) in about 35 cities need the green Umweltplakette sticker, foreign vans too. Get it at a TÜV or DEKRA station before you go.': 'Miljözoner (Umweltzonen) i ett 35-tal städer kräver det gröna Umweltplakette-märket, även för utländska husbilar. Köp det hos TÜV eller DEKRA innan du åker.',
@@ -439,7 +439,7 @@ StillI18n({
     "Campsite on the map": "Camping på kartan",
     "Only in a business directory, not yet confirmed": "Bara i en företagskatalog, inte bekräftad än",
     "Official register and its own website agree,": "Officiellt register och dess egen webbplats stämmer överens,",
-    "Open all year, says its website": "Öppet hela året, enligt dess webbplats",
+    "Winter opening: not known yet": "Vinteröppet: inte känt än", "Many campsites close for winter. Ask before you drive there.": "Många campingar stänger för vintern. Fråga innan du kör dit.", "may be closed in winter": "kan vara stängt på vintern", "It may be closed for winter. Ask before you drive there.": "Det kan vara stängt för vintern. Fråga innan du kör dit.",
     "On the official register": "I det officiella registret",
     "Overnight likely, not confirmed yet": "Övernattning trolig, inte bekräftad än",
     "Local rule:": "Lokal regel:",

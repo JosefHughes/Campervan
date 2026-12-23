@@ -238,6 +238,11 @@ for (const [name, device] of Object.entries(PHONES)) {
   }
   const ovn = await page.evaluate(() => [overnightOf({k: 'x1', t: 'mh', g: {amenity: 'parking', motorhome: 'yes'}}), overnightOf({k: 'x2', t: 'mh', g: {amenity: 'parking', overnight: 'yes'}}), overnightOf({k: 'x3', t: 'mh', g: {}}), overnightOf({k: 'x4', t: 'camp', g: {backcountry: 'yes'}})].join());
   check(ovn === 'unknown,yes,likely,tent', 'a car park open to motorhomes is not promised, map data alone is only likely: ' + ovn);
+  // Open in December? Its own website first, then the map; a northern campsite that says nothing is asked about, never promised.
+  const open12 = await page.evaluate(() => { const real = Date.prototype.getMonth, web = x => ({ _web: { t: '2026-12-23', oq: 'q', ...x } }); Date.prototype.getMonth = () => 11;
+    const cases = [['camp', 62, web({ all: 1 })], ['camp', 62, web({ open: [5, 9] })], ['camp', 62, { opening_hours: 'May-Sep', ...web({ all: 1 }) }], ['camp', 62, { phone: '+46 8 12 34' }], ['camp', 62, { fee: 'no' }], ['camp', 37, {}], ['mh', 62, {}]];
+    const out = cases.map(([t, lat, g], i) => { const p = { k: 'o' + i, t, lat, lon: 15, g }, r = openRow(p); return [openIn(p), r?.[0], r?.[2][0], r?.[4]?.includes('tel:+4681234')].join(); }); Date.prototype.getMonth = real; return out.join(' | '); });
+  check(open12 === '1,Open all year,Its own website, checked, | 0,Likely closed in December. Usually open May to September,Its own website, checked,false | 1,Open all year,Its own website, checked, | -1,Winter opening: not known yet,Many campsites close for winter. Ask before you drive there.,true | ,,, | ,,, | ,,,', 'December: open, closed or not known, with its source and the number to call: ' + open12);
   // Top spot = 3 independent sources agree, one a traveller who stayed; a recent "no" or quiet under 3 cancels it.
   const top = await page.evaluate(() => { const d = new Date().toISOString(), y = d.slice(0, 10), r = (dv, ov = 'yes', q = 0) => ({device: dv, overnight: ov, quiet: q, created_at: d});
     const cases = [['c1', {_reg: {t: y}, _web: {t: y}}, [r('a')]], ['c2', {_reg: {t: y}, _web: {t: y}}, []], ['c3', {}, [r('a'), r('b'), r('c')]], ['c4', {_reg: {t: y}}, [r('a'), r('b'), r('c', 'no')]], ['c5', {}, [r('a', 'yes', 2), r('b', 'yes', 2), r('c', 'yes', 2)]], ['c6', {}, [r('a'), r('a'), r('a')]]];
@@ -650,6 +655,7 @@ console.log('Your three for tonight');
 {
   // After 3 check-ins the sleep list learns the kind of night a traveller picks, and the first three say so.
   const { ctx, page } = await open(browser, PHONES['Pixel 5']);
+  await page.evaluate(() => { Date.prototype.getMonth = () => 6; }); // in winter an open place goes before a campsite that may be shut
   await page.locator('#oNear').click();
   await page.locator('#pick').waitFor({ timeout: 10000 });
   check(/Best bet tonight/.test(await page.locator('#pick').innerText()) && !await page.locator('#sheet', { hasText: 'like your nights' }).count(), 'a new traveller gets the plain best bet, nothing claimed about their taste');
