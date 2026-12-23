@@ -50,6 +50,10 @@ async function screens(page) {
       await page.locator('#rgo').click(); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
     }],
     ['trip of days', tripDays],
+    // The guide for the road: a day's list, then with a sight being said on its card, and its lower part.
+    ['road guide', async () => { await tripDays(); await page.locator('#rride').click(); await page.locator('#rdGo').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
+    ['road guide, speaking', async () => { await tripDays(); await page.locator('#rride').click(); await page.locator('#rdGo').waitFor({ timeout: 15000 }); await page.evaluate(() => { window.speak = () => new Promise(() => {}); ride.on = 'go'; rideBtns(); const c = ride.cues.find(c => c.L) || ride.cues[0]; tell(cueText(c, 'In 8 km'), c); }); await page.waitForTimeout(600); }],
+    ['road guide, lower part', async () => { await tripDays(); await page.locator('#rride').click(); await page.locator('#rdGo').waitFor({ timeout: 15000 }); await page.locator('#ride').evaluate(e => e.lastElementChild.scrollIntoView({ block: 'end' })); await page.waitForTimeout(600); }],
     // The same trip with its map on the phone, then that trip in Me, Offline.
     ['trip kept offline', async () => { await tripDays(); await page.evaluate(async () => { await (await caches.open(KEPT + route.id)).put(META, new Response(JSON.stringify({ id: route.id, from: 'Rättvik', to: '', n: 7, bytes: 23e6, ok: true, full: true }))); await paintKeep(route); $('rkeep').scrollIntoView({ block: 'center' }); }); await page.locator('#rkeep .keep').waitFor(); }],
     ['trips on this phone', async () => { await page.locator('nav button[data-v=me]').click(); await page.locator('#meOff summary').click(); await page.locator('#kept .keep').first().waitFor(); await page.locator('#kept').evaluate(e => e.scrollIntoView({ block: 'center' })); }],

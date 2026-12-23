@@ -649,6 +649,48 @@ console.log('Offline');
   await ctx.close();
 }
 
+// The guide for the road: a day of a planned trip, driven with a phone whose voice is recorded, then the same with no signal.
+{ console.log('A guide for the road');
+  const { ctx, page } = await open(browser, PHONES['iPhone SE']), now = Date.parse('2027-07-01T08:00:00Z');
+  await ctx.clock.setFixedTime(new Date(now));
+  await ctx.addInitScript(() => { // two voices: the traveller's own and a Swedish one for the names
+    window.said = []; const vs = [{ lang: 'en-GB', localService: true }, { lang: 'sv_SE', localService: true }];
+    Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => vs, cancel() {}, speak(u) { said.push([u.lang, u.text]); setTimeout(() => u.onend?.(), 20); } } });
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; Object.defineProperty(this, 'voice', { writable: true, value: null }); };
+    navigator.wakeLock && (WakeLock.prototype.request = async () => ({ release: async () => { window.freed = true; } }));
+  });
+  // Stockholm to a night by Stendörren and back along the very same road: the guide must know which way it is driven.
+  await ctx.route(/\/api\/route\//, r => { const ps = r.request().url().split('/').pop().split(';').map(x => x.split(',').map(Number)), c = []; ps.slice(1).forEach((b, i) => { for (let k = 0; k <= 600; k++) c.push([ps[i][0] + (b[0] - ps[i][0]) * k / 600, ps[i][1] + (b[1] - ps[i][1]) * k / 600]); }); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { type: 'LineString', coordinates: c }, distance: 180e3, duration: 9000 }] }) }); });
+  await page.reload(); await page.locator('#modal #oGo').click();
+  await page.evaluate(async () => { await need('trip'); fetchLegs = async ps => { legs = { ids: new Map(ps.map((p, i) => [p, i])), km: ps.map(a => ps.map(b => hav(a, b) * 1.25)), h: ps.map(a => ps.map(b => hav(a, b) * 1.25 / 65)) }; };
+    route = { ...newTrip(), n: 3, start: '2027-07-01', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, pick: ['stendorren'], hrs: { stendorren: 8 } }; openRoute(); });
+  await page.locator('#rride').click(); await page.locator('#rdGo').waitFor({ timeout: 15000 }); await settled(page);
+  const day = await page.evaluate(() => ({ cues: ride.cues.map(c => [c.kind, +c.km.toFixed(1), c.side]), km: ride.km, list: $('rdList').innerText }));
+  check(day.cues.some(c => c[0] === 'stop') && day.cues.at(-1)[0] === 'night' && day.cues.every((c, i) => !i || c[1] >= day.cues[i - 1][1]) && /Your stop/.test(day.list) && await overflow(page) <= 0, 'a day of the trip lists what the guide will say, in the order of the road: ' + JSON.stringify(day.cues));
+  check(await page.locator('#rdTry').evaluate(b => b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'both buttons show without scrolling on a small phone');
+  // Left and right, and the right pass of a road driven twice.
+  const geo = await page.evaluate(() => { const r = [{ lat: 60, lon: 15, km: 0 }, { lat: 60, lon: 15.5, km: 28 }, { lat: 60, lon: 15.0001, km: 56 }], p = { lat: 59.98, lon: 15.2 }; return [onRoad(r, p).side, onRoad(r, p, 5, 50).side, Math.round(onRoad(r, p, 5, 50).km), Math.round(onRoad(r, p).off * 10) / 10, onRoad(r, { lat: 61, lon: 15 }, 2)]; });
+  check(geo.join() === '1,-1,45,2.2,', 'south of the road is on the right driving east, on the left coming back ' + JSON.stringify(geo));
+  // Without driving: the whole day read out, place names by the voice of their country.
+  await page.locator('#rdTry').click(); await page.locator('#rdGo').waitFor({ timeout: 60000 }); const trial = await page.evaluate(() => said.splice(0));
+  check(trial.some(x => x[0] === 'sv_SE' && /Stend/.test(x[1])) && trial.some(x => x[0] === 'en-GB' && /After \d+ km/.test(x[1]) && /Your stop/.test(trial.map(y => y[1]).join())), 'Hear it now reads the day at home, names in Swedish: ' + JSON.stringify(trial.slice(0, 4)));
+  // Driven with no signal at all.
+  await ctx.setOffline(true); await ctx.setGeolocation({ latitude: 59.6, longitude: 17 }); await page.locator('#rdGo').click();
+  const lost = await page.locator('#rdNow', { hasText: 'Not on this day' }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const at = km => page.evaluate(km => { const i = ride.road.findIndex(p => p.km >= km), p = ride.road[i < 0 ? ride.road.length - 1 : i]; return { latitude: p.lat, longitude: p.lon }; }, km), drive = async km => { await ctx.setGeolocation(await at(km)); await page.waitForTimeout(1300); return page.evaluate(() => said.splice(0).map(x => x[1]).join(' ')); };
+  const stop = day.cues.find(c => c[0] === 'stop')[1]; await drive(1); const quiet = await drive(stop - 25), soon = await drive(stop - 5), again = await drive(stop - 4), close = await drive(stop - .4);
+  check(lost && !/Your stop/.test(quiet) && /In 5 km.*Your stop.*Stend/.test(soon) && !/Your stop/.test(again) && /Almost there.*Your stop.*Stend/.test(close), 'away from the road it waits; on it a stop is said once in time to turn off, and once when nearly there: ' + JSON.stringify([soon, close]));
+  // The light before it goes, with a word on moose and deer in the Nordics; and a new country with its rule for the night.
+  await ctx.clock.setFixedTime(new Date('2027-07-01T19:45:00Z')); const dusk = await drive(stop - 30);
+  const border = await page.evaluate(() => { const pts = Array.from({ length: 101 }, (_, i) => ({ lat: 63.32, lon: 13 - i * .015, km: i * .75 })); return cueText(rideCues({ start: today() }, { pts, see: [], night: null }).find(c => c.kind === 'land'), '').slice(1).flat().join(' '); });
+  check(/sun sets soon.*moose/.test(dusk) && /New country Norway Lay-bys/.test(border), 'it says when the light goes, and what a new country allows at night: ' + JSON.stringify([dusk, border]));
+  const end = await drive(day.km); await page.locator('#rdGo').waitFor({ timeout: 10000 }).catch(() => {});
+  check(/all for today/.test(end + await page.evaluate(() => said.map(x => x[1]).join(' '))) && await page.locator('#rdGo').isVisible() && await page.evaluate(() => ride.on === ''), 'the day ends with good night, and the guide switches itself off');
+  await page.locator('#rdGo').click(); await page.locator('#rdStop').waitFor(); await page.locator('#sheet .x').click(); await page.waitForTimeout(1500);
+  check(await page.evaluate(() => ride.on === '' && ride.lock == null) && !page.errors.length, 'closing the screen stops it ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
 // Weak signal: the map's tiles never arrive. "Tap where the spot is" must still take the tap, at the place the map shows.
 { console.log('Map tiles that never arrive');
   const { ctx, page } = await open(browser, devices['Pixel 5']);
