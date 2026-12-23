@@ -30,6 +30,8 @@ async function screens(page) {
     await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
   };
   const nearSiljan = () => page.evaluate(async () => { await need('trip'); S.checkins.push({ id: 'sw', t: 1, key: null, lat: C.LM.siljan.lat + .08, lon: C.LM.siljan.lon, name: 'Rättvik', cc: 'Sweden', date: today(), nights: 1, km: '', spend: '', stay: 'wild' }); refresh(); });
+  // Checked in h hours ago at the best place of tonight's list; its key.
+  const slept = async h => { await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').waitFor({ timeout: 10000 }); return page.evaluate(h => { const k = document.querySelector('#pick .pk').dataset.k, p = getPoi(k); S.checkins.push({ id: 'sm', key: k, lat: p.lat, lon: p.lon, name: p.n || 'Faro', t: Date.now() - h * 36e5, date: today(), nights: 1, km: '', spend: '', stay: 'aire' }); refresh(); closeSheet(); return k; }, h); };
   const list = [
     ['tonight list', () => page.locator('#tonightBtn').click().then(() => page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }))],
     ['spot page', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); }],
@@ -76,6 +78,11 @@ async function screens(page) {
       await page.locator('#tonightBtn').click(); const k = await page.locator('#sheet [data-k]').first().getAttribute('data-k', { timeout: 10000 });
       await page.goBack(); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night]').first().waitFor({ timeout: 15000 }); await page.waitForTimeout(600); // let the sheet finish sliding up over the map buttons
     }],
+    // Asked to move at night: the nearest places to go to, the morning's question, and what the next van sees on the spot.
+    ['asked to move', async () => { await slept(3); await page.locator('#tonightBtn').click(); await page.locator('#tMove').click(); await page.locator('#mPick').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
+    ['asked to move, lower part', async () => { await slept(3); await page.evaluate(() => openMove()); await page.locator('#mPick').waitFor({ timeout: 15000 }); await page.locator('#mWarn').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
+    ['who asked you to move', async () => { const k = await slept(10); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night=moved]').click(); await page.locator('#kWhen').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
+    ['a spot a van was moved on from', async () => { const k = await slept(3); await page.evaluate(async k => { await need('move'); knock(getPoi(k), 'police', 'night'); await openPoi(k); }, k); await page.locator('#pKnock').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
     // Parts that only show once something arrives or is unfolded: sky tonight on a spot, the check-in extras.
     ['sky tonight', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#sky[style*=block]').waitFor({ timeout: 10000 }); await page.locator('#sky summary').click(); await page.locator('#sky').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
     ['check in, more details', async () => { await more(); await page.locator('#checkBtn').click(); await page.locator('#fsave').waitFor({ timeout: 15000 }); await page.locator('#fmore').evaluate(d => { d.open = true; d.scrollIntoView(); }); await page.waitForTimeout(300); }],

@@ -101,9 +101,24 @@ function crossLine(p) {
 }
 // Your own nights at a spot. One you slept well at comes 5 km closer in every list, a noisy one 15 km further away.
 const sleptAt = k => S.checkins.filter(c => c.key === k);
-const nightK = p => { const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
+// Vans moved on from here in the last 60 days, newest first, one per traveller: [{t, ko: who, kt: part of the day}].
+const KBY = {police: 'by the police or a ranger', owner: 'by the owner or a guard'}, KAT = {evening: 'in the evening', night: 'at night', morning: 'in the morning'};
+function knocks(p) {
+  const by = new Map(), add = (r, t, d) => { if (r.ko && Date.now() - t < 60 * 864e5 && !(by.get(d)?.t > t)) by.set(d, {t, ko: r.ko, kt: r.kt}); }, me0 = window.StillSync?.device || 'me';
+  for (const r of COMM.reports.get(p.k) || []) if (!flagged(r.id)) add(r, Date.parse(r.created_at), r.device || r.id);
+  for (const r of S.reports[p.k] || []) add(r, r.t, me0);
+  return [...by.values()].sort((a, b) => b.t - a.t);
+}
+function knockBox(p) {
+  const ks = knocks(p), k = ks[0]; if (!k) return '';
+  const more = [KBY[k.ko], KAT[k.kt], ks.length > 1 && ks.length + ' vans in 60 days'].filter(Boolean);
+  return `<div class="fresh" id="pKnock"><i style="background:var(--bad)"></i><div><b><span>Moved on here</span> <span>${agoD((Date.now() - k.t) / 864e5)}</span></b>${more.length ? '<br>' + more.map(x => `<span>${x}</span>`).join(' · ') : ''}</div></div>`;
+}
+// Where you checked in to sleep in the last 14 hours, unless you were moved on from there.
+const bedNow = () => S.checkins.filter(c => Date.now() - c.t < 14 * 36e5 && !/^demo/.test(c.id) && c.told !== 'moved').at(-1);
+const nightK = p => { if (knocks(p).length) return 20; const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
 function sleptBox(p) {
-  const cs = sleptAt(p.k), c = cs.at(-1), k = nightK(p); if (!c) return '';
+  const cs = sleptAt(p.k), c = cs.at(-1), k = knocks(p).length ? 0 : nightK(p); if (!c) return '';
   return `<div class="fresh"><i style="background:var(--gold)"></i><div><b><span>You slept here</span> <span>${fmtDate(c.date)}</span></b>${cs.length > 1 || k ? '<br>' : ''}${[cs.length > 1 ? cs.length + ' stays' : '', k > 0 ? 'Noisy night' : k ? 'Slept well' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}${c.note ? `<br><span class="muted" translate="no">"${esc(c.note.slice(0, 160))}"</span>` : ''}</div></div>`;
 }
 function reportSummary(k) {
@@ -139,11 +154,11 @@ function openPoi(k) {
     <p class="muted small" style="margin:0"><span>${esc(T.label)}</span>${cc ? ` · <span>${esc(cc)}</span>` : ''} · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}</p>
     <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
     <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
-    ${sleptBox(p)}${isSleep ? stayBox(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
+    ${sleptBox(p)}${isSleep ? (bedNow()?.key === k ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : '') + knockBox(p) + stayBox(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${seasonTxt(p) ? `<p style="margin:6px 0 0;font-weight:600;color:${seasonTxt(p)[1]}">${seasonTxt(p)[0]}</p>` : ''}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     <div class="wph" id="wph"></div><div id="wx"></div>
     <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>
-    <div class="folds">${isSleep ? viewBox(p) : ''}<details class="fold" id="sky" style="display:none"></details>${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') : ''}
+    <div class="folds">${isSleep ? viewBox(p) : ''}<details class="fold" id="sky" style="display:none"></details>${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bedNow()?.key === k ? '' : '<button class="fold" id="pMove">Asked to move?</button>') : ''}
     <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
@@ -158,6 +173,7 @@ function openPoi(k) {
   if ($('pGap')) $('pGap').onclick = () => { drill(k); openVerify(k); };
   $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
   if ($('pCop')) $('pCop').onclick = () => { drill(k); officerSheet(cc, p); };
+  if ($('pMove')) $('pMove').onclick = () => { drill(k); openMove(k); };
   if ($('pOwn')) $('pOwn').onclick = () => { drill(k); ownerForm(p); };
   window.StillSync?.owner(k).then(o => { if (o && selKey === k && $('ownBox')) $('ownBox').innerHTML = ownerBox(o); });
   if ($('pCheck')) $('pCheck').onclick = () => { newDraft(); draft.loc = {key: k, lat: p.lat, lon: p.lon, name: p.n || T.label, cc}; drill(k); openCheckin(); };

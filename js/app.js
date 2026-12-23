@@ -417,7 +417,7 @@ function refreshRoute() {
 function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'FeatureCollection', features: lon == null ? [] : [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [lon, lat]}}]}); }
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 const lastNight = k => S.checkins.filter(x => x.key && (!k || x.key === k) && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1);
-const morningDue = () => { const c = lastNight(); return c && !(S.reports[c.key] || []).some(r => r.t > c.t + 6 * 36e5) && !(S.nudged || []).includes(c.id) ? c : null; };
+const morningDue = () => { const c = lastNight(); return c && !(S.reports[c.key] || []).some(r => r.t > c.t + (r.ko ? 0 : 6 * 36e5)) && !(S.nudged || []).includes(c.id) ? c : null; };
 // Links with a query (?s= ?at= ?trip= ?go= ?ref= ?src= ?partner=) are handled by js/link.js.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
@@ -525,7 +525,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep']};
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep'], move: ['spot', 'rules', 'quests', 'icons', 'act', 'been']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => window.StillWords).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
@@ -543,6 +543,8 @@ function openLandmark(id) { return need('play').then(ok => ok && openLandmark(id
 function openPoi(k) { return need('spot').then(ok => ok && openPoi(k)); }
 function openTonight(at) { return need('tonight').then(ok => ok && openTonight(at)); }
 function tonightOnOpen() { return S.profile && need('tonight').then(ok => ok && tonightOnOpen()); }
+// Asked to move at night (js/move.js): the nearest places to go to, and a warning for the next van.
+function openMove(k) { return need('move').then(ok => ok && openMove(k)); }
 function sky(lat, lon) { return need('tonight').then(ok => ok && sky(lat, lon)); }
 // Contributing screens (js/act.js): verify, checks, notes, add spot, check-in, help pins, owner, feedback, sample trip.
 function openVerify(...a) { return need('act').then(ok => ok && openVerify(...a)); }

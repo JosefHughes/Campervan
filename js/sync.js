@@ -52,6 +52,9 @@ window.StillSync = (() => {
     }
     const erased = new Set(await Promise.all(gone).catch(() => []));
     if (erased.size) for (const k of ['reports', 'spots', 'pins', 'grades']) out[k] = out[k].filter(x => !erased.has(x.device));
+    // Moved on, then told who and when: the later report of that night replaces the first.
+    const kos = out.reports.filter(r => r.ko), t = r => Date.parse(r.created_at);
+    if (kos.length) out.reports = out.reports.filter(r => !r.ko || !kos.some(x => x !== r && x.device === r.device && x.spot_key === r.spot_key && t(x) > t(r) && t(x) - t(r) < 864e5));
     cache = out; cacheAt = Date.now(); return out;
   }
   // Posts go to our server (rate-limited, worker/index.js); the public ntfy topic is only the fallback when it can't be reached.

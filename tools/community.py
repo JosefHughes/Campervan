@@ -72,6 +72,7 @@ def clean(k, d, mid):
         return 'reports', {**base, 'spot_key': s(d['spot_key'], 40), 'overnight': ov, 'price': s(d.get('price'), 10), 'amount': s(d.get('amount'), 19),
                            'quiet': max(0, min(5, int(d.get('quiet') or 0))), 'has': [h for h in (d.get('has') or [])[:10] if h in HAS], 'note': s(d.get('note'), 280),
                            **({'dog': d['dog']} if d.get('dog') in ('yes', 'leashed', 'no') else {}), **({'view': d['view']} if d.get('view') in ('wow', 'nice', 'none') else {}), **({'sig': int(d['sig'])} if str(d.get('sig')) in ('0', '1', '2') else {}), **({'op': s(d['op'], 20)} if d.get('op') else {}),
+                           **({'ko': d['ko'], 'kt': d['kt'] if d.get('kt') in ('evening', 'night', 'morning') else ''} if ov == 'no' and d.get('ko') in ('police', 'owner', 'other', 'yes') else {}),
                            **({'tilt': round(min(30.0, abs(float(d['tilt']))), 1)} if type(d.get('tilt')) in (int, float) and abs(d['tilt']) < 1e6 else {}),
                            **({'db': max(20, min(100, int(d['db'])))} if type(d.get('db')) in (int, float) and abs(d['db']) < 1e6 else {})}
     if k == 's':
@@ -101,6 +102,13 @@ def clean(k, d, mid):
         return 'owners', {**base, 'spot_key': s(d['spot_key'], 40), 'name': s(d.get('name'), 60), 'note': s(d.get('note'), 300), 'price': s(d.get('price'), 30),
                           'season': s(d.get('season'), 40), 'web': web, 'phone': s(d.get('phone'), 24), 'late': d.get('late') is True, 'ok': False}
     return None
+
+
+def one_knock(rs):
+    """Moved on (ko), then told who and when within a day: the later report replaces the first, so one van counts once."""
+    t = lambda r: datetime.fromisoformat(r['created_at'].replace('Z', '+00:00'))
+    ks = [r for r in rs if r.get('ko')]
+    return [r for r in rs if not r.get('ko') or not any(x['device'] == r['device'] and x['spot_key'] == r['spot_key'] and timedelta(0) < t(x) - t(r) < timedelta(days=1) for x in ks)]
 
 
 def host(u):
@@ -180,6 +188,7 @@ def main():
     cut = (datetime.now(timezone.utc) - timedelta(days=730)).strftime('%Y-%m-%dT%H:%M:%SZ')
     db['pins'] = [p for p in db['pins'] if p['expires_at'] > now and p.get('device') not in blocked]
     db['reports'] = [r for r in db['reports'] if r['created_at'] > cut and r.get('device') not in blocked]
+    db['reports'] = one_knock(db['reports'])
     db['spots'] = [x for x in db['spots'] if x.get('device') not in blocked]
     # One rating per sight and device (the latest), kept two years like reports.
     lastg = {}
@@ -208,7 +217,7 @@ def main():
         db[k].sort(key=lambda x: x['created_at'])
     # Open data: traveller checks as GeoJSON under ODbL, without device ids.
     feats = [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [r['lon'], r['lat']]},
-              'properties': {k: r[k] for k in ('spot_key', 'overnight', 'dog', 'view', 'price', 'quiet', 'has', 'note', 'sig', 'op', 'tilt', 'db', 'created_at') if k in r}} for r in db['reports']]
+              'properties': {k: r[k] for k in ('spot_key', 'overnight', 'dog', 'view', 'price', 'quiet', 'has', 'note', 'sig', 'op', 'tilt', 'db', 'ko', 'kt', 'created_at') if k in r}} for r in db['reports']]
     feats += [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [x['lon'], x['lat']]},
                'properties': {'added_spot': x['key'], 'type': x['type'], 'name': x.get('name', ''), 'created_at': x['created_at']}} for x in db['spots']]
     gj = json.dumps({'type': 'FeatureCollection', 'license': 'ODbL-1.0', 'attribution': 'Stillspot travellers, OpenStreetMap contributors', 'features': feats}, separators=(',', ':'), ensure_ascii=False)

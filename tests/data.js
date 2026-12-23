@@ -68,6 +68,13 @@ const g = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.
 t = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'); c = lambda **d: clean('g', {'created_at': t, 'device': 'h1', **d}, 'm')
 print(json.dumps([bool(c(lat=58.75, lon=17.4, sight='stendorren', stars=5)), bool(c(lat=59.33, lon=18.06, sight='stendorren', stars=5)), bool(c(lat=58.75, lon=17.4, sight='stendorren', stars=6)), bool(c(lat=58.75, lon=17.4, sight='nowhere', stars=4))]))`]).toString());
 ok(g.join() === 'true,false,false,false', 'a sight rating counts only near the sight, with 1-5 stars: ' + g);
+// Moved on: only with "no overnight", only known answers; told more the same night replaces the first, another van counts too.
+const kn = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from community import clean, one_knock; from datetime import datetime, timezone
+t = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'); c = lambda **d: clean('r', {'created_at': t, 'device': 'h1', 'lat': 37, 'lon': -8, 'spot_key': 'mh:1', **d}, 'm')[1]
+r = lambda dev, at, ko='yes': {'device': dev, 'spot_key': 'mh:1', 'created_at': at, 'ko': ko}
+print(json.dumps([[c(overnight='no', ko='police', kt='night').get('ko'), c(overnight='yes', ko='police').get('ko'), c(overnight='no', ko='<b>').get('ko')],
+  [x['ko'] for x in one_knock([r('a', '2026-12-01T02:00:00Z'), r('a', '2026-12-01T09:00:00Z', 'police'), r('b', '2026-12-01T03:00:00Z', 'owner'), r('a', '2026-12-20T03:00:00Z', 'other')])]]))`]).toString());
+ok(JSON.stringify(kn) === '[["police",null,null],["police","owner","other"]]', 'moved-on reports are checked and one van counts once: ' + JSON.stringify(kn));
 // Every app language carries every phrase, with the same # @ % {t} placeholders, so no stray English slips in.
 // Every country too: a name left out (even one spelled the same, like Portugal) stops "% and around" sentences from translating.
 const langs = {}, lands = {};
