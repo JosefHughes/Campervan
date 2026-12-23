@@ -1,0 +1,37 @@
+name: Trial (temporary)
+on:
+  push:
+    branches: [claude/project-thread-l46eic]
+    paths: [.github/workflows/trial.yml]
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          WEB_OUT: ${{ runner.temp }}/web.json
+        run: |
+          cat > /tmp/t.py <<'P'
+          import sys, json, re
+          sys.path.insert(0, 'tools')
+          import web_check as W, season as S
+          miss, texts, old = [], {}, W.season
+          def spy(t, d):
+              r = old(t, d)
+              texts[len(texts)] = [x.strip()[:300] for x in t.split('\n') if S.OPEN.search(x) or S.RANGE.search(x) or S.ALL.search(x)][:60]
+              if not r: miss.extend(x.strip()[:200] for x in t.split('\n') if S.ALL.search(x) or S.OPEN.search(x) and S.RANGE.search(x))
+              return r
+          W.season = spy
+          W.main(10**9, [54, 72, 4, 32])
+          print('ANSWERS'); res = json.load(open(W.OUT))['res']
+          for u, v in res.items():
+              if v and v.get('oq'): print('A', v.get('open') or 'all', '|', v['oq'], '|', u)
+          for x in dict.fromkeys(miss): print('M', x)
+          json.dump(texts, open(W.OUT + '.lines', 'w'), ensure_ascii=False)
+          P
+          python3 /tmp/t.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: ${{ runner.temp }}/web.json*

@@ -14,6 +14,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from web_check import Page, get, robots, SKIP, UA, PAUSE, WORKERS
+from season import names_it
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.environ.get('VERIFY_OUT', '/tmp/verify_answers.json')
@@ -150,26 +151,6 @@ def read(text, today):
 
 def cut(s):
     return s if len(s) <= 140 else s[:138].rstrip() + '…'
-
-
-GENERIC = set('camping campings camp campsite parque de do da dos das del la las el los le les l d e y i and the of area areas autocaravanas autocaravana caravanas caravaning '
-              'camper campers park parking motorhome motorhomes stop resort village club municipal parc playa praia beach mar sol natura naturista '
-              'bungalows eco internacional international park4night aire service servicio servicios'.split())
-
-
-def fold(x):
-    import unicodedata
-    return unicodedata.normalize('NFKD', x).encode('ascii', 'ignore').decode().lower()
-
-
-def names_it(text, name):
-    """True when the site text has a distinctive word of the spot's name (4+ letters, not 'camping', 'playa'...)."""
-    all_ws = [w for w in re.findall(r'[a-z0-9]+', fold(name)) if w not in ('camping', 'campings', 'de', 'la', 'el', 'l', 'd')]
-    ws = [w for w in all_ws if len(w) >= 4 and w not in GENERIC]
-    t = fold(text)
-    if not ws:  # a name of short or common words ("Rio-Mar", "Sol y Mar") must appear whole, spaced or joined
-        return len(all_ws) >= 2 and len(''.join(all_ws)) >= 5 and bool(re.search(r'\b' + r'[ -]?'.join(all_ws) + r'\b', t))
-    return any(re.search(r'\b' + w + r'\b', t) for w in ws)
 
 
 def snip(t, i):

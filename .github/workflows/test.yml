@@ -16,7 +16,7 @@ jobs:
       - name: Check scripts parse
         run: for f in js/*.js sw.js tools/*.js worker/*.js; do node --check "$f"; done
       - name: Website reader self-test
-        run: python3 tools/web_check.py --selftest
+        run: python3 tools/season.py && python3 tools/web_check.py --selftest
       - name: Register matcher self-test
         run: python3 tools/registers.py --selftest
       - name: Official cross-check self-test
