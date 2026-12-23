@@ -15,14 +15,16 @@ function sunDay(date, p, z) {
 }
 // acts: the day in order, {h} a drive and {h, L} time at a place. A drive takes half an hour's break every two hours.
 // Leaves between 7 and 11, as near 9 as the light allows; from = the earliest hour left of today. null when the day no longer fits.
+// at(t) gives the same day for any other hour to leave, with what the dark costs it (js/leave.js adds the weather).
 function dayByLight(acts, date, end, from = 0) {
   acts = acts.filter(x => !x.L || x.h >= .5); if (!acts.length) return null; // the last few minutes of a stay are not a visit
   const seen = acts.filter(x => x.L), at = seen.at(-1)?.L || end, z = zoneOf(at), sun = sunDay(date, at, z), suns = new Map(seen.map(x => [x.L, sunDay(date, x.L, z)]));
   const run = t => acts.map(x => { const a = t; t += x.L ? x.h : x.h + Math.floor(x.h / 2) * .5; return {L: x.L, a, b: t}; });
   const cost = r => r.reduce((c, x) => c + (x.L ? suns.get(x.L).dark(x.a, x.b) * (inTown(x.L) ? .5 : 3) : sun.dark(x.a, x.b)), Math.abs(r[0].a - 9) * .4);
-  let best = null; for (let t = from > 7 ? from : 7; t <= Math.max(from, 11); t += .5) { const r = run(t), c = cost(r); if (r.at(-1).b <= 23 && (!best || c < best.c - .01)) best = {c, r}; }
-  if (!best) return null;
-  return {segs: best.r, sun, late: best.r.filter(x => x.L && !inTown(x.L) && x.b - x.a - suns.get(x.L).dark(x.a, x.b) < Math.min(2, (x.b - x.a) / 2)).map(x => x.L)};
+  const lateIn = r => r.filter(x => x.L && !inTown(x.L) && x.b - x.a - suns.get(x.L).dark(x.a, x.b) < Math.min(2, (x.b - x.a) / 2)).map(x => x.L);
+  const leaving = t => { const segs = run(t); return {segs, sun, z, c: cost(segs), late: lateIn(segs), at: leaving}; };
+  let best = null; for (let t = from > 7 ? from : 7; t <= Math.max(from, 11); t += .5) { const d = leaving(t); if (d.segs.at(-1).b <= 23 && (!best || d.c < best.c - .01)) best = d; }
+  return best;
 }
 const inTown = L => C.SEE[L.id]?.[2].replace(/[xy]/g, '') === 't'; // an old town or a museum is fine after dark
 // The day drawn: the sky's light from 5 to 23, the drives as a line and the places numbered as on the trip's map. num gives a place its number.

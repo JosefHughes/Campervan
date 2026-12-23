@@ -807,8 +807,8 @@ console.log('Offline');
   await page.locator('#stKit summary').click(); await page.locator('#stN [data-v="4"]').click(); await page.waitForFunction(n => route.fill.stops.length > n, swap.n); const four = await replay();
   check(four.n > swap.n && (four.low.water > 0 && four.low.wc > 0 || Object.keys(four.out).length > 0), 'four on board need more stops, and where none comes in time it says so ' + JSON.stringify([four.n, four.low, four.out]));
   await page.locator('#sheet .back:visible').first().click(); await page.locator('#rfill button').waitFor(); check(new RegExp(`${four.days.length} stops|may (run out|be full)`).test(await page.locator('#rfill').innerText()), 'back on the trip the stops are the new ones: ' + await page.locator('#rfill').innerText());
-  // Told on the road that the tank is nearly empty: today's road gets a stop, or it is said that none is in time. The van and its people stay on the phone.
-  await page.evaluate(() => { S.settings.kit = { ...vanKit(), n: 2 }; S.settings.level = { water: [.25, Date.now()] }; }); await plan({ start: await page.evaluate(() => today()) }); const told = await page.evaluate(() => ({ first: route.fill.stops.find(x => x.water).d, said: route.fill.told, left: route.fill.lines.water[0][1] }));
+  // Told in the morning (whatever time this runs) that the tank is nearly empty: today's road gets a stop, or it is said that none is in time. The van and its people stay on the phone.
+  await page.evaluate(() => { S.settings.kit = { ...vanKit(), n: 2 }; S.settings.level = { water: [.25, Date.parse(today() + 'T08:00')] }; }); await plan({ start: await page.evaluate(() => today()) }); const told = await page.evaluate(() => ({ first: route.fill.stops.find(x => x.water).d, said: route.fill.told, left: route.fill.lines.water[0][1] }));
   check(told.said && told.first === 0 && Math.abs(told.left - .25) < .02, 'told the water is at a quarter on the first day, the first stop comes that day ' + JSON.stringify(told));
   // A road with nothing on our map: it says so, and never makes a place up.
   const bare = await page.evaluate(async () => { const all = [...POI]; POI.clear(); const F = await fillPlan({ ...route, drive: { ...route.drive, days: null, nights: route.drive.nights.map(() => null) } }, vanKit(), {}); all.forEach(([k, p]) => POI.set(k, p)); return [F.stops.length, F.out.water, F.out.wc]; });
@@ -816,6 +816,40 @@ console.log('Offline');
   // Mineral springs and private taps are no place to fill a tank; a hose, a fountain and a guests-only dump are told apart.
   const what = await page.evaluate(() => [{ t: 'water', n: 'Sauerbrunnen' }, { t: 'water', n: '', g: { access: 'private' } }, { t: 'water', n: '', g: { water_point: 'yes' } }, { t: 'water', n: '' }, { t: 'dump', n: '', g: { access: 'customers', water_point: 'yes' } }].map(p => { const s = serves(p); return [s.water, s.tap, s.wc, s.ask].map(x => +!!x).join(''); }).join());
   check(what === '0000,0000,1000,1100,1011' && !page.errors.length, 'what a place does for the tanks ' + what + ' ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
+// When to set off: the wind against the heading of the road, ice, snow, the dark and a low sun, each at the hour the van is there.
+{ console.log('When to set off');
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [55.6, 13.0] }); await ctx.clock.setFixedTime(new Date('2027-03-10T17:20:00Z'));
+  // Hours count from the afternoon before, in UTC; the trip leaves the next morning, when Swedish clocks are one hour ahead.
+  const t0 = Date.parse('2027-03-10T17:00:00Z'), hour = i => (17 + i) % 24; let sky = {}, off = false;
+  await ctx.route(/\/api\/wx\?/, r => { if (off) return r.abort(); const t = Array.from({ length: 62 }, (_, i) => i), of = (f, v) => t.map(i => f ? f(hour(i), i) : v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0, t, T: of(sky.T, 8), c: of(sky.c, 100), w: of(0, 3), g: of(sky.g, 5), d: of(sky.d, 270), p: of(sky.p, 0) }) }); });
+  await page.reload(); await page.locator('#modal #oGo').click();
+  // Straight north for about 300 km: a west wind comes from the left.
+  await ctx.route(/\/api\/route\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { coordinates: Array.from({ length: 271 }, (_, i) => [13.5, 56 + i / 100]) }, distance: 300000, duration: 9000 }] }) }));
+  const ask = async (s = {}, van = 'camper') => { sky = s; return page.evaluate(async van => { closeSheet(); await need('trip'); S.settings.kit = { ...(await need('stay'), vanKit()), v: van }; route = { ...newTrip(), kind: 'ab', start: '2027-03-11', from: { name: 'A', lat: 56, lon: 13.5 }, to: { name: 'B', lat: 58.7, lon: 13.5 } }; openRoute(); await planRoute(route); await need('leave'); const day = leaveDays(route)[0]; if (!day) return null; const P = await leaveOf(route, day); return { best: P.best.t, meets: P.best.met.map(x => x.kind), miss: P.miss, gale: P.gale, known: P.known, nine: (P.opts.find(o => o.t === 9) || {}).met?.map(x => [x.kind, x.from, Math.round(x.x), Math.round(x.a * 2) / 2]), n: leaveDays(route).length }; }, van); };
+  const calm = await ask(); check(calm.best === 9 && !calm.meets.length && !calm.miss.length && calm.known, 'a calm grey day: nine o\'clock, nothing to avoid ' + JSON.stringify(calm));
+  // Gusts of 19 m/s from the west until noon UTC: leave after them; the same gusts straight ahead are no side wind.
+  const g = h => h >= 5 && h < 12 ? 19 : 6, west = await ask({ g }), ahead = await ask({ g, d: () => 0 });
+  check(west.best >= 12.5 && west.best <= 14 && west.miss[0] === 'side' && !west.meets.includes('side') && west.nine[0].slice(0, 3).join() === 'side,-1,19', 'strong side wind in the morning: leave after it, and it comes from the left ' + JSON.stringify(west));
+  check(ahead.best === 9 && !ahead.nine.length, 'the same wind along the road is no side wind ' + JSON.stringify(ahead));
+  const small = await ask({ g: () => 15 }, 'van'), big = await ask({ g: () => 15 }, 'home'); check(!small.meets.length && big.meets.includes('side'), 'gusts that push a motorhome leave a small van alone ' + [small.meets, big.meets]);
+  // Rain that freezes on the road, dry cold, and snow.
+  const ice = await ask({ T: h => h >= 6 && h < 11 ? -2 : 3, p: h => h >= 3 && h < 6 ? 1 : 0 }), cold = await ask({ T: () => -8 }), snow = await ask({ T: () => -3, p: h => h >= 6 && h < 11 ? 1 : 0 });
+  check(ice.miss.includes('ice') && !ice.meets.includes('ice') && !cold.miss.includes('ice') && !cold.meets.length && snow.miss.includes('snow') && !snow.meets.includes('snow'), 'a wet road that freezes and snow are avoided, dry cold is not taken for ice ' + JSON.stringify([ice, cold.miss, snow]));
+  // A low sun only counts ahead of you: north in the morning has it on the right.
+  const glare = await page.evaluate(() => { const t = Date.parse('2027-03-11T06:30:00Z'), s = way => meets({ lat: 57, lon: 13.5, way, hs: null }, t, [16, 22]); return [90, 270, 0].map(w => !!s(w).glare).join() + ',' + !!meets({ lat: 57, lon: 13.5, way: 90, hs: [{ t, T: 5, c: 95, g: 2, d: 0, p: 0 }] }, t, [16, 22]).glare; });
+  check(glare === 'true,false,false,false', 'a low sun counts when it is straight ahead and the sky is clear ' + glare);
+  // On the trip and its own screen: the answer, the slider by keyboard, the place on the map; a storm says stay.
+  await ask({ g }); const row = page.locator('#rwhen button'); await row.waitFor(); check(/Leave at 1[23]:\d0/.test(await row.innerText()) && /avoids: Strong side wind/.test(await row.innerText()) && /Leave\s+1[23]:\d0/.test(await page.locator('.day .light').first().innerText()), 'the trip says when to leave and what it avoids, and the day follows ' + await row.innerText());
+  await row.click(); await page.locator('#gwAt').waitFor(); await settled(page); check(await overflow(page) <= 0 && /the best hour/.test(await page.locator('#gwOut').innerText()), 'its screen opens on the best hour and fits a small phone');
+  await page.locator('#gwAt').focus(); for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowLeft'); const other = await page.locator('#gwOut').innerText(); check(/Strong side wind/.test(other) && /gusts 19 m\/s from the left/.test(other), 'another hour says what it meets, when and from which side: ' + other.replace(/\n+/g, ' | '));
+  await page.locator('#sheet .back:visible').first().click(); check(await row.count() === 1, 'Back returns to the trip');
+  const storm = await ask({ g: () => 28, d: () => 0 }); await row.click(); await page.locator('#gwSay').waitFor(); check(storm.gale && /Too much wind at any hour/.test(await page.locator('#gwSay').innerText()) && await page.locator('#gwNext').count() === (storm.n > 1 ? 1 : 0), 'a storm all day: stay put, from any side');
+  // No signal: the forecast last seen for this road is kept; without one the light still answers and says so. A trip further ahead stays quiet.
+  off = true; const kept = await ask(); await page.evaluate(async () => { for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (r.url.includes('/api/wx')) await c.delete(r); } }); const none = await ask(); await row.waitFor(); check(kept.gale && none && !none.known && /no forecast now/.test(await row.innerText()), 'no signal: the forecast last seen answers, and with none it goes by the light and says so ' + JSON.stringify(none));
+  check(await page.evaluate(() => { route.drive.lit.forEach(x => { x[1] = '2027-06-01'; }); return leaveDays(route).length; }) === 0 && !page.errors.length, 'a trip later on says nothing yet ' + page.errors.join(' | '));
   await ctx.close();
 }
 
