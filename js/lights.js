@@ -2,7 +2,6 @@
 // the answer is where to park, when to look up and whether the drive is worth it. Too far south for the lights, it finds the clearest stars.
 // Shares the top-level names of js/app.js (classic scripts, one global scope).
 const CHASE = {km: 150, dark: -9, clear: 40}; // sun height in degrees when faint lights show, and the most cloud (%) that counts as clear
-const hour24 = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 // Nights run from solar noon to solar noon, so an evening and its small hours belong together, in polar night too.
 function nightStart(p, now = Date.now()) {
   const off = (12 - p.lon / 15) * 36e5, s = Math.floor((now - off) / 864e5) * 864e5 + off; let left = 0;

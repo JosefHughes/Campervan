@@ -10,8 +10,8 @@ function meteo(u) {
 }
 // MET Norway as our Worker trims it (/api/wx): hourly for 60 h, then every 6 h to 9 days.
 function met() {
-  const t0 = Math.floor(Date.now() / 36e5) * 36e5, o = { t0, t: [], T: [], c: [], w: [], g: [], p: [] };
-  for (let h = 0; h <= 216; h += h < 60 ? 1 : 6) { o.t.push(h); o.T.push(h % 24 < 12 ? -2 : 6); o.c.push(20); o.w.push(6); o.g.push(11); o.p.push(0.1); }
+  const t0 = Math.floor(Date.now() / 36e5) * 36e5, o = { t0, t: [], T: [], c: [], w: [], g: [], d: [], p: [] };
+  for (let h = 0; h <= 216; h += h < 60 ? 1 : 6) { o.t.push(h); o.T.push(h % 24 < 12 ? -2 : 6); o.c.push(20); o.w.push(6); o.g.push(11); o.d.push(220); o.p.push(0.1); }
   return o;
 }
 function osrm(u) {

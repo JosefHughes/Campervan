@@ -508,6 +508,46 @@ console.log('Chase the northern lights');
   await ctx.close();
 }
 
+console.log('Which way to park tonight');
+{
+  // A January evening on the Algarve: the wind and the clouds are set per case, the sun is the real one (it rises near 118°, in the south-east).
+  const now = Date.parse('2027-01-10T18:20:00Z'), h0 = Math.floor(now / 36e5) * 36e5; let wind = { d: 270, g: 18 }, cloud = 10, old = false;
+  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 37.1, longitude: -8.2 } });
+  await ctx.clock.setFixedTime(new Date(now));
+  await ctx.route(/\/api\/wx\?/, r => { const t = Array.from({ length: 58 }, (_, h) => h), all = v => t.map(() => v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0: h0, t, T: all(9), c: all(cloud), w: all(wind.g / 2), g: all(wind.g), ...(!old && { d: all(wind.d) }), p: all(0) }) }); });
+  await page.reload(); await page.locator('#oGo').click();
+  await page.evaluate(() => { me = { lat: 37.1, lon: -8.2, t: Date.now() }; });
+  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.locator('#pPark').click(); await page.locator('#pkWay').waitFor({ timeout: 15000 }); await settled(page);
+  const read = () => page.evaluate(() => ({ way: $('pkWay').innerText, say: $('sheet').innerText, h: +$('pkTurn').lastElementChild.getAttribute('transform').match(/\d+/)[0] }));
+  const again = async () => { await page.evaluate(() => { closeSheet(); return openPark({ lat: 37.1, lon: -8.2 }); }); return read(); }, off = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  const gale = await read();
+  check(gale.way === 'Nose to the west' && off(gale.h, 270) <= 25 && /Wind from the west, gusts up to 18 m\/s/.test(gale.say) && /It meets the nose/.test(gale.say) && await overflow(page) <= 0, 'a strong wind settles it: nose into the wind ' + gale.h);
+  check(await page.locator('#pkLive').evaluate(b => b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'the answer, the drawing and the compass button fit on a small phone without scrolling');
+  // Hardly any wind: the door (right side) looks to the morning sun, and the shade is the other way round; the choice is kept.
+  wind = { d: 270, g: 3 }; const calm = await again(), sunAz = await page.evaluate(() => StillWx.sunAt(Date.parse('2027-01-11T08:55:00Z'), 37.1, -8.2)[1]);
+  check(off(sunAz, 127) < 4 && off(calm.h + 90, sunAz) <= 5 && /Hardly any wind/.test(calm.say) && /0[78]:\d\d · First sun on the door side/.test(calm.say), `calm: the door faces the first sun (${calm.h}°, sun ${sunAz.toFixed(0)}°)`);
+  await page.locator('#pkSun [data-v=shade]').click(); const shade = await read();
+  await page.locator('#pkSun [data-v=sun]').click(); await page.locator('#pkDoor [data-v=l]').click(); const left = await read();
+  check(off(shade.h, calm.h) === 180 && off(left.h, calm.h) === 180 && await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).settings.door) === 'l', 'shade, or a door on the left, turns the van round and is remembered');
+  await page.locator('#pkDoor [data-v=r]').click();
+  // A light wind onto that door moves it out of the wind; hills in the way delay the sun; the hills or the winter can take it all.
+  wind = { d: 120, g: 9 }; const lee = await again(); check(/It meets the nose|sheltered side|from behind/.test(lee.say) && !/blows on the door/.test(lee.say), 'a wind onto the door turns the door away from it ' + lee.h);
+  const suns = await page.evaluate(() => { const e = parkNight()[1], wall = h => ({ lat: 37.1, lon: -8.2, g: { _view: { h: VB64[8 + 2 * h].repeat(36), w: 'AAAAAA', p: 0, o: 0 } } }); return [parkSun(wall(0), e).late < 10, parkSun(wall(10), e).late, parkSun({ lat: 70, lon: 25 }, e).none, parkSun({ lat: 70, lon: 25 }, Date.parse('2027-06-20T08:00:00Z')).t]; });
+  check(suns[0] && suns[1] > 45 && suns[1] < 90 && /does not rise/.test(suns[2]) && suns[3] === null, 'hills delay the sun, polar night has none, midnight sun has no first hour ' + JSON.stringify(suns));
+  // A wind that turns is said, and north-west to north-east averages to north, not south.
+  const turn = await page.evaluate(() => { const [a] = parkNight(), w = ds => parkWind(ds.map((d, i) => ({ t: a + i * 36e5, g: 8, d })), parkNight()); return [w([330, 350, 10, 30]), w([90, 90, 270, 260])].map(x => [Math.round(x.from) % 360, x.turns]); });
+  check(turn[0].join() === '0,false' && turn[1][1], 'the night\'s wind is averaged round the compass ' + JSON.stringify(turn));
+  // The compass turns the drawing until the phone points where the nose should.
+  wind = { d: 270, g: 18 }; const west = await again(), point = async deg => { await page.evaluate(async deg => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; for (let i = 0; i < 5; i++) dispatchEvent(new DeviceOrientationEvent(ev, { alpha: (360 - deg) % 360, beta: 0, gamma: 0, absolute: true })); }, (deg + 360) % 360); return page.locator('#pkGo').innerText(); };
+  await page.locator('#pkLive').click(); const outside = await page.locator('#pkGo').innerText();
+  const says = [await point(west.h - 90), await point(west.h + 40), await point(west.h)];
+  check(/Stand outside/.test(outside) && says.join('|') === 'Turn right 90°|Turn left 40°|This way: park with the nose here.', 'the phone points the way: ' + says.join(', '));
+  // Forecasts kept from before the wind's direction was sent, and no signal at all: the sun still answers.
+  old = true; const was = await again(); await ctx.setOffline(true); const none = await again();
+  check([was, none].every(x => /No wind forecast right now/.test(x.say) && /First sun/.test(x.say)) && !page.errors.length, 'with no wind forecast or no signal the sun still answers ' + page.errors.join(' '));
+  await ctx.close();
+}
+
 console.log('Your three for tonight');
 {
   // After 3 check-ins the sleep list learns the kind of night a traveller picks, and the first three say so.
