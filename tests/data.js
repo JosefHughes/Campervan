@@ -101,6 +101,26 @@ for (const f of ['index.html', ...fs.readdirSync(path.join(ROOT, 'js')).filter(f
   for (const [, t] of s.matchAll(/(?:placeholder|aria-label|title)="([^"#]*[A-Za-z]{2}[^"#]*)"/g)) if (!known(t.trim())) raw.push(`${f}: ${t.trim()}`);
 }
 ok(!raw.length, `${raw.length} UI texts have no phrase in js/lang: ${JSON.stringify(raw)}`);
+// Wrong places found on 23 December 2026 stay out: scouts' own camps, an association's office, an event's camp and a copy
+// 600 km from the real campsite. A campsite that takes vans stays, whoever runs it, and an association's page or a chain's
+// front page is not a place's own website.
+const wrong = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import clean
+keep = clean(json.load(sys.stdin))[0]; print(json.dumps([[r[3] for r in keep], [r[3] for r in keep if '_web' in r[4]]]))`], {input: JSON.stringify([
+  ['camp', -7.5981, 37.1809, 'Campo Escutista de Tavira - CET', {website: 'http://100.escutismo.pt/cet'}, 'ov'],
+  ['camp', 11.9871, 57.698, 'SCR Svensk Camping', {website: 'http://www.camping.se'}, 'ov'],
+  ['camp', 11.9651, 57.7093, 'Bergeforsparken Stugby och Camping,', {website: ''}, 'ov'],
+  ['mh', 10.785, 59.6263, 'Speiderhytta Tveter', {website: 'http://www.vestbyspeiderne.no/'}, 'ov'],
+  ['camp', 20.2372, 67.8602, 'Fjällräven Classic camp', {}, 'ov'],
+  ['camp', 5.6146, 52.37, 'Scoutcentrum Harderhaven', {website: 'https://harderhaven.scouting.nl/'}, 'osm'],
+  ['camp', 9.3111, 55.023, 'Stokhytten', {operator: 'KFUM-Spejderne'}, 'osm'],
+  ['camp', 17.3846, 62.5173, 'Bergeforsparkens Camping', {website: 'http://bergeforsparken.se'}, 'ov'],
+  ['mh', -2.1465, 55.8884, 'Scoutscroft Touring', {caravans: 'yes'}, 'osmx'],
+  ['camp', 6.8, 50.1, 'Jugendzeltplatz Bettenfeld', {caravans: 'yes'}, 'osm'],
+  ['camp', 14.0456, 57.1908, 'Värnamo Camping', {website: 'http://www.camping.se/f10', _web: {q: 'Hundvänlig semester'}}, 'ov'],
+  ...['Oknö', 'Kungshamn', 'Nora'].map((n, i) => ['camp', 12 + i, 58, 'First Camp ' + n, {website: 'https://firstcamp.se/', _web: {q: 'Hundvänliga campingar'}}, 'ov']),
+  ['camp', 13, 59, 'Sjöbo Camping', {website: 'https://sjobocamping.se/', _web: {q: 'Hundar är välkomna'}}, 'ov']])}).toString());
+ok(wrong[0].join() === 'Bergeforsparkens Camping,Scoutscroft Touring,Jugendzeltplatz Bettenfeld,Värnamo Camping,First Camp Oknö,First Camp Kungshamn,First Camp Nora,Sjöbo Camping', 'group camps, offices and wrong-address copies go, real campsites stay: ' + wrong[0].join());
+ok(wrong[1].join() === 'Sjöbo Camping', 'only a place\'s own website counts as its website: ' + wrong[1].join());
 // A campsite listed twice by Overture a few km apart shows once (the better record, with the other's register match);
 // chains and generic names ('Camping-Car Park', 'Camping Municipal') and a club's sites on one host stay separate places.
 const rep = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import repeats
