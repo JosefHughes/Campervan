@@ -6,7 +6,6 @@
 // Place names are read by a voice from the country they are in, when the phone has one.
 const TONGUE = {Sweden: 'sv', Norway: 'nb|no', Denmark: 'da', Finland: 'fi', Germany: 'de', Austria: 'de', France: 'fr', Spain: 'es', Portugal: 'pt', Italy: 'it', Netherlands: 'nl', Poland: 'pl'};
 const voiceFor = re => { const vs = (window.speechSynthesis?.getVoices() || []).filter(v => new RegExp(`^(${re})([-_]|$)`, 'i').test(v.lang)); return vs.find(v => v.localService) || vs[0]; };
-const kmFar = km => km >= 1.5 ? Math.round(km) + ' km' : km >= .95 ? '1 km' : Math.max(1, Math.round(km * 10)) * 100 + ' m';
 let ride = null; // the guide on screen: {st, i, road, cues, el, on, s, watch, lock, timer, token}
 
 // ----- the road of one day -----

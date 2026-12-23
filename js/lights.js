@@ -72,6 +72,6 @@ async function openLights(at, night = 0) {
     ${best ? '<p class="small muted" style="margin:6px 0 0">A forecast, not a promise. Check the road and the weather before a long drive in the dark, and turn your lights off when you are parked.</p>' : ''}`}`);
   $('cNight').onclick = e => { const b = e.target.closest('button'); if (b) openLights(at, +b.dataset.v); };
   if ($('cNext')) $('cNext').onclick = () => openLights(at, 1);
-  if ($('cGo')) $('cGo').onclick = () => sentTo([best.p.k]);
+  if ($('cGo')) { $('cGo').onclick = () => sentTo([best.p.k]); navSafe(best.p); }
   sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.k); sentTo([p.k]); flyTo(p.lon, p.lat, 12); drill(); openPoi(p.k); });
 }

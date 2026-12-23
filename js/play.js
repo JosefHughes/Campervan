@@ -240,6 +240,7 @@ function openLandmark(id) {
     ${was && night ? `<p class="small" style="margin:14px 0 0"><span>You slept near here:</span> <b translate="no">${esc(night.name)}</b>, <span>${fmtDate(night.date)}</span></p>` : ''}${rateBox(id)}
     <p class="small" style="margin:18px 0 6px">${medalChip(id) || '<span class="muted">No medal yet: it comes from the stars of travellers who have been here.</span>'}</p><p class="muted small" style="margin:0 0 10px"><span>${kmTxt(hav(here(), L))} away</span></p>
     ${qs.map(q => `<p>Part of <b style="color:${q.color}">${esc(q.name)}</b>: <span>${esc(QB[q.id])}</span></p>`).join('')}${qs.length ? `<p class="small muted game">${ST.lmSeen.has(id) ? 'This place counts for your quest line.' : 'It counts for the quest line when you sleep within 15 km, or tap I have been here while you are there.'}</p>` : ''}${winterNote(id)}${credits([id])}`);
+  navSafe(L);
   const again = () => { const y = sheet.scrollTop; openLandmark(id); sheet.scrollTop = y; };
   $('lmBeen').onclick = () => { setBeen(id, !was); again(); toast(was ? 'Taken off your places<small>Trips can take you there again.</small>' : SAVED); standBy(id); };
   bindAsk(again); bindRate(id);

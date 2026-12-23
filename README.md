@@ -24,7 +24,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Which way to park tonight**: nose into a strong wind, the side door sheltered and in the first sun over the hills, pointed out with the phone's compass.
 - **How long can we stay**: until when water, toilet, battery and gas last at this very place, from its own sun, hills and forecast, and the nearest place to fill up (`js/stay.js`).
 - **Fill up before you run out**: a planned trip counts your van's water and toilet down over its days and places the stops on your road, before a tank is empty or the cassette is full (`js/fill.js`).
-- **Too low for your van**: every low bridge, tunnel and barrier on a planned trip's road is checked against the height of your van, with a way around that joins the trip, its guide and the day's navigation (`js/low.js`, limits from OpenStreetMap by `tools/heights.py`).
+- **Too low for your van**: every low bridge, tunnel and barrier on a planned trip's road is checked against the height of your van, with a way around that joins the trip, its guide and the day's navigation (`js/low.js`, limits from OpenStreetMap by `tools/heights.py`). Navigate to any place checks the road there first and goes around what is too low (js/under.js).
 - **A guide for the road**: on a planned trip the phone says out loud what is coming up, in time to turn off: stops and why, sights you pass, a new country's night rule, the last drinking water, dusk and tonight's place. No signal needed (`js/ride.js`).
 - **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions**, seasons, badges and a customisable van.
 - Works offline for places you've browsed, and installs as an app (PWA).

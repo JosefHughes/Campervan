@@ -839,6 +839,29 @@ console.log('Offline');
   await ctx.close();
 }
 
+// Navigate, from tonight's best bet and a spot's page: a limit too low on the road there is said below it, and the link to the map goes around.
+{ console.log('Too low on the way to a place');
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06] });
+  await page.locator('#modal #oNear').click(); await page.locator('#pick .pk').waitFor({ timeout: 15000 }); await page.waitForFunction(() => typeof checkNav === 'function' && me); await page.evaluate(() => { const f = fetchRoute; window.asked = []; window.fetchRoute = (...ps) => { asked.push(ps.at(-1).lat); return f(...ps); }; });
+  // A place 20 to 60 km off, no limits but ours, on the road there: how far along, how high.
+  const k = await page.evaluate(async () => { await loadAround(me.lat, me.lon, 1); const p = [...POI.values()].filter(p => C.TYPES[p.t]?.group === 'sleep' && p.n && hav(me, p) > 20 && hav(me, p) < 60).sort((a, b) => hav(me, a) - hav(me, b))[0]; return p.k; });
+  const put = list => page.evaluate(async ([k, list]) => { closeSheet(); const p = getPoi(k), rt = await fetchRoute(me, p), c = rt.coords; navs.clear(); for (const id of ['50_10']) (await lowCell(id)).clear();
+    for (const [share, h, side = 0] of list) { const i = Math.floor((c.length - 2) * share), [a, o] = c[i], [a2, o2] = c[i + 1], cos = Math.cos(o * rad), way = Math.atan2((a2 - a) * cos, o2 - o), lat = (o + o2) / 2 - Math.sin(way) * side / 111200, lon = (a + a2) / 2 + Math.cos(way) * side / 111200 / cos, at = await lowCell('50_10'), sq = lowSq(lat, lon); at.set(sq, [...at.get(sq) || [], { lat, lon, h, b: (way / rad + 360) % 180 }]); }
+    openPoi(k); }, [k, list]);
+  const nav = page.locator('#sheet a[href*="maps/dir"]').first(), line = page.locator('#sheet .keep.nav'), ways = async () => (new URL(await nav.getAttribute('href')).searchParams.get('waypoints') || '').split('|').filter(Boolean).length;
+  await put([]); await nav.waitFor(); await page.waitForTimeout(800); check(await line.count() === 0 && await ways() === 0 && await page.evaluate(k => asked.filter(x => x === getPoi(k).lat).length, k) === 1, 'nothing too low near: no line, and the road service is not asked');
+  await put([[.5, 2.5, 80]]); await nav.waitFor(); await page.waitForFunction(() => navs.size); check(await line.count() === 0, 'a low limit beside the road says nothing');
+  await put([[.5, 2.7], [.7, 3.4]]); await line.filter({ hasText: 'Navigate goes around' }).waitFor({ timeout: 15000 });
+  check(/Height limit 2.7 m on the road there\s+Navigate goes around, (just as short|\d+ k?m longer)/.test(await line.innerText()) && await ways() === 1, 'the line says how low, and the link goes around: ' + (await line.innerText()).replace(/\n/g, ' | '));
+  const free = await page.evaluate(k => { const v = new URL(sheet.querySelector('a[href*="maps/dir"]').href).searchParams.get('waypoints').split(',').map(Number), p = getPoi(k); return roadTo(me, { lat: v[0], lon: v[1] }, () => {}).then(r => r.bad.length); }, k); check(free === 0, 'the road to that point has nothing too low');
+  await line.click(); await settled(page); check(/2.7 m/.test(await page.locator('#sheet .day').innerText()) && /\d+ km before the place/.test(await page.locator('#sheet .day').innerText()) && await overflow(page) <= 0, 'its screen says where: ' + (await page.locator('#sheet .day').innerText()).split(/\n+/)[1]);
+  const height = async h => { await page.fill('#lwH', h); await page.locator('#lwH').dispatchEvent('change'); }; await height('3.4'); await page.waitForFunction(() => sheet.querySelectorAll('.day').length === 2 && /goes around/.test($('lwSay').textContent), null, { timeout: 15000 });
+  await height('2.2'); await page.waitForFunction(() => /No road too low/.test($('lwSay').textContent)); await page.locator('#sheet .back:visible').first().click(); await nav.waitFor(); check(await line.count() === 0 && await ways() === 0, 'a lower van needs no way around, and the place it came from knows it too');
+  // Without signal nothing is claimed, and Navigate works as before.
+  await page.evaluate(() => { S.settings.vHt = 0; window.fetchRoute = async () => ({ exact: false }); }); await put([]).catch(() => {}); await page.waitForTimeout(300); check(await line.count() === 0 && await ways() === 0 && !page.errors.length, 'no road known: Navigate stays as it was ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
 // Weak signal: the map's tiles never arrive. "Tap where the spot is" must still take the tap, at the place the map shows.
 { console.log('Map tiles that never arrive');
   const { ctx, page } = await open(browser, devices['Pixel 5']);

@@ -484,5 +484,12 @@
 "Finding a way around needs signal": "Encontrar um desvio precisa de rede",
 "Try again when you are online.": "Tenta de novo quando tiveres ligação.",
 "The trip goes around it now": "Agora a viagem passa ao lado",
-"The guide and the day's navigation go that way too.": "O guia e a navegação do dia também vão por aí."
+"The guide and the day's navigation go that way too.": "O guia e a navegação do dia também vão por aí.",
+"Height limit # m on the road there": "Altura máxima # m no caminho",
+"Navigate goes around, just as short": "A navegação contorna, igualmente curto",
+"Navigate goes around, # km longer": "A navegação contorna, mais # km",
+"Navigate goes around, # m longer": "A navegação contorna, mais # m",
+"We found no way around nearby": "Não encontrámos um desvio por perto",
+"# km before the place": "# km antes do local",
+"# m before the place": "# m antes do local"
 }

@@ -142,6 +142,8 @@ const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICO = {moon: ico('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), road: ico('M6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18c6 0 1-11 7-12'), down: ico('M12 4v11M7.5 11l4.5 4.5L16.5 11M5 20h14'), share: ico('M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7'), pic: ico('M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5h.01')};
 // A trip to this place, from wherever the traveller is: the planner opens with To filled in, and Back returns here.
 const tripTo = (name, {lat, lon}, k) => need('trip').then(ok => { if (ok) { drill(k); showTrip({...newTrip(), kind: 'ab', oneway: true, to: {name, lat, lon}}); } });
+// Navigate knows no heights: the road there is checked in the background, and the link goes around what is too low (js/under.js).
+const navSafe = p => need('under').then(ok => ok && checkNav(p));
 function openPoi(k) {
   window.StillMetrics?.hit('spot-open');
   const p = getPoi(k); if (!p) return;
@@ -166,6 +168,7 @@ function openPoi(k) {
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
     <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small alt" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button><button class="btn small ghost" id="pNote">Write a note</button></div></div>
     <p class="small muted" style="margin:16px 0 0"><span>Emergency:</span> <b>112</b> <span>anywhere in Europe.</span></p>`);
+  navSafe(p);
   if (row.length > 1 && at >= 0) {
     const step = (d, label, svg) => { const b = document.createElement('button'); b.className = 'step1'; b.innerHTML = svg; b.setAttribute('aria-label', label); b.disabled = !row[at + d]; b.onclick = () => { const q = getPoi(row[at + d]); sentTo([q.k]); flyTo(q.lon, q.lat, 13); openPoi(q.k); }; sheet.querySelector('.top .x').before(b); };
     step(-1, 'Previous spot', ICON.back); step(1, 'Next spot', ICON.back);

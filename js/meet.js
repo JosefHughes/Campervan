@@ -71,6 +71,6 @@ async function paintMeet() {
     ${rest.length ? `<h3 style="margin:18px 0 4px">Also between you</h3><ul class="list">${rest.map(x => `<li><button data-k="${esc(x.p.k)}">${typeIcon(x.p.t)}<span><b>${nameHtml(x.p)}</b><small class="vs"><span><span>You</span> <span>${t(x.a)}</span></span> · <span><span>The other van</span> <span>${t(x.b)}</span></span></small><small>${facts(x.p)}</small></span></button></li>`).join('')}</ul>` : ''}
     <p class="small muted" style="margin:14px 0 0">${r.byKm ? 'No driving times right now, so this goes by distance.' : 'Driving times at the pace of a van, without breaks.'}${!r.byKm && Math.max(best.a, best.b) > 360 ? ' <span>That is a long way for one day. Take a night on the road, or meet tomorrow.</span>' : ''}</p>`);
   $('mtSend').onclick = () => { sentTo([best.p.k]); meetShare([trans('Shall we meet here for the night?'), best.p.n || trans(C.TYPES[best.p.t].label), ...(r.byKm ? [] : [`${trans('Your drive')}: ${trans(hm(best.b))}`, `${trans('My drive')}: ${trans(hm(best.a))}`]), spotLink(best.p)].join('\n'), 'Place copied'); };
-  $('mtGo').onclick = () => sentTo([best.p.k]);
+  $('mtGo').onclick = () => sentTo([best.p.k]); navSafe(best.p);
   sheet.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { const p = getPoi(x.dataset.k); sentTo([p.k]); flyTo(p.lon, p.lat, 12); drill(); openPoi(p.k); });
 }

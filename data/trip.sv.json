@@ -484,5 +484,12 @@
 "Finding a way around needs signal": "Att hitta en väg runt kräver täckning",
 "Try again when you are online.": "Försök igen när du är uppkopplad.",
 "The trip goes around it now": "Nu går resan runt",
-"The guide and the day's navigation go that way too.": "Guiden och dagens navigering går också den vägen."
+"The guide and the day's navigation go that way too.": "Guiden och dagens navigering går också den vägen.",
+"Height limit # m on the road there": "Höjdgräns # m på vägen dit",
+"Navigate goes around, just as short": "Navigera går runt, lika kort",
+"Navigate goes around, # km longer": "Navigera går runt, # km längre",
+"Navigate goes around, # m longer": "Navigera går runt, # m längre",
+"We found no way around nearby": "Vi hittade ingen väg runt i närheten",
+"# km before the place": "# km före platsen",
+"# m before the place": "# m före platsen"
 }
