@@ -29,8 +29,10 @@ ALL = re.compile(r'(öppe[tn]\w* (?:(?:hela )?året (?:runt|om)|hela året|året
                  r'aperto tutto l\'anno|abiert[oa] todo el año|abert[oa] todo o ano)', re.I)
 NOT = re.compile(r'\b(ej|inte|icke|ikke|not|nicht|pas|niet|non|no|não|ei)\s+(?:\w+\s+)?(?:öppe|åpe|åbe|open|geöff|ouv|geop|aper|abier|aber|avoin)|förutom|except|utom |bortsett|undtagen|außer|sauf|'
                  r'\b(många|några|flera|vissa|en del|mange|nogle|noen|flere|some|many|most|several|einige|viele|manche|plusieurs|certains|sommige|veel) (av |af |of |av de |der |de )?(vår|vor|våre|our|unser|nos|onze|pladser|plasser|platser|pitches|plätze)|\b(endast|bara|kun|only|nur|uniquement|alleen) (för|for|für|pour|voor)\b', re.I)
+# "All year, but for a short winter break" is no promise in December
+SHUT = re.compile(r'vinterl[uå][kc]?[kn]|vinterstäng|vinterstengt|winterpause|winterschlie|winter (?:closure|break)', re.I)
 # Parts of a site, or things near it, with a season of their own
-PART = re.compile(r'(pool|bad\b|bade|simhall|swim|schwimm|piscin|zwembad|uima|sauna|bastu|badstu|restaurang|restaurant|ristorante|ravintola|caf[eé]|kafé|kahvila|kiosk|kiosq|bistro|\bbar\b|pub\b|butik|shop|kauppa|laden|winkel|tienda|loja|negozio|museum|golf|padel|tennis|lekplats|spielplatz|'
+PART = re.compile(r'(pool|bad\b|bade|simhall|swim|schwimm|piscin|zwembad|uima|sauna|bastu|badstu|restaurang|restaurant|ristorante|ravintola|caf[eé]|kafé|kahvila|kiosk|kiosq|bistro|\bbar\b|pub\b|butik|lanthandel|naturbad|\bteos\b|sæsonlej|\blej[ea]\b|fastlæg|shop|kauppa|laden|winkel|tienda|loja|negozio|museum|golf|padel|tennis|lekplats|spielplatz|'
                   r'recep|resep|rezeption|ricezione|vastaanotto|vandrarhem|vandrahem|vandrerhjem|gästhus|motel|hostel|hotel|hotell|färja|färge|færge|ferry|\broads?\b|centre|senter|center|sommerhus|sommarhus|vandland|leirsted|latrin|tømning|tömning|legeplads|lekeplass|mølle|sjömack|havnekontor|harbour office|brasserie|fähre|bokning|booking|buchung|spela |spille |spielen|sanitär|sanitet|föreningar|konferens|reserv|varaus|erbjud|angebot|tilbud|offer|korttids|helsäsong|säsongs[- ]?(?:plats|gäst|camp|pris|avgift|kort|besökare)|sesong[- ]?(?:plass|gjest|camp|pris|kort)|sæson[- ]?(?:plads|gæst|camp|pris|kort)|saison-?(?:platz|stellplatz|camper|gäste|preis)|seasonal|available|ledig|in (?:the )?winter|om vinteren|im winter|på vintern|leie av|leje af|uthyrning av|fastligger|dauer|kausipaik|uthyr|verleih|rental|kanot|kajak|kayak|båt|boat|cykel|bike|'
                   r'fisk|fish|angel|fångst|jakt|skid|ski\b|vattnet|water|vesi|dusch|shower|servicehus|servicebyg|sommarstug|sonntag|söndag|søndag|sunday|måndag|mandag|montag|monday|lördag|lørdag|saturday|samstag|fredag|friday|freitag|toalett|toilet|café|vecka|week|woche|telefon|phone|chatt|kundtj)', re.I)
 CABIN = re.compile(r'(boende|accommodation|unterkünft|stug|hytte|\bhytt|cabin|cottage|chalet|mobil ?-?ho|hütte|bungalow|glamping|lodge|rum\b|rooms?\b|zimmer|apartment|lägenhet|leilighet|mökki|mökit|ferienhaus|ferienwohnung|gîte)', re.I)
@@ -73,7 +75,7 @@ def season(text, today):
     ls = [re.sub(r'\s+', ' ', x.replace('’', "'")).strip() for x in re.split(r'(?<=[a-zåäöæøéß)]{2}[.!?])\s+|(?<=20\d\d[.!?])\s+(?=[A-ZÅÄÖÆØ])|\n|•|\|', text)]
     ls, al, spans = [x for x in ls if x], None, {}
     for i, s in enumerate(ls):
-        if len(s) > 500 or '?' in s: continue
+        if len(s) > 500 or '?' in s or SHUT.search(s): continue
         # What an answer is about stands before it, or right after it: "open all year, the reception from May" is about the campsite.
         def other(r):
             e = re.search(r'[,;(]', s[r.end():]); w = s[max(0, r.start() - 160):r.end() + e.start() if e else len(s)]
@@ -114,7 +116,7 @@ def selftest():
              ('Året runt öppen restaurang', None), ('Öppet 2023\n30 april - 19 september', None), ('Plass til helårscamping', None), ('Säsongspriser 2026 1/4 – 6/9', None), ('Många av våra campingar har öppet året runt', None),
              ('Nogle pladser har åbent hele året', None), ('Vi har åpent fra 1. mai til 30. september, og tilbyr overnatting i hytter', [5, 9]), ('Von Juni bis Mitte September am Sonntag geöffnet', None), ('Unser Campingplatz ist vom 15. März bis 31. Oktober geöffnet.', [3, 10]),
              ('Campingplassen er åpen hele året for leie av hytte', None), ('Our camping is open 23 April-6 September 2026. We have seasonal pitches', [4, 9]), ('Open in winter from November until April, and in summer from June to October', None),
-             ('Nur für Dauercamper ganzjährig geöffnet', None), ('Poolen\nÖppet 1 maj - 30 september', None), ('Season: May - September', [5, 9]), ('Poolen\n1 maj - 30 september', None), ('Öppet 1 april - 31 oktober\nÖppet 1 maj - 30 september', [4, 10]), ('Öppet 1 april - 31 augusti\nÖppet 1 maj - 30 september', None)]
+             ('Nur für Dauercamper ganzjährig geöffnet', None), ('Vi holder åbent året rundt, dog med en kort vinterlukning i januar.', None), ('Lanthandel öppen 24/5-25/8', None), ('Poolen\nÖppet 1 maj - 30 september', None), ('Season: May - September', [5, 9]), ('Poolen\n1 maj - 30 september', None), ('Öppet 1 april - 31 oktober\nÖppet 1 maj - 30 september', [4, 10]), ('Öppet 1 april - 31 augusti\nÖppet 1 maj - 30 september', None)]
     got = lambda t: (lambda r: r and ('all' if r.get('all') else r['open']))(season('Sjö Camping\n' + t, d))
     bad = [(t, want, got(t)) for t, want in cases if got(t) != want]
     for b in bad: print('FAIL', b)

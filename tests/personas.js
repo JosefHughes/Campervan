@@ -160,7 +160,7 @@ const browser = await chromium.launch();
   console.log(who);
   const { ctx, page } = await phone(browser, devices['Pixel 5'], { at: [57.5274, 14.2887] });
   await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
-  await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
+  await page.locator('#sheet [data-k^="camp,"]').first().click(); page.taps++; await page.waitForTimeout(500);
   if (!check(await page.locator('#pOwn').count() === 1, 'her spot page offers "add your details for free"')) { await done(who, page, ctx); }
   else {
     await page.locator('.folds > details').last().locator('summary').click(); await tap(page, '#pOwn');
