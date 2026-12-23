@@ -61,7 +61,7 @@ function flyLight(el, az) {
   const k = Math.round(el); if (fly.sky === k) return; fly.sky = k;
   const i = Math.max(1, DAYS.findIndex(x => x[0] >= k)), b = k >= 14 ? DAYS.at(-1) : DAYS[i], a = DAYS[DAYS.indexOf(b) - 1], f = part(k, a[0], b[0]), [sky, rim, veil] = [1, 2, 3].map(n => hex(a[n], b[n], f));
   fly.map.setSky({'sky-color': sky, 'horizon-color': rim, 'fog-color': rim, 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .75});
-  const v = fly.el.querySelector('.veil'); v.style.background = veil; v.style.opacity = mix(a[4], b[4], f);
+  const v = fly.el.querySelector('.veil'); fly.veil = [veil, mix(a[4], b[4], f), rim]; if (v) [v.style.background, v.style.opacity] = fly.veil;
   if (fly.map.getLayer('hills')) fly.map.setPaintProperty('hills', 'hillshade-illumination-direction', Math.round(az));
 }
 
@@ -74,7 +74,7 @@ function flyCard(x) {
   if (x.kind === 'go') return `<p class="cap line"><b>${flyDay(x)}</b><span>${fmt(Math.max(1, x.d.km))} km</span></p>`;
   if (x.kind === 'see') return `<figure class="shot">${C.PH[x.L.id] ? `<img src="data/photos/${x.L.id}.webp" alt="">` : ''}<figcaption class="cap">${cap(flyDay(x), name(shortName(x.L)), whyOf(x.L.id))}</figcaption></figure>`;
   if (x.kind === 'night') return `<div class="cap">${cap(`${flyDay(x)} · <span>Tonight's place</span>`, nameHtml(x.p), `<small><span>${esc(C.TYPES[x.p.t].label)}</span>${feeInfo(x.p)[0] === 'free' ? ' · <span>free</span>' : ''}</small>`)}</div>`;
-  return `<div class="cap">${cap(sum, x.kind === 'all' ? '<span>Your trip from the air</span>' : '<span>That is your trip</span>')}${x.kind === 'end' ? `<div class="row"><button class="btn" data-fly="share">Share this trip</button><button class="btn alt" data-fly="again">Watch again</button></div>` : ''}</div>`;
+  return `<div class="cap">${cap(sum, x.kind === 'all' ? '<span>Your trip from the air</span>' : '<span>That is your trip</span>')}${x.kind === 'end' ? `<div class="row"><button class="btn" data-fly="film">Make a video</button><button class="btn alt" data-fly="share">Share this trip</button><button class="btn ghost" data-fly="again">Watch again</button></div>` : ''}</div>`;
 }
 function flyTurn(i, t = 0) {
   const x = fly.shots[i], was = fly.shots[fly.i]; Object.assign(fly, {i, t}); if (x !== was) { fly.cut = true; x.seen = 0; } if (fly.leap !== i) fly.leap = null;
@@ -109,7 +109,7 @@ async function openFly(st) {
   });
   mine.el.onclick = e => {
     const b = e.target.closest('[data-fly]')?.dataset.fly; if (!b || !fly.shots) return;
-    if (b === 'share') return sharePlan(st); if (b === 'again') { flyTurn(0); fly.cam = null; return flyPlay(!fly.still); }
+    if (b === 'share') return sharePlan(st); if (b === 'film') return need('reel').then(ok => ok && openReel(st)); if (b === 'again') { flyTurn(0); fly.cam = null; return flyPlay(!fly.still); }
     b === 'play' ? flyPlay(!fly.on) : flyStep(b === 'next' ? 1 : -1);
   };
   navigator.wakeLock?.request('screen').then(l => { if (fly === mine && mine.el.isConnected) mine.lock = l; else l.release(); }, () => {});

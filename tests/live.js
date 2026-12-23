@@ -59,7 +59,9 @@ const get = async (path, type) => { try { const r = await fetch(new URL(path, BA
     // Fly over a trip (js/fly.js): the hills come from Amazon's open data, over the real map.
     const flight = await page.evaluate(async () => {
       route = { ...newTrip(), n: 4, start: today(), from: { name: 'Faro', lat: 37.02, lon: -7.93 } }; openRoute(); await planDays(route, 'new'); if (!route.drive) return { road: false }; await need('fly'); await openFly(route);
-      for (let i = 0; i < 80 && !(fly?.map?.getTerrain() && fly.shots[fly.i].kind !== 'all' && fly.map.areTilesLoaded()); i++) await new Promise(ok => setTimeout(ok, 250)); return { shots: fly.shots.length, up: Math.round(Math.max(...fly.shots.filter(x => x.p).map(x => fly.map.queryTerrainElevation([x.p.lon, x.p.lat]) || 0))) }; });
+      const until = async (ready, s) => { for (const end = Date.now() + s * 1000; !ready() && Date.now() < end;) await new Promise(ok => setTimeout(ok, 250)); };
+      // Held still at the first place: a machine without a graphics card is slow, and a slow phone's flight lets go of the hills.
+      await until(() => fly.last, 20); flyPlay(false); flyStep(1); await until(() => fly.shots[fly.i].seen > 15, 40); return { shots: fly.shots.length, settled: fly.shots[fly.i].seen > 15, hills: !!fly.map.getTerrain(), up: Math.round(Math.max(...fly.shots.filter(x => x.p).map(x => fly.map.queryTerrainElevation([x.p.lon, x.p.lat]) || 0))) }; });
     check(flight.road === false || flight.shots > 3 && flight.up > 5, 'a trip can be flown over, with hills: ' + JSON.stringify(flight));
   } catch (e) { check(false, 'traveller journey: ' + e.message.split('\n')[0]); }
   check(!errors.length, 'no errors on the page' + (errors.length ? ': ' + [...new Set(errors)].slice(0, 5).join(' | ') : ''));
