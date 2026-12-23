@@ -1169,5 +1169,7 @@ StillI18n({
     "a van was moved on lately": "di recente un van mandato via",
     "You sleep here tonight:": "Stanotte dormi qui:",
     "Which way to park tonight": "Come orientare il van stanotte",
+    "How long can we stay?": "Quanto possiamo restare?",
+    "Max stay": "Sosta massima",
   },
 });

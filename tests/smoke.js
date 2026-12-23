@@ -548,6 +548,47 @@ console.log('Which way to park tonight');
   await ctx.close();
 }
 
+console.log('How long can we stay');
+{
+  // A January afternoon on the Algarve; the cloud and the temperature are set per case, the sun is the real one.
+  const now = Date.parse('2027-01-10T16:00:00Z'); let cloud = 0, T = 12, down = false;
+  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 37.1, longitude: -8.2 } });
+  await ctx.clock.setFixedTime(new Date(now));
+  await ctx.route(/\/api\/wx\?/, r => { if (down) return r.fulfill({ status: 502, body: '' }); const t = Array.from({ length: 86 }, (_, i) => i < 60 ? i : 60 + (i - 60) * 6), all = v => t.map(() => v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0: now, t, T: all(T), c: all(cloud), w: all(2), g: all(4), d: all(270), p: all(0) }) }); });
+  await page.reload(); await page.locator('#oGo').click();
+  await page.evaluate(() => { me = { lat: 37.1, lon: -8.2, t: Date.now() }; });
+  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.locator('#pStay').click();
+  await page.locator('#stVan [data-v=camper]').click(); await page.locator('#stSay').waitFor({ timeout: 15000 }); await settled(page);
+  check(/^(Good for|A week|Not for)/.test(await page.locator('#stSay').innerText()) && await overflow(page) <= 0, 'from a spot, one tap on your kind of van gives the answer: ' + await page.locator('#stSay').innerText());
+  // Two people, 100 l of water at 17 l a day each: dry on the third day. The battery lives off the sun, so a grey week empties it first.
+  const again = async (at = { lat: 37.1, lon: -8.2 }) => { await page.evaluate(at => { closeSheet(); return openStay(at); }, at); return page.evaluate(() => ({ say: $('stSay').innerText, all: $('sheet').innerText })); };
+  const plan = (kit = {}, g = {}, lv = {}) => page.evaluate(async ([kit, g, lv]) => { const hs = await StillWx.wind(37.1, -8.2), p = { lat: 37.1, lon: -8.2, g }; return Object.fromEntries(stayPlan(p, { ...S.settings.kit, ...kit }, lv, hs).map(x => [x.r, { days: x.end === Infinity ? 99 : (x.end - Date.now()) / 864e5, at: x.at, unknown: x.unknown, lv: x.lv[0], last: x.lv.at(-1) }])); }, [kit, g, lv]);
+  await page.evaluate(() => { S.settings.kit = { v: 'camper', n: 2, wet: 'mid', watt: 'mid', ...VANS.camper[1] }; });
+  const clear = await plan({ pv: 400 }); cloud = 100; const grey = await plan({ pv: 400 }), none = await plan({ pv: 0 }), wall = await (cloud = 0, plan({ pv: 400 }, { _view: { h: await page.evaluate(() => VB64[8 + 2 * 25].repeat(36)), w: 'AAAAAA', p: 0, o: 0 } }));
+  check(clear.water.days > 2.4 && clear.water.days < 3.4 && clear.wc.days > 2.5 && clear.wc.days < 4, `two people: water ${clear.water.days.toFixed(1)} days, toilet ${clear.wc.days.toFixed(1)}`);
+  check(clear.power.days === 99 && grey.power.days < 4 && none.power.days < 2 && none.power.days < grey.power.days && wall.power.days < clear.power.days, `sun keeps the battery going, cloud, hills or no panels do not: ${clear.power.days} ${grey.power.days.toFixed(1)} ${none.power.days.toFixed(1)} ${wall.power.days.toFixed(1)}`);
+  // Heating at -5 takes 2 to 4 kg of gas a day, 11 kg is gone in under a week; at 12 degrees it lasts. A diesel heater leaves the gas alone.
+  T = -5; const frost = await plan(), diesel = await plan({ heat: 'diesel' }); T = 18; const mild = await plan();
+  check(11 / frost.gas.days > 2 && 11 / frost.gas.days < 4 && mild.gas.days === 99 && diesel.gas.days === 99, `frost burns ${(11 / frost.gas.days).toFixed(1)} kg of gas a day`);
+  T = -5; const cold = await again(); check(/Down to -5°/.test(cold.all) && /use propane/.test(cold.all) && /To stay longer/.test(cold.all) && (await page.locator('#stGo').count() === 1 || /None on our map/.test(cold.all)), 'frost is warned about, and the nearest place to fill up is one tap away');
+  const at = await plan({}, { drinking_water: 'yes', power_supply: 'yes', sanitary_dump_station: 'yes' }); check(at.water.at && at.power.at && at.wc.at && at.power.days === 99, 'what the place has never runs out');
+  // The level you set is kept and counted down by itself: a day later there is less.
+  T = 12; await again(); await page.locator('#st-water summary').click(); await page.locator('#stL-water [data-v="0.75"]').click();
+  check(await page.locator('#st-water').evaluate(d => d.open) && await page.evaluate(() => document.activeElement?.dataset.v) === '0.75', 'setting a level keeps its row open and the focus on it');
+  await ctx.clock.setFixedTime(new Date(now + 24 * 36e5)); const later = await page.evaluate(() => stayPlan({ lat: 37.1, lon: -8.2 }, S.settings.kit, JSON.parse(localStorage.getItem('stillspot.v2')).settings.level, null).find(x => x.r === 'water').lv[0]);
+  check(Math.abs(later - .41) < .02, 'a day later the water is down by itself: ' + later.toFixed(2)); await ctx.clock.setFixedTime(new Date(now));
+  // Going easy on the water is offered when it buys nights, and does what it says.
+  await page.evaluate(() => { S.settings.level = {}; S.settings.kit = { ...S.settings.kit, pv: 400, wc: 0, wet: 'high' }; }); const showers = await again(), more = +(await page.locator('#stEasy').innerText()).match(/\d+|one/)[0].replace('one', 1);
+  await page.locator('#stEasy').click(); const eased = await page.locator('#stSay').innerText(), nOf = s => /week/.test(s) ? 7 : /Not/.test(s) ? 0 : +(s.match(/\d+/) || [1])[0];
+  check(nOf(eased) - nOf(showers.say) === more && more > 0, `${showers.say} with showers, ${eased} without (+${more})`);
+  // Nights are mornings reached, also when asked after midnight.
+  check((await page.evaluate(() => { const d = (day, h) => +new Date(2027, 0, day, h); return [nightsTo(d(11, 7), d(10, 20)), nightsTo(d(11, 9), d(10, 20)), nightsTo(d(11, 9), d(11, 2)), nightsTo(d(12, 9), d(11, 6)), nightsTo(Infinity)]; })).join() === '0,1,1,1,7', 'a night counts once its morning is reached');
+  // Without a forecast the sun still answers for the battery, and the gas is not guessed.
+  await page.evaluate(() => { S.settings.kit = { v: 'camper', n: 2, wet: 'mid', watt: 'mid', ...VANS.camper[1] }; }); down = true; const off = await again();
+  check(/No forecast right now/.test(off.all) && /Needs the forecast/.test(off.all) && /Good for/.test(off.say) && !page.errors.length, 'with no forecast it answers with what it knows ' + page.errors.join(' '));
+  await ctx.close();
+}
+
 console.log('Your three for tonight');
 {
   // After 3 check-ins the sleep list learns the kind of night a traveller picks, and the first three say so.
