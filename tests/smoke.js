@@ -422,12 +422,14 @@ console.log('Me: impact first, every part one tap away');
   await ctx.close();
 }
 
-console.log('Google Play testers: anyone can send the tester page');
+console.log('Google Play testers: once the test is open, anyone can send the tester page');
 for (const [name, locale, android] of [['iPhone SE', 'en-GB', false], ['Small Android 320px', 'sv-SE', true]]) {
   const { ctx, page } = await open(browser, PHONES[name], { locale });
   await page.addInitScript(() => { navigator.share = d => { window.shared = d; return Promise.resolve(); }; });
   await page.reload(); await page.locator('#oGo').click();
-  await page.locator('nav button[data-v=me]').click(); await page.locator('#meTest summary').click();
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#meInv').waitFor();
+  check(await page.locator('#meTest').count() === 0, `${name}: nobody is invited while the test is not open`);
+  await page.evaluate(() => { STILL_CONFIG.androidTestLive = true; renderMe(); }); await page.locator('#meTest summary').click();
   check(await page.locator('#atJoin').count() === (android ? 1 : 0), `${name}: Join the test group only on an Android phone`);
   await page.locator('#atShare').click(); await page.waitForFunction(() => window.shared, null, { timeout: 3000 }).catch(() => {});
   const d = await page.evaluate(() => window.shared);

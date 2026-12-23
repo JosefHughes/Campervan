@@ -17,14 +17,41 @@ const fits = p => !!tst && (p.t === 'camp' && tst.camp >= .5 || p.t === 'mh' && 
 const rowFacts = (p, mine) => { const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p); return [knocks(p).length ? 'a van was moved on lately' : '', mine && fits(p) ? 'like your nights' : '', sn && mine !== 2 ? `near <span translate="no">${esc(shortName(sn[0]))}</span>` : '', viewTag(p), {free: 'free', paid: 'paid'}[feeInfo(p)[0]] || '', p.t !== 'camp' && hasWc(p.g || {}) ? 'toilets' : '', YES.has(p.g?.sanitary_dump_station) ? 'dump' : '', YES.has(p.g?.shower) ? 'showers' : '', stepFree(p.g || {}, p) ? 'step-free' : '', sleptAt(p.k).length ? 'you slept here' : S.reports[p.k] ? 'verified by you' : '', closedNow(p) ? 'likely closed now' : winter && allYear(p) ? 'open all year' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · '); };
 // The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there.
 const pickCard = (p, d) => { const T = C.TYPES[p.t], you = fits(p), sn = sightNear(p)?.[0], fs = rowFacts(p, sn && C.PH[sn.id] ? 2 : 1); // the photo already names the sight
+  const raw = tierOf(p)[0] === 'unchecked' ? '<p class="small muted" id="pkRaw" style="margin:0 0 10px">No night confirmed here lately. Read the signs.</p>' : '';
   return `<div class="card pick" id="pick">${sn && C.PH[sn.id] ? shot(sn, `{name}<small>${kmTxt(hav(p, sn))} away</small>`) : ''}<p class="small"><b>${you ? 'Picked for you tonight' : 'Best bet tonight'}</b>${you ? ` · <span class="muted">learned from your ${tst.n} check-ins</span>` : ''}</p>
-  <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>
+  <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>${raw}
   <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div></div>`; };
-// The photographed sights closest to here that you have not seen, must-sees from twice as far as gems, none out of season or by boat only.
+// Straight lines lie across water. overWater(c, r) lays a 1 km grid of land over the country outlines, walks it from c (a strait of up
+// to about 2 km counts as bridged) and answers for a place within r km: out of reach by land, or only by a long way round. No signal needed.
+function overWater(c, r) {
+  const h = Math.ceil(r) + 15, n = 2 * h + 1, kx = 111.2 * Math.cos(c.lat * rad), X = lon => h + (lon - c.lon) * kx, Y = lat => h + (lat - c.lat) * 111.2, land = new Uint8Array(n * n), far = new Int16Array(n * n).fill(-1);
+  const box = [c.lon - h / kx, c.lat - h / 111.2, c.lon + h / kx, c.lat + h / 111.2];
+  for (const {bbox: b, geometry: g} of countryFeats) if (b[0] <= box[2] && b[2] >= box[0] && b[1] <= box[3] && b[3] >= box[1]) {
+    const cuts = Array.from({length: n}, () => []);
+    for (const ring of g.type === 'Polygon' ? g.coordinates : g.coordinates.flat()) for (let i = 1; i < ring.length; i++) {
+      const y0 = Y(ring[i - 1][1]), y1 = Y(ring[i][1]), x0 = X(ring[i - 1][0]), x1 = X(ring[i][0]);
+      for (let y = Math.max(0, Math.ceil(Math.min(y0, y1))), e = Math.min(n, Math.ceil(Math.max(y0, y1))); y < e; y++) cuts[y].push(x0 + (x1 - x0) * (y - y0) / (y1 - y0));
+    }
+    cuts.forEach((xs, y) => { xs.sort((a, b) => a - b); for (let i = 1; i < xs.length; i += 2) for (let x = Math.max(0, Math.ceil(xs[i - 1])); x <= Math.min(n - 1, xs[i]); x++) land[y * n + x] = 1; });
+  }
+  const round = (x, y, f, s = 1) => { for (let b = Math.max(0, y - s); b <= Math.min(n - 1, y + s); b++) for (let a = Math.max(0, x - s); a <= Math.min(n - 1, x + s); a++) if (f(b * n + a)) return true; };
+  const q = [h * n + h]; far[q[0]] = 0;
+  for (const at of q) round(at % n, at / n | 0, k => { if (far[k] < 0 && (land[k] || round(k % n, k / n | 0, m => land[m]))) { far[k] = far[at] + 1; q.push(k); } });
+  return p => { const x = Math.round(X(p.lon)), y = Math.round(Y(p.lat)), km = Math.max(Math.abs(x - h), Math.abs(y - h)); return !(x >= 0 && y >= 0 && x < n && y < n) || !round(x, y, k => far[k] >= 0 && far[k] <= km * 1.6 + 8, 2); }; // the outlines are up to 2 km off
+}
+// The place put first is one we have evidence for (Likely or Verified) whenever one is at most 15 km further than the best-ranked one, else
+// one meant for a night. Never across water or a border, and never a kind of night other than the one learned from you. rows: ranked [place, km].
+function bestBet(rows, home, wet) {
+  const here = ([p]) => home(p) && !wet(p), top = rows.find(here); if (!top) return rows[0];
+  const ok = x => x[1] <= top[1] + 15 && mayStay(x[0]) && (!fits(top[0]) || fits(x[0])) && here(x);
+  return rows.find(x => tierOf(x[0])[0] !== 'unchecked' && openIn(x[0]) !== -1 && ok(x)) || rows.find(ok) || top;
+}
+// The photographed sights within 100 km that you have not seen, nearest first, none out of season or by boat only. With none that near,
+// those within 250 km, and the title says so.
 function sightStrip(c) {
-  const m = new Date().getMonth() + 1, d = L => hav(c, L) * (C.SEE[L.id]?.[0] || 1);
-  const ls = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && !been(L.id) && hav(c, L) < 400; }).sort((a, b) => d(a) - d(b)).slice(0, 8);
-  return ls.length < 3 ? '' : `<h3 style="margin:20px 0 0">Beautiful places near here</h3><div class="strip">${ls.map(L => `<button data-lm="${L.id}">${shot(L, `{name}<small>${kmTxt(hav(c, L))} away</small>`)}</button>`).join('')}</div>`;
+  const m = new Date().getMonth() + 1;
+  const all = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && !been(L.id); }).map(L => [L, hav(c, L)]).filter(x => x[1] <= 250).sort((a, b) => a[1] - b[1]), near = all.filter(x => x[1] <= 100), ls = (near.length ? near : all).slice(0, 8);
+  return !ls.length ? '' : `<h3 style="margin:20px 0 0">${near.length ? 'Beautiful places near here' : 'Worth a longer drive'}</h3><div class="strip">${ls.map(([L, d]) => `<button data-lm="${L.id}">${shot(L, `{name}<small>${kmTxt(d)} away</small>`)}</button>`).join('')}</div>`;
 }
 let tf = new Set(), tbest = false, tscroll = 0, tseq = 0;
 // A searched place is named in the title; its name sits in its own element so translations swap the words around it.
@@ -52,8 +79,11 @@ async function openTonight(at) {
   const freeK = p => feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}) ? 8 : 5) : 0;
   // A night within 15 km of a must-see counts 12 km closer, of a smaller gem 8 km: the trip is the places, not the car parks.
   const sightK = p => { const s = sightNear(p); return s ? (s[1] === 1 ? 12 : 8) : 0; };
-  const rank = ([p, d]) => d + nightK(p) - freeK(p) - sightK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
-  const list = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).slice(0, 50).map(x => x[0]);
+  // A place abroad across the sea (Copenhagen seen from Malmö) counts 40 km further: a toll bridge or a ferry lies between.
+  const cc = countryAt(c.lat, c.lon), home = p => !cc || (p._cc ||= countryAt(p.lat, p.lon)) === cc, wet = overWater(c, R);
+  const rank = ([p, d]) => d + (wet(p) && !home(p) ? 40 : 0) + nightK(p) - freeK(p) - sightK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
+  const rows = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const bet = bestBet(rows, home, wet), list = rows.length ? [bet, ...rows.filter(x => x !== bet).slice(0, 49)] : [];
   // An empty list says which single filter to turn off, and how many places that brings back.
   const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
   // Verified alone and nothing verified here: say so plainly and offer every place, rather than a list of filters to turn off.
@@ -62,7 +92,7 @@ async function openTonight(at) {
   if (!list.length && fl.length + tbest > 1 && all.length) relax.push(['all', 'All filters', all.length]);
   // The sun coast mission sits after the first three places, so the answer to "where tonight" always comes first.
   const mis = inSunCoast(c) && sunMission() ? `<li style="padding:10px 0">${sunMission()}</li>` : '';
-  const cc = countryAt(c.lat, c.lon); window.StillMetrics?.country(cc); if (!list.length) window.StillMetrics?.hit('tonight-empty');
+  window.StillMetrics?.country(cc); if (!list.length) window.StillMetrics?.hit('tonight-empty');
   const bed = at && !at.self ? null : bedNow();
   const around = `${sightStrip(c)}${cc && C.RULES[cc] ? `<p class="small" style="margin:14px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}`;
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px"><span>${all.length} within ${R} km${cc && !C.RULES[cc] ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${nver ? `<span>${nver} of them verified.</span> ` : ''}${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>
