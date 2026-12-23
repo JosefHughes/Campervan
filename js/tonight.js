@@ -20,7 +20,7 @@ const pickCard = (p, d) => { const T = C.TYPES[p.t], you = fits(p), sn = sightNe
   const say = openIn(p) === -1 ? 'It may be closed for winter. Ask before you drive there.' : tierOf(p)[0] === 'unchecked' ? 'No night confirmed here lately. Read the signs.' : '', raw = say && `<p class="small muted" id="pkRaw" style="margin:10px 0 0">${say}</p>`;
   return `<div class="card pick" id="pick">${sn && C.PH[sn.id] ? shot(sn, `{name}<small>${kmTxt(hav(p, sn))} away</small>`) : ''}<p class="small"><b>${you ? 'Picked for you tonight' : 'Best bet tonight'}</b>${you ? ` · <span class="muted">learned from your ${tst.n} check-ins</span>` : ''}</p>
   <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)} · ${esc(T.label)}${fs ? ' · ' + fs : ''}</small></button>
-  <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div>${raw}</div>`; };
+  <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div></div>${raw}`; };
 // Straight lines lie across water. overWater(c, r) lays a 1 km grid of land over the country outlines, walks it from c (a strait of up
 // to about 2 km counts as bridged) and answers for a place within r km: out of reach by land, or only by a long way round. No signal needed.
 function overWater(c, r) {
