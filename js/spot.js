@@ -198,7 +198,7 @@ function openPoi(k) {
     <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>
     <div class="wph" id="wph"></div><div id="wx"></div>
     <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>
-    <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? '<button class="fold" id="pPark">Which way to park tonight</button><button class="fold" id="pStay">How long can we stay?</button>' : ''}<details class="fold" id="sky" style="display:none"></details>${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bedNow()?.key === k ? '' : '<button class="fold" id="pMove">Asked to move?</button>') : ''}
+    <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? '<button class="fold" id="pPark">Which way to park tonight</button><button class="fold" id="pLevel">Level the van</button><button class="fold" id="pStay">How long can we stay?</button>' : ''}<details class="fold" id="sky" style="display:none"></details>${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bedNow()?.key === k ? '' : '<button class="fold" id="pMove">Asked to move?</button>') : ''}
     <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
@@ -215,6 +215,7 @@ function openPoi(k) {
   $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
   if ($('pCop')) $('pCop').onclick = () => { drill(k); officerSheet(cc, p); };
   if ($('pPark')) $('pPark').onclick = () => { drill(k); openPark(p); };
+  if ($('pLevel')) $('pLevel').onclick = () => { drill(k); openLevel(p); };
   if ($('pStay')) $('pStay').onclick = () => { drill(k); openStay(p); };
   if ($('pMove')) $('pMove').onclick = () => { drill(k); openMove(k); };
   if ($('pOwn')) $('pOwn').onclick = () => { drill(k); ownerForm(p); };
@@ -275,13 +276,14 @@ function scoreBox(p) {
   if (g.website || g.phone) why.push('website or phone listed');
   return why.length ? `<p class="small" style="margin:8px 0 0"><b>From the map:</b> ${why.map(w => `<span>${esc(w)}</span>`).join(', ')}</p>` : '';
 }
+const measured = (tilt, db) => [tilt != null && `<span>${tilt < 1 ? 'level ground' : tilt.toFixed(1) + '° slope'}</span>`, db != null && `${db} dB, <span>${dbWord(db)}</span>`].filter(Boolean).join(' · ');
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id) && !isTip(r)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
   const days = Math.max(0, Math.round((Date.now() - Date.parse(rs[0].created_at)) / 864e5)), ok = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length;
   const sigs = rs.filter(r => r.sig != null).slice(0, 5), SIG = ['no signal', 'weak signal', 'good signal'];
   const sig = sigs.length ? `<br>${[...new Map(sigs.map(r => [r.op || '', r])).values()].map(r => (r.op ? esc(r.op) + ': ' : '') + SIG[r.sig]).join(', ')}` : '';
   const med = f => { const xs = rs.map(r => r[f]).filter(x => x != null).sort((a, b) => a - b); return xs.length ? xs[xs.length >> 1] : null; }, tl = med('tilt'), db = med('db');
-  const meas = tl != null || db != null ? `<br>Measured by phone: ${[tl != null && `${tl < 1 ? 'level' : tl.toFixed(1) + '° slope'}`, db != null && `${db} dB (${dbWord(db)})`].filter(Boolean).join(', ')}` : '';
+  const meas = tl != null || db != null ? `<br><span>Measured by phone:</span> ${measured(tl, db)}` : '';
   return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${meas}</div></div>`;
 }
 // Written traveller notes, newest first and dated, so an old note reads as old. Notes from checks and notes on their own.
