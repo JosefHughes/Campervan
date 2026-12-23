@@ -238,7 +238,7 @@ const browser = await chromium.launch();
     await step('sleep list', async () => { await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }); });
     await step('spot', async () => { await page.locator('#sheet [data-k]').first().click(); await page.waitForTimeout(800); });
     await step('verify', () => tap(page, '#pVerify')); await close();
-    for (const b of ['sunBtn', 'helpBtn', 'addBtn', 'routeBtn', 'tonightBtn', 'checkBtn']) { await step(b, async () => { if (!await page.locator('#' + b).isVisible()) await tap(page, '#moreBtn'); await tap(page, '#' + b); }); await close(); }
+    for (const b of ['sunBtn', 'auroraBtn', 'helpBtn', 'addBtn', 'routeBtn', 'tonightBtn', 'checkBtn']) { await step(b, async () => { if (!await page.locator('#' + b).isVisible()) await tap(page, '#moreBtn'); await tap(page, '#' + b); }); await close(); }
     await page.locator('#pickCancel:visible').click({ timeout: 500 }).catch(() => {});
     for (const v of ['quests', 'journal', 'garage', 'me']) await step(v, async () => { if (v === 'quests' || v === 'garage') { await tap(page, 'nav button[data-v="me"]'); await tap(page, `#meOut [data-view="${v}"]`); } else await tap(page, `nav button[data-v="${v}"]`); });
     check(!left.size, `no English left on any screen ${[...left].map(([t, w]) => `[${w}] ${t}`).join(' | ')}`);

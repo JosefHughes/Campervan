@@ -96,10 +96,12 @@ async function tonightOnOpen() {
 
 // ----- sky tonight: darkness, cloud, moon and aurora chance (MET Norway + NOAA Kp, both free) -----
 let kpP = null;
-const kpForecast = () => kpP ||= fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : []).then(rows => rows.map(r => Array.isArray(r) ? {t: r[0], kp: +r[1]} : {t: r.time_tag, kp: +r.kp}).filter(r => r.t && !isNaN(r.kp)).map(r => ({t: Date.parse(r.t.replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(r.t) ? '' : 'Z')), kp: r.kp}))).catch(() => []);
+const kpForecast = () => kpP ||= fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.ok ? r.json() : []).then(rows => rows.map(r => Array.isArray(r) ? {t: r[0], kp: +r[1]} : {t: r.time_tag, kp: +r.kp}).filter(r => r.t && !isNaN(r.kp)).map(r => ({t: Date.parse(r.t.replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(r.t) ? '' : 'Z')), kp: r.kp}))).catch(() => { kpP = null; return []; });
 const moonLit = t => { const age = ((t / 864e5 - 10962.7604) % 29.530589 + 29.530589) % 29.530589; return (1 - Math.cos(2 * Math.PI * age / 29.530589)) / 2; };
 // Rough equatorward edge of a visible aurora in northern Europe, in geographic latitude.
 const auroraLat = kp => 67 - 2.1 * kp;
+// How it shows at a latitude: 0 not at all, 1 low in the north, 2 high.
+const auroraAt = (lat, kp) => kp == null || lat < auroraLat(kp) - 1 ? 0 : lat < auroraLat(kp) + 2 ? 1 : 2;
 async function sky(lat, lon) {
   const [w, kp] = await Promise.all([StillWx.hourly(lat, lon), kpForecast()]);
   const h = w; if (!h) return '';
@@ -109,9 +111,9 @@ async function sky(lat, lon) {
   const dark = runs.find(r => r.length >= 2 && r.at(-1).t > now + 4 * 36e5) || runs.find(r => r.length >= 2) || [];
   if (dark.length < 2) return `<summary><i style="background:#9ec7ff"></i><span>Light night</span></summary><p class="small muted">The sun barely sets here now: no stars or aurora, but easy late arrivals.</p>`;
   const clear = dark.filter(x => x.c < 40).length / dark.length, moon = moonLit(dark[0].t + dark.length * 18e5);
-  const kmax = Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp)), edge = auroraLat(kmax);
+  const kmax = Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp));
   const hrs = t => new Date(t).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
-  const aur = !kp.length ? '' : lat >= edge + 2 ? 'likely overhead or high in the north' : lat >= edge - 1 ? 'possible low on the northern horizon' : '';
+  const aur = !kp.length ? '' : ['', 'possible low on the northern horizon', 'likely overhead or high in the north'][auroraAt(lat, kmax)];
   const good = clear >= .6, tone = aur && good ? '#7cf2a0' : good ? 'var(--gold)' : 'var(--mute)';
-  return `<summary><i style="background:${tone}"></i><span>${aur && good ? 'Aurora chance tonight' : good ? 'Clear night for stars' : 'Cloudy night'}</span></summary><p class="small muted"><span>Dark ${hrs(dark[0].t)}–${hrs(dark.at(-1).t + 36e5)}</span> · <span>${Math.round(clear * 100)}% of it clear</span> · <span>moon ${Math.round(moon * 100)}% lit</span>${kp.length ? ` · Kp ${kmax.toFixed(1)}${aur ? `: <span>aurora ${aur}</span>` : ''}` : ''}</p>`;
+  return `<summary><i style="background:${tone}"></i><span>${aur && good ? 'Aurora chance tonight' : good ? 'Clear night for stars' : 'Cloudy night'}</span></summary><p class="small muted"><span>Dark ${hrs(dark[0].t)}–${hrs(dark.at(-1).t + 36e5)}</span> · <span>${Math.round(clear * 100)}% of it clear</span> · <span>moon ${Math.round(moon * 100)}% lit</span>${kp.length ? ` · Kp ${kmax.toFixed(1)}${aur ? `: <span>aurora ${aur}</span>` : ''}` : ''}</p><button class="btn small alt" id="pChase">Find a clear sky nearby</button>`;
 }

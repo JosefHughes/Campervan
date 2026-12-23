@@ -479,6 +479,35 @@ console.log('Asked to move at night');
   await ctx.close();
 }
 
+console.log('Chase the northern lights');
+{
+  // Abisko on a January evening, cloudy all night; west of 18.2° E it clears from 19 to 01 UTC. The answer lies there, and is up before the clouds return.
+  const now = Date.parse('2027-01-10T16:20:00Z'), h0 = Math.floor(now / 36e5) * 36e5; let kp = 3, sky = lon => h => lon < 18.2 && h >= 3 && h < 9 ? 15 : 95;
+  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 68.35, longitude: 18.83 } });
+  await ctx.clock.setFixedTime(new Date(now));
+  await ctx.route(/\/api\/wx\?/, r => { const c = sky(+new URL(r.request().url()).searchParams.get('lon')), t = Array.from({ length: 58 }, (_, h) => h), all = v => t.map(() => v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0: h0, t, T: all(-9), c: t.map(c), w: all(3), g: all(4), p: all(0) }) }); });
+  await ctx.route(/swpc\.noaa/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(Array.from({ length: 24 }, (_, i) => ({ time_tag: new Date((Math.floor(now / 108e5) + i) * 108e5).toISOString().slice(0, 19), kp }))) }));
+  await page.reload(); await page.locator('#oGo').click();
+  await page.evaluate(() => { me = { lat: 68.35, lon: 18.83, t: Date.now() }; });
+  const chase1 = async () => { await page.locator('#moreBtn').click(); await page.locator('#auroraBtn').click(); await page.locator('#cNight').waitFor({ timeout: 15000 }); await settled(page); return page.locator('#sheet').innerText(); };
+  const said = await chase1(), at = await page.evaluate(() => { const p = getPoi(document.querySelector('#cPick .pk').dataset.k); return { lon: p.lon, may: mayStay(p), km: hav(here(), p), go: $('cGo').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top }; });
+  check(/Best chance of northern lights/.test(said) && /Here it stays cloudy/.test(said) && at.lon < 18.2 && at.may && at.km <= 150 && at.go && await overflow(page) <= 0, 'the lights: the nearest clear sky with a place to stay, Navigate on screen ' + JSON.stringify(at));
+  const spell = await page.evaluate(() => { const x = chaseRank(chase, nightStart(here())).list[0], h = t => new Date(t).toISOString().slice(11, 16); return [x.go.a, x.go.b, x.go.top].map(h).join(); });
+  check(spell === '19:00,01:00,22:00', 'it says when the sky clears and when to look up: ' + spell);
+  // Kp 3 stays in the north: near Stockholm's latitude the same screen promises stars, not lights. A gap in the clouds shorter than two hours is no reason to drive.
+  const rules = await page.evaluate(() => { const hs = (...c) => c.map((c, i) => ({ t: 1.8e12 + i * 36e5, c, a: 0 })); return [auroraAt(59.3, 3), auroraAt(60.5, 3), auroraAt(68, 3), auroraAt(59.3, 5), auroraAt(70, null), clearSpell(hs(90, 10, 90, 90), 18), clearSpell(hs(90, 10, 10, 90), 18)?.n, clearSpell(hs(10, 10, 90, 10, 10, 10), 18, 1.8e12 + 36e5)?.n].join(); });
+  check(rules === '0,1,2,2,0,,2,3', 'the lights are promised only as far south as their strength reaches ' + rules);
+  // Clouds everywhere tonight, clear tomorrow: it says stay, and one tap shows tomorrow.
+  sky = () => h => h > 26 ? 10 : 95; await page.evaluate(() => { chase = null; closeSheet(); }); const grey = await chase1();
+  check(/No clear sky worth driving to/.test(grey) && await page.locator('#cPick').count() === 0, 'clouds everywhere: it says a drive is not worth it');
+  await page.locator('#cNext').click(); await page.locator('#cPick').waitFor({ timeout: 10000 });
+  check(/No need to drive for it/.test(await page.locator('#sheet').innerText()) && !page.errors.length, 'tomorrow is clear here too, so it says there is no need to drive ' + page.errors.join(' '));
+  // With no signal, what was fetched a moment ago still answers.
+  await page.evaluate(() => closeSheet()); await ctx.setOffline(true); await page.evaluate(() => { chase.at -= 2 * 36e5; });
+  check(/Tonight/.test(await chase1()) && await page.locator('#cNone').count() === 1, 'the answer stays with no signal');
+  await ctx.close();
+}
+
 console.log('Your three for tonight');
 {
   // After 3 check-ins the sleep list learns the kind of night a traveller picks, and the first three say so.
