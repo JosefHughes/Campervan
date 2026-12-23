@@ -50,6 +50,12 @@ const get = async (path, type) => { try { const r = await fetch(new URL(path, BA
     await page.goBack(); await page.waitForTimeout(500);
     check(page.url().startsWith(BASE), 'Back stays in the app');
     check(await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !!r)), 'offline support (service worker) is installed');
+    // Take the map with you (js/keep.js) reads the tile server's own style and index: a handful of its real files, never a whole trip.
+    const kept = await page.evaluate(async () => {
+      await need('trip'); const file = async u => { const r = await fetch(u); return r.ok ? (await r.blob()).size : 0; }, style = await (await fetch(STYLE)).json(), out = {};
+      for (const [id, x] of Object.entries(style.sources)) { const t = x.url ? await (await fetch(x.url)).json() : x; if (x.type === 'vector') { out.url = t.tiles[0]; out.short = plainUrl(t.tiles[0].replace('{z}/{x}/{y}', '12/1954/1590')); for (const [n, p] of [['town', '14/7816/6361'], ['road', '12/1954/1590'], ['wide', '10/488/397']]) out[n] = await file(t.tiles[0].replace('{z}/{x}/{y}', p)); } else out[id] = t.tiles?.[0]; }
+      out.sprite = await file((Array.isArray(style.sprite) ? style.sprite[0].url : style.sprite) + '.json'); out.glyphs = await file(style.glyphs.replace('{fontstack}', encodeURIComponent('Noto Sans Bold')).replace('{range}', '0-255')); return out; });
+    check(kept.town && kept.road && kept.wide && kept.sprite && kept.glyphs && /\/planet\/12\/1954\/1590\.pbf$/.test(kept.short), 'a trip\'s map can be taken along: ' + JSON.stringify(kept));
   } catch (e) { check(false, 'traveller journey: ' + e.message.split('\n')[0]); }
   check(!errors.length, 'no errors on the page' + (errors.length ? ': ' + [...new Set(errors)].slice(0, 5).join(' | ') : ''));
   await browser.close();
