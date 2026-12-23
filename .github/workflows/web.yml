@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/web_check.py --selftest
-      - run: python3 tools/web_check.py ${{ inputs.limit }}
+      - run: python3 tools/web_check.py ${{ inputs.limit }} && python3 tools/clean_places.py  # takes back answers read from a chain's or association's page
       - name: Commit
         run: |
           [ -z "$(git status --porcelain data)" ] && exit 0
@@ -32,7 +32,7 @@ jobs:
           for i in 1 2 3 4 5; do
             git push -q && break
             sleep $((i*5)); git fetch -q origin main && git reset -q --hard origin/main
-            python3 tools/web_check.py --apply && git add data && git commit -qm "Dog rules from campsites' own websites"
+            python3 tools/web_check.py --apply && python3 tools/clean_places.py && git add data && git commit -qm "Dog rules from campsites' own websites"
           done
           gh workflow run pages.yml --ref main
         env:

@@ -4,8 +4,10 @@
   shops, town halls ('Aktepe Köyü', 'Baraj Piknik Alanı', 'Commune de Goumois'), or have no name, website or word saying
   camping at all (hand check 2026-12-18: 1 in 58 of those was a campsite);
 - anything named as closed, on any source ('Lothe Camping - Closed');
-- sleep spots listed twice: Overture repeats ('Camping La Garrofa' at 1 and 4 km), and OpenStreetMap twins (a campsite
-  mapped as an area and as a point inside it).
+- group-only camps on any source (scouts, guides, German youth tent sites), unless mapped as open to vans;
+- sleep spots listed twice: Overture repeats ('Camping La Garrofa' at 1 and 4 km), OpenStreetMap twins (a campsite
+  mapped as an area and as a point inside it), and Overture copies at a wrong address, however far away.
+Takes back the "own website" check where the page read is not the place's own (a chain's or an association's front page).
 Overture entries with a website but nothing that says camping are kept and tagged _dir (half were campsites): the app says
 "only in a business directory" instead of "overnight likely". build_data.py and merge_osm.py use the same rules; run
 this file to clean data/ in place without a rebuild. It also rewrites sleep.json and index.json from the tiles."""
@@ -20,14 +22,25 @@ CAMPW = re.compile(r"camp|kamp|kemp|c[aàá]mping|zelt|tält|telt(?!e)|leir|cara
 OTHER = re.compile(r"yayla|\btábor\b|colonie|groepsaccommodatie|gîte|köyü|\bköy\b|mahalle|piknik|picnic|\borman\w*\b|mesire|dinlenme|tesis|şelale|kulesi|alabalık|horgász|fishing|angel(see|teich)|pond\b|horgásztó|\bcommune de|\bstadt |\bgemeinde\b|ayuntamiento|comune di|kommune\b|municipality|scout|pfadfind|spejder|skaut|harcer|gilwell|jugendherberge|youth hostel|schullandheim|leirskole|kulcsosház|apartma|apartman|apartment|pokoje|\bvilla\b|cottage|bungalow\b|chalet|\bhotel\b(?!.*camp)|hostel|b&b|bed and breakfast|guest ?house|pension\b|sauna|pirts|ravintola|restaurant|pizzer|gmbh(?!.*camp)|\bsrl\b|\bltd\b(?!.*camp)|accessoir|zubehör|textile|technik|shop\b|myshopify|olx\.|airbnb|booking\.com|hot ?tub|retreat\b|academy|akademi|академ|activity cent|quads|paintball|golf|stadion|садов|dacha|дача|castle|fort\b|museum|church|kirche|cemetery|watchtower|gözetleme", re.I)
 # A listing that says it is closed (on the map or in a business directory). 'ex-Name' only means it was renamed.
 CLOSED = re.compile(r"\b(geschlossen|closed|fermée?|cerrado|chiuso|stängd|nedlagd?|lukket|suljettu)\b|\bex[ -](campeggio|camping|base)\b", re.I)
+# Camps for groups that book the whole site, by name, operator or website: scouts, guides and youth groups.
+GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|cent)|pfadfind|\bpfadi|spejder|speider|skaut|harcer|\bzhp\b|gilwell|escutis|escoteir|escotis|izvi[đd]a[čc]|cserk[eé]sz|\bpartio|[ée]claireu|προσκοπ|jugendzelt|kinderzelt|jungschar", re.I)
+# A company's or association's office, not one of its sites ('Haulfryn Group', 'SCR Svensk Camping'), or a yearly event's camp.
+OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic", re.I)
+# Websites that are not one place's own: associations, guides, booking and social sites.
+GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
+YES = {'yes', 'designated', 'customers', 'public'}
+def grouponly(r, g):
+    open_ = g.get('_reg') or g.get('motorhome') in YES or g.get('caravans') in YES or r[0] == 'mh' and _src(r) != 'ov'
+    return not open_ and bool(GROUPS.search(' '.join((r[3] or '', g.get('operator') or '', host(g.get('website')).split('/')[0]))))
 def host(web): return (web or '').lower().split('//')[-1].removeprefix('www.')
 def verdict(r):
     """'closed', 'other' (not a place to stay), 'unconfirmed' (directory listing with nothing that says camping) or ''."""
     n, g = r[3] or '', r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
     if CLOSED.search(n): return 'closed'
+    if grouponly(r, g): return 'other'
     if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_reg'): return ''   # mapped by a person, or on an official register
     w = host(g.get('website')); camp = bool(CAMPW.search(n) or CAMPW.search(w.split('/')[0]))
-    if re.search(r"scout|pfadfind|spejder|skaut|harcer|gilwell|picnic|piknik", n + ' ' + w, re.I): return 'other'   # group-only camps, day areas
+    if OFFICE.search(n.strip()) or re.search(r"picnic|piknik", n + ' ' + w, re.I): return 'other'
     if not camp and (OTHER.search(n) or OTHER.search(w.split('/')[0])): return 'other'
     if camp: return ''
     return 'unconfirmed' if w else 'other'
@@ -108,17 +121,33 @@ def repeats(rows):
     for i, r in enumerate(rows):
         h = _web(r).split('/')[0]
         if r[0] in ('camp', 'mh') and h and i not in drop: hosts.setdefault(h, []).append(i)
-    for ix in hosts.values():
+    for h, ix in hosts.items():
         for i in ix:
             r = rows[i]; a = _words(r[3])
             if _src(r) != 'ov' or r[4].get('_reg') or not a or re.search(r'\d', r[3]): continue
             for j in ix:
                 o = rows[j]; b = _words(o[3]); sure = _src(o) != 'ov' or o[4].get('_reg')
                 km = math.hypot((r[1] - o[1]) * 111 * math.cos(math.radians(r[2])), (r[2] - o[2]) * 111)
-                if j != i and j not in drop and a <= b and (a < b or sure) and (sure or km < 3) and not re.search(r'\d', o[3]) \
+                if j != i and (_web(r) == _web(o) or not GUIDES.search(h)) and j not in drop and a <= b and (a < b or sure) and (sure or km < 3) and not re.search(r'\d', o[3]) \
                         and verdict(o) in ('', 'unconfirmed') and not OTHER.search(o[3]) and (CAMPW.search(o[3]) or not CAMPW.search(r[3])):
                     drop.add(i); break
+    # An Overture listing without a website, named by a long word that only one other place has ('Bergeforsparken Stugby och
+    # Camping,' in Göteborg, 600 km from Bergeforsparkens Camping): the other one, mapped or with a website, is the real one.
+    # Short or well-used words prove nothing far away: there is more than one Westerhoeve.
+    who = {}
+    for i, r in enumerate(rows):
+        if r[0] in ('camp', 'mh') and i not in drop:
+            for w in {w.rstrip('s') for w in _words(r[3])}: who.setdefault(w, []).append(i)
+    for w, ix in who.items():
+        if len(w) < 11 or len(ix) != 2: continue
+        for i, j in (ix, ix[::-1]):
+            r, o = rows[i], rows[j]
+            km = math.hypot((r[1] - o[1]) * 111 * math.cos(math.radians(r[2])), (r[2] - o[2]) * 111)
+            if _src(r) == 'ov' and not _web(r) and not r[4].get('_reg') and (_src(o) != 'ov' or _web(o)) and _id(r[3]) == _id(o[3]) == {w} and (km < 60 or len(w) > 12):
+                drop.add(i); break
     return drop
+KIND = set('camping campingplatz stugby minicamping vildmarkscamp stellplatz wohnmobilstellplatz ställplats limited gmbh und och'.split())
+def _id(n): return {w.rstrip('s') for w in _words(n) - KIND}
 def _words(n): return {w for w in re.split(r"[\s\-'’,.()/]+", (n or '').lower()) if len(w) > 2 and w not in GENERIC}
 
 TODAY = __import__('datetime').date.today().isoformat()
@@ -147,8 +176,19 @@ def tidy(r):
         if g is not None and not g.get('website'): g['website'] = r[3]
         r[3] = ''
 
+def notown(rows):
+    """Take back website checks (_web) read from a page that is not the place's own: an association's or guide's site, or one
+    page that three or more differently named places more than 3 km apart give as theirs (a chain's front page)."""
+    page = {}
+    for r in rows:
+        if r[0] in ('camp', 'mh') and _web(r): page.setdefault(_web(r), []).append(r)
+    for w, rs in page.items():
+        wide = max(x[2] for x in rs) - min(x[2] for x in rs) > .03 or max(x[1] for x in rs) - min(x[1] for x in rs) > .06
+        if GUIDES.search(w.split('/')[0]) or wide and len({frozenset(_words(x[3])) for x in rs}) > 2:
+            for r in rs: r[4].pop('_web', None)
+
 def clean(rows):
-    """Clean one tile in place: returns (kept rows, number dropped)."""
+    """Clean rows in place, one tile or all of them (a copy can sit in another tile): returns (kept rows, number dropped)."""
     for r in rows: tidy(r)
     drop = repeats(rows) | twins(rows); keep = []
     for i, r in enumerate(rows):
@@ -158,19 +198,21 @@ def clean(rows):
             elif v == 'unconfirmed': r[4]['_dir'] = 1
             elif isinstance(r[4] if len(r) > 4 else None, dict): r[4].pop('_dir', None)
         if i not in drop: keep.append(r)
+    notown(keep)
     return keep, len(drop)
 
 if __name__ == '__main__':
     import sys
     D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
     check = '--check' in sys.argv   # CI: fail if the data still holds anything clean() would change
-    idx = json.load(open(D + '/index.json')); n = 0; sleep = []; bad = []
-    for f in sorted(glob.glob(D + '/t/*.json')):
-        rows = json.load(open(f)); before = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
-        keep, d = clean(rows); n += d
-        out = json.dumps(keep, ensure_ascii=False, separators=(',', ':'))
-        if out != before:
-            if check: bad.append(f'{os.path.basename(f)}: {d} to drop or retag')
+    idx = json.load(open(D + '/index.json')); sleep = []; bad = []
+    pack = lambda rows: json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
+    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(D + '/t/*.json'))}; before = {f: pack(rows) for f, rows in tiles.items()}
+    kept, n = clean([r for rows in tiles.values() for r in rows]); kept = {id(r) for r in kept}
+    for f, rows in tiles.items():
+        keep = [r for r in rows if id(r) in kept]; out = pack(keep)
+        if out != before[f]:
+            if check: bad.append(f'{os.path.basename(f)}: {len(rows) - len(keep)} to drop, or tags to change')
             else: open(f, 'w').write(out)
         c = {}
         for r in keep: c[r[0]] = c.get(r[0], 0) + 1
