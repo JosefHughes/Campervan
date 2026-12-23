@@ -30,6 +30,10 @@ async function screens(page) {
     await planner();
     await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
   };
+  const tooLowTrip = async () => {
+    await tripDays(); await page.locator('#rlow button').waitFor({ timeout: 15000 });
+    await page.evaluate(async () => { const c = route.drive.coords, i = Math.floor(c.length * .1), [a, o] = c[i], [a2, o2] = c[i + 1], lat = (o + o2) / 2, lon = (a + a2) / 2, cell = await lowCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`); cell.set(lowSq(lat, lon), [{ lat, lon, h: 2.6, b: (Math.atan2((a2 - a) * Math.cos(o * rad), o2 - o) / rad + 360) % 180 }]); route.low = null; await paintLow(route); });
+  };
   const nearSiljan = () => page.evaluate(async () => { await need('trip'); S.checkins.push({ id: 'sw', t: 1, key: null, lat: C.LM.siljan.lat + .08, lon: C.LM.siljan.lon, name: 'Rättvik', cc: 'Sweden', date: today(), nights: 1, km: '', spend: '', stay: 'wild' }); refresh(); });
   // Checked in h hours ago at the best place of tonight's list; its key.
   const slept = async h => { await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').waitFor({ timeout: 10000 }); return page.evaluate(h => { const k = document.querySelector('#pick .pk').dataset.k, p = getPoi(k); S.checkins.push({ id: 'sm', key: k, lat: p.lat, lon: p.lon, name: p.n || 'Faro', t: Date.now() - h * 36e5, date: today(), nights: 1, km: '', spend: '', stay: 'aire' }); refresh(); closeSheet(); return k; }, h); };
@@ -59,6 +63,10 @@ async function screens(page) {
     ['water and toilet on the trip', async () => { await tripDays(); await page.locator('#rfill button').click({ timeout: 15000 }); await page.locator('#fl-water summary').click(); await page.waitForTimeout(500); }],
     ['water and toilet, lower part', async () => { await tripDays(); await page.locator('#rfill button').click({ timeout: 15000 }); await page.locator('#stKit summary').click(); await page.locator('#flList').evaluate(e => e.scrollIntoView()); await page.waitForTimeout(500); }],
     ['water runs out on the trip', async () => { await tripDays(); await page.locator('#rfill button').waitFor({ timeout: 15000 }); await page.evaluate(() => { route.fill.out = { water: 2, wc: 3 }; openFill(route); }); await page.waitForTimeout(500); }],
+    // A road too low for the van: on the trip, its own screen before and after a way around was looked for.
+    ['too low on the trip', async () => { await tooLowTrip(); await page.locator('#rlow').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
+    ['too low, its screen', async () => { await tooLowTrip(); await page.locator('#rlow button').click(); await page.locator('[data-find]').first().click(); await page.locator('[data-take]').waitFor({ timeout: 15000 }); await page.waitForTimeout(500); }],
+    ['too low, a way around taken', async () => { await tooLowTrip(); await page.locator('#rlow button').click(); await page.locator('[data-find]').first().click(); await page.locator('[data-take]').click({ timeout: 15000 }); await page.waitForFunction(() => route.on?.length && document.querySelector('#rlow button') && !document.querySelector('.busy'), null, { timeout: 15000 }); await page.locator('#rlow button').click(); await page.locator('#lwOn').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); }],
     // The same trip with its map on the phone, then that trip in Me, Offline.
     ['trip kept offline', async () => { await tripDays(); await page.evaluate(async () => { await (await caches.open(KEPT + route.id)).put(META, new Response(JSON.stringify({ id: route.id, from: 'Rättvik', to: '', n: 7, bytes: 23e6, ok: true, full: true }))); await paintKeep(route); $('rkeep').scrollIntoView({ block: 'center' }); }); await page.locator('#rkeep .keep').waitFor(); }],
     ['trips on this phone', async () => { await page.locator('nav button[data-v=me]').click(); await page.locator('#meOff summary').click(); await page.locator('#kept .keep').first().waitFor(); await page.locator('#kept').evaluate(e => e.scrollIntoView({ block: 'center' })); }],

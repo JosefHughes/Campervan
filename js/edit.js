@@ -1,6 +1,6 @@
 // Make a planned trip your own (js/trip.js builds and draws it): swap, add or remove a place, stay longer, skip where you have
 // been, change the order, undo. Each change keeps the rest of the trip as it is and works without signal where it can.
-const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past'];
+const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past', 'round'];
 const tripSnap = st => JSON.stringify([TRIP.map(k => st[k] ?? null), S.been || {}]);
 function tripBack(st, snap) { const [v, been] = JSON.parse(snap); TRIP.forEach((k, i) => { if (v[i] === null) delete st[k]; else st[k] = v[i]; }); S.been = been; refresh(); refreshRoute(); }
 // Runs one change: the old plan stays on screen until the new one is ready, at the same scroll position, and comes back if it fails.

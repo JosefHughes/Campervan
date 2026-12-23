@@ -810,6 +810,35 @@ console.log('Offline');
   await ctx.close();
 }
 
+// Low bridges: a limit on the trip's own road is told from one beside it or on a road that crosses above, and the way around joins the trip.
+{ console.log('Too low for the van');
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06] }); await page.locator('#modal #oGo').click();
+  // Limits in the middle of a piece of the road: how far along the trip, how high, turned from the road, metres to its side.
+  const put = list => page.evaluate(async list => { const c = route.drive.coords, cell = {};
+    for (const [share, h, turn = 0, side = 0] of list) { const i = Math.floor(c.length * share), [a, o] = c[i], [a2, o2] = c[i + 1], k = Math.cos(o * rad), way = Math.atan2((a2 - a) * k, o2 - o), lat = (o + o2) / 2 - Math.sin(way) * side / 111200, lon = (a + a2) / 2 + Math.cos(way) * side / 111200 / k;
+      const at = await lowCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`), sq = lowSq(lat, lon); at.set(sq, [...at.get(sq) || [], { lat, lon, h, b: (way / rad + turn + 360) % 180 }]); }
+    route.low = null; await paintLow(route); return route.low.all.length; }, list);
+  const trip = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); route = { ...newTrip(), n: 4, start: '2027-06-10', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, ...opts }; openRoute(); await (route.kind === 'days' ? planDays(route, 'new') : planRoute(route)); await need('low'); }, opts || {});
+  const row = page.locator('#rlow button'), says = t => row.filter({ hasText: t }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+  await trip(); check(await says('No road too low that we know of') && /van 2.8 m high/.test(await row.innerText()), 'a trip with nothing too low says so, and for which height: ' + await row.innerText());
+  const n = await put([[.1, 2.7], [.12, 2.5, 90], [.14, 2.5, 0, 60], [.16, 3.4]]);
+  check(n === 2 && await says('one place') && /Height limit 2.7 m, \d+ km into the day/.test(await page.locator('[data-low="0"]').innerText()), 'only the low limit on the road itself counts, not one on a road across it or beside it ' + n);
+  await page.locator('#rride').click(); await page.locator('#rdList button').first().waitFor({ timeout: 15000 }); check(/Height limit 2.7 m/.test(await page.locator('#rdList').innerText()), 'the guide for the road warns of it'); await page.locator('#sheet .back:visible').first().click();
+  await row.click(); await settled(page); check(await overflow(page) <= 0, 'its screen fits a small phone');
+  await page.fill('#lwH', '2.2'); await page.locator('#lwH').dispatchEvent('change'); const small = await page.locator('#lwSay').innerText(); await page.fill('#lwH', '3.4'); await page.locator('#lwH').dispatchEvent('change'); const tall = await page.locator('#lwSay').innerText(); await page.fill('#lwH', '2.7'); await page.locator('#lwH').dispatchEvent('change');
+  check(/No road too low/.test(small) && /2 places/.test(tall) && /one place/.test(await page.locator('#lwSay').innerText()) && await page.evaluate(() => S.settings.vHt) === 2.7, 'counted for the height of this van, with 10 cm to spare: ' + [small, tall]);
+  await page.locator('[data-find]').click(); await page.locator('[data-take]').waitFor({ timeout: 15000 }); check(/way around is (just as short|\d+ k?m longer)/.test(await page.locator('[data-at="0"]').innerText()), 'one tap finds a way around: ' + (await page.locator('[data-at="0"]').innerText()).split('\n')[2]);
+  await page.locator('[data-take]').click(); const gone = await says('goes around'), link = await page.evaluate(() => { const [r] = route.on, u = new URL(sheet.querySelector('[data-go="0"]').href); return { past: u.searchParams.get('waypoints').split('|').some(w => hav({ lat: +w.split(',')[0], lon: +w.split(',')[1] }, r.via) < .01), n: u.searchParams.get('waypoints').split('|').length, off: Math.min(...route.drive.coords.map(([lon, lat]) => hav({ lat, lon }, r))) }; });
+  check(gone && link.past && link.n <= 3 && link.off > .3, 'the trip and the day\'s navigation go that way ' + JSON.stringify(link));
+  // Kept with the trip, on this phone and after a reload of it; Undo brings the straight road back.
+  await page.evaluate(async () => { const kept = JSON.parse(JSON.stringify(S.trips[0])); closeSheet(); route = null; S.trips = [kept]; openRoute(); }); check(await says('goes around'), 'opened again, the trip still goes around it');
+  await row.click(); await page.locator('[data-undo]').click(); check(await says('one place'), 'Undo takes the straight road again');
+  // A trip from A to B does the same.
+  await trip({ kind: 'ab', to: { name: 'Malmö', lat: 55.6, lon: 13.0 } }); await row.waitFor({ timeout: 15000 }); await put([[.5, 2.4]]); await row.click(); await page.locator('[data-find]').first().click(); await page.locator('[data-take]').first().click({ timeout: 15000 });
+  check(await says('goes around') && await page.evaluate(() => [...sheet.querySelectorAll('[data-go]')].some(a => /waypoints/.test(a.href))) && !page.errors.length, 'a trip from A to B goes around it too ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
 // Weak signal: the map's tiles never arrive. "Tap where the spot is" must still take the tap, at the place the map shows.
 { console.log('Map tiles that never arrive');
   const { ctx, page } = await open(browser, devices['Pixel 5']);
