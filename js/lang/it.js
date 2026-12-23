@@ -5,6 +5,7 @@ StillI18n({
   countries: {"Andorra": "Andorra", "Albania": "Albania", "Austria": "Austria", "Bosnia and Herz.": "Bosnia ed Erzegovina", "Belgium": "Belgio", "Bulgaria": "Bulgaria", "Switzerland": "Svizzera", "Cyprus": "Cipro", "Czechia": "Cechia", "Germany": "Germania", "Denmark": "Danimarca", "Estonia": "Estonia", "Spain": "Spagna", "Finland": "Finlandia", "France": "Francia", "United Kingdom": "Regno Unito", "Greece": "Grecia", "Croatia": "Croazia", "Hungary": "Ungheria", "Ireland": "Irlanda", "Iceland": "Islanda", "Italy": "Italia", "Lithuania": "Lituania", "Luxembourg": "Lussemburgo", "Latvia": "Lettonia", "Moldova": "Moldavia", "Montenegro": "Montenegro", "Macedonia": "Macedonia del Nord", "Malta": "Malta", "Netherlands": "Paesi Bassi", "Norway": "Norvegia", "Poland": "Polonia", "Portugal": "Portogallo", "Romania": "Romania", "Serbia": "Serbia", "Russia": "Russia", "Sweden": "Svezia", "Slovenia": "Slovenia", "Slovakia": "Slovacchia", "San Marino": "San Marino", "Turkey": "Turchia", "Ukraine": "Ucraina", "Morocco": "Marocco", "Algeria": "Algeria", "Tunisia": "Tunisia", "Belarus": "Bielorussia"},
   dict: {
     "Find a clear sky nearby": "Trova un cielo sereno vicino",
+    "Meet another van": "Incontra un altro camper",
     "Northern lights and stars": "Aurore e stelle",
     "You slept here": "Hai dormito qui",
     "you slept here": "hai dormito qui",

@@ -21,6 +21,7 @@ const want = (size, l, text) => (!ONLY || new RegExp(ONLY).test(`${size} ${l} ${
 
 // Screens a traveller can reach, each opened from the map. Every nav tab and every More menu item is found from the page itself.
 async function screens(page) {
+  const halfwayTo = async () => { await page.evaluate(async () => { await need('meet'); mt = { a: { lat: 59.33, lon: 18.06, name: 'Stockholm' }, b: { lat: 57.71, lon: 11.97, name: 'Göteborg' } }; paintMeet(); }); await page.locator('#mtPick').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); };
   const more = async () => { if (!await page.locator('#dial.open').count()) await page.locator('#moreBtn').click(); await page.waitForTimeout(400); };
   // A trip planned by an earlier screen opens as it was, so these start a new one.
   const planner = async () => { await page.locator('#routeBtn').click(); await page.locator('#rnew:visible, .way:visible').first().waitFor(); if (await page.locator('#rnew').count()) await page.locator('#rnew').click(); await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.waitForFunction(() => route?.from); };
@@ -93,6 +94,12 @@ async function screens(page) {
     ['a spot a van was moved on from', async () => { const k = await slept(3); await page.evaluate(async k => { await need('move'); knock(getPoi(k), 'police', 'night'); await openPoi(k); }, k); await page.locator('#pKnock').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
     // Parts that only show once something arrives or is unfolded: sky tonight on a spot, the check-in extras.
     ['sky tonight', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#sky[style*=block]').waitFor({ timeout: 10000 }); await page.locator('#sky summary').click(); await page.locator('#sky').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
+    // Meet another van: before the other van is known, a friend's link before the location is, the places halfway and the list under them.
+    ['meet another van', async () => { await more(); await page.locator('#meetBtn').click(); await page.locator('#mtAsk').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
+    ['a link to meet', async () => { await page.evaluate(() => { me = null; return openMeet({ lat: 57.71, lon: 11.97 }); }); await page.locator('#mtMe').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
+    ['where is the other van', async () => { await page.evaluate(() => { me = null; return openMeet({ lat: 57.71, lon: 11.97 }); }); await page.locator('[data-van=b]').click(); await page.locator('#rq').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
+    ['places halfway', async () => { await halfwayTo(); }],
+    ['places halfway, lower part', async () => { await halfwayTo(); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
     // Chase the lights: stars near Faro from a spot's sky, the northern lights near Abisko from the map.
     ['clear sky near a spot', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#sky[style*=block]').waitFor({ timeout: 10000 }); if (!await page.locator('#pChase').count()) return; await page.locator('#sky summary').click(); await page.locator('#pChase').click(); await page.locator('#cNight').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
     ['northern lights', async () => { await page.evaluate(() => openLights({ lat: 68.35, lon: 18.83 })); await page.locator('#cNight').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],

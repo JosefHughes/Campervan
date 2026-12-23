@@ -5,6 +5,7 @@ StillI18n({
   countries: {"Andorra": "Andorra", "Albania": "Albania", "Austria": "Austria", "Bosnia and Herz.": "Bosnia y Herzegovina", "Belgium": "Bélgica", "Bulgaria": "Bulgaria", "Switzerland": "Suiza", "Cyprus": "Chipre", "Czechia": "Chequia", "Germany": "Alemania", "Denmark": "Dinamarca", "Estonia": "Estonia", "Spain": "España", "Finland": "Finlandia", "France": "Francia", "United Kingdom": "Reino Unido", "Greece": "Grecia", "Croatia": "Croacia", "Hungary": "Hungría", "Ireland": "Irlanda", "Iceland": "Islandia", "Italy": "Italia", "Lithuania": "Lituania", "Luxembourg": "Luxemburgo", "Latvia": "Letonia", "Moldova": "Moldavia", "Montenegro": "Montenegro", "Macedonia": "Macedonia del Norte", "Malta": "Malta", "Netherlands": "Países Bajos", "Norway": "Noruega", "Poland": "Polonia", "Portugal": "Portugal", "Romania": "Rumanía", "Serbia": "Serbia", "Russia": "Rusia", "Sweden": "Suecia", "Slovenia": "Eslovenia", "Slovakia": "Eslovaquia", "San Marino": "San Marino", "Turkey": "Turquía", "Ukraine": "Ucrania", "Morocco": "Marruecos", "Algeria": "Argelia", "Tunisia": "Túnez", "Belarus": "Bielorrusia"},
   dict: {
     "Find a clear sky nearby": "Buscar un cielo despejado cerca",
+    "Meet another van": "Quedar con otra furgo",
     "Northern lights and stars": "Auroras y estrellas",
     "You slept here": "Dormiste aquí",
     "you slept here": "dormiste aquí",
