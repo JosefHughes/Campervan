@@ -796,5 +796,7 @@ StillI18n({
     "a van was moved on lately": "onlangs een camper weggestuurd",
     "You sleep here tonight:": "Je slaapt hier vannacht:",
     "Which way to park tonight": "Hoe je vannacht parkeert",
+    "How long can we stay?": "Hoe lang kunnen jullie blijven?",
+    "Max stay": "Maximaal verblijf",
   },
 });

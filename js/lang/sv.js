@@ -798,5 +798,7 @@ StillI18n({
     "a van was moved on lately": "en bil fick flytta nyligen",
     "You sleep here tonight:": "Du sover här i natt:",
     "Which way to park tonight": "Så parkerar du i natt",
+    "How long can we stay?": "Så länge kan ni stå här",
+    "Max stay": "Längst",
   },
 });
