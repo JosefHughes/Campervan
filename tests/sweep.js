@@ -159,6 +159,16 @@ const axe = async page => {
   return r.violations.map(v => `axe ${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);
 };
 
+// Nothing in Playwright ends an evaluate() that never returns. Says what a frozen page is doing: the functions it is stuck in, or
+// that it only waits for something that never comes. Set up while the page still answers.
+const watch = async page => {
+  const c = await page.context().newCDPSession(page); await c.send('Debugger.enable');
+  return () => new Promise(ok => {
+    c.on('Debugger.paused', e => ok('in ' + e.callFrames.slice(0, 5).map(f => `${f.functionName || '?'} ${f.url.split('/').pop()}:${f.location.lineNumber + 1}`).join(' < ')));
+    c.send('Debugger.pause').catch(() => {}); setTimeout(ok, 5000, 'waiting, no script running');
+  });
+};
+
 (async () => {
   const browser = await chromium.launch(), found = new Map();
   let screensRun = 0;
@@ -168,7 +178,7 @@ const axe = async page => {
     const { ctx, page } = await phone(browser, device, { at: FARO, locale });
     if (big) await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{-webkit-text-size-adjust:200%;text-size-adjust:200%}'; document.head.append(s); }));
     if (big) { await page.reload(); await page.waitForSelector('#modal.on', { timeout: 10000 }); }
-    const english = l === 'en' ? async () => [] : englishIn(l);
+    const busyWith = await watch(page), english = l === 'en' ? async () => [] : englishIn(l);
     const check = async what => {
       // A control half under the sheet's fixed top bar is mid-scroll, not small: scroll on until none is cut by the bar's edge.
       await page.evaluate(() => { const s = document.querySelector('#sheet.on'), bar = s?.querySelector('.top'); for (let i = 0; bar && i < 6; i++) { const y = bar.getBoundingClientRect().bottom, cut = [...s.querySelectorAll('button, a[href], input, select, textarea, summary')].filter(e => !bar.contains(e) && e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height && r.top < y - 1 && r.bottom > y + 1); if (!cut.length || !s.scrollTop) break; s.scrollBy({ top: Math.min(...cut.map(r => r.top)) - y - 2, behavior: 'instant' }); }
@@ -195,8 +205,11 @@ const axe = async page => {
         if (await page.waitForFunction(() => document.querySelector('#sheet.on'), null, { timeout: 10000 }).then(() => true, () => false)) await page.locator('#sheet.on .x').click();
         await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
         if (process.env.LIST) console.log(`  ${size} ${l} ${text}: ${what}`);
-        await open(); await check(what);
-      } catch (e) { found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
+        const run = async () => { await open(); await check(what); }; let clock;
+        await Promise.race([run(), new Promise((_, no) => { clock = setTimeout(() => no(new Error('frozen')), 90000); })]).finally(() => clearTimeout(clock));
+      } catch (e) {
+        if (e.message === 'frozen') { found.set(`${what}: did not open (frozen, ${await busyWith()})`, [`${size} ${l} ${text}`]); break; }
+        found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
       if (page.errors.length > before) found.set(`${what}: script error ${page.errors.slice(before).join(' | ').slice(0, 120)}`, [`${size} ${l} ${text}`]);
     }
     await ctx.close();
