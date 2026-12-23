@@ -683,7 +683,8 @@ async function boot(hot) {
   // A returning traveller's tonight answer needs the index and tiles, not the map (a new one's welcome leads there).
   const back = !!S.profile, soon = back && location.search.length < 2 && !morningDue(); if (soon) need('tonight');
   // The small index comes first; the map starts while the big files stream in.
-  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+  // A new visitor's phrases go before both, so the next screen is in their language (js/i18n.js).
+  const words = StillLang.rest?.(), get = async u => { await words; const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); };
   const pIdx = get('data/index.json'), pOv = get('data/ov.json').then(unpackOv);
   countriesReady = get('data/countries.json').then(topo => {
     countryFeats = topoFeats(topo).filter(f => f.properties.name !== 'Antarctica');

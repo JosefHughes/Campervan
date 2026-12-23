@@ -60,13 +60,12 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
   await page.goto(BASE + url); await page.waitForSelector('#modal.on', { timeout: 10000 });
   return { ctx, page };
 }
-// English left on screen for a traveller who picked language l: any phrase js/lang/l.js translates but the screen still shows
+// English left on screen for a traveller who picked language l: any phrase its tables translate but the screen still shows
 // in English (numbers and country names swapped for # and %), and English words that language never uses.
 // Spot names, landmarks, credits and anything marked translate=no are skipped.
 function englishIn(l) {
-  const fs = require('fs'), vm = require('vm'), words = s => s.toLowerCase().match(/[a-z']{4,}/g) || [];
-  let t; vm.runInNewContext(fs.readFileSync(`js/lang/${l}.js`, 'utf8'), { window: {}, StillI18n: x => { t = x; } });
-  const { dict, countries } = t, en = new Set(), own = new Set();
+  const words = s => s.toLowerCase().match(/[a-z']{4,}/g) || [];
+  const { dict, countries } = require('./words.js')(l), en = new Set(), own = new Set();
   for (const [k, v] of Object.entries(dict)) { words(k).forEach(w => en.add(w)); words(String(v)).forEach(w => own.add(w)); }
   const arg = [[...en].filter(w => !own.has(w)), Object.keys(dict).filter(k => dict[k] !== k), Object.keys(countries), Object.keys(countries).filter(c => countries[c] !== c)];
   return page => page.evaluate(([EN, KEYS, CN, CX]) => {
@@ -82,7 +81,7 @@ function englishIn(l) {
 // uses (any word of its own phrase table's translations and country names), numbers with units and the app's name are fine.
 function sameAsEnglish(l) {
   let own = [];
-  if (l !== 'en') { const vm = require('vm'); let t; vm.runInNewContext(require('fs').readFileSync(`js/lang/${l}.js`, 'utf8'), { window: {}, StillI18n: x => { t = x; } }); own = [...Object.values(t.dict).map(String), ...Object.values(t.countries)]; }
+  if (l !== 'en') { const t = require('./words.js')(l); own = [...Object.values(t.dict).map(String), ...Object.values(t.countries)]; }
   return (page, en = []) => page.evaluate(([EN, OWN]) => {
     const O = new Set(OWN.flatMap(o => o.toLowerCase().match(/\p{L}{2,}/gu) || [])), out = new Set(); // every word this language itself uses
     const words = t => (t.replace(/\b(km|mm|cm|kg|m\/s|XP|Kp|min|kWh|Stillspot)\b/g, '').toLowerCase().match(/\p{L}{2,}/gu) || []);
