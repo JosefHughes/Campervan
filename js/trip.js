@@ -147,19 +147,6 @@ function bindSun() {
 // ----- route planner (state `route` lives in app.js) -----
 const DRIVE = [2, 3, 4, 6]; // hours of driving a day; six is the most anyone should plan (Josef)
 const KINDS = [['c', 'Coast'], ['l', 'Lakes'], ['m', 'Mountains'], ['f', 'Nature and hikes'], ['t', 'Towns and culture']];
-async function fetchRoute(...ps) {
-  try {
-    const ac = new AbortController(); setTimeout(() => ac.abort(), 12000);
-    const pts = ps.map(p => (+p.lon).toFixed(3) + ',' + (+p.lat).toFixed(3)).join(';');
-    const r = await fetch(API ? `${API}/route/${pts}` : `https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson`, {signal: ac.signal});
-    const j = await r.json(); const rt = j.routes?.[0]; if (!rt) throw 0;
-    return {coords: rt.geometry.coordinates, km: rt.distance / 1000, hours: rt.duration / 3600 * VAN, exact: true};
-  } catch (e) {
-    const coords = [], n = 40; let km = 0;
-    for (let k = 1; k < ps.length; k++) { const a = ps[k - 1], b = ps[k]; km += hav(a, b) * 1.3; for (let i = k > 1 ? 1 : 0; i <= n; i++) coords.push([a.lon + (b.lon - a.lon) * i / n, a.lat + (b.lat - a.lat) * i / n]); }
-    return {coords, km, hours: km / 70, exact: false};
-  }
-}
 // A trip's road, with the ways around low bridges it has taken (js/low.js).
 const tripRoad = async (st, ...ps) => { const rt = await fetchRoute(...ps); return st.round && await need('low') ? roundRoad(st, rt) : rt; };
 // The door to js/ride.js on a planned trip.
@@ -413,7 +400,7 @@ async function planRoute(st) {
 // Sights earn 10 (must-see) or 6 (gem) for a day there (more for longer stays), +60% for each kind you love, +30/15/5% for a
 // gold/silver/bronze medal from travellers, scaled by the forecast when it is known.
 // Greedy: must-sees first, then gems; each time the sight with the most value per added hour, where it fits best, until none fits.
-const VAN = 1.2, KMH = 70, DAYH = 9;
+const KMH = 70, DAYH = 9;
 let legs = null; const NOROAD = '<p class="muted">Planning days needs real road times, and they could not be loaded. Try again with signal.</p>';
 function leg(a, b) {
   const i = legs?.ids.get(a), j = legs?.ids.get(b);

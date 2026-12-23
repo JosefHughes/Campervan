@@ -63,7 +63,7 @@ async function openMove(k) {
     <p class="small" style="margin:14px 0 0"><b>Had a drink, or too tired?</b> <span>Do not drive. Say so, and ask to stay until morning.</span></p>
     ${p ? `<div class="card ask" id="mWarn"><p><b>Warn the next van</b><br><span class="small muted">Who asked you to move? Shared with the date, never where you go next.</span></p><div class="seg">${KWHO.map(([w, l]) => `<button data-who="${w}">${l}</button>`).join('')}</div></div>` : ''}
     <div class="folds">${C.OFFICER?.[cc] ? '<button class="fold" id="mCop">Show an officer</button>' : ''}<button class="fold" id="mAll">All sleep spots near here</button></div>`);
-  if (first) $('mGo').onclick = () => sentTo([first.p.k]);
+  if (first) { $('mGo').onclick = () => sentTo([first.p.k]); navSafe(first.p); }
   sheet.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const q = getPoi(b.dataset.k); sentTo([q.k]); flyTo(q.lon, q.lat, 13); drill(); openPoi(q.k); });
   sheet.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { knock(p, b.dataset.who, partOfDay()); $('mWarn').innerHTML = '<p role="status"><b>Thank you. The next van will know.</b></p>'; });
   if ($('mCop')) $('mCop').onclick = () => { drill(); officerSheet(cc, p); };

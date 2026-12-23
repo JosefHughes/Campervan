@@ -102,6 +102,7 @@ async function openTonight(at) {
   if (bed) $('tPark').onclick = () => { drill(); openPark(bed); };
   if (bed) $('tStay').onclick = () => { drill(); openStay(bed); };
   if (bed) $('tMove').onclick = () => { drill(); openMove(); };
+  if (list.length) navSafe(list[0][0]);
   $('tfb').onclick = () => feedback('tonight');
   if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
   // Filters are one row that scrolls sideways, so places show first; it keeps its scroll when a filter is tapped.

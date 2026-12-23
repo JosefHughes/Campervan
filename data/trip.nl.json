@@ -484,5 +484,12 @@
 "Finding a way around needs signal": "Voor een weg eromheen heb je bereik nodig",
 "Try again when you are online.": "Probeer het opnieuw als je online bent.",
 "The trip goes around it now": "De reis gaat er nu omheen",
-"The guide and the day's navigation go that way too.": "De gids en de navigatie van de dag gaan ook die kant op."
+"The guide and the day's navigation go that way too.": "De gids en de navigatie van de dag gaan ook die kant op.",
+"Height limit # m on the road there": "Hoogtelimiet # m op de weg erheen",
+"Navigate goes around, just as short": "Navigeren gaat eromheen, even kort",
+"Navigate goes around, # km longer": "Navigeren gaat eromheen, # km langer",
+"Navigate goes around, # m longer": "Navigeren gaat eromheen, # m langer",
+"We found no way around nearby": "We vonden geen omweg in de buurt",
+"# km before the place": "# km voor de plek",
+"# m before the place": "# m voor de plek"
 }

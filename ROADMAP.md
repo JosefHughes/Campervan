@@ -10,6 +10,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] Navigate never sends a van under a bridge too low for it: from tonight's best bet, any place, a sight, a meeting point or a night after being moved on, the road there is checked against the van's height and the link to Google Maps goes around, with the limit and the extra km said below the button (js/under.js)
 - [x] Too low for the van: 46,000 height limits in Europe checked against every road of a planned trip, a warning on its day and out loud, and a way around in one tap (js/low.js, tools/heights.py)
 - [x] A planned trip places water and emptying stops on the road before the van runs out, for your tanks and people (js/fill.js)
 - [x] The trip planner bends to the traveller: swap, add or remove a place, been there already, stay longer, Undo; the trip stays saved and opens on today; plan the rest from where you are, a sunnier order when rain is coming, other nights, water stops (js/edit.js)
