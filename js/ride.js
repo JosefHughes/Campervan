@@ -23,7 +23,7 @@ function rideDays(st) {
     const on = ([l, f]) => at[l] + (at[l + 1] - at[l]) * f;
     cut = D.plan.map(d => d.parts?.length ? [on(d.parts[0]), on([d.parts.at(-1)[0], d.parts.at(-1)[2]])] : [0, 0]);
   }
-  return D.days = cut.map(([a, b], i) => ({i, km: b - a, see: D.see[i], night: D.nights[i], pts: pts.filter(p => p.km >= a && p.km <= b).map(p => ({...p, km: p.km - a}))}));
+  return D.days = cut.map(([a, b], i) => ({i, a, km: b - a, see: D.see[i], night: D.nights[i], pts: pts.filter(p => p.km >= a && p.km <= b).map(p => ({...p, km: p.km - a}))}));
 }
 // The point of the road nearest to p: {km along it, off: km beside it, side: 1 right, -1 left}. With a guess, a road driven twice gives the right pass.
 function onRoad(pts, p, max = 1e9, guess = null) {
@@ -39,7 +39,7 @@ function onRoad(pts, p, max = 1e9, guess = null) {
 }
 
 // ----- what there is to say -----
-// kind: stop (planned today), both, fresh or wc (js/fill.js: fill or empty here), see (a sight you pass), view, land (a new country), water, night.
+// kind: low (js/low.js: too low for your van), stop (planned today), both, fresh or wc (js/fill.js: fill or empty here), see (a sight you pass), view, land (a new country), water, night.
 function rideCues(st, day) {
   const {pts, see, night} = day, mon = new Date(st.start || Date.now()).getMonth(), end = pts.at(-1).km, out = [], box = [90, 180, -90, -180];
   for (const p of pts) { box[0] = Math.min(box[0], p.lat); box[1] = Math.min(box[1], p.lon); box[2] = Math.max(box[2], p.lat); box[3] = Math.max(box[3], p.lon); }
@@ -47,6 +47,7 @@ function rideCues(st, day) {
   const put = (kind, p, max, more) => { const r = onRoad(pts, p, max); if (r && r.km > .5) out.push({kind, p, ...r, ...more}); };
   see.forEach(L => put('stop', L, 25, {L}));
   const fills = (st.fill?.stops || []).filter(x => x.d === day.i && !x.night); fills.forEach(x => put(fillKind(x), x.p, 9));
+  (st.low?.all || []).filter(x => x.d === day.i && tooLow(x)).forEach(x => out.push({kind: 'low', p: x, h: x.h, km: x.into, off: 0, side: 0}));
   Object.values(C.LM).filter(L => C.SEE[L.id] && C.WHY[L.id] && close(L) && !see.includes(L) && !(st.pick || []).includes(L.id) && !beenTo(L.id) && inSeason(C.SEE[L.id], mon + 1)).forEach(L => put('see', L, 8, {L}));
   // The country every 2 km, changed only when it stays changed: outlines are rough along a border and out at sea.
   let cc = null, next = null, n = 0, from = 0;
@@ -62,9 +63,9 @@ function rideCues(st, day) {
 }
 // What a stop for the tanks is for (js/fill.js).
 const FILLS = {both: 'Fill water and empty the toilet', fresh: 'Fill water', wc: 'Empty the toilet'}, fillKind = x => x.water && x.wc ? 'both' : x.water ? 'fresh' : 'wc';
-const KIND = {...FILLS, stop: 'Your stop', see: 'Worth a look', view: 'Viewpoint', land: 'New country', water: 'Last drinking water before tonight', night: 'Tonight\'s place'};
+const KIND = {...FILLS, low: 'Too low for your van', stop: 'Your stop', see: 'Worth a look', view: 'Viewpoint', land: 'New country', water: 'Last drinking water before tonight', night: 'Tonight\'s place'};
 // A sentence is a list of parts: a phrase to translate, {n, cc} a name in its own language, {w} text already in yours.
-const cueName = c => c.L ? [{n: shortName(c.L), cc: countryAt(c.p.lat, c.p.lon)}] : c.p?.n ? [{n: c.p.n, cc: countryAt(c.p.lat, c.p.lon)}] : c.cc ? [c.cc] : c.kind === 'night' ? [C.TYPES[c.p.t].label] : [];
+const cueName = c => c.h ? [lowName(c.h)] : c.L ? [{n: shortName(c.L), cc: countryAt(c.p.lat, c.p.lon)}] : c.p?.n ? [{n: c.p.n, cc: countryAt(c.p.lat, c.p.lon)}] : c.cc ? [c.cc] : c.kind === 'night' ? [C.TYPES[c.p.t].label] : [];
 const cueSide = c => c.off > .15 ? [c.side > 0 ? 'on the right' : 'on the left', ...c.off >= 1.5 ? [`${kmFar(c.off)} off the road`] : []] : [];
 const cueText = (c, where) => [[c.after ? 'After that' : where, ...cueSide(c)], [KIND[c.kind], ...cueName(c)], ...c.L && C.WHY[c.L.id] ? [[{w: C.WHY[c.L.id]}]] : c.cc && C.RULES[c.cc] ? [[C.RULES[c.cc].short]] : []];
 const inWords = x => x.n || x.w || window.StillTr?.(x) || x, inHtml = x => x.n || x.w ? `<span translate="no">${esc(x.n || x.w)}</span>` : `<span>${esc(x)}</span>`;
@@ -97,11 +98,11 @@ function openRide(st) {
     ride.el.innerHTML = `${days.length > 1 ? `<select id="rdDay" aria-label="Which day">${days.map(x => `<option value="${x.i}" ${x.i === i ? 'selected' : ''}>Day ${x.i + 1 + (st.past || 0)}</option>`).join('')}</select>` : ''}
       <div id="rdNow"><p class="muted" style="margin:14px 0 0">Tells you out loud what is coming up, in time to turn off: your stops and why, sights you would drive past, the last water and tonight's place. It works without signal.</p></div>
       <div id="rdBtns"></div><h3 style="margin:22px 0 4px"><span>${fmt(ride.km)} km</span></h3>
-      <ul class="list" id="rdList">${ride.cues.map((c, j) => `<li><button data-c="${j}">${c.kind === 'land' ? `<i class="ti" style="--c:var(--gold)">${ICO.road}</i>` : typeIcon(c.L ? 'view' : c.p.t)}<span><b>${cueName(c).map(inHtml).join('') || `<span>${KIND[c.kind]}</span>`}</b><small>${cueName(c).length ? `<span>${KIND[c.kind]}</span>` : ''}${cueSide(c).map(x => ` · <span>${x}</span>`).join('')}</small></span><span class="km">${kmFar(c.km)}</span></button></li>`).join('')}</ul>
+      <ul class="list" id="rdList">${ride.cues.map((c, j) => `<li><button data-c="${j}">${c.kind === 'land' || c.h ? `<i class="ti" style="--c:var(--${c.h ? 'bad' : 'gold'})">${c.h ? LOWI : ICO.road}</i>` : typeIcon(c.L ? 'view' : c.p.t)}<span><b>${cueName(c).map(inHtml).join('') || `<span>${KIND[c.kind]}</span>`}</b><small>${cueName(c).length ? `<span>${KIND[c.kind]}</span>` : ''}${cueSide(c).map(x => ` · <span>${x}</span>`).join('')}</small></span><span class="km">${kmFar(c.km)}</span></button></li>`).join('')}</ul>
       ${ride.cues.length ? '' : '<p class="muted">A quiet road: we know of nothing to point out on it yet.</p>'}
       <p class="small muted" style="margin:16px 0 0">Keep Stillspot on the screen with the sound on, and let the car or another phone show the way. Start it before you set off, or hand it to a passenger. Your position stays on this phone.</p>${credits(ride.cues.filter(c => c.L).map(c => c.L.id))}`;
     if (rq('#rdDay')) rq('#rdDay').onchange = async e => { await show(+e.target.value); $('rdDay')?.focus({preventScroll: true}); };
-    rq('#rdList').onclick = e => { const c = ride.cues[e.target.closest('[data-c]')?.dataset.c]; if (!c) return; if (c.kind === 'land') return tell(cueText(c, `After ${kmFar(c.km)}`), c); drill(); c.L ? openLandmark(c.L.id) : openPoi(c.p.k); };
+    rq('#rdList').onclick = e => { const c = ride.cues[e.target.closest('[data-c]')?.dataset.c]; if (!c) return; if (c.kind === 'land' || c.h) return tell(cueText(c, `After ${kmFar(c.km)}`), c); drill(); c.L ? openLandmark(c.L.id) : openPoi(c.p.k); };
     rideBtns();
   };
   show(now.i);
@@ -114,7 +115,7 @@ function rideBtns() {
 }
 // What is being said, large enough for a glance: a sight fills the card with its photo.
 function rideNow(c, [[...where], what, why]) {
-  const L = c.L, top = `<small>${where.map(inHtml).join(' · ')}</small>`, name = `<b>${what.slice(1).map(inHtml).join('') || inHtml(what[0])}</b>`, sub = why ? `<small class="why">${why.map(inHtml).join('')}</small>` : '';
+  const L = c.L, top = `<small>${where.map(inHtml).join(' · ')}</small>`, name = `<b>${what.slice(1).map(inHtml).join('') || inHtml(what[0])}</b>`, sub = why || c.h ? `<small class="why">${(why || [what[0]]).map(inHtml).join('')}</small>` : '';
   rq('#rdNow').innerHTML = `<div class="shot rd" data-kind="${c.kind}">${L && C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async">` : ''}<span class="cap">${top}${name}${sub}</span></div>`;
   rq('#rdList').querySelectorAll('button').forEach((b, j) => b.classList.toggle('now', ride.cues[j] === c));
 }
@@ -153,7 +154,7 @@ const rideNext = () => { const c = ride.cues.find(c => c.km > ride.s + .3); c ? 
 // Says the next thing that is due: about six minutes ahead (3 to 10 km), once more when you are nearly at a stop, and the light before it goes.
 function rideSay() {
   if (ride.on !== 'go' || ride.busy || ride.away || ride.s == null) return;
-  const s = ride.s, left = ride.km - s, lead = Math.min(10, Math.max(3, ride.v / 10)), stop = c => /^(stop|night)$/.test(c.kind) && !c.after;
+  const s = ride.s, left = ride.km - s, lead = Math.min(10, Math.max(3, ride.v / 10)), stop = c => /^(stop|night|low)$/.test(c.kind) && !c.after;
   const near = ride.cues.find(c => stop(c) && !c.close && c.km > s - .3 && c.km - s <= .8), c = near || ride.cues.find(c => !c.said && c.km > s && c.km - s <= lead);
   if (c) { const close = c === near; c.said = true; if (close) c.close = true; const words = cueText(c, `In ${kmFar(c.km - s)}`); return void tell(close ? [['Almost there', ...cueSide(c)], words[1]] : words, c); }
   if (!ride.dusk && left > 15) {

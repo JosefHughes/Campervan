@@ -41,6 +41,9 @@ const same = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 
   const a = rd('sleep.json').map(r => key([r[0], r[1], r[2], r[4] >= 50])).sort(), b = unpack(rd('ov.json')).map(key).sort(); return a.length > 0 && a.join('|') === b.join('|'); };
 ok(same(T), 'merge writes data/ov.json with the same spots as data/sleep.json');
 ok(same(ROOT), 'data/ov.json matches data/sleep.json (run python3 tools/overview.py)');
+// Height limits (js/low.js): a file for every square of Europe, so an empty one is an answer too; none below what a car needs or above any van.
+const lows = fs.readdirSync(path.join(ROOT, 'data/low')).map(f => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/low', f))));
+ok(lows.length === 40 && lows.reduce((n, l) => n + l.h.length, 0) > 40000 && lows.every(l => l.a.length === l.h.length && l.o.length === l.h.length && l.b.length === l.h.length && l.h.every(h => h >= 199 && h <= 380) && l.b.every(b => b >= 0 && b < 60)), 'height limits are complete and between 2 and 3.8 m');
 // Truth tiers on the pages: a recent OSM survey is Verified, a recent read of its own website is Likely, map data only is Unchecked.
 const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
 fs.writeFileSync(path.join(T, 'data/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent}, 'osm', 70],

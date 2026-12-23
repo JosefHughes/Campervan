@@ -30,6 +30,10 @@ async function screens(page) {
     await planner();
     await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
   };
+  const tooLowTrip = async () => {
+    await tripDays(); await page.locator('#rlow button').waitFor({ timeout: 15000 });
+    await page.evaluate(async () => { const c = route.drive.coords, i = Math.floor(c.length * .1), [a, o] = c[i], [a2, o2] = c[i + 1], lat = (o + o2) / 2, lon = (a + a2) / 2, cell = await lowCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`); cell.set(lowSq(lat, lon), [{ lat, lon, h: 2.6, b: (Math.atan2((a2 - a) * Math.cos(o * rad), o2 - o) / rad + 360) % 180 }]); route.low = null; await paintLow(route); });
+  };
   const nearSiljan = () => page.evaluate(async () => { await need('trip'); S.checkins.push({ id: 'sw', t: 1, key: null, lat: C.LM.siljan.lat + .08, lon: C.LM.siljan.lon, name: 'Rättvik', cc: 'Sweden', date: today(), nights: 1, km: '', spend: '', stay: 'wild' }); refresh(); });
   // Checked in h hours ago at the best place of tonight's list; its key.
   const slept = async h => { await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').waitFor({ timeout: 10000 }); return page.evaluate(h => { const k = document.querySelector('#pick .pk').dataset.k, p = getPoi(k); S.checkins.push({ id: 'sm', key: k, lat: p.lat, lon: p.lon, name: p.n || 'Faro', t: Date.now() - h * 36e5, date: today(), nights: 1, km: '', spend: '', stay: 'aire' }); refresh(); closeSheet(); return k; }, h); };
@@ -59,6 +63,10 @@ async function screens(page) {
     ['water and toilet on the trip', async () => { await tripDays(); await page.locator('#rfill button').click({ timeout: 15000 }); await page.locator('#fl-water summary').click(); await page.waitForTimeout(500); }],
     ['water and toilet, lower part', async () => { await tripDays(); await page.locator('#rfill button').click({ timeout: 15000 }); await page.locator('#stKit summary').click(); await page.locator('#flList').evaluate(e => e.scrollIntoView()); await page.waitForTimeout(500); }],
     ['water runs out on the trip', async () => { await tripDays(); await page.locator('#rfill button').waitFor({ timeout: 15000 }); await page.evaluate(() => { route.fill.out = { water: 2, wc: 3 }; openFill(route); }); await page.waitForTimeout(500); }],
+    // A road too low for the van: on the trip, its own screen before and after a way around was looked for.
+    ['too low on the trip', async () => { await tooLowTrip(); await page.locator('#rlow').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
+    ['too low, its screen', async () => { await tooLowTrip(); await page.locator('#rlow button').click(); await page.locator('[data-find]').first().click(); await page.locator('[data-take]').waitFor({ timeout: 15000 }); await page.waitForTimeout(500); }],
+    ['too low, a way around taken', async () => { await tooLowTrip(); await page.locator('#rlow button').click(); await page.locator('[data-find]').first().click(); await page.locator('[data-take]').click({ timeout: 15000 }); await page.waitForFunction(() => route.on?.length && document.querySelector('#rlow button') && !document.querySelector('.busy'), null, { timeout: 15000 }); await page.locator('#rlow button').click(); await page.locator('#lwOn').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); }],
     // The same trip with its map on the phone, then that trip in Me, Offline.
     ['trip kept offline', async () => { await tripDays(); await page.evaluate(async () => { await (await caches.open(KEPT + route.id)).put(META, new Response(JSON.stringify({ id: route.id, from: 'Rättvik', to: '', n: 7, bytes: 23e6, ok: true, full: true }))); await paintKeep(route); $('rkeep').scrollIntoView({ block: 'center' }); }); await page.locator('#rkeep .keep').waitFor(); }],
     ['trips on this phone', async () => { await page.locator('nav button[data-v=me]').click(); await page.locator('#meOff summary').click(); await page.locator('#kept .keep').first().waitFor(); await page.locator('#kept').evaluate(e => e.scrollIntoView({ block: 'center' })); }],
@@ -151,6 +159,16 @@ const axe = async page => {
   return r.violations.map(v => `axe ${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(' ')}`);
 };
 
+// Nothing in Playwright ends an evaluate() that never returns. Says what a frozen page is doing: the functions it is stuck in, or
+// that it only waits for something that never comes. Set up while the page still answers.
+const watch = async page => {
+  const c = await page.context().newCDPSession(page); await c.send('Debugger.enable');
+  return () => new Promise(ok => {
+    c.on('Debugger.paused', e => ok('in ' + e.callFrames.slice(0, 5).map(f => `${f.functionName || '?'} ${f.url.split('/').pop()}:${f.location.lineNumber + 1}`).join(' < ')));
+    c.send('Debugger.pause').catch(() => {}); setTimeout(ok, 5000, 'waiting, no script running');
+  });
+};
+
 (async () => {
   const browser = await chromium.launch(), found = new Map();
   let screensRun = 0;
@@ -160,7 +178,7 @@ const axe = async page => {
     const { ctx, page } = await phone(browser, device, { at: FARO, locale });
     if (big) await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{-webkit-text-size-adjust:200%;text-size-adjust:200%}'; document.head.append(s); }));
     if (big) { await page.reload(); await page.waitForSelector('#modal.on', { timeout: 10000 }); }
-    const english = l === 'en' ? async () => [] : englishIn(l);
+    const busyWith = await watch(page), english = l === 'en' ? async () => [] : englishIn(l);
     const check = async what => {
       // A control half under the sheet's fixed top bar is mid-scroll, not small: scroll on until none is cut by the bar's edge.
       await page.evaluate(() => { const s = document.querySelector('#sheet.on'), bar = s?.querySelector('.top'); for (let i = 0; bar && i < 6; i++) { const y = bar.getBoundingClientRect().bottom, cut = [...s.querySelectorAll('button, a[href], input, select, textarea, summary')].filter(e => !bar.contains(e) && e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height && r.top < y - 1 && r.bottom > y + 1); if (!cut.length || !s.scrollTop) break; s.scrollBy({ top: Math.min(...cut.map(r => r.top)) - y - 2, behavior: 'instant' }); }
@@ -187,8 +205,11 @@ const axe = async page => {
         if (await page.waitForFunction(() => document.querySelector('#sheet.on'), null, { timeout: 10000 }).then(() => true, () => false)) await page.locator('#sheet.on .x').click();
         await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
         if (process.env.LIST) console.log(`  ${size} ${l} ${text}: ${what}`);
-        await open(); await check(what);
-      } catch (e) { found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
+        const run = async () => { await open(); await check(what); }; let clock;
+        await Promise.race([run(), new Promise((_, no) => { clock = setTimeout(() => no(new Error('frozen')), 90000); })]).finally(() => clearTimeout(clock));
+      } catch (e) {
+        if (e.message === 'frozen') { found.set(`${what}: did not open (frozen, ${await busyWith()})`, [`${size} ${l} ${text}`]); break; }
+        found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
       if (page.errors.length > before) found.set(`${what}: script error ${page.errors.slice(before).join(' | ').slice(0, 120)}`, [`${size} ${l} ${text}`]);
     }
     await ctx.close();
