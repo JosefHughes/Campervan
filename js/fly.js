@@ -129,9 +129,9 @@ const flyAll = () => { const b = fly.st.drive.coords.reduce((bb, c) => bb.extend
 function flyLoop(mine, now) {
   if (fly !== mine || !mine.el.isConnected || !sheet.classList.contains('on')) return flyStop(mine);
   requestAnimationFrame(n => flyLoop(mine, n));
-  // A phone that can't keep up draws fewer pixels first, then a flat map.
-  if (fly.on) { fly.slow = Math.max(0, fly.slow + (now - fly.last > 70 ? 1 : -.5)); if (fly.slow > 40) { fly.slow = 0; fly.map.getPixelRatio() > 1 ? fly.map.setPixelRatio(1) : fly.map.setTerrain(null); } }
-  let dt = Math.min(.1, (now - fly.last) / 1000), x = fly.shots[fly.i]; fly.last = now; const m = fly.map, here = m.areTilesLoaded();
+  // A phone that can't keep up draws fewer pixels after three slow seconds, then a flat map.
+  const gap = (now - fly.last) / 1000; if (fly.on && gap < 2) { fly.slow = Math.max(0, fly.slow + (gap > .07 ? gap : -gap / 2)); if (fly.slow > 3) { fly.slow = 0; fly.map.getPixelRatio() > 1 ? fly.map.setPixelRatio(1) : fly.map.setTerrain(null); } }
+  let dt = Math.min(.25, gap), x = fly.shots[fly.i]; fly.last = now; const m = fly.map, here = m.areTilesLoaded();
   // Weak signal: the first picture waits for the map (5 s at most), after that the flight slows down until the map has caught up.
   if (!here) dt *= x.kind === 'all' ? +(now > fly.wait) : .45;
   if (fly.on) { fly.t += dt; if (fly.t >= x.s) { flyTurn(fly.i + 1); x = fly.shots[fly.i]; } }
