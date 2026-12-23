@@ -46,8 +46,8 @@ const lows = fs.readdirSync(path.join(ROOT, 'data/low')).map(f => JSON.parse(fs.
 ok(lows.length === 40 && lows.reduce((n, l) => n + l.h.length, 0) > 40000 && lows.every(l => l.a.length === l.h.length && l.o.length === l.h.length && l.b.length === l.h.length && l.h.every(h => h >= 199 && h <= 380) && l.b.every(b => b >= 0 && b < 60)), 'height limits are complete and between 2 and 3.8 m');
 // Truth tiers on the pages: a recent OSM survey is Verified, a recent read of its own website is Likely, map data only is Unchecked.
 const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
-fs.writeFileSync(path.join(T, 'data/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent}, 'osm', 70],
-  ['camp', -8.66, 37.1, 'Website camp', {_web: {t: recent}}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50]]));
+fs.writeFileSync(path.join(T, 'data/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent, _n: [80, 0, 20]}, 'osm', 70],
+  ['camp', -8.66, 37.1, 'Website camp', {_web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50]]));
 fs.writeFileSync(path.join(T, 'data/community.json'), JSON.stringify({reports: [{spot_key: 'camp:-8.6400:37.1000', overnight: 'yes', quiet: 4, device: 'd1', created_at: new Date(Date.now() - 5 * 864e5).toISOString()}]}));
 execFileSync('node', [path.join(T, 'tools/spot_pages.js'), path.join(T, '_site'), 'https://stillspot.app/'], {stdio: 'ignore'});
 const pages = fs.readdirSync(path.join(T, '_site/s'), {recursive: true}).filter(f => /\.html$/.test(f)).map(f => fs.readFileSync(path.join(T, '_site/s', f), 'utf8'));
@@ -57,6 +57,7 @@ ok(/Inte kontrollerad av en resenär än|Not checked by a traveller yet/.test(pa
 const sp = (n, pre = '') => pages.find(p => p.includes(`<h1>${n}`) && p.includes(`<html lang="${pre || 'en'}"`)) || '';
 ok(sp('Surveyed camp').includes('class="t-verified">Verified</b>'), 'surveyed spot page says Verified');
 ok(sp('Website camp').includes('class="t-likely">Likely</b>'), 'website-checked spot page says Likely');
+ok(/Railway about 80 m away, trains may pass/.test(sp('Surveyed camp')) && /Likely quiet at night/.test(sp('Website camp')) && !/quiet at night|Railway/.test(sp('Old aire')) && /Bahnlinie etwa 80 m/.test(sp('Surveyed camp', 'de')), 'a page says how near the railway is, or that it is likely quiet, and nothing when nobody measured');
 ok(sp('Old aire').includes('class="t-unchecked">Unchecked: map data only</b>'), 'a survey older than a year is Unchecked');
 ok(sp('Surveyed camp', 'de').includes('>Bestätigt</b>') && sp('Old aire', 'nl').includes('>Niet gecontroleerd: alleen kaartgegevens</b>'), 'German and Dutch pages carry the tier');
 ok(sp('Surveyed camp', 'fr').includes('>Vérifié</b>') && sp('Old aire', 'fr').includes('>Non vérifié : données cartographiques seulement</b>') && /hreflang="fr"/.test(sp('Surveyed camp')), 'French pages carry the tier and are linked from the English one');

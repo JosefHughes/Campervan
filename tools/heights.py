@@ -49,8 +49,8 @@ def limits(cls, rules, line):
     return out
 
 
-def read():
-    """Every road in the box with a limit for vehicles: (class, rules, line)."""
+def segments(cols, pick, box=BOX):
+    """Every road or railway in the box whose columns pass pick(table) -> row numbers, as (its columns, its geometry as WKB)."""
     import pyarrow as pa, pyarrow.fs as pf, pyarrow.parquet as pq
     pa.set_io_thread_count(64)
     fs, top = pf.S3FileSystem(anonymous=True, region='us-west-2'), 'overturemaps-us-west-2/release/'
@@ -63,18 +63,25 @@ def read():
         col = {f.metadata.schema.column(i).path: i for i in range(len(f.metadata.schema))}
         for g in range(f.metadata.num_row_groups):
             edge = lambda k: f.metadata.row_group(g).column(col['bbox.' + k]).statistics
-            if edge('xmin').min > BOX[2] or edge('xmax').max < BOX[0] or edge('ymin').min > BOX[3] or edge('ymax').max < BOX[1]:
+            if edge('xmin').min > box[2] or edge('xmax').max < box[0] or edge('ymin').min > box[3] or edge('ymax').max < box[1]:
                 continue
-            rows = f.read_row_group(g, columns=['class', 'access_restrictions']).to_pylist()
-            hit = [i for i, r in enumerate(rows) if any(((x['when'] or {}).get('vehicle')) for x in r['access_restrictions'] or [])]
-            for i, y in zip(hit, f.read_row_group(g, columns=['geometry']).take(hit).to_pylist() if hit else []):
-                n = struct.unpack_from('<I', y['geometry'], 5)[0]
-                xy = struct.unpack_from('<%dd' % (2 * n), y['geometry'], 9)
-                out.append((rows[i]['class'], rows[i]['access_restrictions'], list(zip(xy[::2], xy[1::2]))))
+            rows = f.read_row_group(g, columns=cols)
+            hit = pick(rows)
+            if len(hit):
+                out += zip(rows.take(hit).to_pylist(), f.read_row_group(g, columns=['geometry']).take(hit)['geometry'].to_pylist())
         return out
     with ThreadPoolExecutor(16) as pool:
         for part in pool.map(one, files):
             yield from part
+
+
+def read():
+    """Every road in the box with a limit for vehicles: (class, rules, line)."""
+    pick = lambda t: [i for i, rules in enumerate(t['access_restrictions'].to_pylist()) if any((x['when'] or {}).get('vehicle') for x in rules or [])]
+    for r, wkb in segments(['class', 'access_restrictions'], pick):
+        n = struct.unpack_from('<I', wkb, 5)[0]
+        xy = struct.unpack_from('<%dd' % (2 * n), wkb, 9)
+        yield r['class'], r['access_restrictions'], list(zip(xy[::2], xy[1::2]))
 
 
 def write(roads):

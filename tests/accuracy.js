@@ -26,6 +26,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     for (const k of ['_ed', 'check_date', 'survey:date']) if (g[k] && (!DATE.test(g[k]) || g[k] > TODAY)) fail(`${f}: ${name} ${k}=${g[k]}`);
     if (g._web && !(DATE.test(g._web.t) && g._web.t <= TODAY)) fail(`${f}: ${name} website check date ${g._web.t}`);
     if (g._reg && !(DATE.test(g._reg.t) && g._reg.t <= TODAY && g._reg.w && g._reg.s)) fail(`${f}: ${name} register match incomplete`);
+    if (g._n && !(g._n.length === 3 && g._n.every(m => m === 0 || m >= 10 && m <= 1000))) fail(`${f}: ${name} noise distances ${g._n}`);
     if (t !== 'camp' && t !== 'mh') continue;
     n.sleep++; n[src === 'ov' ? 'ov' : 'osm']++; if (g._dir) n.dir++; if (g._ed) n.dated++; if (g._reg) n.reg++; if (g._web) n.web++; if (g.check_date || g['survey:date']) n.survey++;
     sleep.push({t, lon, lat, g});

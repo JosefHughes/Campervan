@@ -137,7 +137,7 @@ function sunPage(s, lang, st, ld) {
   const fresh = st.last ? L.checked(ago(st.last, lang), st.n) : st.official ? L.official(ago(st.official, lang)) : st.survey ? L.surveyed(ago(st.survey, lang)) : st.ed ? L.edited(ago(st.ed, lang)) : L.unchecked;
   const nb = near(s);
   const body = `<p>${label} · ${esc(ccn)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
-<p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${st.ov === 'likely' && REGW[g._reg?.s] ? L.reg(REGW[g._reg.s]) : L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${tierLine(st, lang)}${fresh}</p>${viewLine(g, lang)}
+<p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${st.ov === 'likely' && REGW[g._reg?.s] ? L.reg(REGW[g._reg.s]) : L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${tierLine(st, lang)}${fresh}</p>${viewLine(g, lang)}${noiseLine(g, lang)}
 ${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${st.top ? `<p>${L.top(st.top)}</p>` : ''}
 ${st.notes.length ? `<h2>${L.notes}</h2><ul>${st.notes.map(r => `<li>${esc(r.note)} <small>(${ago(Date.parse(r.created_at), lang)})</small></li>`).join('')}</ul>` : ''}
@@ -161,6 +161,16 @@ function viewLine(g, lang) {
   const k = any(24, 30) ? 1 : any(6, 12) ? 2 : n >= 4 ? 3 : v.p >= 60 && v.o >= 60 ? 4 : hills >= 8 ? 5 : 6;
   return `<p class="ok">${L[0]}: ${L[k]} <small>(${L[7]})</small></p>`;
 }
+// Trains and motorways that can spoil a night, or none about (tools/noise.py, tag _n; same limits as NOISE in js/spot.js).
+const NW = {en: ['Likely quiet at night: no railway or motorway within 1 km', 'Railway about # m away, trains may pass at night', 'Motorway about # m away', 'worked out from the map'],
+  sv: ['Troligen lugnt på natten: ingen järnväg eller motorväg inom 1 km', 'Järnväg cirka # m bort, tåg kan passera på natten', 'Motorväg cirka # m bort', 'beräknat från kartan'],
+  de: ['Nachts wahrscheinlich ruhig: keine Bahnlinie oder Autobahn im Umkreis von 1 km', 'Bahnlinie etwa # m entfernt, nachts können Züge fahren', 'Autobahn etwa # m entfernt', 'aus der Karte berechnet'],
+  fr: ['Nuit probablement calme : ni voie ferrée ni autoroute à moins de 1 km', 'Voie ferrée à environ # m, des trains peuvent passer la nuit', 'Autoroute à environ # m', 'calculé à partir de la carte'],
+  nl: ['Waarschijnlijk rustig: geen spoorlijn of snelweg binnen 1 km', "Spoorlijn op ongeveer # m, er kunnen 's nachts treinen rijden", 'Snelweg op ongeveer # m', 'berekend uit de kaart']};
+function noiseLine(g, lang) {
+  if (!g._n) return ''; const [rail, mw, road] = g._n, L = NW[lang] || NW.en, loud = [rail && rail <= 200 && L[1].replace('#', rail), mw && mw <= 250 && L[2].replace('#', mw)].filter(Boolean);
+  return loud.length ? `<p>${loud.join('. ')} <small>(${L[3]})</small></p>` : rail || mw || road && road <= 300 ? '' : `<p class="ok">${L[0]} <small>(${L[3]})</small></p>`;
+}
 const dir = path.join(OUT, 's'); fs.mkdirSync(dir, {recursive: true});
 fs.writeFileSync(path.join(dir, 's.css'), '.bad{color:#ff8a7a;font-weight:600}.t-verified{color:#7fd17a}.t-likely{color:#ffb020}.t-unchecked{color:#9bb}body{margin:0;font:17px/1.55 system-ui,sans-serif;background:#0f2a30;color:#f3efe6}header,main,footer{max-width:760px;margin:0 auto;padding:14px 18px}.logo{font-weight:700;color:#ffb020;text-decoration:none;font-size:20px}h1{font-size:28px;line-height:1.2;margin:8px 0}a{color:#7fd1e0}.ok{color:#7fd17a;font-weight:600}.btn{display:inline-block;background:#ff5d3a;color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:600;margin:6px 8px 6px 0}.alt{background:#1f4a52}ul{padding-left:20px}footer{color:#9bb;font-size:13px}');
 const byCountry = new Map();
@@ -173,7 +183,7 @@ for (const s of spots) {
     : `${s.n} is a ${label.toLowerCase()} in ${s.cc}.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} See if overnight stays are allowed, recent traveller checks, weather and nearby spots.`;
   const fresh = st.last ? L.checked(ago(st.last, sv), st.n) : st.official ? L.official(ago(st.official, sv)) : st.survey ? L.surveyed(ago(st.survey, sv)) : st.ed ? L.edited(ago(st.ed, sv)) : L.unchecked;
   const body = `<p>${label} · ${esc(cc)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
-<p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${st.ov === 'likely' && REGW[g._reg?.s] ? L.reg(REGW[g._reg.s]) : L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${tierLine(st, sv ? 'sv' : 'en')}${fresh}</p>${viewLine(g, sv ? 'sv' : 'en')}
+<p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${st.ov === 'likely' && REGW[g._reg?.s] ? L.reg(REGW[g._reg.s]) : L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${tierLine(st, sv ? 'sv' : 'en')}${fresh}</p>${viewLine(g, sv ? 'sv' : 'en')}${noiseLine(g, sv ? 'sv' : 'en')}
 ${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${st.top ? `<p>${L.top(st.top)}</p>` : ''}
 ${st.notes.length ? `<h2>${sv ? 'Anteckningar från resenärer' : 'Traveller notes'}</h2><ul>${st.notes.map(r => `<li>${esc(r.note)} <small>(${ago(Date.parse(r.created_at), sv)})</small></li>`).join('')}</ul>` : ''}

@@ -108,7 +108,7 @@ def repeats(rows):
                         while len(o) < 5: o.append({} if len(o) == 4 else '')
                         if isinstance(o[4], dict):
                             for t, v in r[4].items():
-                                if t not in o[4] and t not in ('_view', '_scenic', '_kid'): o[4][t] = v
+                                if t not in o[4] and t not in ('_view', '_scenic', '_kid', '_n'): o[4][t] = v
                     break
             else: kept.append(i)
     # An Overture copy at the wrong address: same website host as another listing whose name holds all its distinctive
