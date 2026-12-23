@@ -25,8 +25,8 @@ jobs:
         run: pip install -q numpy pillow && python3 tools/views.py --selftest
       - name: Noise distance self-test
         run: pip install -q shapely && python3 tools/noise.py --selftest
-      - name: Height limit self-test
-        run: python3 tools/heights.py --selftest
+      - name: Road limit self-test
+        run: python3 tools/limits.py --selftest
       - name: No old app name outside the migration code
         run: "! git grep -n -i 'roam[q]uest' -- . ':!js/legacy.js' ':!tests/legacy.js'"
       - name: Spot data and quest accuracy

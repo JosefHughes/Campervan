@@ -1,7 +1,7 @@
 name: OSM extras
 # Monthly: scan the OpenStreetMap planet on AWS open data for dump stations, motorhome water points, LPG,
 # caravan sites, motorhome car parks and road rest areas (points and areas), and merge them into the map tiles; marks
-# motorhome parkings and rest areas with a public toilet within 150 m. Height limits on the roads (data/low) come along. Free, no keys.
+# motorhome parkings and rest areas with a public toilet within 150 m. Limits on the roads (data/limit) come along. Free, no keys.
 on:
   schedule:
     - cron: '41 3 2 * *'
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install pyarrow numpy
       - run: python3 tools/osm_scan.py 16 /tmp/osm_found.json
-      - run: python3 tools/heights.py && cp -r data/low /tmp/low
+      - run: python3 tools/limits.py && cp -r data/limit /tmp/limit
       - name: Merge into the tiles and commit
         # The scan takes hours and other jobs change the same tiles meanwhile (a rebase then conflicts, and the
         # 2026-12-20 run lost its 4,514 rest areas that way): on a failed push, start again from the branch as it is
@@ -27,7 +27,7 @@ jobs:
         run: |
           git config user.name "stillspot-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          apply() { python3 tools/merge_osm.py /tmp/osm_found.json && python3 tools/toilets.py && python3 tools/clean_places.py && cp /tmp/low/* data/low/; }
+          apply() { python3 tools/merge_osm.py /tmp/osm_found.json && python3 tools/toilets.py && python3 tools/clean_places.py && cp /tmp/limit/* data/limit/; }
           for i in 1 2 3 4 5; do
             git fetch -q origin ${{ github.ref_name }} && git reset -q --hard FETCH_HEAD
             apply

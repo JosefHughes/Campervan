@@ -166,7 +166,7 @@ StillI18n({
     'The Van': "Le fourgon", 'Paint': "Peinture", 'Roof': "Toit", 'Gear': "Équipement", 'Wheels': "Roues", 'Decals': "Stickers", 'Equipped': "Équipé", 'Tap to equip': "Touchez pour équiper",
     'Coins come from nights on the road, verifying spots and quests.': "Vous gagnez des pièces avec vos nuits sur la route, vos vérifications de lieux et vos quêtes.",
     'Edit profile': "Modifier le profil", 'Settings': "Réglages", 'Currency': "Devise", 'Daily budget': "Budget par jour", 'Fuel use (L/# km)': "Consommation (L/# km)", 'Fuel price per litre': "Prix du carburant au litre",
-    'Vehicle length (m)': "Longueur du véhicule (m)", 'Vehicle height (m)': "Hauteur du véhicule (m)", 'Not set': "Non renseigné", 'Language': "Langue", 'Phone language': "Langue du téléphone",
+    'Vehicle length (m)': "Longueur du véhicule (m)", 'Vehicle width (m)': 'Largeur du véhicule (m)', 'Vehicle weight (t)': 'Poids du véhicule (t)', 'Vehicle height (m)': "Hauteur du véhicule (m)", 'Not set': "Non renseigné", 'Language': "Langue", 'Phone language': "Langue du téléphone",
     'Places with a lower height or length limit are left out of your sleep list.': "Les lieux avec une limite de hauteur ou de longueur inférieure sont exclus de votre liste.",
     'Simple mode: bigger text, no game elements': "Mode simple : texte plus grand, sans jeu", 'Sound effects': "Effets sonores", 'Offline': "Hors ligne",
     "Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, plan a trip and tap Take the map with you.": "Enregistrez tous les lieux d’un pays sur cet appareil pour que la liste et les fiches fonctionnent sans réseau. Pour avoir aussi la carte, planifiez un voyage et touchez Emportez la carte.",

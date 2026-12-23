@@ -166,7 +166,7 @@ StillI18n({
     'The Van': 'De camper', 'Paint': 'Lak', 'Roof': 'Dak', 'Gear': 'Uitrusting', 'Wheels': 'Wielen', 'Decals': 'Stickers', 'Equipped': 'Gekozen', 'Tap to equip': 'Tik om te kiezen',
     'Coins come from nights on the road, verifying spots and quests.': 'Munten verdien je met nachten onderweg, het controleren van plekken en quests.',
     'Edit profile': 'Profiel bewerken', 'Settings': 'Instellingen', 'Currency': 'Valuta', 'Daily budget': 'Dagbudget', 'Fuel use (L/# km)': 'Verbruik (l/# km)', 'Fuel price per litre': 'Brandstofprijs per liter',
-    'Vehicle length (m)': 'Lengte voertuig (m)', 'Vehicle height (m)': 'Hoogte voertuig (m)', 'Not set': 'Niet ingesteld', 'Language': 'Taal', 'Phone language': 'Taal van de telefoon',
+    'Vehicle length (m)': 'Lengte voertuig (m)', 'Vehicle width (m)': 'Breedte van het voertuig (m)', 'Vehicle weight (t)': 'Gewicht van het voertuig (t)', 'Vehicle height (m)': 'Hoogte voertuig (m)', 'Not set': 'Niet ingesteld', 'Language': 'Taal', 'Phone language': 'Taal van de telefoon',
     'Places with a lower height or length limit are left out of your sleep list.': 'Plekken met een lagere hoogte- of lengtegrens staan niet in je slaaplijst.',
     'Simple mode: bigger text, no game elements': 'Eenvoudige modus: grotere tekst, geen spelelementen', 'Sound effects': 'Geluidseffecten', 'Offline': 'Offline',
     "Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, plan a trip and tap Take the map with you.": "Sla alle plekken in een land op dit apparaat op, zodat de lijst en plekpagina’s ook zonder bereik werken. Wil je ook de kaart, plan dan een reis en tik op Neem de kaart mee.",

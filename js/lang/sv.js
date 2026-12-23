@@ -166,7 +166,7 @@ StillI18n({
     'The Van': 'Bilen', 'Paint': 'Lack', 'Roof': 'Tak', 'Gear': 'Utrustning', 'Wheels': 'Hjul', 'Decals': 'Dekaler', 'Equipped': 'Vald', 'Tap to equip': 'Tryck för att välja',
     'Coins come from nights on the road, verifying spots and quests.': 'Mynt får du för nätter på vägen, kontrollerade platser och uppdrag.',
     'Edit profile': 'Redigera profil', 'Settings': 'Inställningar', 'Currency': 'Valuta', 'Daily budget': 'Dagsbudget', 'Fuel use (L/# km)': 'Förbrukning (l/# km)', 'Fuel price per litre': 'Bränslepris per liter',
-    'Vehicle length (m)': 'Fordonets längd (m)', 'Vehicle height (m)': 'Fordonets höjd (m)', 'Not set': 'Ej angivet', 'Language': 'Språk', 'Phone language': 'Telefonens språk',
+    'Vehicle length (m)': 'Fordonets längd (m)', 'Vehicle width (m)': 'Fordonets bredd (m)', 'Vehicle weight (t)': 'Fordonets vikt (t)', 'Vehicle height (m)': 'Fordonets höjd (m)', 'Not set': 'Ej angivet', 'Language': 'Språk', 'Phone language': 'Telefonens språk',
     'Places with a lower height or length limit are left out of your sleep list.': 'Platser med lägre höjd- eller längdgräns visas inte i din sovlista.',
     'Simple mode: bigger text, no game elements': 'Enkelt läge: större text, inget spel', 'Sound effects': 'Ljudeffekter', 'Offline': 'Offline',
     "Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, plan a trip and tap Take the map with you.": "Spara alla platser i ett land på enheten, så fungerar listan och platssidorna utan täckning. För att få med kartan också, planera en resa och tryck på Ta med dig kartan.",

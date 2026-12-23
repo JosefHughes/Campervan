@@ -441,6 +441,8 @@ StillI18n({
     "Fuel use (L/# km)": "Consumo (L/# km)",
     "Fuel price per litre": "Precio del combustible por litro",
     "Vehicle length (m)": "Longitud del vehículo (m)",
+    "Vehicle width (m)": "Anchura del vehículo (m)",
+    "Vehicle weight (t)": "Peso del vehículo (t)",
     "Vehicle height (m)": "Altura del vehículo (m)",
     "Language": "Idioma",
     "Phone language": "Idioma del móvil",

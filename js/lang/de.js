@@ -166,7 +166,7 @@ StillI18n({
     'The Van': 'Das Wohnmobil', 'Paint': 'Lack', 'Roof': 'Dach', 'Gear': 'Ausrüstung', 'Wheels': 'Räder', 'Decals': 'Aufkleber', 'Equipped': 'Ausgerüstet', 'Tap to equip': 'Zum Ausrüsten tippen',
     'Coins come from nights on the road, verifying spots and quests.': 'Münzen bekommst du für Nächte unterwegs, geprüfte Plätze und Aufgaben.',
     'Edit profile': 'Profil bearbeiten', 'Settings': 'Einstellungen', 'Currency': 'Währung', 'Daily budget': 'Tagesbudget', 'Fuel use (L/# km)': 'Verbrauch (l/# km)', 'Fuel price per litre': 'Kraftstoffpreis pro Liter',
-    'Vehicle length (m)': 'Fahrzeuglänge (m)', 'Vehicle height (m)': 'Fahrzeughöhe (m)', 'Not set': 'Nicht angegeben', 'Language': 'Sprache', 'Phone language': 'Sprache des Handys',
+    'Vehicle length (m)': 'Fahrzeuglänge (m)', 'Vehicle width (m)': 'Fahrzeugbreite (m)', 'Vehicle weight (t)': 'Fahrzeuggewicht (t)', 'Vehicle height (m)': 'Fahrzeughöhe (m)', 'Not set': 'Nicht angegeben', 'Language': 'Sprache', 'Phone language': 'Sprache des Handys',
     'Places with a lower height or length limit are left out of your sleep list.': 'Plätze mit niedrigerer Höhen- oder Längenbegrenzung erscheinen nicht in deiner Schlafplatzliste.',
     'Simple mode: bigger text, no game elements': 'Einfacher Modus: größere Schrift, keine Spielelemente', 'Sound effects': 'Soundeffekte', 'Offline': 'Offline',
     "Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, plan a trip and tap Take the map with you.": "Speichere alle Plätze eines Landes auf diesem Gerät, damit Liste und Platzseiten ohne Empfang funktionieren. Für die Karte plane eine Reise und tippe auf Nimm die Karte mit.",
