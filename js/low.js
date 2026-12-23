@@ -105,7 +105,7 @@ function openLow(st) {
         ${w ? `<p style="margin:10px 0 0"><span>${w.more < .1 ? 'The way around is just as short' : `The way around is ${kmFar(w.more)} longer`}</span></p>` : w === false ? '<p class="small warn" style="margin:10px 0 0">We found no way around nearby. Plan this day another way.</p>' : ''}
         <div class="row" style="margin-top:10px">${w ? `<button class="btn small" data-take="${i}">Take the way around</button>` : w === false ? '' : `<button class="btn small" data-find="${i}">Find a way around</button>`}<button class="btn small alt" data-map="${i}">Show on the map</button></div></section>`; }).join('')}
       ${!bad.length && isFinite(least) ? `<p style="margin:14px 0 0"><span>Lowest on your road: ${least} m</span></p>` : ''}
-      ${on.length ? `<h3 style="margin:22px 0 4px">Ways around in this trip</h3><ul class="list" id="lwOn">${on.map((r, i) => `<li><b>${lowName(r.h)}</b><button class="btn small alt" data-undo="${i}">Undo</button></li>`).join('')}</ul>` : ''}
+      ${on.length ? `<h3 style="margin:22px 0 4px">Ways around in this trip</h3><div id="lwOn">${on.map((r, i) => `<div><b>${lowName(r.h)}</b><button class="btn small alt" data-undo="${i}">Undo</button></div>`).join('')}</div>` : ''}
       <p class="small muted" style="margin:18px 0 0">Limits are from OpenStreetMap, and some are missing. The sign at the road always decides. Google Maps does not know how high your van is.</p>`);
     const each = (k, f) => sheet.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => f(+b.dataset[k], b));
     $('lwH').onchange = e => { const v = +e.target.value; S.settings.vHt = v >= 1 && v <= 5 ? v : 0; save(); refresh(); ways.clear(); redraw('#lwH'); };
