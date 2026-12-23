@@ -257,8 +257,8 @@ async function pickPlace(which, clear, done, undo) {
   const leave = () => { sheetStack.pop(); syncLayers(); }, seen = new Set(), last = (S.trips || []).flatMap(x => [x.to, ...(x.via || []), x.from]).filter(p => p?.name && !p.home && !/^(My location|Point in )/.test(p.name) && !seen.has(p.name) && seen.add(p.name)).slice(0, 5);
   const row = (at, icon, txt) => `<button ${at}>${icon}<span>${txt}</span></button>`, base = route?.from || here(), favs = S.favs.map(getPoi).filter(Boolean).slice(0, 5), m1 = new Date(route?.start || Date.now()).getMonth() + 1;
   // Somewhere to dream of, not an empty page: the finest places in season, nearest first, must-sees from twice as far.
-  const fine = which === 'from' ? [] : Object.keys(C.PH || {}).map(id => C.LM[id]).filter(L => L && C.SEE[L.id] && !C.SEE[L.id][2].includes('x') && inSeason(C.SEE[L.id], m1) && !beenTo(L.id) && hav(base, L) > 25).sort((a, b) => hav(base, a) * sightTier(a) - hav(base, b) * sightTier(b)).slice(0, 12);
-  drill(); openSheet(`<h2>${{from: 'Where do you start?', to: 'Where to?', via: 'Add a stop on the way'}[which]}</h2><input id="rq" type="search" placeholder="Town, region or sight" aria-label="Town, region or sight" autocomplete="off" enterkeyhint="search" style="margin-top:14px"><div class="places" id="rres"></div>
+  const fine = which === 'from' || which === 'van' ? [] : Object.keys(C.PH || {}).map(id => C.LM[id]).filter(L => L && C.SEE[L.id] && !C.SEE[L.id][2].includes('x') && inSeason(C.SEE[L.id], m1) && !beenTo(L.id) && hav(base, L) > 25).sort((a, b) => hav(base, a) * sightTier(a) - hav(base, b) * sightTier(b)).slice(0, 12);
+  drill(); openSheet(`<h2>${{from: 'Where do you start?', to: 'Where to?', via: 'Add a stop on the way', van: 'Where is the other van?'}[which]}</h2><input id="rq" type="search" placeholder="Town, region or sight" aria-label="Town, region or sight" autocomplete="off" enterkeyhint="search" style="margin-top:14px"><div class="places" id="rres"></div>
     <div class="places" id="rquick">${which === 'from' ? row('data-how="me"', ICON.nav, 'My location') : clear && which === 'to' ? row('data-how="home"', ICON.back, 'Back to the start') : ''}${row('data-how="pick"', ICON.pin, 'Pick on map')}
     ${last.length ? `<h3>From your trips</h3>${last.map((p, i) => row(`data-last="${i}"`, ICON.pin, `<span translate="no">${esc(p.name)}</span>`)).join('')}` : ''}
     ${favs.length ? `<h3>Saved spots</h3>${favs.map((p, i) => row(`data-fav="${i}"`, ICON.star, nameHtml(p))).join('')}` : ''}
@@ -272,7 +272,7 @@ async function pickPlace(which, clear, done, undo) {
     if (i) { const {name, lat, lon} = last[+i]; return set({name, lat, lon}); }
     if (how === 'home') return set(null);
     if (how === 'me') return locate(m => { if (b.isConnected) set({name: 'My location', lat: m.lat, lon: m.lon}); });
-    leave(); startPick(which === 'from' ? 'Tap where you start' : 'Tap where you are going', (lat, lon) => { const cc = countryAt(lat, lon); done({name: cc ? 'Point in ' + cc : `${lat.toFixed(3)}, ${lon.toFixed(3)}`, lat, lon}); }, undo);
+    leave(); startPick({from: 'Tap where you start', van: 'Tap where the other van is'}[which] || 'Tap where you are going', (lat, lon) => { const cc = countryAt(lat, lon); done({name: cc ? 'Point in ' + cc : `${lat.toFixed(3)}, ${lon.toFixed(3)}`, lat, lon}); }, undo);
   };
 }
 // Any town, region or address in the world via Photon (free OpenStreetMap geocoder, through our server), after our own landmarks and spots.

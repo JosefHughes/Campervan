@@ -5,6 +5,7 @@ StillI18n({
   countries: {"Albania":"Albanië","Austria":"Oostenrijk","Bosnia and Herz.":"Bosnië en Herzegovina","Belgium":"België","Bulgaria":"Bulgarije","Switzerland":"Zwitserland","Czechia":"Tsjechië","Germany":"Duitsland","Denmark":"Denemarken","Estonia":"Estland","Spain":"Spanje","France":"Frankrijk","United Kingdom":"Verenigd Koninkrijk","Greece":"Griekenland","Croatia":"Kroatië","Hungary":"Hongarije","Ireland":"Ierland","Iceland":"IJsland","Italy":"Italië","Lithuania":"Litouwen","Luxembourg":"Luxemburg","Latvia":"Letland","Moldova":"Moldavië","Macedonia":"Noord-Macedonië","Netherlands":"Nederland","Norway":"Noorwegen","Poland":"Polen","Romania":"Roemenië","Serbia":"Servië","Russia":"Rusland","Sweden":"Zweden","Slovenia":"Slovenië","Slovakia":"Slowakije","Turkey":"Turkije","Ukraine":"Oekraïne","Morocco":"Marokko", "Cyprus": "Cyprus", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerije", "Tunisia": "Tunesië"},
   dict: {
     "Find a clear sky nearby": "Vind een heldere hemel in de buurt",
+    "Meet another van": "Andere bus ontmoeten",
     "Northern lights and stars": "Noorderlicht en sterren",
     "You slept here": "Je sliep hier",
     "you slept here": "je sliep hier",

@@ -19,6 +19,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Verify** a spot (overnight OK? dogs? price? quiet? facilities?) for +60 XP, or **add** a missing spot for +120 XP. Answering something nobody knows yet earns +30 XP more.
 - **Wake-up views**: every sleep spot's skyline is worked out from terrain (`tools/views.py`, 72 sight lines out to 16 km over Terrarium elevation tiles on AWS, with the earth's curve): sea, sunset or sunrise over the water, long views, mountains, and how many minutes the hills take off the sun. The spot page draws it with today's sunrise and sunset; "Great view" filters the sleep list and the map, free or small spots with great views are tagged hidden gems, and travellers' own wake-up-view ratings (asked when they verify) win over terrain. `.github/workflows/views.yml` works out new spots after each OSM merge.
 - **Nightly check-ins** build a travel journal, distance and spending stats, and a fog-of-war "explorer view".
+- **Meet another van**: send a link, and both vans see places to sleep halfway between them, with each one's drive.
 - **Northern lights and stars**: where the sky clears tonight within 150 km, at a place you may stay, and when to look up.
 - **Which way to park tonight**: nose into a strong wind, the side door sheltered and in the first sun over the hills, pointed out with the phone's compass.
 - **How long can we stay**: until when water, toilet, battery and gas last at this very place, from its own sun, hills and forecast, and the nearest place to fill up (`js/stay.js`).

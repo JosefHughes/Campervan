@@ -418,7 +418,7 @@ function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'F
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 const lastNight = k => S.checkins.filter(x => x.key && (!k || x.key === k) && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1);
 const morningDue = () => { const c = lastNight(); return c && !(S.reports[c.key] || []).some(r => r.t > c.t + (r.ko ? 0 : 6 * 36e5)) && !(S.nudged || []).includes(c.id) ? c : null; };
-// Links with a query (?s= ?at= ?trip= ?go= ?ref= ?src= ?partner=) are handled by js/link.js.
+// Links with a query (?s= ?at= ?meet= ?trip= ?go= ?ref= ?src= ?partner=) are handled by js/link.js.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
@@ -525,7 +525,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep'], move: ['spot', 'rules', 'quests', 'icons', 'act', 'been'], lights: ['wx', 'spot', 'rules', 'quests', 'icons', 'act', 'been', 'tonight', 'move'], park: ['wx', 'spot', 'rules', 'quests', 'icons', 'been'], stay: ['wx', 'spot', 'rules', 'quests', 'icons', 'act', 'been', 'move'], ride: ['trip'], fill: ['trip', 'stay', 'ride']};
+const LAZY = {}, FILES = {}, DEPS = {meet: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep', 'trip', 'tonight', 'act', 'move'], trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep'], move: ['spot', 'rules', 'quests', 'icons', 'act', 'been'], lights: ['wx', 'spot', 'rules', 'quests', 'icons', 'act', 'been', 'tonight', 'move'], park: ['wx', 'spot', 'rules', 'quests', 'icons', 'been'], stay: ['wx', 'spot', 'rules', 'quests', 'icons', 'act', 'been', 'move'], ride: ['trip'], fill: ['trip', 'stay', 'ride']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => window.StillWords).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
@@ -547,6 +547,7 @@ function tonightOnOpen() { return S.profile && need('tonight').then(ok => ok && 
 function openMove(k) { return need('move').then(ok => ok && openMove(k)); }
 function openStay(p) { return need('stay').then(ok => ok && openStay(p)); }
 function openPark(p) { return need('park').then(ok => ok && openPark(p)); }
+function openMeet(b) { return need('meet').then(ok => ok && openMeet(b)); }
 function openLights(at) { return need('lights').then(ok => ok && openLights(at)); }
 function sky(lat, lon) { return need('tonight').then(ok => ok && sky(lat, lon)); }
 // Contributing screens (js/act.js): verify, checks, notes, add spot, check-in, help pins, owner, feedback, sample trip.
@@ -632,7 +633,7 @@ $('routeBtn').onclick = () => {
   if (view !== 'map' && history.state?.tab) { addEventListener('popstate', () => setTimeout(go, 60), {once: true}); history.go(-history.state.tab); } else go();
 };
 $('helpBtn').onclick = openHelp;
-$('sunBtn').onclick = openSun; $('auroraBtn').onclick = () => openLights();
+$('sunBtn').onclick = openSun; $('auroraBtn').onclick = () => openLights(); $('meetBtn').onclick = () => openMeet();
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
 $('fogBtn').onclick = () => need('play').then(ok => ok && toggleFog());
 // ----- phone feel: Android back and swipe down close the top layer, like a native app -----

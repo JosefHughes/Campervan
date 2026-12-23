@@ -510,6 +510,38 @@ console.log('Chase the northern lights');
   await ctx.close();
 }
 
+console.log('Meet another van');
+{
+  // Stockholm sends a link, Gothenburg opens it as a newcomer: places on the middle of the road, fair to both, and one goes back as a message.
+  const api = ctx => Promise.all([
+    ctx.route(/\/api\/route\//, r => { const [a, b] = r.request().url().split('/').pop().split(';').map(p => p.split(',').map(Number)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ distance: 47e4, duration: 17e3, geometry: { coordinates: Array.from({ length: 400 }, (_, i) => a.map((x, k) => x + (b[k] - x) * i / 399)) } }] }) }); }),
+    ctx.route(/\/api\/table\//, r => { const [a, ...ps] = r.request().url().split('/').pop().split(';').map(p => p.split(',').map(Number)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ code: 'Ok', durations: [[0, ...ps.map(p => Math.hypot((p[0] - a[0]) * 57, (p[1] - a[1]) * 111) * 60)]] }) }); }),
+    ctx.addInitScript(() => { navigator.share = async d => { window.shared = d.text; }; }),
+  ]);
+  const one = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 59.32931, longitude: 18.06863 } }); await api(one.ctx); await one.page.reload();
+  await one.page.locator('#oGo').click(); await one.page.locator('#moreBtn').click(); await one.page.locator('#meetBtn').click(); await one.page.locator('#mtAsk').click();
+  const link = (await one.page.evaluate(() => shared)).split('\n').at(-1);
+  check(/\?meet=59\.33,18\.07$/.test(link) && !one.page.errors.length, 'the link says where the van is to about 1 km, no closer: ' + link + one.page.errors.join(' '));
+  await one.ctx.close();
+  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 57.7089, longitude: 11.9746 } }); await api(ctx);
+  await page.goto(link); await page.locator('#mtMe').waitFor({ timeout: 15000 });
+  check(await page.locator('#modal.on').count() === 0 && await page.evaluate(() => !me && !location.search), 'a friend without the app lands on the question, and their location waits for a tap');
+  await page.locator('#mtMe').click(); await page.locator('#mtPick').waitFor({ timeout: 15000 }); await settled(page);
+  const at = () => page.evaluate(() => { const ps = [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))].map(getPoi), d = ps.map(p => [hav(mt.a, p), hav(mt.b, p)].map(Math.round)); return { n: ps.length, d, may: ps.every(mayStay), low: $('mtSend').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top }; });
+  const r = await at();
+  check(r.n >= 3 && r.n <= 4 && r.may && r.low && r.d.every(([a, b]) => Math.max(a, b) < 280) && Math.abs(r.d[0][0] - r.d[0][1]) < 60 && await overflow(page) <= 0, 'places halfway where a night is allowed or likely, Send on screen ' + JSON.stringify(r));
+  await page.locator('#mtSend').click(); const msg = await page.evaluate(() => shared);
+  check(/Shall we meet here/.test(msg) && /Your drive: \d h/.test(msg) && /\?s=\w+,/.test(msg), 'the place goes back with both drives ' + JSON.stringify(msg));
+  // Two vans in nearby towns meet between them, not at one end; without signal the line and its km answer.
+  await page.evaluate(() => { mt = { a: { lat: 59.33, lon: 18.06, name: 'A' }, b: { lat: 59.86, lon: 17.64, name: 'B' } }; paintMeet(); }); await page.locator('#mtPick').waitFor({ timeout: 15000 }); const near = await at();
+  check(near.may && Math.max(...near.d[0]) < 55, 'two towns an hour apart: not at one end ' + JSON.stringify(near.d));
+  await ctx.setOffline(true); await page.evaluate(() => paintMeet()); await page.locator('#mtPick').waitFor({ timeout: 15000 });
+  check(/goes by distance/.test(await page.locator('#sheet').innerText()) && !page.errors.length, 'no signal: it goes by distance and says so ' + page.errors.join(' '));
+  await page.locator('#mtPick .pk').click(); await page.locator('#pShare').waitFor({ timeout: 10000 }); await page.locator('#sheet [data-back]').click();
+  check(await page.locator('#mtPick').count() === 1, 'Back from the place returns to the places between you');
+  await ctx.close();
+}
+
 console.log('Which way to park tonight');
 {
   // A January evening on the Algarve: the wind and the clouds are set per case, the sun is the real one (it rises near 118°, in the south-east).

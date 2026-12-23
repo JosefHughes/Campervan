@@ -9,6 +9,8 @@ async function openLink() {
   // home-screen shortcuts (long-press the app icon): ?go=tonight | checkin | trip
   const go = q.get('go'); if (go) { history.replaceState(null, '', location.pathname + '#map'); setView('map'); if (!S.profile) return true; closeModal(); ({tonight: () => $('tonightBtn').click(), checkin: () => $('checkBtn').click(), trip: () => $('routeBtn').click()})[go]?.(); return true; }
   if (q.get('trip')) { const raw = q.get('trip'); history.replaceState(null, '', location.pathname); if (!mapReady) await new Promise(r => map.once('load', r)); openTrip(raw); return true; }
+  // Another van asks to meet: the places halfway wait for a tap on "Use my location".
+  const van = (q.get('meet') || 'x').split(',').map(Number); if (van.length === 2 && van.every(isFinite) && Math.abs(van[0]) <= 90 && Math.abs(van[1]) <= 180) { history.replaceState(null, '', location.pathname); setView('map'); closeModal(); openMeet({lat: van[0], lon: van[1]}); return true; }
   const at = (q.get('at') || '').split(',').map(Number); if (at.length === 2 && at.every(isFinite)) { history.replaceState(null, '', location.pathname); closeModal(); flyTo(at[1], at[0], 10); openTonight({lat: at[0], lon: at[1]}); return true; }
   const [t, lat, lon] = (q.get('s') || '').split(','); if (!C.TYPES[t] || !isFinite(+lat) || !isFinite(+lon)) return;
   history.replaceState(null, '', location.pathname + location.hash);
