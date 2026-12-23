@@ -9,7 +9,7 @@ pip install pyarrow shapely, then: python3 tools/noise.py    reads the newest Ov
 import glob, json, math, os, sys
 import numpy as np, shapely
 from shapely.ops import substring
-from heights import ROOT, segments
+from limits import ROOT, segments
 
 NEAR = 1000
 SLEEP = ('camp', 'mh', 'rest')

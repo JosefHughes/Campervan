@@ -166,7 +166,7 @@ const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICO = {moon: ico('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), road: ico('M6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18c6 0 1-11 7-12'), down: ico('M12 4v11M7.5 11l4.5 4.5L16.5 11M5 20h14'), share: ico('M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7'), pic: ico('M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5h.01')};
 // A trip to this place, from wherever the traveller is: the planner opens with To filled in, and Back returns here.
 const tripTo = (name, {lat, lon}, k) => need('trip').then(ok => { if (ok) { drill(k); showTrip({...newTrip(), kind: 'ab', oneway: true, to: {name, lat, lon}}); } });
-// Navigate knows no heights: the road there is checked in the background, and the link goes around what is too low (js/under.js).
+// Google Maps knows no van's size: the road there is checked in the background, and the link goes around limits the van is over (js/under.js).
 const navSafe = p => need('under').then(ok => ok && checkNav(p));
 function openPoi(k) {
   window.StillMetrics?.hit('spot-open');
