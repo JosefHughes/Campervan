@@ -83,7 +83,7 @@ ok(JSON.stringify(kn) === '[["police",null,null],["police","owner","other"]]', '
 // Every app language carries every phrase, with the same # @ % {t} placeholders, so no stray English slips in.
 // Every country too: a name left out (even one spelled the same, like Portugal) stops "% and around" sentences from translating.
 const langs = {}, lands = {};
-for (const f of fs.readdirSync(path.join(ROOT, 'js/lang'))) { global.StillI18n = o => { langs[f] = o.dict; lands[f] = Object.keys(o.countries); }; require(path.join(ROOT, 'js/lang', f)); }
+for (const f of fs.readdirSync(path.join(ROOT, 'js/lang'))) { const t = require('./words.js')(f.replace('.js', '')); langs[f] = t.dict; lands[f] = Object.keys(t.countries); ok(!t.twice.length, `${f}: phrases in both js/welcome and js/lang: ${t.twice}`); }
 // A screen's own phrases (data/trip.<lang>.json, loaded when the trip planner opens) count as that language's.
 for (const f of Object.keys(langs)) Object.assign(langs[f], JSON.parse(fs.readFileSync(path.join(ROOT, 'data/trip.' + f.replace('.js', '.json')), 'utf8')));
 const allLands = new Set(Object.values(lands).flat());
