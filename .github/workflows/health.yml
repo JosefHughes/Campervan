@@ -2,7 +2,8 @@ name: Health
 # Is stillspot.app really working for a traveller on a phone, and is every job on main passing?
 # - After every deploy and every 3 hours: tests/live.js walks the real site on a phone (spots near me, a spot, weather, Back,
 #   offline, a spot page from the sitemap) and checks the deployed version is main's. Also the Worker's free-plan request cap.
-# - After any workflow on main finishes: a failure opens one issue per workflow; its next success closes it.
+# - Every time this runs: the newest finished run of each workflow on main. A failure opens one issue per workflow, its next
+#   success closes it. Runs merge.yml starts wake no workflow, so the last job of Phone tests on main starts this one.
 # Problems open one GitHub issue per problem; repeats and recoveries edit its text instead of commenting, because every
 # comment is an email to the owner. The hourly improvement run fixes open issues first.
 # GitHub's own cron can lag or skip runs, so deploy-triggered checks are the dependable ones.
@@ -17,40 +18,47 @@ on:
 permissions:
   contents: read
   issues: write
-concurrency:
-  group: health-${{ github.event.workflow_run.name || 'live' }}
-  cancel-in-progress: true
 jobs:
-  # Any job on main that fails gets an issue; the same job passing again closes it.
+  # Any workflow that fails on main gets an issue; passing again closes it.
   job:
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    concurrency: health-job
     env:
       GH_TOKEN: ${{ github.token }}
-      NAME: ${{ github.event.workflow_run.name }}
-      OK: ${{ github.event.workflow_run.conclusion == 'success' }}
-      URL: ${{ github.event.workflow_run.html_url }}
-      SHA: ${{ github.event.workflow_run.head_sha }}
+      R: ${{ github.repository }}
     steps:
-      - name: Open or close the issue for this job
+      - name: Open or close the issue of every workflow
         run: |
-          title="Failing on main: $NAME"
-          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ "$OK" = true ]; then
-            [ -z "$open" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed -f body="$(gh api "repos/$GITHUB_REPOSITORY/issues/$open" --jq .body)"$'\n'"- Passing again: $URL" >/dev/null
-            exit 0
-          fi
-          body="\"$NAME\" failed on main at commit ${SHA:0:7}: $URL"$'\n\n'"This issue closes by itself when the job passes again."
-          if [ -n "$open" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f body="$(gh api "repos/$GITHUB_REPOSITORY/issues/$open" --jq .body)"$'\n'"- Failed again: $URL" >/dev/null
-          else gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -f body="$body" >/dev/null; fi
-          echo "::warning::$title"
+          set -euo pipefail
+          [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || sleep 20  # the Phone tests run that woke this one is just ending
+          issues=$(gh api "repos/$R/issues?state=open&per_page=100")
+          gh api "repos/$R/actions/runs?branch=main&status=completed&per_page=100" --jq '[.workflow_runs[]
+              | select(.event != "pull_request" and .name != "Health" and (.conclusion | IN("success", "failure", "timed_out", "startup_failure")))]
+              | group_by(.name)[] | max_by(.created_at) | [.name, .conclusion, .html_url, .head_sha[0:7]] | @tsv' |
+          while IFS=$'\t' read -r name result url sha; do
+            title="Failing on main: $name"
+            open=$(jq -r --arg t "$title" 'map(select(.title == $t))[0].number // empty' <<<"$issues")
+            body=$(jq -r --arg t "$title" 'map(select(.title == $t))[0].body // empty' <<<"$issues")
+            echo "$name: $result ${open:+(issue $open)}"
+            if [ "$result" = success ]; then
+              [ -z "$open" ] || gh api -X PATCH "repos/$R/issues/$open" -f state=closed -f body="$body"$'\n'"- Passing again: $url" >/dev/null
+            elif [ -z "$open" ]; then
+              gh api "repos/$R/issues" -f title="$title" -f body="\"$name\" failed on main at commit $sha: $url"$'\n\n'"This issue closes by itself when the job passes again." >/dev/null
+            elif [[ "$body" != *"$url"* ]]; then
+              gh api -X PATCH "repos/$R/issues/$open" -f body="$body"$'\n'"- Failed again: $url" >/dev/null
+            fi
+          done
 
   # The real site, as a traveller meets it.
   live:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.name == 'Deploy stillspot.app (Cloudflare)' || github.event.workflow_run.name == 'Deploy to GitHub Pages'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: health-live
+      cancel-in-progress: true
     env:
       DEPLOYED: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       SITE: https://stillspot.app

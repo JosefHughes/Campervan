@@ -25,6 +25,8 @@ async function open(browser, device, opts = {}) {
   await page.waitForSelector('#modal.on', { timeout: 10000 });
   return { ctx, page };
 }
+// Resolves once the sheet has stopped sliding in: a position read before that is where it was passing, not where it is.
+const settled = page => page.evaluate(() => Promise.all(document.getElementById('sheet').getAnimations().map(a => a.finished.catch(() => {}))));
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 // visible controls smaller than 40 px are hard to hit for older hands and gloves
 const smallTargets = page => page.evaluate(() => [...document.querySelectorAll('button,a,input,select,[role=button]')]
@@ -56,6 +58,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   const rows = page.locator('#sheet [data-k]');
   await rows.first().waitFor({ timeout: 10000 });
   check(await rows.count() > 5, 'sleep spots near Stockholm are listed');
+  await settled(page);
   // places come first: filters are one sideways row; the whole best-bet card, and on a Pixel 5 three places, show without scrolling
   const [seen, pickOn] = await page.evaluate(() => { const nav = document.querySelector('nav').getBoundingClientRect().top, pk = document.getElementById('pick'); return [new Set([...document.querySelectorAll('#sheet [data-k]')].filter(b => b.getBoundingClientRect().bottom <= nav).map(b => b.dataset.k)).size, !!pk && pk.getBoundingClientRect().bottom <= nav]; });
   const chipRows = await page.evaluate(() => new Set([...document.querySelectorAll('#tfil button')].map(b => Math.round(b.getBoundingClientRect().top))).size);
@@ -89,6 +92,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   await ctx.route(/commons\.wikimedia\.org/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ query: { pages: { 1: { imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/t/og.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:X.jpg', extmetadata: { Artist: { value: '<a href="#">Jane Doe</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } }] } } } }) }));
   await rows.first().click();
   await page.waitForTimeout(800);
+  await settled(page);
   check(await page.locator('#sheet a', { hasText: 'Navigate' }).evaluate(a => a.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'spot page shows Navigate without scrolling');
   check(await page.locator('#wx').isVisible() && /Tonight/.test(await page.locator('#wx').innerText()), 'MET Norway forecast shows on the spot page');
   await page.locator('#wph').scrollIntoViewIfNeeded(); // the photo loads when it comes into view
@@ -443,6 +447,7 @@ console.log('Morning after');
   const ask = page.locator('#sheet.on h2', { hasText: 'How was the night?' });
   check(await ask.waitFor({ timeout: 10000 }).then(() => true, () => false), 'the morning after a check-in the app asks how the night was');
   const well = page.locator('#sheet [data-night=well]');
+  await settled(page);
   check(await well.evaluate(b => b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top) && await overflow(page) <= 0, 'Slept well is on screen without scrolling');
   await well.click(); await page.waitForTimeout(800);
   const st = await page.evaluate(k => [S.reports[k]?.at(-1), JSON.parse(localStorage.getItem('stillspot.outbox') || '[]').find(q => q.k === 'r' && q.d.spot_key === k)], k);
