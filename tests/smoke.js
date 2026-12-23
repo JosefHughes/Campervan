@@ -457,6 +457,28 @@ console.log('Morning after');
   await ctx.close();
 }
 
+console.log('Asked to move at night');
+{
+  // Two in the morning, at the spot checked in to: three taps to the drive to a place where a night is allowed or likely, offline too.
+  const { ctx, page } = await open(browser, PHONES['iPhone SE']);
+  await page.locator('#oNear').click(); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  await page.evaluate(() => need('move')); // as the service worker would have it, before the signal goes
+  const k = await page.evaluate(() => { const k = document.querySelector('#pick .pk').dataset.k, p = getPoi(k); S.checkins.push({ id: 'kx', key: k, lat: p.lat, lon: p.lon, name: p.n || 'Spot', t: Date.now() - 3 * 36e5, date: today(), nights: 1, km: '', spend: '', stay: 'aire' }); save(); refresh(); closeSheet(); return k; });
+  await ctx.setOffline(true);
+  await page.locator('#tonightBtn').click(); await page.locator('#tMove').click(); await page.locator('#mPick').waitFor({ timeout: 10000 }); await settled(page);
+  const r = await page.evaluate(k => { const ks = [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))], ov = ks.map(x => overnightOf(getPoi(x))); return { n: ks.length, same: ks.includes(k), ov, low: $('mGo').getBoundingClientRect().bottom, nav: document.querySelector('nav').getBoundingClientRect().top }; }, k);
+  check(r.n >= 2 && r.n <= 4 && !r.same && r.ov.every(o => o === 'yes' || o === 'likely') && r.low <= r.nav && await overflow(page) <= 0, 'asked to move: up to four other places where a night is allowed or likely, Navigate on screen, no signal needed ' + JSON.stringify(r));
+  const late = await page.evaluate(() => { const at = getPoi(document.querySelector('#sheet [data-k]').dataset.k), real = Date.prototype.getHours, as = h => { Date.prototype.getHours = () => h; const l = waysOut(at); Date.prototype.getHours = real; return l; }; const camp = l => l.filter(x => x.p.t === 'camp'); return [camp(as(2)).every(x => x.late && x.extra >= 25), camp(as(14)).every(x => !x.late)]; });
+  check(late.every(Boolean), 'at night a campsite whose reception may be shut waits behind open places ' + late);
+  await page.locator('[data-who=police]').click(); await page.locator('#mWarn [role=status]').waitFor();
+  const st = await page.evaluate(k => ({ r: S.reports[k].at(-1), told: S.checkins.at(-1).told, due: !!morningDue(), n: knocks(getPoi(k)).length, out: JSON.parse(localStorage.getItem('stillspot.outbox') || '[]').filter(q => q.k === 'r' && q.d.spot_key === k).map(q => [q.d.overnight, q.d.ko]) }), k);
+  check(st.r.overnight === 'no' && st.r.ko === 'police' && st.told === 'moved' && !st.due && st.n === 1 && st.out.join() === 'no,police', 'the warning is saved and waits for signal, and the morning question is not asked ' + JSON.stringify(st));
+  // Said again within the day: one van, not two. The spot and the lists show it; a check-in elsewhere the same night is one night, not two.
+  const again = await page.evaluate(async k => { knock(getPoi(k), 'owner', 'night'); await openPoi(k); const p = getPoi(k); newDraft(); draft.loc = { lat: p.lat + .1, lon: p.lon, name: 'Next' }; const box = $('pKnock').innerText; submitCheckin(); return { n: knocks(p).length, reps: S.reports[k].length, box, facts: rowFacts(p), nights: S.checkins.slice(-2).map(c => +c.nights) }; }, k);
+  check(again.n === 1 && again.reps === 1 && /Moved on here today/.test(again.box) && /by the owner or a guard · at night/.test(again.box) && /moved on lately/.test(again.facts) && again.nights.join() === '0,1' && !page.errors.length, 'one van counts once, the next one sees it ' + JSON.stringify(again) + page.errors.join(' '));
+  await ctx.close();
+}
+
 console.log('Your three for tonight');
 {
   // After 3 check-ins the sleep list learns the kind of night a traveller picks, and the first three say so.

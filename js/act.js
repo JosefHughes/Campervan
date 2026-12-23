@@ -29,7 +29,7 @@ function openPin(id) {
 function openHelp() {
   draft = null; setSel();
   const c = here(), near = livePins().map(p => [p, hav(c, p)]).filter(x => x[1] < 150).sort((a, b) => a[1] - b[1]);
-  openSheet(`<h2>Help on the road</h2><a class="sos" href="tel:112"><span>In danger or hurt?</span><b>Call 112</b></a><p class="small muted" style="margin:12px 0 4px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.StillSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
+  openSheet(`<h2>Help on the road</h2><a class="sos" href="tel:112"><span>In danger or hurt?</span><b>Call 112</b></a><button class="btn alt wide" id="hMove">Asked to move tonight?</button><p class="small muted" style="margin:12px 0 4px">Ask for a hand, offer one, or warn others. Pins disappear after a day.${window.StillSync?.on ? '' : ' Community sharing switches on soon: your pins are kept and sent automatically when it does.'}</p>
     <ul class="list">${near.map(([p, d]) => { const K = PINK.find(x => x[0] === p.kind); return `<li><button data-pin="${esc(p.id)}"><i style="background:${K[2]}"></i><span><b>${esc(p.title)}</b><small>${K[1]} · ${esc(p.author || 'Traveller')} · ${ago(p.created_at)}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || '<li class="muted" style="padding:10px 0">No pins within 150 km right now.</li>'}</ul>
     <h3 style="margin:16px 0 4px">Drop a pin</h3>
     <div class="seg" id="pk">${PINK.map(([k, l], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
@@ -37,6 +37,7 @@ function openHelp() {
     <label for="pb">Details</label><textarea id="pb" rows="2" maxlength="300" placeholder="Silver Fiat Ducato at the lay-by. Have cables."></textarea>
     <label>How long should it show?</label><div class="seg" id="pd"><button data-v="6">6 hours</button><button data-v="24" class="on">1 day</button><button data-v="72">3 days</button></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="pGo">${ICON.pin} Pin at my location</button><button class="btn alt" id="pPick">Pick on map</button></div>`);
+  $('hMove').onclick = () => { drill(); openMove(); };
   let kind = 'help', hrs = 24;
   $('pk').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.v; $('pk').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('pd').onclick = e => { const b = e.target.closest('button'); if (!b) return; hrs = +b.dataset.v; $('pd').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
@@ -68,17 +69,17 @@ async function morningAfter() {
 }
 // Good nights, the number Stillspot is run by: each night is counted once, with no place or name, as well, noisy or moved on, and as
 // "pick" when Stillspot sent the traveller there or "own" when they found it themselves (js/metrics.js, shown on metrics.html).
-function countNight(k, how) {
-  const c = lastNight(k); if (!c || c.told) return;
+function countNight(k, how, c = lastNight(k)) {
+  if (!c || c.told) return;
   c.told = how; window.StillMetrics?.hit(`night-${how}-${c.pick ? 'pick' : 'own'}`);
 }
-const NIGHTS = {well: ['yes', {quiet: 5}], noisy: ['yes', {quiet: 2}], moved: ['no', {note: ''}]};
+const NIGHTS = {well: ['yes', {quiet: 5}], noisy: ['yes', {quiet: 2}]};
 function morningAsk(k) {
   const p = getPoi(k), sn = p && sightNear(p)?.[0]; if (!p) return;
   openSheet(`<h2 style="margin-bottom:4px">How was the night?</h2><p style="margin:0 0 4px">${p.n ? `<b translate="no">${esc(p.n)}</b>` : `<b>${esc(C.TYPES[p.t]?.label || '')}</b>`}</p><p class="small muted" style="margin:0 0 12px">One tap helps the next van.</p>
     <div class="morning"><button class="btn" data-night="well">Slept well</button><button class="btn alt" data-night="noisy">Noisy night</button><button class="btn alt" data-night="moved">Moved on or not allowed</button></div>
     ${sn ? askSeen(sn.id) : ''}<div class="row" style="margin-top:10px"><button class="btn ghost small" data-more>More details</button><button class="btn ghost small" data-close>Not now</button></div>`);
-  sheet.querySelectorAll('[data-night]').forEach(b => b.onclick = () => { const [v, x] = NIGHTS[b.dataset.night]; countNight(k, b.dataset.night); quickReport(p, v, x, 'Thank you. The next van will know.'); });
+  sheet.querySelectorAll('[data-night]').forEach(b => b.onclick = () => { const how = b.dataset.night; if (how === 'moved') return need('move').then(ok => { if (ok) knock(p), knockAsk(p); }); const [v, x] = NIGHTS[how]; countNight(k, how); quickReport(p, v, x, 'Thank you. The next van will know.'); });
   sheet.querySelector('[data-more]').onclick = () => openVerify(k); bindAsk();
 }
 
@@ -226,7 +227,7 @@ function submitCheckin() {
   const d = draft; if (!d?.loc) return;
   const before = ST;
   const rec = {id: d.editId || uid(), t: Date.now(), key: d.loc.key || null, lat: d.loc.lat, lon: d.loc.lon, name: (d.loc.label || d.loc.name || '').slice(0, 60) || 'Unnamed spot', cc: d.loc.cc || countryAt(d.loc.lat, d.loc.lon), date: d.date || today(), nights: Math.max(0, Math.min(60, +d.nights || 0)), km: d.km === '' ? '' : Math.max(0, +d.km || 0), spend: d.spend === '' ? '' : Math.max(0, +d.spend || 0), stay: d.stay, note: (d.note || '').slice(0, 2000), photo: d.photo};
-  if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) S.checkins[i] = {...S.checkins[i], ...rec, t: S.checkins[i].t}; } else S.checkins.push({...rec, ...(S.sent?.[rec.key] && {pick: 1})});
+  if (d.editId) { const i = S.checkins.findIndex(c => c.id === d.editId); if (i >= 0) S.checkins[i] = {...S.checkins[i], ...rec, t: S.checkins[i].t}; } else { const m = S.checkins.at(-1); if (m?.told === 'moved' && m.date === rec.date) m.nights = 0; /* asked to leave there and slept here: one night, not two */ S.checkins.push({...rec, ...(S.sent?.[rec.key] && {pick: 1})}); }
   save(); refresh(); closeSheet();
   if (!d.editId) celebrate(before, ST, rec.name, 1); else toast('Check-in updated');
   // A star rating of the sight nearby feeds its medal (gold, silver, bronze) for everyone.
