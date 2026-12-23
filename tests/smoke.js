@@ -537,8 +537,8 @@ console.log('Which way to park tonight');
   // A wind that turns is said, and north-west to north-east averages to north, not south.
   const turn = await page.evaluate(() => { const [a] = parkNight(), w = ds => parkWind(ds.map((d, i) => ({ t: a + i * 36e5, g: 8, d })), parkNight()); return [w([330, 350, 10, 30]), w([90, 90, 270, 260])].map(x => [Math.round(x.from) % 360, x.turns]); });
   check(turn[0].join() === '0,false' && turn[1][1], 'the night\'s wind is averaged round the compass ' + JSON.stringify(turn));
-  // The compass turns the drawing until the phone points where the nose should.
-  wind = { d: 270, g: 18 }; const west = await again(), point = async deg => { await page.evaluate(async deg => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; for (let i = 0; i < 5; i++) dispatchEvent(new DeviceOrientationEvent(ev, { alpha: (360 - deg) % 360, beta: 0, gamma: 0, absolute: true })); }, (deg + 360) % 360); return page.locator('#pkGo').innerText(); };
+  // The compass turns the drawing until the phone points where the nose should. Readings keep coming, as from a real sensor: asking for the sensor takes a moment.
+  wind = { d: 270, g: 18 }; const west = await again(), point = async deg => { await page.evaluate(async deg => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; for (let i = 0; i < 5 || i < 100 && !$('pkGo').dataset.say; i++) { dispatchEvent(new DeviceOrientationEvent(ev, { alpha: (360 - deg) % 360, beta: 0, gamma: 0, absolute: true })); await new Promise(r => setTimeout(r, 20)); } }, (deg + 360) % 360); return page.locator('#pkGo').innerText(); };
   await page.locator('#pkLive').click(); const outside = await page.locator('#pkGo').innerText();
   const says = [await point(west.h - 90), await point(west.h + 40), await point(west.h)];
   check(/Stand outside/.test(outside) && says.join('|') === 'Turn right 90°|Turn left 40°|This way: park with the nose here.', 'the phone points the way: ' + says.join(', '));
