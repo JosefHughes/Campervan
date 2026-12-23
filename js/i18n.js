@@ -23,6 +23,7 @@
       if (v == null) { const n = t.match(NUM) || [], m = t.match(MRE) || [], c = t.match(CRE) || []; if (n.length || m.length || c.length) { const w = D[t.replace(NUM, '#').replace(MRE, '@').replace(CRE, '%')]; if (w != null) { let i = 0, j = 0, k = 0; v = w.replace(/#/g, () => n[i++] ?? '#').replace(/@/g, () => months[EN.indexOf(m[j++])] ?? '@').replace(/%/g, () => CN[c[k++]] ?? '%'); } } }
       return v == null ? s : s.replace(t, v);
     };
+    window.StillTr = tr; // for text that is spoken, not shown (js/ride.js)
     const ATTR = ['placeholder', 'title', 'aria-label'];
     const fix = n => {
       if (n.nodeType === 3) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; return; }
