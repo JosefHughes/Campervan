@@ -239,7 +239,7 @@ button:active,.btn:active{transform:scale(.97)}
 .pkway{margin:6px 0 0;font:600 26px/1.15 var(--fh);color:var(--gold)}#pkDial{display:block;width:min(100%,280px,36vh);margin:12px auto 0}#pkTurn{transition:transform .15s linear}.blow{stroke-dasharray:14 8;animation:blow 1.1s linear infinite}@keyframes blow{to{stroke-dashoffset:-22}}
 .pkgo{margin:10px 0 0;text-align:center;font-weight:600}.pkgo:empty{display:none}.pkgo.ok{color:var(--good)}.pkl{display:flex;gap:10px;margin:12px 0 0}.pkl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}
 /* how long can we stay: each store's week, full to empty, over the dark of each night */
-.need>summary{flex-wrap:wrap;padding:12px 2px}.need>summary::after{order:1}.nm{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}.nm>span{font-weight:400}.ask .folds{margin:4px 0 -10px}.ask .fold:last-child{border:0}.nm>.out{color:var(--bad);font-weight:600}
+.need>summary,.need.bar{flex-wrap:wrap;padding:12px 2px}.need.bar{display:flex}#flList li{display:flex}#flList [data-no]{flex:none;width:48px;justify-content:center;color:var(--gold)}#flList [data-no] svg{width:22px;height:22px}.need>summary::after{order:1}.nm{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}.nm>span{font-weight:400}.ask .folds{margin:4px 0 -10px}.ask .fold:last-child{border:0}.nm>.out{color:var(--bad);font-weight:600}
 .wk{order:2;position:relative;flex:0 0 100%;height:50px}.wk svg{display:block;width:100%;height:32px;border-radius:8px;background:var(--panel2)}.wk i{position:absolute;top:34px;transform:translateX(-50%);font:400 11px/1.3 Inter,system-ui,sans-serif;color:var(--mute);white-space:nowrap}
 #redit>summary{list-style:none}#redit[open]{flex-basis:100%;order:1}
 /* Folds: a quiet row that opens where it stands. Used for everything that is not the main answer of a screen. */
@@ -335,7 +335,7 @@ input[type=file]{padding:8px}input::file-selector-button{margin-right:12px;paddi
 .kv{list-style:none;margin:4px 0 0;padding:0}.kv li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px}.kv span{color:var(--mute)}.kv b{color:var(--gold)}
 @media(max-width:340px){.acts4 button{font-size:11.5px;padding:8px 0}}
 /* A trip's map on the phone (js/keep.js): one line, the bar at its foot is the download */
-#rkeep:not(:empty),#rride{margin-top:14px}.shot.rd{min-height:min(260px,34vh)}.rd .cap>b{display:block;font-size:26px;line-height:1.15;margin:4px 0}.rd .cap small{font-size:16px}#rdDay{margin-top:12px}#rdList .now{box-shadow:0 0 0 2px var(--gold) inset}#rdList .past b{color:var(--mute);font-weight:400}
+#rfill:not(:empty),#rkeep:not(:empty),#rride{margin-top:14px}.shot.rd{min-height:min(260px,34vh)}.rd .cap>b{display:block;font-size:26px;line-height:1.15;margin:4px 0}.rd .cap small{font-size:16px}#rdDay{margin-top:12px}#rdList .now{box-shadow:0 0 0 2px var(--gold) inset}#rdList .past b{color:var(--mute);font-weight:400}
 .keep{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;border-radius:18px;background:var(--deep);box-shadow:0 0 0 1px var(--hair) inset;text-align:left;overflow:hidden}
 .keep>svg{flex:none;width:24px;height:24px;color:var(--gold)}div.keep>svg{color:var(--good)}.keep>span{flex:1}.keep b,.keep small{display:block;overflow-wrap:anywhere}.keep b{font-weight:600}.keep b span{display:inline}.keep small{font-size:13px;color:var(--mute)}
 .keep>i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);transition:width .3s}

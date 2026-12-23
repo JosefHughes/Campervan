@@ -39,13 +39,14 @@ function onRoad(pts, p, max = 1e9, guess = null) {
 }
 
 // ----- what there is to say -----
-// kind: stop (planned today), see (a sight you pass), view, land (a new country), water, night.
+// kind: stop (planned today), both, fresh or wc (js/fill.js: fill or empty here), see (a sight you pass), view, land (a new country), water, night.
 function rideCues(st, day) {
   const {pts, see, night} = day, mon = new Date(st.start || Date.now()).getMonth(), end = pts.at(-1).km, out = [], box = [90, 180, -90, -180];
   for (const p of pts) { box[0] = Math.min(box[0], p.lat); box[1] = Math.min(box[1], p.lon); box[2] = Math.max(box[2], p.lat); box[3] = Math.max(box[3], p.lon); }
   const close = p => p.lat > box[0] - .1 && p.lat < box[2] + .1 && p.lon > box[1] - .2 && p.lon < box[3] + .2, all = [...POI.values()].filter(p => close(p) && !closedNow(p, mon));
   const put = (kind, p, max, more) => { const r = onRoad(pts, p, max); if (r && r.km > .5) out.push({kind, p, ...r, ...more}); };
   see.forEach(L => put('stop', L, 25, {L}));
+  const fills = (st.fill?.stops || []).filter(x => x.d === day.i && !x.night); fills.forEach(x => put(fillKind(x), x.p, 9));
   Object.values(C.LM).filter(L => C.SEE[L.id] && C.WHY[L.id] && close(L) && !see.includes(L) && !(st.pick || []).includes(L.id) && !beenTo(L.id) && inSeason(C.SEE[L.id], mon + 1)).forEach(L => put('see', L, 8, {L}));
   // The country every 2 km, changed only when it stays changed: outlines are rough along a border and out at sea.
   let cc = null, next = null, n = 0, from = 0;
@@ -53,13 +54,15 @@ function rideCues(st, day) {
   if (night) {
     const r = onRoad(pts, night, 25), stop = Math.max(0, ...out.filter(c => c.kind === 'stop').map(c => c.km)), on = r && r.km > end - 15 && r.km > stop + .3;
     out.push({kind: 'night', p: night, ...on ? r : {km: end, off: 0, side: 0, after: stop > end - 1}}); // after: near the day's last stop, but not further along the road
-    if (!YES.has(night.g?.drinking_water)) { let w = null; for (const p of all) if (p.t === 'water' || p.t !== 'camp' && YES.has(p.g?.drinking_water)) { const r = onRoad(pts, p, 1); if (r && r.km > 2 && (!w || r.km > w.km)) w = {kind: 'water', p, ...r}; } if (w) out.push(w); }
+    if (!YES.has(night.g?.drinking_water)) { let w = null; for (const p of all) if (p.t === 'water' || p.t !== 'camp' && YES.has(p.g?.drinking_water)) { const r = onRoad(pts, p, 1); if (r && r.km > 2 && (!w || r.km > w.km)) w = {kind: 'water', p, ...r}; } if (w && !fills.some(x => x.p === w.p)) out.push(w); }
   }
   // Viewpoints with a name right by the road fill the quiet stretches, never closer than 12 km to anything else.
   for (const p of all) if (p.t === 'view' && p.n) { const r = onRoad(pts, p, .25); if (r && out.every(x => Math.abs(x.km - r.km) > 12)) out.push({kind: 'view', p, ...r}); }
   return out.sort((a, b) => a.km - b.km);
 }
-const KIND = {stop: 'Your stop', see: 'Worth a look', view: 'Viewpoint', land: 'New country', water: 'Last drinking water before tonight', night: 'Tonight\'s place'};
+// What a stop for the tanks is for (js/fill.js).
+const FILLS = {both: 'Fill water and empty the toilet', fresh: 'Fill water', wc: 'Empty the toilet'}, fillKind = x => x.water && x.wc ? 'both' : x.water ? 'fresh' : 'wc';
+const KIND = {...FILLS, stop: 'Your stop', see: 'Worth a look', view: 'Viewpoint', land: 'New country', water: 'Last drinking water before tonight', night: 'Tonight\'s place'};
 // A sentence is a list of parts: a phrase to translate, {n, cc} a name in its own language, {w} text already in yours.
 const cueName = c => c.L ? [{n: shortName(c.L), cc: countryAt(c.p.lat, c.p.lon)}] : c.p?.n ? [{n: c.p.n, cc: countryAt(c.p.lat, c.p.lon)}] : c.cc ? [c.cc] : c.kind === 'night' ? [C.TYPES[c.p.t].label] : [];
 const cueSide = c => c.off > .15 ? [c.side > 0 ? 'on the right' : 'on the left', ...c.off >= 1.5 ? [`${kmFar(c.off)} off the road`] : []] : [];
@@ -89,7 +92,7 @@ function openRide(st) {
   ride = {st, el: $('ride'), on: ''}; const now = days.find(d => d.i >= (st.gone || 0)) || days.at(-1);
   const show = async i => {
     rideStop(); const d = days.find(x => x.i === i), mine = ride, token = ride.token = {}; ride.el.innerHTML = '<p class="muted">Loading places…</p>';
-    await Promise.all([C.photos, C.why, countriesReady.catch(() => {}), ...roadAreas(d.pts).map(id => loadTile(...id.split('_').map(Number)))]); if (ride !== mine || ride.token !== token) return; // closed, or another day picked
+    await Promise.all([st.filling, C.photos, C.why, countriesReady.catch(() => {}), ...roadAreas(d.pts).map(id => loadTile(...id.split('_').map(Number)))]); if (ride !== mine || ride.token !== token) return; // closed, or another day picked
     Object.assign(ride, {i, road: d.pts, km: d.pts.at(-1).km, cues: rideCues(st, d), s: 0, night: !!d.night});
     ride.el.innerHTML = `${days.length > 1 ? `<select id="rdDay" aria-label="Which day">${days.map(x => `<option value="${x.i}" ${x.i === i ? 'selected' : ''}>Day ${x.i + 1 + (st.past || 0)}</option>`).join('')}</select>` : ''}
       <div id="rdNow"><p class="muted" style="margin:14px 0 0">Tells you out loud what is coming up, in time to turn off: your stops and why, sights you would drive past, the last water and tonight's place. It works without signal.</p></div>

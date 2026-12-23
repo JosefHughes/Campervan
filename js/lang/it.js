@@ -374,7 +374,6 @@ StillI18n({
     "Best pick": "Scelta migliore",
     "Alternative": "Alternativa",
     "On the way:": "Lungo la strada:",
-    "Water and dump:": "Acqua e scarico:",
     "Plans use spot scores, traveller checks, your van size and the forecast. Replan each morning: it adapts to weather and new checks.": "I piani usano punteggi dei posti, verifiche dei viaggiatori, le misure del tuo camper e le previsioni. Ripianifica ogni mattina: si adatta al meteo e alle nuove verifiche.",
     "Measure it with your phone": "Misuralo col telefono",
     "Phone flat, top to the front: level": "Telefono in piano, lato alto in avanti: livella",

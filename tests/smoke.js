@@ -741,6 +741,36 @@ console.log('Offline');
   await ctx.close();
 }
 
+// Water and toilet on a planned trip: every stop comes before the tank is empty, lies by the road, and is counted for this van.
+{ console.log('Fill up before you run out');
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06] }); await page.locator('#modal #oGo').click();
+  const plan = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); route = { ...newTrip(), n: 10, start: '2027-06-10', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, ...opts }; openRoute(); await planDays(route, 'new'); await need('fill'); await paintFill(route); }, opts || {});
+  // Replays the trip without the planner's own sums: use per day from the kit, back to full at every stop.
+  const replay = () => page.evaluate(async () => { while (!route.fill) await new Promise(ok => setTimeout(ok, 50)); const F = route.fill, k = vanKit(), low = {}, days = rideDays(route);
+    for (const [r, day, room] of [['water', k.n * STAY.wet[k.wet], k.water], ['wc', k.n * STAY.wc, k.wc]]) { let at = 0; low[r] = 1; for (const x of [...F.stops.filter(x => x[r]), { d: F.n - 1, u: .7 }]) { const pos = x.d + x.u; low[r] = Math.min(low[r], 1 - (pos - at) * day / room); at = pos; } }
+    return { low, n: F.stops.length, out: F.out, off: Math.max(...F.stops.filter(x => !x.night).map(x => Math.min(...(days[x.d].km < 5 ? [days[x.d].night, days[x.d - 1]?.night].filter(Boolean) : days[x.d].pts).map(p => hav(p, x.p))))), keys: F.stops.map(x => x.p.k), days: F.stops.filter(x => !x.night).map(x => x.d) }; });
+  await plan(); const two = await replay();
+  check(two.n >= 3 && two.low.water > 0 && two.low.wc > 0 && two.off < 15 && !Object.keys(two.out).length, 'ten days for two: every stop comes before a tank runs out, close to the road ' + JSON.stringify([two.n, two.low, two.off]));
+  check(/^Water and toilet: \d stops/.test(await page.locator('#rfill').innerText()) && await page.locator('[data-fill] [data-k]').count() === two.days.length, 'each stop stands on its own day of the trip: ' + await page.locator('#rfill').innerText());
+  await page.locator('#rfill button').click(); await settled(page); check(/stops are enough/.test(await page.locator('#flSay').innerText()) && await overflow(page) <= 0, 'one tap shows both tanks over the days');
+  // Another place instead of one that does not suit, kept with the trip; then four on board.
+  await page.locator('[data-no]').first().click(); await page.waitForFunction(k => route.fill.stops.every(x => x.p.k !== k), two.keys[0]);
+  const kept = await page.evaluate(() => S.trips[0].nofill.length), swap = await replay(); check(kept === 1 && swap.low.water > 0 && swap.low.wc > 0, 'a stop can be swapped, and the trip still never runs out ' + JSON.stringify(swap.low));
+  await page.locator('#stKit summary').click(); await page.locator('#stN [data-v="4"]').click(); await page.waitForFunction(n => route.fill.stops.length > n, swap.n); const four = await replay();
+  check(four.n > swap.n && (four.low.water > 0 && four.low.wc > 0 || Object.keys(four.out).length > 0), 'four on board need more stops, and where none comes in time it says so ' + JSON.stringify([four.n, four.low, four.out]));
+  await page.locator('#sheet .back:visible').first().click(); await page.locator('#rfill button').waitFor(); check(new RegExp(`${four.days.length} stops|may (run out|be full)`).test(await page.locator('#rfill').innerText()), 'back on the trip the stops are the new ones: ' + await page.locator('#rfill').innerText());
+  // Told on the road that the tank is nearly empty: today's road gets a stop, or it is said that none is in time. The van and its people stay on the phone.
+  await page.evaluate(() => { S.settings.kit = { ...vanKit(), n: 2 }; S.settings.level = { water: [.25, Date.now()] }; }); await plan({ start: await page.evaluate(() => today()) }); const told = await page.evaluate(() => ({ first: route.fill.stops.find(x => x.water).d, said: route.fill.told, left: route.fill.lines.water[0][1] }));
+  check(told.said && told.first === 0 && Math.abs(told.left - .25) < .02, 'told the water is at a quarter on the first day, the first stop comes that day ' + JSON.stringify(told));
+  // A road with nothing on our map: it says so, and never makes a place up.
+  const bare = await page.evaluate(async () => { const all = [...POI]; POI.clear(); const F = await fillPlan({ ...route, drive: { ...route.drive, days: null, nights: route.drive.nights.map(() => null) } }, vanKit(), {}); all.forEach(([k, p]) => POI.set(k, p)); return [F.stops.length, F.out.water, F.out.wc]; });
+  check(bare[0] === 0 && bare[1] >= 2 && bare[2] >= 2, 'with no place on the map it says which day a tank runs out ' + bare);
+  // Mineral springs and private taps are no place to fill a tank; a hose, a fountain and a guests-only dump are told apart.
+  const what = await page.evaluate(() => [{ t: 'water', n: 'Sauerbrunnen' }, { t: 'water', n: '', g: { access: 'private' } }, { t: 'water', n: '', g: { water_point: 'yes' } }, { t: 'water', n: '' }, { t: 'dump', n: '', g: { access: 'customers', water_point: 'yes' } }].map(p => { const s = serves(p); return [s.water, s.tap, s.wc, s.ask].map(x => +!!x).join(''); }).join());
+  check(what === '0000,0000,1000,1100,1011' && !page.errors.length, 'what a place does for the tanks ' + what + ' ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
 // Weak signal: the map's tiles never arrive. "Tap where the spot is" must still take the tap, at the place the map shows.
 { console.log('Map tiles that never arrive');
   const { ctx, page } = await open(browser, devices['Pixel 5']);
