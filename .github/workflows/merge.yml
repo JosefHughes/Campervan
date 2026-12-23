@@ -30,6 +30,7 @@ jobs:
       - name: Merge every green PR
         run: |
           set -u
+          [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || sleep 20  # the Phone tests run that woke this one is just ending
           merged=0
           for n in $(gh api "repos/$R/pulls?state=open&base=main&per_page=100" \
               --jq ".[] | select(.draft|not) | select(.head.repo.full_name==\"$R\") | select(.head.ref|startswith(\"claude/\")) | select([.labels[].name]|index(\"hold\")|not) | .number"); do
@@ -49,7 +50,7 @@ jobs:
             fi
             tests=$(gh api "repos/$R/actions/workflows/test.yml/runs?head_sha=$sha&per_page=5" --jq '[.workflow_runs[].conclusion] | if index("success") then "success" else (.[0] // "none") end')  # a bot's update-branch leaves an action_required pull_request run beside the dispatched one
             bad=$(gh api "repos/$R/commits/$sha/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.name!="merge") | select(.status!="completed" or (.conclusion|IN("success","skipped","neutral")|not))] | length')
+              --jq '[.check_runs[] | select(.name|IN("merge","wake")|not) | select(.status!="completed" or (.conclusion|IN("success","skipped","neutral")|not))] | length')
             echo "#$n tests=$tests not-green-checks=$bad"
             [ "$tests" = success ] && [ "$bad" = 0 ] || continue
             if gh api -X PUT "repos/$R/pulls/$n/merge" -f merge_method=merge -f sha="$sha" >/dev/null; then

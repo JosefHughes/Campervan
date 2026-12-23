@@ -87,3 +87,16 @@ jobs:
           npx wrangler dev --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
           for i in $(seq 30); do curl -fs localhost:8787/api/health && break; sleep 1; done
           node tests/account.js && node tests/services.js && node tests/metrics.js || { cat wrangler.log; exit 1; }
+  # GitHub starts no follow-up workflow after a run its own token started, and merge.yml starts these tests that way.
+  # So this wakes them: on main the health check (open or close issues, look at the live site), on a branch the merge.
+  wake:
+    needs: [smoke, speed, journeys, sweep, accounts]
+    if: always() && github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh workflow run ${{ github.ref_name == 'main' && 'health.yml' || 'merge.yml' }} --repo "$GITHUB_REPOSITORY" --ref main
