@@ -795,5 +795,6 @@ StillI18n({
     "# vans in # days": "# Vans in # Tagen",
     "a van was moved on lately": "ein Van wurde kürzlich weggeschickt",
     "You sleep here tonight:": "Du schläfst heute Nacht hier:",
+    "Which way to park tonight": "So parkst du heute Nacht",
   },
 });

@@ -3,17 +3,18 @@
 // position and the cloud forecast. Without the Worker (the old github.io copy) it falls back to Open-Meteo.
 // daily(points, days) gives, per point, {time, temperature_2m_min, temperature_2m_max, precipitation_sum,
 // wind_speed_10m_max, wind_gusts_10m_max, sunshine_duration (s), sunrise, sunset} with local 'YYYY-MM-DDTHH:MM' times.
-// hourly(lat, lon) gives {time (UTC), cloud_cover, is_day} for the next two days.
+// hourly(lat, lon) gives {time (UTC), cloud_cover, is_day} for the next two days. wind(lat, lon) gives the hours as {t, T: °C, c: cloud %,
+// g: gust m/s, d: degrees the wind comes from}, or null. sunAt gives the sun's height and its bearing from north, in degrees.
 window.StillWx = (() => {
   const cfg = window.STILL_CONFIG || {}, rad = Math.PI / 180;
-  // Sun elevation in degrees (low-precision solar position, good to a few minutes).
-  const sunEl = (t, lat, lon) => {
+  // Sun elevation and bearing in degrees (low-precision solar position, good to a few minutes).
+  const sunAt = (t, lat, lon) => {
     const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * rad, q = 280.459 + .98564736 * d;
     const L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * rad, e = (23.439 - 3.6e-7 * d) * rad;
     const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
     const H = ((18.697374558 + 24.06570982441908 * d) * 15 + lon) * rad - ra;
-    return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(H)) / rad;
-  };
+    return [Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(H)) / rad, (Math.atan2(-Math.cos(dec) * Math.sin(H), Math.sin(dec) * Math.cos(lat * rad) - Math.cos(dec) * Math.sin(lat * rad) * Math.cos(H)) / rad + 360) % 360];
+  }, sunEl = (...a) => sunAt(...a)[0];
   const pad = n => String(n).padStart(2, '0');
   const local = t => { const x = new Date(t); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`; };
   const dayStart = key => new Date(key + 'T00:00').getTime();
@@ -58,9 +59,14 @@ window.StillWx = (() => {
     }
     try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=cloud_cover,is_day&forecast_days=2&timezone=GMT`); return r.ok ? (await r.json()).hourly : null; } catch (e) { return null; }
   }
-  return {daily, hourly, sunEl};
+  async function wind(lat, lon) {
+    const o = cfg.api && (await met([{lat, lon}]))[0]; // the fallback has no use for it: only the old address runs without our Worker
+    return o ? o.t.map((h, i) => ({t: o.t0 + h * 36e5, T: o.T[i], c: o.c[i], g: o.g[i], d: o.d?.[i]})) : null;
+  }
+  return {daily, hourly, wind, sunEl, sunAt};
 })();
 
+const hour24 = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 // The three-night forecast box on a spot sheet. Replaces the stub in app.js, which loads this file on first use.
 const wxCache = new Map();
 async function weather(lat, lon) {

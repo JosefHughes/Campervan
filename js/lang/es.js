@@ -1093,5 +1093,6 @@ StillI18n({
     "# vans in # days": "# furgos en # días",
     "a van was moved on lately": "hace poco desalojaron una furgo",
     "You sleep here tonight:": "Esta noche duermes aquí:",
+    "Which way to park tonight": "Cómo orientar la furgo esta noche",
   },
 });

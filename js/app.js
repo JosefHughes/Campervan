@@ -525,7 +525,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep'], move: ['spot', 'rules', 'quests', 'icons', 'act', 'been'], lights: ['wx', 'spot', 'rules', 'quests', 'icons', 'act', 'been', 'tonight', 'move']};
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep'], move: ['spot', 'rules', 'quests', 'icons', 'act', 'been'], lights: ['wx', 'spot', 'rules', 'quests', 'icons', 'act', 'been', 'tonight', 'move'], park: ['wx', 'spot', 'rules', 'quests', 'icons', 'been']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => window.StillWords).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
@@ -545,6 +545,7 @@ function openTonight(at) { return need('tonight').then(ok => ok && openTonight(a
 function tonightOnOpen() { return S.profile && need('tonight').then(ok => ok && tonightOnOpen()); }
 // Asked to move at night (js/move.js): the nearest places to go to, and a warning for the next van.
 function openMove(k) { return need('move').then(ok => ok && openMove(k)); }
+function openPark(p) { return need('park').then(ok => ok && openPark(p)); }
 function openLights(at) { return need('lights').then(ok => ok && openLights(at)); }
 function sky(lat, lon) { return need('tonight').then(ok => ok && sky(lat, lon)); }
 // Contributing screens (js/act.js): verify, checks, notes, add spot, check-in, help pins, owner, feedback, sample trip.
