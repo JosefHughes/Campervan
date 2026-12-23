@@ -795,6 +795,38 @@ console.log('Offline');
   await ctx.close();
 }
 
+// The flight over a planned trip: the plan's own days, places and hours, over hills when they answer and a flat map when not.
+{ console.log('Fly over your trip');
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [62.47, 6.15] }), tiles = [], hav = (a, b) => Math.hypot((a[0] - b[0]) * 52, (a[1] - b[1]) * 111); let hills = true;
+  // A 256 px tile of land 400 m high: terrarium colours.
+  const zlib = require('zlib'), row = Buffer.concat([Buffer.from([0]), Buffer.concat(Array(256).fill(Buffer.from([129, 144, 0])))]), crc = b => { let c = -1; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; };
+  const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), n = Buffer.alloc(4), e = Buffer.alloc(4); n.writeUInt32BE(d.length); e.writeUInt32BE(crc(b)); return Buffer.concat([n, b, e]); };
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', Buffer.from([0, 0, 1, 0, 0, 0, 1, 0, 8, 2, 0, 0, 0])), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(256).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+  await ctx.route(/elevation-tiles/, r => { tiles.push(r.request().url()); return hills ? r.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png }) : r.abort(); });
+  await page.locator('#modal #oGo').click();
+  const plan = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); route = { ...newTrip(), n: 4, start: '2027-06-20', from: { name: 'Ålesund', lat: 62.47, lon: 6.15 }, ...opts }; openRoute(); await (opts.to ? planRoute : planDays)(route, 'new'); }, opts || {});
+  const up = async () => { await page.locator('#rfly').click(); await page.waitForFunction(() => typeof fly !== 'undefined' && fly?.last, null, { timeout: 20000 }); await settled(page); };
+  await plan(); await up(); const card = page.locator('#fly .fcard'), says = async () => (await card.innerText()).replace(/\s+/g, ' '), next = () => page.locator('[data-fly=next]').click();
+  const film = await page.evaluate(() => ({ on: fly.on, seen: fly.shots.filter(x => x.L).map(x => x.L.id), pick: route.pick, nights: fly.shots.filter(x => x.kind === 'night').map(x => x.p.k), stops: [...new Set(route.stops)], order: fly.shots.every((x, i, a) => !i || x.day >= a[i - 1].day && (x.kind !== 'go' || x.to > x.from)), secs: fly.shots.reduce((a, x) => a + x.s, 0), full: $('fly').getBoundingClientRect().height === innerHeight }));
+  check(film.on && film.full && film.seen.join() === film.pick.join() && film.nights.join() === film.stops.join() && film.order && film.secs > 20 && film.secs < 120, `it plays by itself on the whole screen: every place and night of the plan, in order, in ${Math.round(film.secs)} s`);
+  check(/4 days · \d+ places? · \d+ km/.test(await says()), 'it opens on the whole trip: ' + await says());
+  await page.waitForFunction(() => fly.shots[fly.i].kind === 'go' && fly.cam, null, { timeout: 20000 }); const a = await page.evaluate(() => fly.map.getCenter().toArray()); await page.waitForFunction(() => fly.t > 3 || fly.shots[fly.i].kind !== 'go', null, { timeout: 40000 }); const b = await page.evaluate(() => fly.map.getCenter().toArray()); // by the film's own clock: a machine without a graphics card is slow
+  check(hav(a, b) > 5 && tiles.length > 0 && tiles.every(u => +u.split('/').at(-3) <= 11), `it follows the road over the hills (${hav(a, b).toFixed(0)} km in three seconds of film, ${tiles.length} hill tiles)`);
+  await page.locator('[data-fly=play]').click(); await page.waitForTimeout(300); const c = await page.evaluate(() => fly.t); await page.waitForTimeout(500); check(await page.evaluate(() => fly.t) === c && await page.locator('[data-fly=play]').getAttribute('aria-label') === 'Play', 'Pause holds it still');
+  await next(); await page.waitForTimeout(400); const place = await says(), at = await page.locator('#fly .fclock').innerText(), L = await page.evaluate(() => { const x = fly.shots[fly.i]; return [hav({ lat: fly.map.getCenter().lat, lon: fly.map.getCenter().lng }, x.L), shortName(x.L), clock(Math.round(x.h[0] * 4) / 4)]; });
+  check(L[0] < 1 && place.includes(L[1]) && at === L[2] && await card.locator('img').count() === 1, `the next stop is a place in its photo, at the hour the day has for it: ${place} ${at}`);
+  await next(); check(/Tonight's place/.test(await says()), 'then the night: ' + await says()); await page.locator('[data-fly=back]').click(); check((await says()) === place, 'and one stop back');
+  while (await page.evaluate(() => fly.shots[fly.i].kind !== 'end')) await next(); check(await page.locator('[data-fly=share]').isVisible() && await page.locator('[data-fly=play]').isHidden(), 'the end offers to share the trip or watch again');
+  await page.goBack(); await page.waitForFunction(() => !fly); check(await page.locator('#rfly').isVisible() && await page.locator('nav').isVisible(), 'Back returns to the trip and lets the map go');
+  // Winter: the same place in the dark at night. Then A to B, no hills and no signal, for someone who wants no motion.
+  await plan({ start: '2027-12-20' }); await up(); const dark = await page.evaluate(() => { flyPlay(false); flyTurn(fly.shots.findIndex(x => x.kind === 'night')); const x = fly.shots[fly.i]; return sunUp(x, 0)[0]; }); await page.waitForTimeout(400);
+  check(dark < -4 && +await page.locator('#fly .veil').evaluate(e => e.style.opacity) > .35, `a December night is dark (sun ${dark.toFixed(0)}°)`); await page.goBack(); await page.waitForFunction(() => !fly);
+  hills = false; await page.emulateMedia({ reducedMotion: 'reduce' }); await plan({ kind: 'ab', to: { name: 'Bergen', lat: 60.39, lon: 5.32 }, oneway: true }); await ctx.setOffline(true); await up(); await page.waitForTimeout(700);
+  const still = await page.evaluate(() => [fly.on, fly.i, !!fly.map.getTerrain()]); await next(); await page.waitForTimeout(400);
+  check(!still[0] && still[1] === 0 && !still[2] && await page.evaluate(() => fly.shots[fly.i].kind !== 'go' && !fly.on) && await overflow(page) <= 0 && !page.errors.length, 'from A to B, offline and without motion it is a set of still pictures ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
 // Water and toilet on a planned trip: every stop comes before the tank is empty, lies by the road, and is counted for this van.
 { console.log('Fill up before you run out');
   const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06] }); await page.locator('#modal #oGo').click();

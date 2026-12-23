@@ -56,6 +56,11 @@ const get = async (path, type) => { try { const r = await fetch(new URL(path, BA
       for (const [id, x] of Object.entries(style.sources)) { const t = x.url ? await (await fetch(x.url)).json() : x; if (x.type === 'vector') { out.url = t.tiles[0]; out.short = plainUrl(t.tiles[0].replace('{z}/{x}/{y}', '12/1954/1590')); for (const [n, p] of [['town', '14/7816/6361'], ['road', '12/1954/1590'], ['wide', '10/488/397']]) out[n] = await file(t.tiles[0].replace('{z}/{x}/{y}', p)); } else out[id] = t.tiles?.[0]; }
       out.sprite = await file((Array.isArray(style.sprite) ? style.sprite[0].url : style.sprite) + '.json'); out.glyphs = await file(style.glyphs.replace('{fontstack}', encodeURIComponent('Noto Sans Bold')).replace('{range}', '0-255')); return out; });
     check(kept.town && kept.road && kept.wide && kept.sprite && kept.glyphs && /\/planet\/12\/1954\/1590\.pbf$/.test(kept.short), 'a trip\'s map can be taken along: ' + JSON.stringify(kept));
+    // Fly over a trip (js/fly.js): the hills come from Amazon's open data, over the real map.
+    const flight = await page.evaluate(async () => {
+      route = { ...newTrip(), n: 4, start: today(), from: { name: 'Faro', lat: 37.02, lon: -7.93 } }; openRoute(); await planDays(route, 'new'); if (!route.drive) return { road: false }; await need('fly'); await openFly(route);
+      for (let i = 0; i < 80 && !(fly?.map?.getTerrain() && fly.shots[fly.i].kind !== 'all' && fly.map.areTilesLoaded()); i++) await new Promise(ok => setTimeout(ok, 250)); return { shots: fly.shots.length, up: Math.round(Math.max(...fly.shots.filter(x => x.p).map(x => fly.map.queryTerrainElevation([x.p.lon, x.p.lat]) || 0))) }; });
+    check(flight.road === false || flight.shots > 3 && flight.up > 5, 'a trip can be flown over, with hills: ' + JSON.stringify(flight));
   } catch (e) { check(false, 'traveller journey: ' + e.message.split('\n')[0]); }
   check(!errors.length, 'no errors on the page' + (errors.length ? ': ' + [...new Set(errors)].slice(0, 5).join(' | ') : ''));
   await browser.close();

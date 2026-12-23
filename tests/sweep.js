@@ -58,6 +58,8 @@ async function screens(page) {
       await page.locator('#rgo').click(); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
     }],
     ['trip of days', tripDays],
+    // The flight over the trip, held still: a place in its photo, the night, and its last picture.
+    ...[['flying over a trip', x => x.kind === 'see'], ['flying over a trip, a night', x => x.kind === 'night'], ['flying over a trip, the end', x => x.kind === 'end']].map(([name, is]) => [name, async () => { await tripDays(); await page.locator('#rfly').click(); await page.waitForFunction(() => typeof fly !== 'undefined' && fly?.last, null, { timeout: 15000 }); await page.evaluate(is => { flyPlay(false); flyTurn(fly.shots.findIndex(eval(is))); }, String(is)); await page.waitForTimeout(800); }]),
     // The guide for the road: a day's list, then with a sight being said on its card, and its lower part.
     ['road guide', async () => { await tripDays(); await page.locator('#rride').click(); await page.locator('#rdGo').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
     ['road guide, speaking', async () => { await tripDays(); await page.locator('#rride').click(); await page.locator('#rdGo').waitFor({ timeout: 15000 }); await page.evaluate(() => { window.speak = () => new Promise(() => {}); ride.on = 'go'; rideBtns(); const c = ride.cues.find(c => c.L) || ride.cues[0]; tell(cueText(c, 'In 8 km'), c); }); await page.waitForTimeout(600); }],
