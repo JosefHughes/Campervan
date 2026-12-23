@@ -185,5 +185,21 @@
 "Leave": "Åk",
 "no sunrise, light": "ingen soluppgång, ljust",
 "the sun is up past midnight": "solen är uppe efter midnatt",
-"Little daylight left at": "Lite dagsljus kvar vid"
+"Little daylight left at": "Lite dagsljus kvar vid",
+"Take the map with you": "Ta med dig kartan",
+"Map, places and nights without signal. Up to 50 MB, best on Wi-Fi.": "Karta, platser och nätter utan täckning. Högst 50 MB, helst på wifi.",
+"Saving the map: #%": "Sparar kartan: #%",
+"Tap to stop": "Tryck för att stoppa",
+"The map is not all here yet": "Hela kartan är inte här än",
+"Tap to go on when you have signal": "Tryck för att fortsätta när du har täckning",
+"Your trip has changed": "Din resa har ändrats",
+"Tap to save the map for the new places": "Tryck för att spara kartan för de nya platserna",
+"Ready without signal": "Redo utan täckning",
+"# MB on this phone.": "# MB på den här telefonen.",
+"# MB": "# MB",
+"You can remove it under Me, Offline.": "Du kan ta bort den under Jag, Offline.",
+"Another trip is being saved": "En annan resa sparas just nu",
+"Try again when it is done.": "Försök igen när den är klar.",
+"Your trip works without signal now": "Din resa fungerar nu utan täckning",
+"Map, roads, places and nights are on this phone.": "Karta, vägar, platser och nätter finns på telefonen."
 }

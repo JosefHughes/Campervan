@@ -131,6 +131,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Calmer screens: the map carries four controls, a trip starts with From and To and never jumps back to the top, details on spots and Me fold away
 - [x] Been to a place: one "I have been here" across map, trips, quests and Journal; a Places collection by country, trips that tick off as you go and ask what you saw when you are home; Me and Journal redesigned
 - [x] Trips by the light: every trip day shows when to leave, when you are at each place and when the sun sets, drawn on a bar of that day's sky; in winter it leaves early so places are seen in daylight. Worked out on the phone from the sun's position, any date, offline (js/light.js)
+- [x] Take the map with you: one tap on a planned trip keeps its whole map on the phone (the road, and street level at every stop and night) with every place on the way, so the trip works with no signal; a lost signal pauses it, a changed trip asks to be topped up, Me lists and removes them. Within OpenFreeMap's terms: at most 3,000 tiles and 50 MB a tap, 4 at a time (js/keep.js)
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

@@ -169,7 +169,7 @@ function renderMe() {
   <p class="small muted" style="margin:4px 0 8px">Places with a lower height or length limit are left out of your sleep list.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label>`)}
-  ${part('meOff', 'Offline', `<p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. Map backgrounds are saved as you browse them.</p>
+  ${part('meOff', 'Offline', `<p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, plan a trip and tap Take the map with you.</p><div id="kept"></div>
   <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p>`)}
   ${part('meBak', 'Backup', `<p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
   <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
@@ -181,7 +181,7 @@ function renderMe() {
   ${part('meInv', 'Invite a friend', `<p class="small muted" style="margin-top:0">When a friend joins through your link and checks their first spot, you both get 100 coins and the Convoy badge.${COMM.convoy ? ` ${COMM.convoy} friend${COMM.convoy > 1 ? 's' : ''} joined so far.` : ''}</p><button class="btn alt" id="inv">Share invite link</button>`)}
   ${window.STILL_CONFIG?.androidTest ? `<details class="fold" id="meTest"><summary><i class="mi">${ico(MI.meTest)}</i>Help Stillspot reach Google Play</summary><p class="small muted" style="margin-top:0" id="atWhy">Google lets a new app into the Play Store only after at least 12 people have tested it for 14 days.</p>${/Android/.test(navigator.userAgent) && !/src=android/.test(location.search) && !document.referrer.startsWith('android-app://') ? `<p class="small muted">Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.${window.STILL_CONFIG.androidTestLive ? '' : '<br>We email the group the day it opens.'}</p><div class="row"><a class="btn alt" id="atJoin" href="${esc(window.STILL_CONFIG.androidTest)}" target="_blank" rel="noopener">1. Join the test group</a>${window.STILL_CONFIG.androidTestLive ? '<a class="btn alt" id="atPlay" href="https://play.google.com/apps/testing/app.stillspot" target="_blank" rel="noopener">2. Install from Google Play</a>' : ''}</div>` : ''}
   <p class="small muted">Know someone with an Android phone? Send them the tester page: two minutes, no cost.</p><button class="btn" id="atShare">Send the tester page</button></details>` : ''}
-  ${part('mePlus', 'Stillspot Plus', `<p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: offline map backgrounds, more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
+  ${part('mePlus', 'Stillspot Plus', `<p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
   ${S.plusVote ? `<p class="small" style="margin:0">Thanks, you answered: <b>${esc(PLUS[S.plusVote])}</b>. Nothing is charged, Plus isn't on sale yet.</p>` : `<div class="row" id="plusR">${Object.entries(PLUS).map(([id, l]) => `<button class="btn small ${id === 'plusN' ? 'ghost' : 'alt'}" id="${id}">${l}</button>`).join('')}</div>`}`)}
   ${part('meFb', 'Feedback', `<p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button>`)}
   ${part('mePriv', 'Privacy', `<p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
@@ -192,6 +192,7 @@ function renderMe() {
   const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); applyEasy(); save(); refresh(); };
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
+  keptList();
   $('editProf').onclick = () => onboarding(true);
   $('meOut').querySelector('[data-places]').onclick = () => { jTab = 'places'; setView('journal'); };
   $('meOut').querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -216,7 +217,7 @@ function renderMe() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Backup saved'); renderMe();
   };
   wireAccount();
-  $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { S = fresh(); save(); refresh(); renderAll(); onboarding(); });
+  $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { keptTrips().then(ms => ms.forEach(m => dropMap(m.id))); S = fresh(); save(); refresh(); renderAll(); onboarding(); });
 }
 async function saveOffline(cc) {
   const f = countryFeats.find(x => x.properties.name === cc); if (!f) return;

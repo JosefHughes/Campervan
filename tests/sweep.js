@@ -48,6 +48,9 @@ async function screens(page) {
       await page.locator('#rgo').click(); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
     }],
     ['trip of days', tripDays],
+    // The same trip with its map on the phone, then that trip in Me, Offline.
+    ['trip kept offline', async () => { await tripDays(); await page.evaluate(async () => { await (await caches.open(KEPT + route.id)).put(META, new Response(JSON.stringify({ id: route.id, from: 'Rättvik', to: '', n: 7, bytes: 23e6, ok: true, full: true }))); await paintKeep(route); $('rkeep').scrollIntoView({ block: 'center' }); }); await page.locator('#rkeep .keep').waitFor(); }],
+    ['trips on this phone', async () => { await page.locator('nav button[data-v=me]').click(); await page.locator('#meOff summary').click(); await page.locator('#kept .keep').first().waitFor(); await page.locator('#kept').evaluate(e => e.scrollIntoView({ block: 'center' })); }],
     // The same trip, a place of it opened and swapped: the choices, then the bar with Undo.
     ['a place of the trip', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').waitFor(); }],
     ['swap a place', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').click(); await page.locator('[data-opt]').first().waitFor({ timeout: 15000 }); }],
