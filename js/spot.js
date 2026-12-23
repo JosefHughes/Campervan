@@ -84,7 +84,7 @@ function facts(g, stay) {
 // Unknowns invite whoever is there to answer, for bonus XP.
 function stayBox(p) {
   const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe, nz = noiseRow(p);
-  const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12'};
+  const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
   const row = (a, col, src, q) => `<li style="--c:${col}"><i aria-hidden="true">${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i><div><b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>${src[0] === 'Not known yet' ? '' : `<span class="small muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span class="small" translate="no">"${esc(q)}"</span>` : ''}</div></li>`;
   const [tr, , how] = tierOf(p), tw = townAt(p), lv = p.g?._live;
   const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(lv.t)}</span>${lv.all ? ' · <span>Open all year, says its website</span>' : ''}` : `<span>${freshOf(p)[0]}</span>`;
@@ -133,13 +133,13 @@ function noiseOf(p) {
   const q = rs.reduce((a, r) => a + r.quiet, 0) / rs.length;
   return {lvl: q < 3 ? 2 : q < 4 ? 1 : 0, near, said: mine ? youOn(mine) : [`Rated by ${rs.length} traveller${rs.length > 1 ? 's' : ''}`]};
 }
-const noiseAt = x => `${x.k[0]} about ${x.m} m away`, also = near => near.flatMap(x => ['·', noiseAt(x)]);
+const noiseAt = x => `${x.k[0]} about ${x.m} m away`, also = near => near.flatMap((x, i) => i ? ['·', noiseAt(x)] : [noiseAt(x)]);
 // The answer in a spot's list: [answer, colour, source or what to expect].
 function noiseRow(p) {
   const v = noiseOf(p); if (!v) return null; const {lvl, near, said} = v, col = ['var(--good)', 'var(--ink)', 'var(--bad)'][lvl];
-  if (said) return [['Quiet nights', 'Some noise at night', 'Noisy nights'][lvl], col, [...said, ...also(near)]];
+  if (said) return [['Quiet nights', 'Some noise at night', 'Noisy nights'][lvl], col, [...said, ...(near.length ? ['·', ...also(near)] : [])]];
   if (!lvl) return ['Likely quiet', col, ['No railway or motorway within 1 km and no main road close by, says the map.']];
-  return [noiseAt(near[0]), col, [lvl === 2 || near[0].m < 100 ? near[0].k[3] : 'You may hear it on a still night.', ...also(near.slice(1))]];
+  return [noiseAt(near[0]), lvl === 2 ? 'var(--gold)' : col, [lvl === 2 || near[0].m < 100 ? near[0].k[3] : 'You may hear it on a still night.', ...also(near.slice(1))]];
 }
 // For a list row: only what could spoil the night, and "likely quiet" where a place is being recommended.
 const noiseTag = (p, best) => { const v = noiseOf(p); return !v ? '' : v.lvl === 2 ? (v.said ? 'noisy nights' : noiseAt(v.near[0]).replace('about ', '').toLowerCase()) : !v.lvl && best ? (v.said ? 'quiet nights' : 'likely quiet') : ''; };
