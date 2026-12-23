@@ -81,7 +81,7 @@ async function paintFill(st) {
   if (fillAt !== at) return; const F = st.fill;
   at.box.innerHTML = `<button class="keep">${ico('M12 3.5s6 6.7 6 11a6 6 0 0 1-12 0c0-4.3 6-11 6-11z')}<span><b>${fillSay(F, st.past)}</b><small>${Object.keys(F.out).length ? 'Tap to see what helps' : S.settings.kit ? F.stops.length ? 'Placed on your road before you run out' : 'No stop needed on the way' : 'Counted for a camper van and two people. Tap to make it yours.'}</small></span></button>`;
   at.box.firstChild.onclick = () => openFill(st);
-  at.days.forEach(b => { const xs = F.stops.filter(x => x.d === +b.dataset.fill && !x.night === !('night' in b.dataset)); b.innerHTML = xs.length ? xs[0].night ? `<p class="small" style="margin:6px 0 0"><span>${FILLS[fillKind(xs[0])]}</span> <span>before you leave.</span></p>` : `<ul class="list">${xs.map(x => fillRow(x)).join('')}</ul>` : ''; goPlace(b); });
+  at.days.forEach(b => { const xs = F.stops.filter(x => x.d === +b.dataset.fill && !x.night === !('after' in b.dataset)); b.innerHTML = xs.length ? xs[0].night ? `<p class="small" style="margin:6px 0 0"><span>${FILLS[fillKind(xs[0])]}</span> <span>before you leave.</span></p>` : `<ul class="list">${xs.map(x => fillRow(x)).join('')}</ul>` : ''; goPlace(b); });
 }
 
 // ----- its own screen: both tanks over the days, every stop, and the van they are counted for -----
