@@ -1,7 +1,8 @@
 name: Wake-up views
 # Work out the view from every sleep spot that has none yet (tools/views.py): sea, sunsets, long views, from free
 # terrain tiles on AWS. Terrain doesn't change, so only new spots are worked out: after each OSM merge, which
-# re-adds its spots, and once a month for anything else. A full rebuild of data/ takes about an hour here. Free.
+# re-adds its spots, and once a month for anything else. A full rebuild of data/ takes about an hour here. Then how far
+# every sleep spot is from railways, motorways and main roads (tools/noise.py), all of them, as roads do change. Free.
 on:
   workflow_run:
     workflows: ['OSM extras']
@@ -22,15 +23,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - run: pip install numpy pillow
+      - run: pip install numpy pillow pyarrow shapely
       - run: python3 tools/views.py --selftest
       - run: python3 tools/views.py | tail -n 3 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: python3 tools/noise.py | tail -n 1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Commit
         run: |
           [ -z "$(git status --porcelain data)" ] && exit 0
           git config user.name "stillspot-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data && git commit -m "Wake-up views for new sleep spots"
+          git add data && git commit -m "Wake-up views for new sleep spots, noise distances for all"
           for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep $((i*5)); done
           gh workflow run pages.yml --ref main
         env:

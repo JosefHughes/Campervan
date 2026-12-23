@@ -10,6 +10,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] Will it be quiet? How far each of the 81,882 places to sleep is from the nearest railway in use, motorway and main road, on its page and in tonight's list; loud places rank lower, a Quiet filter (also asked in plain words) keeps the ones with none near, and travellers who stayed there know better than the map (tools/noise.py)
 - [x] Navigate never sends a van under a bridge too low for it: from tonight's best bet, any place, a sight, a meeting point or a night after being moved on, the road there is checked against the van's height and the link to Google Maps goes around, with the limit and the extra km said below the button (js/under.js)
 - [x] Too low for the van: 46,000 height limits in Europe checked against every road of a planned trip, a warning on its day and out loud, and a way around in one tap (js/low.js, tools/heights.py)
 - [x] A planned trip places water and emptying stops on the road before the van runs out, for your tanks and people (js/fill.js)

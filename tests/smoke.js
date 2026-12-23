@@ -256,6 +256,12 @@ for (const [name, device] of Object.entries(PHONES)) {
   }
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
   check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
+  // Will it be quiet: a railway or motorway close by is loud, a main road only may be, nothing about is likely quiet, unmeasured says
+  // nothing; travellers who stayed know better than the map, and a loud place counts as further away.
+  const loud = await page.evaluate(() => { const at = (n, q) => { const p = {k: 'n1', t: 'mh', lat: 59, lon: 18, g: n ? {_n: n} : {}}; if (q) COMM.reports.set('n1', [{device: 'a', id: 'a', overnight: 'yes', quiet: q, created_at: new Date().toISOString()}]);
+    const v = [noiseOf(p)?.lvl ?? '-', nightK(p), noiseTag(p, 1), noiseRow(p)?.[0] || ''].join('/'); COMM.reports.delete('n1'); return v; };
+    return [at([80, 0, 20]), at([0, 900, 20]), at([0, 0, 0]), at([0, 0, 400]), at(null), at([80, 0, 0], 5), at([0, 0, 0], 1)].join(' | '); });
+  check(loud === '2/10/railway 80 m away/Railway about 80 m away | 1/3//Main road about 20 m away | 0/0/likely quiet/Likely quiet | 0/0/likely quiet/Likely quiet | -/0// | 0/0/quiet nights/Quiet nights | 2/10/noisy nights/Noisy nights', 'noise at night is told by distance, then by who stayed: ' + loud);
   // Free nights: a Swedish rastplats is likely OK by Trafikverket's 24 h rule and free; the same rest area in Spain stays unknown.
   const rest = await page.evaluate(async () => { await countriesReady; const se = {k: 'r1', t: 'rest', lat: 59.3, lon: 18.1, g: {_wc: 60}}, es = {k: 'r2', t: 'rest', lat: 40.4, lon: -3.5, g: {}};
     return [overnightInfo(se)[0], overnightInfo(se)[1].join(' '), feeInfo(se)[0], overnightOf(es)].join('|'); });
@@ -354,6 +360,9 @@ console.log('Finding your way like a native app');
   check(on.join() === 'Free,Water,Dogs OK' && /within 30 km/.test(sub) && /near Guia/.test(await page.locator('#sheet h2').innerText()), 'picking it opens that town with Free, Water and Dogs OK on, within 30 km ' + on + ' / ' + sub);
   await page.locator('#sheet [data-close]').first().click(); await page.locator('#q').fill('dogs, showers'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
   check(/Sleep spots near (you|here)/.test(await page.locator('#qres button').first().innerText()), 'an ask with no place answers around you at once, no network needed');
+  await page.locator('#q').fill('lugar tranquilo cerca de Guia'); await page.locator('#qres button:has-text("Quiet")').first().waitFor({ timeout: 5000 }); await page.locator('#qres button').first().click(); await page.locator('#pick .pk').waitFor({ timeout: 10000 }); await page.waitForTimeout(300);
+  check(await page.locator('#tfil button.on').innerText() === 'Quiet' && /likely quiet/.test(await page.locator('#pick .pk').innerText()) && await page.evaluate(() => [...document.querySelectorAll('#sheet .list [data-k], #pick .pk')].every(b => noiseOf(getPoi(b.dataset.k)).lvl === 0)), 'asking for a quiet place lists only places with no railway, motorway or main road near');
+  await page.evaluate(() => { tf.clear(); closeSheet(); });
   await page.locator('#q').fill('verificados'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
   check(/Verified/.test(await page.locator('#qres button').first().innerText()), 'asking for verified places (in any app language) turns the Verified filter on');
   // Rows never move under the finger: our own town shows first when the place lookup is slow, places only join below it.

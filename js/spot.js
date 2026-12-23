@@ -80,15 +80,15 @@ function facts(g, stay) {
   if (KIDTXT[g._kid]) out.push(`<span class="yes">${KIDTXT[g._kid]}</span>`);
   return out.sort((a, b) => a.includes('class="no"') - b.includes('class="no"')).join('');
 }
-// "Can I stay here?": the three answers a traveller needs before driving there, each with its source.
+// "Can I stay here?": the answers a traveller needs before driving there (overnight, dogs, price, noise), each with its source.
 // Unknowns invite whoever is there to answer, for bonus XP.
 function stayBox(p) {
-  const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe;
-  const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12'};
+  const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe, nz = noiseRow(p);
+  const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
   const row = (a, col, src, q) => `<li style="--c:${col}"><i aria-hidden="true">${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i><div><b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>${src[0] === 'Not known yet' ? '' : `<span class="small muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span class="small" translate="no">"${esc(q)}"</span>` : ''}</div></li>`;
   const [tr, , how] = tierOf(p), tw = townAt(p), lv = p.g?._live;
   const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(lv.t)}</span>${lv.all ? ' · <span>Open all year, says its website</span>' : ''}` : `<span>${freshOf(p)[0]}</span>`;
-  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>${how && lv.q ? `<p class="small" style="margin:2px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}<ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
+  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>${how && lv.q ? `<p class="small" style="margin:2px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}<ul class="stay" style="margin-top:6px">${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa ? ['Paid:', fa] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs)}${nz ? row(...nz) : ''}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
 }
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.
 let TWTR = {}; if (window.StillLang?.lang !== 'en') fetch(`data/towns.${StillLang.lang}.json`).then(r => r.json()).then(o => { TWTR = o; for (const e of document.querySelectorAll('[data-tw]')) if (o[e.textContent]) { e.textContent = o[e.textContent]; e.removeAttribute('lang'); } }).catch(() => {});
@@ -118,9 +118,33 @@ function knockBox(p) {
 const bedNow = () => S.checkins.filter(c => Date.now() - c.t < 14 * 36e5 && !/^demo/.test(c.id) && c.told !== 'moved').at(-1);
 // A place that can take you tonight: not banned, private, closed, too small, moved on lately or only in a directory.
 const mayStay = p => !p.g?._dir && ['yes', 'likely'].includes(overnightOf(p)) && !(townAt(p)?.[4] === 'park' && p.t !== 'camp' && overnightOf(p) !== 'yes') && !noFit(p) && !closedNow(p) && !knocks(p).length;
-const nightK = p => { if (knocks(p).length) return 20; const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
+const ownK = p => { if (knocks(p).length) return 20; const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
+// Without a night of your own, a place that is likely loud counts 10 km further away, one that may be 3 km.
+const nightK = p => ownK(p) || [0, 3, 10][noiseOf(p)?.lvl] || 0;
+// Will it be quiet? lvl 0 likely quiet, 1 some noise, 2 likely loud: what stayers said first (you, then others), else how far the
+// nearest railway, motorway and main road are (tag _n, tools/noise.py). Null when nobody knows. near: what can be heard, loudest first.
+// Each kind: [name, loud within m, may be heard within m, what to expect]. How busy a main road is, the map does not know: never "loud".
+const NOISE = [['Railway', 200, 1000, 'Trains may pass at night.'], ['Motorway', 250, 1000, 'You will probably hear it all night.'], ['Main road', 0, 300, 'How loud depends on its traffic.']];
+function noiseOf(p) {
+  const mine = (S.reports[p.k] || []).filter(r => r.quiet).at(-1), rs = mine ? [mine] : recentRs(p, 1095).filter(r => r.quiet && !flagged(r.id)), n = p.g?._n;
+  if (!rs.length && !n) return null;
+  const near = NOISE.map((k, i) => ({k, m: n?.[i] || 0})).filter(x => x.m && x.m <= x.k[2]).sort((a, b) => (b.m <= b.k[1]) - (a.m <= a.k[1]) || a.m / a.k[2] - b.m / b.k[2]);
+  if (!rs.length) return {lvl: !near.length ? 0 : near[0].m <= near[0].k[1] ? 2 : 1, near};
+  const q = rs.reduce((a, r) => a + r.quiet, 0) / rs.length;
+  return {lvl: q < 3 ? 2 : q < 4 ? 1 : 0, near, said: mine ? youOn(mine) : [`Rated by ${rs.length} traveller${rs.length > 1 ? 's' : ''}`]};
+}
+const noiseAt = x => `${x.k[0]} about ${x.m} m away`, also = near => near.flatMap((x, i) => i ? ['·', noiseAt(x)] : [noiseAt(x)]);
+// The answer in a spot's list: [answer, colour, source or what to expect].
+function noiseRow(p) {
+  const v = noiseOf(p); if (!v) return null; const {lvl, near, said} = v, col = ['var(--good)', 'var(--ink)', 'var(--bad)'][lvl];
+  if (said) return [['Quiet nights', 'Some noise at night', 'Noisy nights'][lvl], col, [...said, ...(near.length ? ['·', ...also(near)] : [])]];
+  if (!lvl) return ['Likely quiet', col, ['No railway or motorway within 1 km and no main road close by, says the map.']];
+  return [noiseAt(near[0]), lvl === 2 ? 'var(--gold)' : col, [lvl === 2 || near[0].m < 100 ? near[0].k[3] : 'You may hear it on a still night.', ...also(near.slice(1))]];
+}
+// For a list row: only what could spoil the night, and "likely quiet" where a place is being recommended.
+const noiseTag = (p, best) => { const v = noiseOf(p); return !v ? '' : v.lvl === 2 ? (v.said ? 'noisy nights' : noiseAt(v.near[0]).replace('about ', '').toLowerCase()) : !v.lvl && best ? (v.said ? 'quiet nights' : 'likely quiet') : ''; };
 function sleptBox(p) {
-  const cs = sleptAt(p.k), c = cs.at(-1), k = knocks(p).length ? 0 : nightK(p); if (!c) return '';
+  const cs = sleptAt(p.k), c = cs.at(-1), k = knocks(p).length ? 0 : ownK(p); if (!c) return '';
   return `<div class="fresh"><i style="background:var(--gold)"></i><div><b><span>You slept here</span> <span>${fmtDate(c.date)}</span></b>${cs.length > 1 || k ? '<br>' : ''}${[cs.length > 1 ? cs.length + ' stays' : '', k > 0 ? 'Noisy night' : k ? 'Slept well' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}${c.note ? `<br><span class="muted" translate="no">"${esc(c.note.slice(0, 160))}"</span>` : ''}</div></div>`;
 }
 function reportSummary(k) {
