@@ -583,6 +583,13 @@ console.log('How long can we stay');
   check(nOf(eased) - nOf(showers.say) === more && more > 0, `${showers.say} with showers, ${eased} without (+${more})`);
   // Nights are mornings reached, also when asked after midnight.
   check((await page.evaluate(() => { const d = (day, h) => +new Date(2027, 0, day, h); return [nightsTo(d(11, 7), d(10, 20)), nightsTo(d(11, 9), d(10, 20)), nightsTo(d(11, 9), d(11, 2)), nightsTo(d(12, 9), d(11, 6)), nightsTo(Infinity)]; })).join() === '0,1,1,1,7', 'a night counts once its morning is reached');
+  // A campsite asked about in the morning: the stay starts in the evening. Unknown power is asked for, with both answers; a known no is no.
+  await page.evaluate(() => { S.settings.kit = { v: 'camper', n: 2, wet: 'mid', watt: 'mid', ...VANS.camper[1] }; }); T = 2; cloud = 100;
+  const at8 = new Date(await page.evaluate(() => new Date(2027, 0, 10, 8).getTime())); await ctx.clock.setFixedTime(at8);
+  const camp = g => again({ t: 'camp', lat: 37.1, lon: -8.2, g: { drinking_water: 'yes', sanitary_dump_station: 'yes', ...g } }), unk = await camp({}), yes = await camp({ power_supply: 'yes' }), no = await camp({ power_supply: 'no' });
+  check(unk.say === yes.say && !/Not for/.test(unk.say) && /if the campsite has power\. Ask when you arrive/.test(unk.all) && /Without: Good for one night/.test(unk.all) && !/if the campsite/.test(yes.all + no.all) && no.say === 'Good for one night' && /six this evening/.test(unk.all), `campsite in the morning: power unknown ${unk.say}, yes ${yes.say}, no ${no.say}`);
+  const slept = await page.evaluate(() => { const p = { k: 'x', lat: 37.1, lon: -8.2 }, h = t => new Date(t).getHours(), day = arrival(p, p), eve = arrival(p, p, +new Date(2027, 0, 10, 21)); S.checkins.push({ id: 'b', key: 'x', t: Date.now() - 36e5, date: today(), nights: 1 }); const here = arrival(p, p); S.checkins.pop(); return [h(day), h(eve), h(here)]; });
+  check(slept.join() === '18,21,8', 'counted from six in the evening, from now in the evening or when you already sleep here ' + slept); await ctx.clock.setFixedTime(new Date(now)); T = 12;
   // Without a forecast the sun still answers for the battery, and the gas is not guessed.
   await page.evaluate(() => { S.settings.kit = { v: 'camper', n: 2, wet: 'mid', watt: 'mid', ...VANS.camper[1] }; }); down = true; const off = await again();
   check(/No forecast right now/.test(off.all) && /Needs the forecast/.test(off.all) && /Good for/.test(off.say) && !page.errors.length, 'with no forecast it answers with what it knows ' + page.errors.join(' '));
