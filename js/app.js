@@ -613,7 +613,12 @@ function setView(v) {
 }
 function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
 function renderAll() { renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
-$('nav').onclick = e => { const b = e.target.closest('button'); if (!b?.dataset.v) return; if (b.dataset.v === 'map' && view !== 'map' && history.state?.tab) return history.go(-history.state.tab); setView(b.dataset.v); };
+// Map shows the map itself: a trip left open over it closes (Trip opens it again), after the way back so its own Back entry goes too.
+$('nav').onclick = e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v) return;
+  const bare = () => { if (v === 'map' && sheet.classList.contains('trip')) closeSheet(); };
+  if (v === 'map' && view !== 'map' && history.state?.tab) { addEventListener('hashchange', bare, {once: true}); history.go(-history.state.tab); } else { setView(v); bare(); }
+};
 // Starting something new from the map buttons or the bottom bar clears the way back through earlier sheets.
 for (const el of [document.querySelector('.tools'), document.querySelector('.bottom')]) el.addEventListener('click', () => { if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } }, true);
 $('q').addEventListener('focus', () => need('search'), {once: true});

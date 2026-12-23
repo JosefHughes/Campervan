@@ -122,6 +122,13 @@ for (const [name, device] of Object.entries(PHONES)) {
   check((await page.locator('nav button').allInnerTexts()).map(t => t.trim()).join(',') === 'Map,Trip,Journal,Me', 'bottom bar is Map, Trip, Journal, Me');
   await page.locator('nav button[data-v=journal]').click(); await page.locator('#routeBtn').click(); await page.locator('#rgo').first().waitFor({ timeout: 5000 }).catch(() => {});
   check(await page.locator('#v-map.on').count() === 1 && await page.locator('#sheet.on .way').count() === 1, 'Trip in the bottom bar opens the trip planner over the map from another screen');
+  // One tab is lit, the one on screen, also with a trip left open under another tab; Map then shows the map itself and Back works on.
+  const lit = () => page.evaluate(() => Promise.all(document.getElementById('nav').getAnimations({ subtree: true }).map(a => a.finished.catch(() => {}))).then(() => { const gold = getComputedStyle(document.documentElement).getPropertyValue('--gold').trim(), t = document.createElement('i'); t.style.color = gold; document.body.append(t); const c = getComputedStyle(t).color; t.remove();
+    return [...document.querySelectorAll('nav button')].filter(b => getComputedStyle(b).color === c || getComputedStyle(b.querySelector('svg')).backgroundColor !== 'rgba(0, 0, 0, 0)').map(b => b.innerText.trim()).join('+'); }));
+  const tap = async sel => { await page.locator(`nav ${sel}`).click(); await page.waitForTimeout(400); return lit(); };
+  const tabs = [await lit(), await tap('[data-v=journal]'), await tap('[data-v=me]'), await tap('[data-v=map]')], bare = await page.locator('#sheet.on').count() === 0;
+  tabs.push(await tap('#routeBtn'), await tap('[data-v=map]'), await tap('#routeBtn'), await tap('[data-v=journal]')); await page.goBack(); await page.waitForTimeout(400); tabs.push(await lit());
+  check(tabs.join() === 'Trip,Journal,Me,Map,Trip,Map,Trip,Journal,Trip' && bare, 'only the tab on screen is lit, and Map closes the trip: ' + tabs);
   // Josef's trip: 7 days from Stockholm, loving lakes. A round trip through must-sees, each day at most the chosen hours of driving.
   const seven = await page.evaluate(async () => { await need('trip'); const from = {lat: 59.33, lon: 18.06}, t = buildTour(from, 7, 4, ['l'], 7, null), ds = tripDays(from, t, 4);
     return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), far: Math.max(...t.map(x => hav(from, x.L)))}; });
