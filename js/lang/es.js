@@ -366,7 +366,6 @@ StillI18n({
     "Best pick": "Mejor opción",
     "Alternative": "Alternativa",
     "On the way:": "Por el camino:",
-    "Water and dump:": "Agua y vaciado:",
     "Plans use spot scores, traveller checks, your van size and the forecast. Replan each morning: it adapts to weather and new checks.": "Los planes usan puntuaciones, comprobaciones de viajeros, el tamaño de tu furgo y la previsión. Replanea cada mañana: se adapta al tiempo y a las nuevas comprobaciones.",
     "Measure it with your phone": "Mídelo con tu móvil",
     "Phone flat, top to the front: level": "Móvil en plano, la parte de arriba hacia delante: nivel",

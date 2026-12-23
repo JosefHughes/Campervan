@@ -10,6 +10,7 @@ const VANS = {
   camper: ['Camper van', {ua: 75, water: 100, wc: 18, ah: 95, li: 'agm', pv: 100, gas: 11, heat: 'gas', cool: 'v12'}],
   home: ['Motorhome', {ua: 100, water: 120, wc: 18, ah: 150, li: 'agm', pv: 150, gas: 22, heat: 'gas', cool: 'gas'}],
 };
+const vanKit = () => S.settings.kit || {v: 'camper', n: 2, wet: 'mid', watt: 'mid', ...VANS.camper[1]};
 const STAY = {days: 7, h: 36e5, wet: {low: 8, mid: 17, high: 42}, watt: {low: 5, mid: 10, high: 20}, wc: 3, warm: 19, night: 15};
 const NEEDS = {water: ['Fresh water', '#3aa0ff'], wc: ['Toilet', '#c77dff'], power: ['Battery', '#ffd166'], gas: ['Gas', '#ff9f1c']};
 // The forecast at any hour; past its end, or with no signal, the mean cloud (half a sky when nothing is known) and no temperature.
@@ -55,10 +56,35 @@ function stayPlan(p, kit, levels, hs, start = Date.now()) {
 // Nights slept before something runs out: mornings at eight that come first.
 function nightsTo(end, now = Date.now()) { let n = 0; const d = new Date(now); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); while (+d <= end && n < STAY.days) { n++; d.setDate(d.getDate() + 1); } return n; }
 const nightsSay = n => n >= STAY.days ? 'A week or more' : n > 1 ? `Good for ${n} nights` : n ? 'Good for one night' : 'Not for a whole night';
+// What a place does for the tanks: water (tap: a tap or fountain, where a hose may not fit), wc (empties the toilet), ask (for guests first).
+// Springs mapped as drinking water for their minerals are no place to fill a tank.
+const MINERAL = /s(au|äu)er|heil|mineral|eisen|schwefel|sulfat/i;
+function serves(p) {
+  const g = p.g || {}; if (/^(private|no)$/.test(g.access)) return {};
+  const hose = YES.has(g.water_point) || !/^w/.test(p.t) && YES.has(g.drinking_water), tap = !hose && (p.t === 'water' || YES.has(g.drinking_water)) && !MINERAL.test(`${p.n} ${g.description || ''}`);
+  return {water: hose || tap, tap, wc: p.t === 'dump' || YES.has(g.sanitary_dump_station), ask: p.t === 'camp' || /camp/i.test(g.at) || /^(customers|permit)$/.test(g.access)};
+}
 // The nearest place that fills what runs out first.
 function refill(r, p) {
-  const ok = {water: x => x.t === 'water', wc: x => x.t === 'dump', gas: x => x.t === 'lpg', power: x => C.TYPES[x.t]?.group === 'sleep' && YES.has(x.g?.power_supply) && mayStay(x)}[r];
+  const ok = {water: x => serves(x).water, wc: x => serves(x).wc, gas: x => x.t === 'lpg', power: x => C.TYPES[x.t]?.group === 'sleep' && YES.has(x.g?.power_supply) && mayStay(x)}[r];
   let best = null; for (const x of [...POI.values(), ...userPois()]) { const d = hav(p, x); if (d < 60 && x.k !== p.k && (!best || d < best.d) && ok(x)) best = {p: x, d}; } return best;
+}
+// One choice as a row of buttons; how full a tank is; and the van's own fold, with what counts for the screen that shows it.
+const segRow = (id, l, cur, vs) => `<label id="${id}L">${l}</label><div class="seg" id="${id}" role="group" aria-labelledby="${id}L">${vs.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
+const bindSeg = (id, set, again) => { if ($(id)) $(id).onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v == null) return; set(v); again(`#${id} [data-v="${v}"]`); }; };
+const levelRow = (id, r, left) => segRow(id, 'How full is it now?', left == null ? null : Math.round((r === 'wc' ? 1 - left : left) * 4) / 4, [[0, 'Empty'], [.25, '¼'], [.5, '½'], [.75, '¾'], [1, 'Full']]);
+const bindLevel = (id, r, lv, again) => bindSeg(id, v => { lv[r] = [r === 'wc' ? 1 - v : +v, Date.now()]; }, again);
+function kitFold(kit, open, only) {
+  const use = [['low', 'Sparing'], ['mid', 'As usual']], num = (id, l, k) => only && !only.includes(k) ? '' : `<div><label for="${id}">${l}</label><input id="${id}" data-num="${k}" type="number" inputmode="numeric" min="0" max="2000" value="${kit[k]}"></div>`;
+  return `<details class="fold" id="stKit"${open ? ' open' : ''}><summary><span><span>Your van</span><small>${VANS[kit.v][0]}</small></span></summary>
+        ${segRow('stV', 'Which is closest to yours?', kit.v, Object.entries(VANS).map(([k, [l]]) => [k, l]))}${segRow('stN', 'People on board', kit.n, [1, 2, 3, 4, 5, 6].map(i => [i, i]))}
+        ${segRow('stWet', 'Water use', kit.wet, [...use, ['high', 'With showers']])}${only ? '' : segRow('stWatt', 'Power use', kit.watt, [...use, ['high', 'Working on board']]) + segRow('stHeat', 'Heating', kit.heat, [['gas', 'Gas'], ['diesel', 'Diesel or petrol'], ['none', 'No heating']]) + segRow('stCool', 'Fridge', kit.cool, [['v12', '12 V'], ['gas', 'Gas'], ['none', 'No fridge']]) + segRow('stLi', 'Battery type', kit.li, [['li', 'Lithium'], ['agm', 'AGM or gel']])}
+        <div class="grid2">${num('stW', 'Fresh water (l)', 'water')}${num('stC', 'Toilet tank (l)', 'wc')}${num('stA', 'Battery (Ah)', 'ah')}${num('stP', 'Solar panels (W)', 'pv')}${num('stG', 'Gas (kg)', 'gas')}</div></details>`;
+}
+function bindKit(kit, again) {
+  bindSeg('stV', v => Object.assign(kit, {v}, VANS[v][1]), again); bindSeg('stN', v => { kit.n = +v; }, again);
+  for (const [id, k] of [['stWet', 'wet'], ['stWatt', 'watt'], ['stHeat', 'heat'], ['stCool', 'cool'], ['stLi', 'li']]) bindSeg(id, v => { kit[k] = v; }, again);
+  sheet.querySelectorAll('[data-num]').forEach(i => i.onchange = () => { kit[i.dataset.num] = Math.min(2000, Math.max(0, +i.value || 0)); again('#' + i.id); });
 }
 const dayName = (t, weekday) => new Date(t).toLocaleDateString(document.documentElement.lang || 'en', {weekday});
 // A store's week as a picture: how full it is, over the dark of each night.
@@ -87,10 +113,8 @@ async function openStay(at) {
     // Going easy on what runs out first, when that buys a night.
     const key = {water: 'wet', power: 'watt'}[first?.r], easy = key && n < STAY.days && kit[key] !== 'low' ? nightsTo(ends(stayPlan(p, {...kit, [key]: 'low'}, lv, hs, now).filter(x => count.some(y => y.r === x.r))), now) - n : 0;
     const till = x => x.at ? 'Here at the place' : x.unknown ? 'Needs the forecast' : x.end === Infinity ? 'a week or more' : x.end - now < STAY.h ? 'Empty' : null;
-    const seg = (id, l, cur, vs) => `<label id="${id}L">${l}</label><div class="seg" id="${id}" role="group" aria-labelledby="${id}L">${vs.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
-    const row = x => { const [l, col] = NEEDS[x.r], q = x.unknown ? null : Math.round((x.r === 'wc' ? 1 - x.lv[0] : x.lv[0]) * 4) / 4, t = till(x), say = [[0, 'Empty'], [.25, '¼'], [.5, '½'], [.75, '¾'], [1, 'Full']];
-      return `<details class="fold need" id="st-${x.r}"${keep.includes('st-' + x.r) ? ' open' : ''}><summary><span class="nm"><b>${l}</b> <span class="${x === first && n < STAY.days ? 'out' : 'muted'}">${t ? `<span>${t}</span>` : `<span>until</span> <span translate="no">${dayName(x.end, 'long')}</span>`}</span></span>${x.unknown ? '' : weekBar(x, col, p, now)}</summary>${seg('stL-' + x.r, 'How full is it now?', q, say)}</details>`; };
-    const num = (id, l, k) => `<div><label for="${id}">${l}</label><input id="${id}" data-num="${k}" type="number" inputmode="numeric" min="0" max="2000" value="${kit[k]}"></div>`, use = [['low', 'Sparing'], ['mid', 'As usual']];
+    const row = x => { const [l, col] = NEEDS[x.r], t = till(x);
+      return `<details class="fold need" id="st-${x.r}"${keep.includes('st-' + x.r) ? ' open' : ''}><summary><span class="nm"><b>${l}</b> <span class="${x === first && n < STAY.days ? 'out' : 'muted'}">${t ? `<span>${t}</span>` : `<span>until</span> <span translate="no">${dayName(x.end, 'long')}</span>`}</span></span>${x.unknown ? '' : weekBar(x, col, p, now)}</summary>${levelRow('stL-' + x.r, x.r, x.unknown ? null : x.lv[0])}</details>`; };
     openSheet(`${title}<p class="pkway" id="stSay">${nightsSay(n)}</p>${ask.length ? `<p style="margin:4px 0 0" id="stAsk"><span>if the campsite has</span> ${ask.map(x => `<b>${{water: 'drinking water', wc: 'a place to empty the toilet', power: 'power'}[x.r]}</b>`).join(', ')}. <span>Ask when you arrive.</span><br><span class="muted"><span>Without:</span> <span>${nightsSay(alone)}</span></span></p>` : ''}${n < STAY.days ? `<p style="margin:4px 0 0" id="stWhy"><span>${{water: 'The water runs out first.', wc: 'The toilet is full first.', power: 'The battery is empty first.', gas: 'The gas runs out first.'}[first.r]}</span></p>` : ''}
       ${easy > 0 ? `<button class="btn small alt" id="stEasy" style="margin-top:12px">${easy > 1 ? `Go easy on it: ${easy} nights more` : 'Go easy on it: one night more'}</button>` : ''}
       <div class="folds" style="margin-top:12px">${plan.map(row).join('')}</div><p class="small muted" style="margin:10px 0 0">Tap one to say how full it is now. We count down from there.</p>${now > Date.now() ? '<p class="small muted" style="margin:4px 0 0" id="stFrom">Counted from six this evening.</p>' : ''}
@@ -98,19 +122,12 @@ async function openStay(at) {
       ${low < 0 ? `<p class="pkl"><i style="background:#6db7ff"></i><span><b>Down to ${Math.round(low)}°.</b> <span>Keep the heating on, or drain the water, so nothing freezes.</span>${kit.gas ? ' <span>Butane gives no gas in frost: use propane.</span>' : ''}</span></p>` : ''}
       ${hs ? '' : '<p class="pkl"><i style="background:var(--mute)"></i><span>No forecast right now: the battery counts on half a sky of cloud.</span></p>'}
       ${ov ? `<p class="pkl"><i style="background:${ov[1]}"></i><span><b>${ov[0]}</b>${g.maxstay ? ` · <span>Max stay</span> <span translate="no">${esc(g.maxstay)}</span>` : ''}. <span>The rules of the place come before what the van can do.</span></span></p>` : ''}
-      <div class="folds"><details class="fold" id="stKit"${keep.includes('stKit') ? ' open' : ''}><summary><span><span>Your van</span><small>${VANS[kit.v][0]}</small></span></summary>
-        ${seg('stV', 'Which is closest to yours?', kit.v, Object.entries(VANS).map(([k, [l]]) => [k, l]))}${seg('stN', 'People on board', kit.n, [1, 2, 3, 4, 5, 6].map(i => [i, i]))}
-        ${seg('stWet', 'Water use', kit.wet, [...use, ['high', 'With showers']])}${seg('stWatt', 'Power use', kit.watt, [...use, ['high', 'Working on board']])}
-        ${seg('stHeat', 'Heating', kit.heat, [['gas', 'Gas'], ['diesel', 'Diesel or petrol'], ['none', 'No heating']])}${seg('stCool', 'Fridge', kit.cool, [['v12', '12 V'], ['gas', 'Gas'], ['none', 'No fridge']])}${seg('stLi', 'Battery type', kit.li, [['li', 'Lithium'], ['agm', 'AGM or gel']])}
-        <div class="grid2">${num('stW', 'Fresh water (l)', 'water')}${num('stC', 'Toilet tank (l)', 'wc')}${num('stA', 'Battery (Ah)', 'ah')}${num('stP', 'Solar panels (W)', 'pv')}${num('stG', 'Gas (kg)', 'gas')}</div></details></div>
+      <div class="folds">${kitFold(kit, keep.includes('stKit'))}</div>
       <p class="small muted" style="margin:14px 0 0">An estimate from typical use, the forecast and the sun over this place.</p>`);
     sheet.scrollTop = top;
     const open = () => [...sheet.querySelectorAll('details[open]')].map(d => d.id), again = sel => { save(); draw(open()); sheet.querySelector(sel)?.focus({preventScroll: true}); };
-    const pick = (id, set) => { if ($(id)) $(id).onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v == null) return; set(v); again(`#${id} [data-v="${v}"]`); }; };
-    for (const r in NEEDS) pick('stL-' + r, v => { lv[r] = [r === 'wc' ? 1 - v : +v, Date.now()]; });
-    pick('stV', v => Object.assign(kit, {v}, VANS[v][1])); pick('stN', v => { kit.n = +v; });
-    for (const [id, k] of [['stWet', 'wet'], ['stWatt', 'watt'], ['stHeat', 'heat'], ['stCool', 'cool'], ['stLi', 'li']]) pick(id, v => { kit[k] = v; });
-    sheet.querySelectorAll('[data-num]').forEach(i => i.onchange = () => { kit[i.dataset.num] = Math.min(2000, Math.max(0, +i.value || 0)); again('#' + i.id); });
+    for (const r in NEEDS) bindLevel('stL-' + r, r, lv, again);
+    bindKit(kit, again);
     if ($('stEasy')) $('stEasy').onclick = () => { kit[key] = 'low'; again('#stSay'); };
     if (fix) $('stTo').onclick = () => { flyTo(fix.p.lon, fix.p.lat, 13); drill(); openPoi(fix.p.k); };
   };
