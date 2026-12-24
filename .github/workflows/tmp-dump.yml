@@ -1,0 +1,14 @@
+name: Trial of the website reader
+on:
+  push:
+    branches: [claude/project-thread-8kv55m]
+    paths: [.github/workflows/tmp-dump.yml]
+permissions:
+  contents: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/tmp_dump.py

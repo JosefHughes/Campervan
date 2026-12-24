@@ -87,7 +87,8 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, a):
         if tag in ('script', 'style', 'noscript', 'template', 'svg'): self.hide += 1
         if tag == 'a': self.href = dict(a).get('href'); self.atext = []
-        if tag in ('p', 'div', 'li', 'br', 'tr', 'h1', 'h2', 'h3', 'h4', 'section', 'td'): self.out.append('\n')
+        if tag in ('p', 'div', 'li', 'br', 'tr', 'h1', 'h2', 'h3', 'h4', 'section'): self.out.append('\n')
+        if tag in ('td', 'th'): self.out.append('\t')  # cells of one row stay on one line: tools/stay.py reads price tables
     def handle_endtag(self, tag):
         if tag in ('script', 'style', 'noscript', 'template', 'svg') and self.hide: self.hide -= 1
         if tag == 'a' and self.href: self.links.append((self.href, ' '.join(self.atext))); self.href = None
@@ -118,7 +119,25 @@ def robots(host, scheme):
     return rp
 
 
-MORE = re.compile(r'(dog|pet|hund|chien|animaux|hond|huisdier|perro|mascota|cani|koira|lemmik|haustier|öppet|öppettid|åpning|åbning|öffnung|opening|säsong|sesong|sæson|season|saison|aukiolo|openings|ouvert|rules|regler|regeln|règlement|reglement|faq|praktisk|practical|info|price|priser|preise|tarif|prijz)', re.I)
+# Which of a site's own pages to read, one of each kind first: prices, what is there, when it is open, rules and dogs.
+KINDS = [re.compile(x, re.I) for x in (
+    r'(pris|price|preis|tarif|tariff|prijz|hinta|hinnat|avgift|rates)',
+    r'(facilit|servic|bekväml|ställpl|stallpl|husbil|bobil|autocamper|motorhome|wohnmobil|stellpl|campingtomt|camping-?plats|pitch|om-oss|om oss|about|om-camping|om camping|utrust|ausstattung)',
+    r'(öppet|öppettid|oppettid|åpning|åbning|öffnung|opening|säsong|sesong|sæson|season|saison|aukiolo|openings|ouvert)',
+    r'(dog|pet|hund|chien|animaux|hond|huisdier|perro|mascota|cani|koira|lemmik|haustier|rules|regler|regeln|règlement|reglement|faq|vanliga|praktisk|practical|info)')]
+MOST = 6  # pages of one site that is about one place
+
+
+def pages(links, final):
+    """The addresses to read next on the same site, best first."""
+    host, by, seen = urllib.parse.urlsplit(final).netloc, [[] for _ in KINDS], {final.rstrip('/')}
+    for href, txt in links:
+        try: v = urllib.parse.urljoin(final, html.unescape(href or '').strip()).split('#')[0]; u = urllib.parse.urlsplit(v)
+        except ValueError: continue
+        if u.netloc != host or v.rstrip('/') in seen or re.search(r'\.(pdf|jpe?g|png|webp|gif|zip|docx?|xlsx?)$', u.path, re.I): continue
+        k = next((i for i, r in enumerate(KINDS) if r.search(urllib.parse.unquote(u.path) + ' ' + txt)), None)
+        if k is not None: seen.add(v.rstrip('/')); by[k].append(v)
+    return [v for n in range(MOST) for vs in by for v in vs[n:n + 1]]
 
 
 def check_host(host, urls, names, today):
@@ -134,16 +153,11 @@ def check_host(host, urls, names, today):
         except Exception:
             out[u] = None; continue
         pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
-        if deep:
-            seen = {final}
-            for href, txt in pg.links:
-                v = urllib.parse.urljoin(final, html.unescape(href or '')).split('#')[0]
-                if v in seen or urllib.parse.urlsplit(v).netloc != urllib.parse.urlsplit(final).netloc or not MORE.search(v + ' ' + txt) or not rp.can_fetch(UA, v): continue
-                seen.add(v)
-                try:
-                    b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
-                except Exception: pass
-                if len(seen) > 4: break
+        for v in pages(pg.links, final)[:MOST - 1] if deep else ():
+            if not rp.can_fetch(UA, v): continue
+            try:
+                b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
+            except Exception: pass
         txt = '\n'.join(texts); a, q = verdict(txt); out[u] = {'dog': a, 'q': quote(q)} if a else {}
         # A season only from a page about this one place that names it.
         if len(names[u]) == 1 and names_it(txt, *names[u]): out[u].update(season(txt, today) or {})
