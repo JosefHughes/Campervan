@@ -25,6 +25,9 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     if (process.env.V) console.log(JSON.stringify(r));
     check(r.strip.every((k, i) => (r.far ? k <= 250 : k <= 100) && (!i || k >= r.strip[i - 1])), `${town}: beautiful places ${r.far ? 'worth a longer drive' : 'near here'}: ${r.strip.join(', ') || 'none'} km`);
   }
+  // A car park shut from 22 to 6 (Mölle, by Kullaberg) and a pitch named for tents (Abisko, Stora Sjöfallet) are never a night for a van.
+  const no = await page.evaluate(async () => { const o = []; for (const [lat, lon] of [[56.2947, 12.4834], [68.2979, 18.7518], [67.3861, 18.3979]]) { await loadAround(lat, lon, 1); const p = [...POI.values()].find(p => C.TYPES[p.t]?.group === 'sleep' && hav(p, { lat, lon }) < .05); o.push(p ? overnightOf(p) + mayStay(p) : 'gone'); } return o; });
+  check(no.join() === 'dayfalse,tentfalse,tentfalse', 'closed at night or for tents only, so never offered: ' + no);
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
   // The sea test itself: a strait is across water, a road round a bay or along a coast is not.
