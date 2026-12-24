@@ -6,22 +6,13 @@ of an existing point of the same type (150 m for sleep spots, against campsites 
 earlier OSM-scan records (src 'osmx') are replaced. Every record keeps _ed (last OSM edit date); a caravan site
 that duplicates a sleep spot with no date (mostly Overture places) lends it its OSM date, since it is the same place."""
 import json, math, os, sys, glob
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk, CLOSED
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk, quality, CLOSED
 from reach import reached
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 found = json.load(open(sys.argv[1] if len(sys.argv) > 1 else '/tmp/osm_found.json'))
 KEEP = {'fee', 'charge', 'opening_hours', 'access', 'operator', 'drinking_water', 'water_point', 'toilets:disposal', 'check_date', 'survey:date', 'power_supply', 'motorhome', '_ed'}
 SKEEP = KEEP | {'sanitary_dump_station', 'toilets', 'shower', 'website', 'phone', 'dog', 'capacity', 'maxstay', 'maxlength', 'maxheight', 'wheelchair', 'seasonal', 'fee:conditional', 'description', 'internet_access', 'caravans', 'overnight'}
-YES = {'yes', 'designated', 'customers', 'public'}
 SLEEP = ('camp', 'mh', 'rest')
-def quality(n, g):
-    """Same signals as build_data.score minus scenery, scaled to its percentile range (p50 about 50)."""
-    s = 8 * bool(n) + 6 * bool(g.get('website')) + 3 * bool(g.get('phone')) + 3 * bool(g.get('opening_hours')) + 4 * bool(g.get('fee') or g.get('charge')) + 4
-    for k, w in (('toilets', 7), ('shower', 7), ('drinking_water', 7), ('water_point', 7), ('power_supply', 5), ('sanitary_dump_station', 7), ('internet_access', 3)):
-        v = g.get(k, '')
-        if v in YES or v[:1].isdigit(): s += w
-    if (g.get('check_date') or g.get('survey:date') or '')[:4] >= '2024': s += 5
-    return max(1, min(90, round(s * 1.4)))
 add = {}
 for lon, lat, g in found:
     a = g.get('amenity')

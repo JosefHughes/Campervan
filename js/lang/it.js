@@ -667,6 +667,7 @@ StillI18n({
     "# years ago": "# anni fa",
     "You": "Tu",
     "Tents only, no vans": "Solo tende, niente camper",
+    "No road on the map leads here": "Nessuna strada sulla mappa porta qui",
     "Private, not open to the public": "Privato, non aperto al pubblico",
     "Dogs allowed": "Cani ammessi",
     "Dogs allowed on a lead": "Cani ammessi al guinzaglio",

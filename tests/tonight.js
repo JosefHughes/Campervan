@@ -28,6 +28,14 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // A car park shut from 22 to 6 (Mölle, by Kullaberg) and a pitch named for tents (Abisko, Stora Sjöfallet) are never a night for a van.
   const no = await page.evaluate(async () => { const o = []; for (const [lat, lon] of [[56.2947, 12.4834], [68.2979, 18.7518], [67.3861, 18.3979]]) { await loadAround(lat, lon, 1); const p = [...POI.values()].find(p => C.TYPES[p.t]?.group === 'sleep' && hav(p, { lat, lon }) < .05); o.push(p ? overnightOf(p) + mayStay(p) : 'gone'); } return o; });
   check(no.join() === 'dayfalse,tentfalse,tentfalse', 'closed at night or for tents only, so never offered: ' + no);
+  // Abisko's own camp is for tents, and the hut camp at Abiskojaure has no road. In the Glaskogen
+  // reserve only the campsite and its marked pitches take a van. Storforsen's campsite, drawn as an area on the map, is there.
+  const at = await page.evaluate(async () => {
+    const say = async (lat, lon) => { await loadAround(lat, lon, 1); const p = [...POI.values()].find(p => C.TYPES[p.t]?.group === 'sleep' && hav(p, { lat, lon }) < .05); return p ? overnightInfo(p).flat().slice(0, 2).join(': ') : 'gone'; };
+    const first = async (lat, lon) => { await openTonight({ lat, lon }); return getPoi(document.querySelector('#pick .pk').dataset.k).n; };
+    return [await say(68.3515, 18.8336), await say(68.2865, 18.5903), townAt({ lat: 59.49, lon: 12.41 })?.[0], await first(65.8567, 20.4239)];
+  });
+  check(at.join() === 'tent: Listed by,tent: No road on the map leads here,Glaskogen Nature Reserve,Storforsen camping', 'tents only at Abisko and Abiskojaure, a rule for Glaskogen, the campsite at Storforsen: ' + at.join(' | '));
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
   // The sea test itself: a strait is across water, a road round a bay or along a coast is not.

@@ -2,7 +2,7 @@
 tools/web_check.py could not read (own: 1). All in tools/listed.json, read by hand; each
 position checked against the roads, harbours and car parks in Overture Maps. An entry is matched to the nearest place to
 sleep within `within` metres (150 unless it says otherwise), which gets the name, facilities and price it lacked (rename: 1
-also replaces a name that is not the local one); a place the map does not have is added (source 'list'). Both carry _list:
+also replaces a name that is not the local one; wrong: tags of the map this source shows to be wrong, dropped first); a place the map does not have is added (source 'list'). Both carry _list:
 {t date read, w who lists it, u its page, has: the tags that came from it, all: 1 or open: [first, last month],
 own: 1}. Safe to run again: it first takes back what it gave.
 Run after merge_osm.py and before near_names.py and clean_places.py."""
@@ -36,6 +36,7 @@ def main():
         if r[3] != e['name'] and (not r[3] or e.get('rename')):
             r[3] = e['name']; named += 1
             for t in ('_near', '_at', '_way'): g.pop(t, None)
+        for t in e.get('wrong', ()): g.pop(t, None)
         has = [t for t in e['tags'] if t not in g and not (t == 'charge' and g.get('fee') == 'no')]
         g.update({t: e['tags'][t] for t in has})
         g['_list'] = {'t': book['checked'], 'w': e['by'], 'u': e['page'], 'has': has, **{t: e[t] for t in ('all', 'open', 'own') if t in e}}

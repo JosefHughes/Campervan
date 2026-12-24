@@ -22,6 +22,7 @@ function tierOf(p) {
 const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
 const DOG = {yes: ['Dogs allowed', 'var(--good)'], leashed: ['Dogs allowed on a lead', 'var(--good)'], no: ['No dogs', 'var(--bad)']};
 const dogNorm = v => ({yes: 'yes', permissive: 'yes', unleashed: 'yes', designated: 'yes', leashed: 'leashed', no: 'no'})[v];
+const dbWord = db => db < 35 ? 'very quiet' : db < 45 ? 'quiet' : db < 55 ? 'some noise' : 'noisy';
 const monTxt = d => MON[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
 // [answer or '', source, quote from the website]
 function dogInfo(p) {
@@ -37,7 +38,7 @@ const amountTxt = a => !a ? '' : /^[\d.,]+$/.test(a) ? a + ' ' + S.settings.cur 
 // What a van pays a night, as its own website says (tools/onsite.py): "250–350 SEK", or "from" and "250 SEK".
 const webFee = ({pr: [lo, hi], cu = 'SEK'}) => !hi ? ['from', `${lo} ${cu}`] : [`${lo === hi ? lo : `${lo}–${hi}`} ${cu}`];
 // The lowest price a night a place is known to ask, and its currency: from its website, or from a page read by hand (tools/listed.py).
-const askFee = g => { if (g._web?.pr) return [g._web.pr[0], g._web.cu || 'SEK']; const m = g._list?.has.includes('charge') && /^(\d+)(?:–\d+)? ([A-Z]{3})$/.exec(g.charge); return m ? [+m[1], m[2]] : null; };
+const askFee = g => { if (g._web?.pr) return [g._web.pr[0], g._web.cu || 'SEK']; const m = g._list?.has.includes('charge') && /^(\d+)(?:–\d+|\+)? ([A-Z]{3})$/.exec(g.charge); return m ? [+m[1], m[2]] : null; };
 // [free, paid or '', source, [amount], quote]
 function feeInfo(p) {
   const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), [amountTxt(mine.amount)]];

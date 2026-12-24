@@ -30,8 +30,16 @@ HUT = re.compile(r'^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|rastst
 # EcoAdventure guides from Säfsen; its listing sat at the Fulufjället entrance, where staying the night is forbidden.
 OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic|^ecoadventure\.se$", re.I)
 # Websites that are not one place's own: associations, guides, booking and social sites.
-GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
+GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|campcation\.com|campio\.no|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
 YES = {'yes', 'designated', 'customers', 'public'}
+def quality(n, g):
+    """Same signals as build_data.score minus scenery, scaled to its percentile range (p50 about 50)."""
+    s = 8 * bool(n) + 6 * bool(g.get('website')) + 3 * bool(g.get('phone')) + 3 * bool(g.get('opening_hours')) + 4 * bool(g.get('fee') or g.get('charge')) + 4
+    for k, w in (('toilets', 7), ('shower', 7), ('drinking_water', 7), ('water_point', 7), ('power_supply', 5), ('sanitary_dump_station', 7), ('internet_access', 3)):
+        v = g.get(k, '')
+        if v in YES or v[:1].isdigit(): s += w
+    if (g.get('check_date') or g.get('survey:date') or '')[:4] >= '2024': s += 5
+    return max(1, min(90, round(s * 1.4)))
 def grouponly(r, g):
     open_ = g.get('_reg') or g.get('motorhome') in YES or g.get('caravans') in YES or r[0] == 'mh' and _src(r) != 'ov'
     return not open_ and bool(GROUPS.search(' '.join((r[3] or '', g.get('operator') or '', host(g.get('website')).split('/')[0]))))
