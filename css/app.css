@@ -157,7 +157,6 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .stay li+li{border-top:1px solid var(--hair)}
 .basics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:8px 2px}.stay .basics li{--c:var(--mute);display:grid;justify-items:center;align-content:start;gap:3px;border:0;font-size:12px;line-height:1.15;text-align:center;color:var(--mute);overflow-wrap:anywhere}.stay .basics .yes{--c:var(--good);color:var(--ink);font-weight:600}
 @media(max-width:340px){.stay b{font-size:15px}}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .facts span{font-size:13px;padding:4px 11px;border-radius:99px;background:var(--deep);border:1px solid var(--hair)}
 .facts span span{padding:0;border:0;background:none;font-size:inherit}
@@ -247,7 +246,6 @@ button:active,.btn:active{transform:scale(.97)}
 .pkgo{margin:10px 0 0;text-align:center;font-weight:600}.pkgo:empty{display:none}.pkgo.ok{color:var(--good)}.pkl{display:flex;gap:10px;margin:12px 0 0}.pkl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}
 /* level the van: seen from above, the wheels to raise in orange, the bubble on the high side */
 @media(max-width:340px){.stay b{font-size:15px}}
-.vh{position:absolute;left:0;right:0;clip-path:inset(50%);pointer-events:none}#lvArt{display:block;width:min(100%,300px,40vh);margin:12px auto}#lvArt text{font:600 22px var(--fh);fill:#ff7a50}.whl rect{fill:#4d6a72;transition:fill .2s}.whl.up rect{fill:#ff7a50}#lvBub{fill:var(--gold)}#lvArt.ok #lvBub{fill:var(--good)}.btn[hidden],#lvArt:not(.on) #lvVial,#lvArt.on #lvPh{display:none}.pkway.lvok{color:var(--good)}
 /* how long can we stay: each store's week, full to empty, over the dark of each night */
 .need>summary,.need.bar{flex-wrap:wrap;padding:12px 2px}.need.bar{display:flex}#flList li{display:flex}#flList [data-no]{flex:none;width:48px;justify-content:center;color:var(--gold)}#flList [data-no] svg{width:22px;height:22px}.need>summary::after{order:1}.nm{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}.nm>span{font-weight:400}.ask .folds{margin:4px 0 -10px}.ask .fold:last-child{border:0}.nm>.out{color:var(--bad);font-weight:600}
 .wk{order:2;position:relative;flex:0 0 100%;height:50px}.wk svg{display:block;width:100%;height:32px;border-radius:8px;background:var(--panel2)}.wk i{position:absolute;top:34px;transform:translateX(-50%);font:400 11px/1.3 Inter,system-ui,sans-serif;color:var(--mute);white-space:nowrap}

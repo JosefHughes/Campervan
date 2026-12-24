@@ -74,7 +74,7 @@ function sightNear(p) {
 const BASICS = [['Toilets', 'toilets'], ['Water', 'drinking_water'], ['Power', 'power_supply'], ['Dump', 'sanitary_dump_station']];
 function basics(p) {
   const g = p.g || {}, seen = new Set([...S.reports[p.k] || [], ...recentRs(p).filter(r => !flagged(r.id))].flatMap(r => r.has || []));
-  const cell = ([l, k]) => { const v = g[k], s = seen.has(l) || YES.has(v) || /^(\d|cee)/.test(v || '') || k === 'toilets' && hasWc(g) ? 0 : v === 'no' ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s])}<span>${l}</span><span class="vh">${['Yes', 'No', 'Not known yet'][s]}</span></li>`]; };
+  const cell = ([l, k]) => { const v = g[k], s = seen.has(l) || YES.has(v) || /^(\d|cee)/.test(v || '') || k === 'toilets' && hasWc(g) ? 0 : v === 'no' ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${l}</span></li>`]; };
   return `<ul class="basics">${BASICS.map(cell).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>`;
 }
 function facts(g, stay) {
@@ -108,7 +108,7 @@ const saidBox = w => w?.has ? `<details class="small muted said"><summary><span>
 const siteOf = g => g.website ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
 // An answer's sign: a tick, a cross, a dash or a warning in its colour, else a question mark.
 const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
-const mark = col => `<i aria-hidden="true">${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i>`;
+const mark = (col, say) => `<i ${say ? `role="img" aria-label="${say}"` : 'aria-hidden="true"'}>${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i>`;
 // One answer: [answer, colour, source, quote, links]. The answer is always on screen; a tap opens where it comes from.
 function answer(a, col, src, q, more) {
   const why = `${src[0] === 'Not known yet' ? '' : `<span class="muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span translate="no">"${esc(q)}"</span>` : ''}${more ? `<span>${more}</span>` : ''}`;
