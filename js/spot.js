@@ -70,10 +70,18 @@ function sightNear(p) {
   for (const L of Object.values(C.LM || {})) { if (Math.abs(L.lat - p.lat) > .14) continue; const d = hav(L, p); if (d <= bd) { bd = d; best = [L, (C.SEE?.[L.id] || [1])[0]]; } }
   return C.SEE ? (p._sn = best) : best;
 }
+// Toilets, water, power and emptying: what is there first, then what is not, then what nobody has said yet.
+const BASICS = [['Toilets', 'toilets'], ['Water', 'drinking_water'], ['Power', 'power_supply'], ['Dump', 'sanitary_dump_station']];
+function basics(p) {
+  const g = p.g || {}, seen = new Set([...S.reports[p.k] || [], ...recentRs(p).filter(r => !flagged(r.id))].flatMap(r => r.has || []));
+  const cell = ([l, k]) => { const v = g[k], s = seen.has(l) || YES.has(v) || /^(\d|cee)/.test(v || '') || k === 'toilets' && hasWc(g) ? 0 : v === 'no' ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${l}</span></li>`]; };
+  return `<ul class="basics">${BASICS.map(cell).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>`;
+}
 function facts(g, stay) {
   const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
   if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
-  yn('sanitary_dump_station', 'Dump station'); yn('drinking_water', 'Water'); yn('toilets', 'Toilets'); if (g._wc != null && !YES.has(g.toilets)) out.push(`<span class="yes">Public toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); yn('power_supply', 'Power'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
+  for (const [l, k] of BASICS) if (!stay || !/^(no|unknown|\d.*|cee.*)$/.test(g[k] || 'no') && !YES.has(g[k])) yn(k, l === 'Dump' ? 'Dump station' : l); // a place to sleep answers these at the top (basics)
+  if (g._wc != null && !YES.has(g.toilets)) out.push(`<span class="yes">Public toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
   yn('motorhome', 'Motorhomes'); yn('caravans', 'Caravans'); yn('tents', 'Tents'); yn('fireplace', 'Fire pit'); yn('bin', 'Bins'); yn('quiet', 'Quiet'); yn('flat', 'Flat');
   if (g.wheelchair) out.push({yes: '<span class="yes">Wheelchair accessible</span>', designated: '<span class="yes">Wheelchair accessible</span>', limited: '<span>Partly wheelchair accessible</span>', no: '<span class="no">Not wheelchair accessible</span>'}[g.wheelchair] || '');
   if (g.camp_site) out.push(`<span>${esc({basic: 'Basic site', standard: 'Standard site', serviced: 'Serviced site', deluxe: 'Deluxe site'}[g.camp_site] || g.camp_site)}</span>`);
@@ -98,15 +106,27 @@ function openRow(p) {
 // The sentences its website says it in, for the facilities only the website told us about.
 const saidBox = w => w?.has ? `<details class="small muted said"><summary><span>What its own website says</span> · <span>${monTxt(w.t)}</span></summary>${[...new Set(Object.values(w.has))].map(q => `<p translate="no">"${esc(q)}"</p>`).join('')}</details>` : '';
 const siteOf = g => g.website ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
-// "Can I stay here?": the answers a traveller needs before driving there (overnight, dogs, price, noise), each with its source.
-// Unknowns invite whoever is there to answer, for bonus XP.
-function stayBox(p) {
-  const [ov, os] = overnightInfo(p), [dg, ds, dq] = dogInfo(p), [fe, fs, fa, fq] = feeInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !fe, nz = noiseRow(p), op = openRow(p);
-  const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
-  const row = (a, col, src, q, more) => `<li style="--c:${col}"><i aria-hidden="true">${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i><div><b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>${src[0] === 'Not known yet' ? '' : `<span class="small muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span class="small" translate="no">"${esc(q)}"</span>` : ''}${more ? `<span class="small">${more}</span>` : ''}</div></li>`;
-  const [tr, , how] = tierOf(p), tw = townAt(p), lv = p.g?._live;
-  const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(lv.t)}</span>` : `<span>${freshOf(p)[0]}</span>`;
-  return `<p class="small" style="margin:10px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>${how && lv.q && !op ? `<p class="small" style="margin:2px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}<ul class="stay" style="margin-top:6px">${op ? row(...op) : ''}${row(OVN[ov][0], OVN[ov][1], os)}${row(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}${row(fe === 'free' ? 'Free' : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq)}${nz ? row(...nz) : ''}</ul>${tw ? `<p class="small" style="margin:8px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
+// An answer's sign: a tick, a cross, a dash or a warning in its colour, else a question mark.
+const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
+const mark = (col, say) => `<i ${say ? `role="img" aria-label="${say}"` : 'aria-hidden="true"'}>${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i>`;
+// One answer: [answer, colour, source, quote, links]. The answer is always on screen; a tap opens where it comes from.
+function answer(a, col, src, q, more) {
+  const why = `${src[0] === 'Not known yet' ? '' : `<span class="muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span translate="no">"${esc(q)}"</span>` : ''}${more ? `<span>${more}</span>` : ''}`;
+  const top = `${mark(col)}<b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>`;
+  return `<li style="--c:${col}">${why ? `<details><summary>${top}</summary><div class="small">${why}</div></details>` : `<div>${top}</div>`}</li>`;
+}
+// The first screen of a place to sleep: how sure we are, may I stay, is it open, what does it cost, what is there.
+function stayTop(p) {
+  const [ov, os] = overnightInfo(p), [fe, fs, fa, fq] = feeInfo(p), op = openRow(p), [tr, , how] = tierOf(p);
+  const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(p.g._live.t)}</span>` : `<span>${freshOf(p)[0]}</span>`;
+  return `<p class="small" style="margin:2px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>
+    <ul class="stay">${answer(OVN[ov][0], OVN[ov][1], os)}${op ? answer(...op) : ''}${answer(fe === 'free' ? 'Free' : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq)}<li>${basics(p)}</li></ul>`;
+}
+// Below Navigate: who agrees, the local rule, dogs and noise. Unknowns invite whoever is there to answer, for bonus XP.
+function stayMore(p) {
+  const ov = overnightOf(p), [dg, ds, dq] = dogInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !feeInfo(p)[0], nz = noiseRow(p), tw = townAt(p), lv = p.g?._live;
+  return `${tierOf(p)[2] && lv.q && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}
+    <ul class="stay">${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
 }
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.
 let TWTR = {}; if (window.StillLang?.lang !== 'en') fetch(`data/towns.${StillLang.lang}.json`).then(r => r.json()).then(o => { TWTR = o; for (const e of document.querySelectorAll('[data-tw]')) if (o[e.textContent]) { e.textContent = o[e.textContent]; e.removeAttribute('lang'); } }).catch(() => {});
@@ -196,15 +216,18 @@ function openPoi(k) {
   const site = siteOf(g);
   // The spots of the list this one was opened from: step to the next without going back and scrolling to where you were.
   const row = [...new Set((sheetStack.at(-1)?.nodes || []).flatMap(n => [...n.querySelectorAll?.('[data-k]') || []].map(b => b.dataset.k)))].filter(getPoi), at = row.indexOf(k), sn = isSleep && sightNear(p)?.[0];
-  openSheet(`${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} away</small>`)}</button>` : ''}<h2 style="margin:0 0 4px">${nameHtml(p)}</h2>
-    <p class="muted small" style="margin:0"><span>${esc(T.label)}</span>${cc ? ` · <span>${esc(cc)}</span>` : ''} · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}</p>
+  const fit = noFit(p) ? `<p style="margin:10px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : '', bed = bedNow()?.key === k;
+  openSheet(`<h2 style="margin:0 0 2px">${nameHtml(p)}</h2>
+    <p class="muted small" style="margin:0"><span>${esc(T.label)}</span> · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}</p>
+    ${isSleep ? stayTop(p) + knockBox(p) : ''}${fit}
     <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
     <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
-    ${sleptBox(p)}${isSleep ? (bedNow()?.key === k ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : '') + knockBox(p) + stayBox(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}${noFit(p) ? `<p style="margin:6px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : ''}
-    <div class="facts">${facts(g, isSleep) || '<span class="muted">No details yet. Be the first to verify it.</span>'}</div>${saidBox(g._web)}
+    ${bed ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : ''}${sleptBox(p)}${isSleep ? stayMore(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}
+    <div class="facts">${facts(g, isSleep) || (isSleep ? '' : '<span class="muted">No details yet. Be the first to verify it.</span>')}</div>${saidBox(g._web)}
+    ${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} away</small>`)}</button>` : ''}
     <div class="wph" id="wph"></div><div id="wx"></div>
     <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>
-    <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? '<button class="fold" id="pPark">Which way to park tonight</button><button class="fold" id="pLevel">Level the van</button><button class="fold" id="pStay">How long can we stay?</button>' : ''}<details class="fold" id="sky" style="display:none"></details>${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bedNow()?.key === k ? '' : '<button class="fold" id="pMove">Asked to move?</button>') : ''}
+    <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bed ? '' : '<button class="fold" id="pMove">Asked to move?</button>') + '<details class="fold" id="pTools"><summary>More for tonight</summary><button class="fold" id="pPark">Which way to park tonight</button><button class="fold" id="pLevel">Level the van</button><button class="fold" id="pStay">How long can we stay?</button><details class="fold" id="sky" style="display:none"></details></details>' : ''}
     <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
