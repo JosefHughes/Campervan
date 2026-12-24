@@ -1,0 +1,38 @@
+name: Nightly backup
+# Copies accounts and shared reports to a second private database in the EU, and proves the copy can be restored (tools/backup.py).
+# With `restore`, first puts back what is missing. This is a public repository: nothing here may print a row or store one here.
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      restore:
+        description: "Put back what is missing first: newest, or the last copy up to a day such as 2026-12-24"
+permissions:
+  contents: write
+  actions: write
+concurrency: ${{ inputs.restore && 'community' || 'backup' }}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      RESTORE: ${{ inputs.restore }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shared reports
+        run: git fetch -q --depth=1 origin community && git checkout FETCH_HEAD -- data/community.json || [ -n "$RESTORE" ]
+      - run: python3 tools/backup.py workflow
+      - name: Publish restored reports
+        if: env.RESTORE != ''
+        run: |
+          git config user.name "stillspot-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan publish
+          git rm -rqf --cached .
+          git add -f data/community.json
+          git commit -qm "Community data"
+          git push -fq origin publish:community
+          gh workflow run community.yml --repo "$GITHUB_REPOSITORY" --ref main  # makes the open data again

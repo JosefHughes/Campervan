@@ -29,6 +29,8 @@ jobs:
         run: python3 tools/limits.py --selftest
       - name: Travellers' photos stay locked until looked at
         run: python3 tools/look.py --selftest
+      - name: A backup opens again, whole
+        run: python3 tools/backup.py --selftest
       - name: No old app name outside the migration code
         run: "! git grep -n -i 'roam[q]uest' -- . ':!js/legacy.js' ':!tests/legacy.js'"
       - name: Spot data and quest accuracy
@@ -92,7 +94,7 @@ jobs:
           npx wrangler d1 execute stillspot --local --file worker/schema.sql
           npx wrangler dev --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
           for i in $(seq 30); do curl -fs localhost:8787/api/health && break; sleep 1; done
-          node tests/account.js && node tests/services.js && node tests/metrics.js || { cat wrangler.log; exit 1; }
+          node tests/account.js && node tests/services.js && node tests/metrics.js && node tests/backup.js || { cat wrangler.log; exit 1; }
   # GitHub starts no follow-up workflow after a run its own token started, and merge.yml starts these tests that way.
   # So this wakes them: on main the health check (open or close issues, look at the live site), on a branch the merge.
   wake:

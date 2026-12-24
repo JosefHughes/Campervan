@@ -4,6 +4,7 @@ name: Health
 #   offline, a spot page from the sitemap) and checks the deployed version is main's. Also the Worker's free-plan request cap.
 # - Every time this runs: the newest finished run of each workflow on main. A failure opens one issue per workflow, its next
 #   success closes it. Runs merge.yml starts wake no workflow, so the last job of Phone tests on main starts this one.
+# - The nightly backup: starts it when GitHub's scheduler skipped it, and says so when the last good copy is over 48 hours old.
 # Problems open one GitHub issue per problem; repeats and recoveries edit its text instead of commenting, because every
 # comment is an email to the owner. The hourly improvement run fixes open issues first.
 # GitHub's own cron can lag or skip runs, so deploy-triggered checks are the dependable ones.
@@ -12,12 +13,13 @@ on:
     - cron: '41 */3 * * *'
   workflow_dispatch:
   workflow_run:
-    workflows: [Merge green PRs, Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for seasons and dog rules, Store apps, Travellers' photos]
+    workflows: [Merge green PRs, Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for seasons and dog rules, Store apps, Travellers' photos, Nightly backup]
     types: [completed]
     branches: [main]
 permissions:
   contents: read
   issues: write
+  actions: write
 jobs:
   # Any workflow that fails on main gets an issue; passing again closes it.
   job:
@@ -78,6 +80,11 @@ jobs:
           req=$(curl -fsS "$SITE/api/metrics" | jq -r '.requests // {} | to_entries | sort_by(.key) | map(.value) | .[-2:] | max // 0') || req=0
           echo "Worker requests on the busiest of the last two days: $req of $CAP"
           [ "$req" -lt $((CAP * 70 / 100)) ] || echo "- The Worker served about $req requests in a day, $((req * 100 / CAP))% of the free plan's $CAP. Past the cap, /api and spot pages stop until midnight UTC: move to Workers Paid (5 USD a month) or cut requests." >> problems.txt
+          hours() { gh api "repos/$GITHUB_REPOSITORY/actions/workflows/backup.yml/runs?branch=main&per_page=1$1" --jq '(now - (.workflow_runs[0].created_at // "2026-12-01T00:00:00Z" | fromdate)) / 3600 | floor'; }
+          tried=$(hours) && good=$(hours '&status=success') || { tried=0 good=0; echo "Could not ask GitHub about the backup"; }
+          echo "Last good backup: $good hours ago"
+          [ "$tried" -lt 26 ] || gh workflow run backup.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "Could not start the backup"
+          [ "$good" -le 48 ] || echo "- The last good backup of accounts and reports is $good hours old: see the runs of \"Nightly backup\" and tools/backup.py." >> problems.txt
           title="Health check: stillspot.app needs attention"
           open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
           if [ ! -s problems.txt ]; then echo "All good"; [ -z "$open" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null; exit 0; fi
