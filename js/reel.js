@@ -48,9 +48,9 @@ function reelPaint(x, t) {
       const r = 74 * (v < 1 ? out4(v) * (1 + .25 * Math.sin(v * Math.PI)) : 1), s = Math.max(2 * r / pic.width, 2 * r / pic.height);
       g.save(); g.shadowColor = '#0008'; g.shadowBlur = 24; g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, r + 7, 0, 7); g.fill(); g.shadowBlur = 0; g.beginPath(); g.arc(X, Y, r, 0, 7); g.clip(); g.drawImage(pic, X - pic.width * s / 2, Y - pic.height * s / 2, pic.width * s, pic.height * s); g.restore(); }
   }
-  if (x.L && reel.pics[x.L.id]) { // the photo lands on the view, with the photographer's name on its edge
+  if (x.L && reel.pics[x.L.id]) { // the photo lands on the view, clear of a name of two lines, with the photographer's own on its edge
     const pic = reel.pics[x.L.id], v = part(t, .95, 1.5), [by, lic] = C.PH[x.L.id];
-    if (v > 0) { const w = 860, h = Math.min(560, w * pic.height / pic.width), s = Math.max(w / pic.width, h / pic.height) * (1 + .03 * t), back = 1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2;
+    if (v > 0) { const w = 860, h = Math.min(560, reelText(g, shortName(x.L), RLOW, 124, 0) - 536, w * pic.height / pic.width), s = Math.max(w / pic.width, h / pic.height) * (1 + .03 * t), back = 1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2;
       g.save(); g.globalAlpha = Math.min(1, v * 3); g.translate(RX - 14 + w / 2, 400 + h / 2 + (1 - v) ** 2 * 90); g.rotate(-.028 * back); g.scale(back, back); g.shadowColor = '#0009'; g.shadowBlur = 50; g.shadowOffsetY = 18; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(-w / 2 - 16, -h / 2 - 16, w + 32, h + 74, 22); g.fill(); g.shadowColor = 'transparent';
       g.fillStyle = '#51605f'; g.font = reelFont(23, 500, 'Inter'); g.textAlign = 'center'; g.fillText(`${by.slice(0, 40)}, ${lic}, Wikimedia Commons`, 0, h / 2 + 38, w - 20);
       g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 10); g.clip(); g.drawImage(pic, -pic.width * s / 2, -pic.height * s / 2, pic.width * s, pic.height * s); g.restore(); }
