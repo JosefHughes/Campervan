@@ -227,7 +227,7 @@ def main():
     db['flags'] = [f for f in db['flags'] if f['created_at'] > cut]
     for k in db:
         db[k].sort(key=lambda x: x['created_at'])
-    # A review's photo is shown once it has been looked at (tools/photos.py): pic 1 shown, 0 refused, none while it waits.
+    # A review's photo is shown once it has been looked at (tools/look.py): pic 1 shown, 0 refused, none while it waits.
     try:
         ph = json.loads(urllib.request.urlopen(urllib.request.Request(PHOTOS, headers={'User-Agent': 'stillspot-community-job'}), timeout=60).read())
         pic = {**dict.fromkeys(ph['no'], 0), **dict.fromkeys(ph['ok'], 1)}

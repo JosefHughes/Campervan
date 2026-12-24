@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, t INTEGER NOT NULL, body 
 CREATE INDEX IF NOT EXISTS posts_t ON posts (t);
 CREATE TABLE IF NOT EXISTS hits (k TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS hits_k ON hits (k, t);
--- One photo per review or note (rid, as in the public post), base64 JPEG. ok: 0 waits to be looked at (tools/photos.py), 1 shown, -1 refused (its picture is gone).
+-- One photo per review or note (rid, as in the public post), base64 JPEG. ok: 0 waits to be looked at (tools/look.py), 1 shown, -1 refused (its picture is gone).
 CREATE TABLE IF NOT EXISTS photos (rid TEXT PRIMARY KEY, device TEXT NOT NULL, t INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS photos_ok ON photos (ok, t);
 -- Anonymous usage (worker/metrics.js): raw tallies for today, daily totals after the nightly roll-up, feedback, sampled request counts.

@@ -148,7 +148,7 @@ async function listPosts(db, url) {
 }
 
 // ---------- photos of a place, one per review ----------
-// Nobody sees a photo before it has been looked at (tools/photos.py), and it never enters the public posts. The phone sends the
+// Nobody sees a photo before it has been looked at (tools/look.py), and it never enters the public posts. The phone sends the
 // review's own secret, so only its writer can add the photo; it can't be swapped afterwards. The free database holds 500 MB.
 const MAX_PHOTO = 4e5, MAX_PHOTOS = 1000;
 async function addPhoto(db, req, {id, device, data}) {
