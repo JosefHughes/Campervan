@@ -85,7 +85,7 @@ const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat
 const recentRs = (p, days = 365) => (COMM.reports.get(p.k) || []).filter(r => Date.now() - Date.parse(r.created_at) < days * 864e5);
 // Sources are lists of short pieces, each its own text node, so translations stay a handful of phrases.
 const byWho = rs => [`${rs.length} traveller${rs.length > 1 ? 's' : ''},`, agoD((Date.now() - Math.max(...rs.map(r => Date.parse(r.created_at)))) / 864e5)];
-const listTxt = l => ['Listed by', l.w + ',', MON[+l.t.slice(5, 7) - 1] + ' ' + l.t.slice(0, 4)]; // a municipality or tourist board (tools/listed.py)
+const listTxt = l => [...l.own ? ['Its own website, checked'] : ['Listed by', l.w + ','], MON[+l.t.slice(5, 7) - 1] + ' ' + l.t.slice(0, 4)]; // a municipality, tourist board or the place itself (tools/listed.py)
 const edTxt = g => g._ed ? ['OpenStreetMap, edited', agoD((Date.now() - Date.parse(g._ed)) / 864e5)] : ['OpenStreetMap'];
 const youOn = r => ['You,', fmtDate(r.date)], newest = rs => rs.reduce((a, b) => Date.parse(b.created_at) > Date.parse(a.created_at) ? b : a);
 // Hike-in pitches, shelters and tent fields: no vehicles unless the map says vans or caravans are welcome.
@@ -98,7 +98,7 @@ function overnightInfo(p) {
   const yes = sum('yes'), no = sum('no');
   if (no > yes) return ['day', byWho(said('no'))]; if (yes) return ['yes', byWho(said('yes'))];
   const g = p.g || {};
-  if (g.overnight === 'no' || g.maxstay === '0') return ['day', edTxt(g)];
+  if (g.overnight === 'no' || g.maxstay === '0') return ['day', g._list?.has.includes('overnight') ? listTxt(g._list) : edTxt(g)];
   if (['private', 'no', 'members'].includes(g.access)) return ['private', edTxt(g)];
   if (p.t === 'camp' && tentOnly(g)) return ['tent', edTxt(g)];
   if (g.overnight === 'yes') return ['yes', edTxt(g)];

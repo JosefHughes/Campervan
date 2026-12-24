@@ -1,8 +1,10 @@
-"""Motorhome places that municipalities and tourist boards list on their own pages (tools/listed.json, read by hand; each
-position checked against the roads, harbours and car parks in Overture Maps). An entry is matched to the nearest place to
+"""Motorhome places that municipalities and tourist boards list on their own pages, and answers from a place's own page that
+tools/web_check.py could not read (own: 1). All in tools/listed.json, read by hand; each
+position checked against the roads, harbours and car parks in Overture Maps. An entry is matched to the nearest place to
 sleep within `within` metres (150 unless it says otherwise), which gets the name, facilities and price it lacked (rename: 1
 also replaces a name that is not the local one); a place the map does not have is added (source 'list'). Both carry _list:
-{t date read, w who lists it, u its page, has: the tags that came from it, all: 1 or open: [first, last month]}. Safe to run again: it first takes back what it gave.
+{t date read, w who lists it, u its page, has: the tags that came from it, all: 1 or open: [first, last month],
+own: 1}. Safe to run again: it first takes back what it gave.
 Run after merge_osm.py and before near_names.py and clean_places.py."""
 import json, math, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,7 +38,7 @@ def main():
             for t in ('_near', '_at', '_way'): g.pop(t, None)
         has = [t for t in e['tags'] if t not in g and not (t == 'charge' and g.get('fee') == 'no')]
         g.update({t: e['tags'][t] for t in has})
-        g['_list'] = {'t': book['checked'], 'w': e['by'], 'u': e['page'], 'has': has, **{t: e[t] for t in ('all', 'open') if t in e}}
+        g['_list'] = {'t': book['checked'], 'w': e['by'], 'u': e['page'], 'has': has, **{t: e[t] for t in ('all', 'open', 'own') if t in e}}
     for f, rows in tiles.items():
         new = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
         if new != before[f]: open(f, 'w').write(new)

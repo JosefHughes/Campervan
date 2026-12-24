@@ -27,7 +27,8 @@ GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|
 # Shelters, cabins and toilets on paths that the map calls a rest area; Glaskogen's are numbered lean-tos in a nature reserve.
 HUT = re.compile(r'^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|raststuga\b|hyddan\b|laavu\b|\|.*glaskogen', re.I)
 # A company's or association's office, not one of its sites ('Haulfryn Group', 'SCR Svensk Camping'), or a yearly event's camp.
-OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic", re.I)
+# EcoAdventure guides from Säfsen; its listing sat at the Fulufjället entrance, where staying the night is forbidden.
+OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic|^ecoadventure\.se$", re.I)
 # Websites that are not one place's own: associations, guides, booking and social sites.
 GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
 YES = {'yes', 'designated', 'customers', 'public'}
