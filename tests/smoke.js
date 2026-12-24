@@ -590,11 +590,15 @@ console.log('Which way to park tonight');
 // A review of a night: written with no signal, sent later, seen by the next traveller in the list and on the page, changed, deleted for everyone.
 {
   console.log('Reviews');
-  const wire = [], at = { geolocation: { latitude: 37.09, longitude: -8.25 } };
+  const wire = [], pics = new Map(), shown = {}, idOf = s => 'h' + require('crypto').createHash('sha256').update(s).digest('hex').slice(0, 16), at = { geolocation: { latitude: 37.09, longitude: -8.25 } };
   const join = async (dev = PHONES['iPhone SE']) => {
     const t = await open(browser, dev, at);
     await t.ctx.route(/\/api\/posts/, r => r.fulfill({ body: wire.map((b, i) => JSON.stringify({ id: 'w' + i, event: 'message', message: b })).join('\n') }));
     await t.ctx.route(/\/api\/post$/, r => { wire.push(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: '{"id":"w"}' }); });
+    await t.ctx.route(/\/api\/photo$/, r => { const b = r.request().postDataJSON(); pics.set(idOf(b.id), Buffer.from(b.data, 'base64')); return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' }); });
+    await t.ctx.route(/\/api\/photo\//, r => { const jpg = pics.get(r.request().url().split('/').pop()); return jpg ? r.fulfill({ contentType: 'image/jpeg', body: jpg }) : r.fulfill({ status: 404, body: '' }); });
+    // As the community job would: the review's own post, and whether its photo has been looked at.
+    await t.ctx.route(/\/api\/community/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ reports: wire.map((b, i) => ({ id: 'w' + i, ...JSON.parse(b).d })).filter(d => d.rid in shown).map(d => ({ ...d, pic: shown[d.rid] })) }) }));
     await t.page.reload(); await t.page.waitForSelector('#modal.on');
     await t.page.locator('#oNear').click(); await t.page.locator('#pick .pk').waitFor({ timeout: 10000 });
     return t;
@@ -605,25 +609,35 @@ console.log('Which way to park tonight');
   await page0(a.page, k); await a.ctx.setOffline(true); await a.page.evaluate(() => { window.fetch0 = fetch; window.fetch = () => Promise.reject(new Error('no signal')); });
   await a.page.locator('.fresh [data-note]').click(); await a.page.locator('#nStars [data-n="4"]').click();
   const day = await a.page.locator('#nDay').inputValue();
+  await a.page.locator('#nPic').setInputFiles({ name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') }); await a.page.waitForTimeout(300);
+  check(!await a.page.locator('#nShot img').count(), 'a file that is no picture is refused');
+  await a.page.locator('#nPic').setInputFiles('icons/og.jpg'); await a.page.locator('#nShot button').click(); check(!await a.page.locator('#nShot img').count(), 'a photo can be taken off again');
+  await a.page.locator('#nPic').setInputFiles('icons/og.jpg'); await a.page.locator('#nShot img').waitFor();
   await a.page.locator('#nTx').fill('Quiet pitch, <b>cold</b> showers'); await a.page.locator('#nOk').click(); await a.page.waitForTimeout(500);
   const mine = await a.page.locator('#sheet').innerText();
   check(day === await a.page.evaluate(() => addDays(today(), -5)) && /4\.0 ★ \(1\)/.test(mine) && /4\.0 ★ · 1 review/.test(mine) && /<b>cold<\/b>/.test(mine) && /Change your review/.test(mine) && !/Checked today/.test(mine) && !wire.length, 'a review written with no signal shows at once, with the night you checked in, and is not a check of the place');
-  await a.ctx.setOffline(false); await a.page.evaluate(() => { window.fetch = fetch0; return StillSync.flush(); });
+  const ownPic = page => page.locator('.said .pic').evaluate(i => i.decode().then(() => i.naturalWidth, () => 0));
+  check(await ownPic(a.page) > 100 && /once we have looked at it/.test(mine) && !pics.size, 'its photo shows to the writer at once, and says others do not see it yet');
+  await a.ctx.setOffline(false); await a.page.evaluate(() => { window.fetch = fetch0; dispatchEvent(new Event('online')); return StillSync.flush(); }); await a.page.waitForTimeout(800);
   const sent = wire.map(w => JSON.parse(w)).filter(w => w.k === 'r'), own = await a.page.evaluate(() => S.tips[0].id);
   check(sent.length === 1 && sent[0].d.stars === 4 && sent[0].d.slept === day && /^h[0-9a-f]{16}$/.test(sent[0].d.rid) && !wire.join().includes(own), 'it is sent when there is signal, without the key that deletes it');
+  const jpg = pics.get(sent[0].d.rid); check(pics.size === 1 && jpg?.length > 2000 && !('pic' in sent[0].d) && await a.page.evaluate(() => S.tips[0].pic) === 2, 'the photo goes to our server only, once, and the public post says nothing of it');
   const b = await join(), row = await b.page.locator('#pick').innerText(), seen = await page0(b.page, k);
   check(/4\.0 ★ \(1\)/.test(row) && /Slept here/.test(seen) && /cold/.test(seen) && await b.page.locator('.said [data-flag]').count() === 1 && await b.page.locator('.said [data-note]').count() === 0, 'the next traveller sees the stars in the list and the review on the page, and can only report it');
+  check(!await b.page.locator('.said img').count(), 'a photo nobody has looked at is not shown to others'); shown[sent[0].d.rid] = 1;
+  const e = await join(); await page0(e.page, k); await e.page.locator('.said .pic').scrollIntoViewIfNeeded(); check(await ownPic(e.page) > 100, 'after that the next traveller sees the photo with the review'); shown[sent[0].d.rid] = 0;
+  const f = await join(PHONES['Small Android 320px']); await page0(f.page, k); check(!await f.page.locator('.said img').count() && /cold/.test(await f.page.locator('.said').innerText()), 'a refused photo is not shown, its review is');
   check(await b.page.evaluate(() => document.querySelector('#notesBox').compareDocumentPosition(document.querySelector('#commBox')) & 4) && await b.page.evaluate(() => document.querySelector('#sheet a.btn.wide').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'reviews come first among what travellers say, and Navigate stays on the first screen');
   await b.page.locator('#pNote').click(); await b.page.locator('#nStars [data-n="1"]').click(); await b.page.locator('#nOk').click(); await b.page.waitForTimeout(500);
   check(/2\.5 ★ · 2 reviews/.test(await b.page.locator('#notesBox').innerText()), 'stars alone are a review too, and the average counts each traveller once');
   await b.page.locator('.said [data-flag]').click(); check(await b.page.locator('.said').count() === 1, 'a reported review disappears for the one who reported it');
   await a.page.locator('.said [data-note]').click(); await a.page.locator('#nStars [data-n="5"]').click(); await a.page.locator('#nOk').click(); await a.page.waitForTimeout(600);
   const c = await join(PHONES['Small Android 320px']), after = await page0(c.page, k), one = await c.page.evaluate(k => ratingOf(getPoi(k)).join(), k);
-  check(one === '3.0,2' && !/4\.0/.test(after), `a changed review replaces the old one for everyone (${one})`);
+  check(pics.size === 2 && await a.page.evaluate(() => S.tips.length === 1 && idb.get('pic_' + S.tips[0].id).then(Boolean)), 'a changed review keeps its photo'); check(one === '3.0,2' && !/4\.0/.test(after), `a changed review replaces the old one for everyone (${one})`);
   await a.page.locator('.said [data-note]').click(); await a.page.locator('#nDel').click(); await a.page.waitForTimeout(600);
   const d = await join(), gone = await page0(d.page, k);
   check(!/What travellers say/.test(await a.page.locator('#sheet').innerText().then(t => t.replace(/1\.0 ★[^]*/, ''))) && !/cold/.test(gone) && /1\.0 ★ · 1 review/.test(gone), 'a deleted review is gone for its writer and for everyone, others stay');
-  for (const t of [a, b, c, d]) { check(!t.page.errors.length && await overflow(t.page) <= 0, 'no script errors or sideways scrolling ' + t.page.errors.join(' | ')); await t.ctx.close(); }
+  for (const t of [a, b, c, d, e, f]) { check(!t.page.errors.length && await overflow(t.page) <= 0, 'no script errors or sideways scrolling ' + t.page.errors.join(' | ')); await t.ctx.close(); }
 }
 
 {

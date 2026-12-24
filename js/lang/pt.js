@@ -1086,5 +1086,11 @@ StillI18n({
     "Microphone not available": "Microfone não disponível",
     "No tilt readings. Allow motion access, or try on a phone": "Sem leituras de inclinação. Permite o acesso ao movimento ou tenta num telemóvel",
     "More for tonight": "Mais para esta noite",
+    "Photo of the place": "Foto do local",
+    "We look at each photo before others see it. Show the place, not people or number plates.": "Vemos cada foto antes de os outros a verem. Mostra o local, não pessoas nem matrículas.",
+    "Remove photo": "Remover a foto",
+    "Others see your photo once we have looked at it.": "Os outros veem a tua foto depois de a termos visto.",
+    "Not shown to others: a photo must show the place, without people or number plates.": "Não visível para os outros: uma foto deve mostrar o local, sem pessoas nem matrículas.",
+    "This photo can't be opened": "Não é possível abrir esta foto",
   },
 });

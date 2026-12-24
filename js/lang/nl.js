@@ -817,5 +817,11 @@ StillI18n({
     "Microphone not available": "Microfoon niet beschikbaar",
     "No tilt readings. Allow motion access, or try on a phone": "Geen hellingsmeting. Sta bewegingstoegang toe of probeer het op een telefoon",
     "More for tonight": "Meer voor vannacht",
+    "Photo of the place": "Foto van de plek",
+    "We look at each photo before others see it. Show the place, not people or number plates.": "We bekijken elke foto voordat anderen die zien. Laat de plek zien, geen mensen of kentekens.",
+    "Remove photo": "Foto verwijderen",
+    "Others see your photo once we have looked at it.": "Anderen zien je foto zodra we die hebben bekeken.",
+    "Not shown to others: a photo must show the place, without people or number plates.": "Niet zichtbaar voor anderen: een foto moet de plek laten zien, zonder mensen of kentekens.",
+    "This photo can't be opened": "Deze foto kan niet worden geopend",
   },
 });

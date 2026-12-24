@@ -231,15 +231,14 @@ function openPoi(k) {
     ${bed ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : ''}${sleptBox(p)}${isSleep ? stayMore(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}
     <div class="facts">${facts(g, isSleep) || (isSleep ? '' : '<span class="muted">No details yet. Be the first to verify it.</span>')}</div>${saidBox(g._web)}
     ${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`)}</button>` : ''}
-    <div class="wph" id="wph"></div><div id="wx"></div>
-    <div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div>
+    <div id="wx"></div><div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div><div class="wph" id="wph"></div>
     <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bed ? '' : '<button class="fold" id="pMove">Asked to move?</button>') + '<details class="fold" id="pTools"><summary>More for tonight</summary><button class="fold" id="pPark">Which way to park tonight</button><button class="fold" id="pLevel">Level the van</button><button class="fold" id="pStay">How long can we stay?</button><details class="fold" id="sky" style="display:none"></details></details>' : ''}
     <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}${g._list ? `<p class="small"><span>Listed by</span> <a class="tap" href="${esc(g._list.u)}" target="_blank" rel="noopener" translate="no">${esc(g._list.w)}</a></p>` : ''}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : p.src === 'list' ? 'Is something wrong? Verify it.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
     <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small alt" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button><button class="btn small ghost" id="pNote" data-note>${!isSleep ? 'Write a note' : ratedByMe(p) ? 'Change your review' : 'Write a review'}</button></div></div>
     <p class="small muted" style="margin:16px 0 0"><span>Emergency:</span> <b>112</b> <span>anywhere in Europe.</span></p>`);
-  navSafe(p);
+  navSafe(p); fillPics();
   if (row.length > 1 && at >= 0) {
     const step = (d, label, svg) => { const b = document.createElement('button'); b.className = 'step1'; b.innerHTML = svg; b.setAttribute('aria-label', label); b.disabled = !row[at + d]; b.onclick = () => { const q = getPoi(row[at + d]); sentTo([q.k]); flyTo(q.lon, q.lat, 13); openPoi(q.k); }; sheet.querySelector('.top .x').before(b); };
     step(-1, 'Previous spot', ICON.back); step(1, 'Next spot', ICON.back);
@@ -325,20 +324,25 @@ function communityBox(k) {
 function saidOf(p) {
   const own = (S.tips || []).filter(x => x.k === p.k), rs = COMM.reports.get(p.k) || []; if (!own.length && !rs.length) return own;
   const dev = window.StillSync?.device || 'me', seen = new Set();
-  return [...own.map(x => ({...x, by: 'You', dev, own: x.id})), ...rs.filter(r => (r.note || r.stars) && !flagged(r.id) && !own.some(x => x.rid ? x.rid === r.rid : r.device === dev && x.note === r.note)).map(r => ({...r, by: r.author || 'Traveller', t: Date.parse(r.created_at) || 0, dev: r.device || r.id}))]
+  return [...own.map(x => ({...x, by: 'You', dev, own: x.id, has: x.pic, pic: rs.find(r => x.rid && r.rid === x.rid)?.pic})), ...rs.filter(r => (r.note || r.stars) && !flagged(r.id) && !own.some(x => x.rid ? x.rid === r.rid : r.device === dev && x.note === r.note)).map(r => ({...r, by: r.author || 'Traveller', t: Date.parse(r.created_at) || 0, dev: r.device || r.id}))]
     .sort((a, b) => !!b.stars - !!a.stars || (b.slept || '').localeCompare(a.slept || '') || b.t - a.t).filter(x => !x.stars || !seen.has(x.dev) && seen.add(x.dev));
 }
 // The average of the reviews and how many there are: "4.5 ★ (3)"; nothing where nobody has written one.
 const ratingOf = p => { const v = saidOf(p).filter(x => x.stars); return v.length ? [(v.reduce((a, x) => a + x.stars, 0) / v.length).toFixed(1), v.length] : null; };
 const rateTag = p => { const r = ratingOf(p); return r ? `<span role="img" aria-label="Reviews: ${r[0]} of 5 (${r[1]})" class="rated">${r[0]} ★ (${r[1]})</span>` : ''; };
+// A photo of the place itself: others see it once somebody has looked at it (pic 1); its writer sees it at once, and why others don't (pic 0).
+const picUrl = rid => `${STILL_CONFIG.api || STILL_CONFIG.home + 'api'}/photo/${rid}`;
+const picOf = n => !(n.own ? n.has : n.pic === 1) ? '' : `<img class="pic" ${n.own ? `data-pic="${esc(n.own)}" data-rid="${esc(n.rid)}"` : `src="${esc(picUrl(n.rid))}" loading="lazy"`} alt="Photo of the place">${!n.own || n.pic === 1 ? '' : `<p class="small muted">${n.pic === 0 ? 'Not shown to others: a photo must show the place, without people or number plates.' : 'Others see your photo once we have looked at it.'}</p>`}`;
+// Your own photos come from the phone, or from our server on another phone of yours; one that can't be had leaves no broken frame.
+const fillPics = () => $('notesBox').querySelectorAll('.pic').forEach(async im => { im.onerror = () => im.remove(); if (im.dataset.pic) im.src = await idb.get('pic_' + im.dataset.pic) || picUrl(im.dataset.rid); });
 function notesBox(p) {
   const ns = saidOf(p), r = ratingOf(p);
-  const li = n => `<div class="said">${n.stars ? `<p><span class="rated" role="img" aria-label="${n.stars} of 5">${'★'.repeat(n.stars) + '☆'.repeat(5 - n.stars)}</span> <small class="muted"><span>Slept here</span> <span>${fmtDate(n.slept)}</span></small></p>` : ''}${n.note ? `<p style="white-space:pre-wrap">${esc(n.note)}</p>` : ''}
+  const li = n => `<div class="said">${n.stars ? `<p><span class="rated" role="img" aria-label="${n.stars} of 5">${'★'.repeat(n.stars) + '☆'.repeat(5 - n.stars)}</span> <small class="muted"><span>Slept here</span> <span>${fmtDate(n.slept)}</span></small></p>` : ''}${n.note ? `<p style="white-space:pre-wrap">${esc(n.note)}</p>` : ''}${picOf(n)}
     <p class="muted"><span>${agoD((Date.now() - n.t) / 864e5)}</span> · <span>${esc(n.by)}</span>${n.own ? ` · <button class="linkbtn" data-note="${esc(n.own)}">Change or delete</button>` : n.id ? ` · <button class="linkbtn" data-flag="${esc(n.id)}">Report</button>` : ''}</p></div>`;
   return ns.length ? `<h3 style="margin:22px 0 0">What travellers say</h3>${r ? `<p style="margin:4px 0 0"><b class="rated">${r[0]} ★</b> · <span>${r[1]} review${r[1] > 1 ? 's' : ''}</span></p>` : ''}${ns.slice(0, 3).map(li).join('')}${ns.length > 3 ? `<details class="fold"><summary>Show all</summary>${ns.slice(3, 50).map(li).join('')}</details>` : ''}` : '';
 }
 // Other travellers' posts can arrive after the page is open.
-function paintSaid(k) { const p = getPoi(k); if (!p) return; $('commBox').innerHTML = communityBox(k); $('notesBox').innerHTML = notesBox(p); $('pRated').innerHTML = ratedLine(p); }
+function paintSaid(k) { const p = getPoi(k); if (!p) return; $('commBox').innerHTML = communityBox(k); $('notesBox').innerHTML = notesBox(p); fillPics(); $('pRated').innerHTML = ratedLine(p); }
 const ratedLine = p => { const t = rateTag(p); return t && ' · ' + t; };
 
 // Owners add their own details for free. They show only after the owner's website links to the spot

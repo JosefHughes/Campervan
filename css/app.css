@@ -205,7 +205,7 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .easy label{font-size:16px}
 .easy .logo{display:block!important}
 .linkbtn{background:none;border:0;padding:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer}
-.rated{color:var(--gold);white-space:nowrap}.said{margin:12px 0 0;font-size:14px}.said p{margin:2px 0 0}.said .linkbtn{min-width:44px;text-align:left}
+.rated{color:var(--gold);white-space:nowrap}.said{margin:12px 0 0;font-size:14px}.said p{margin:2px 0 0}.pic{display:block;width:100%;max-width:480px;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin:8px 0 0;background:var(--deep)}#nShot .btn{margin:8px 0 0}.said .linkbtn{min-width:44px;text-align:left}
 button.link{background:none;border:0;padding:0 4px;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer;min-height:44px}
 /* links inside a line of text keep a 44 px tap area without pushing the lines apart */
 p>.tap,p>button.link,p>.linkbtn{min-height:0;padding-top:13px;padding-bottom:13px;margin-top:-13px;margin-bottom:-13px}

@@ -5,6 +5,7 @@
 // the app merges when two phones changed it while offline (js/account.js).
 import * as metrics from './metrics.js';
 import {preview} from './preview.js';
+const FEED = 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json';
 const PAGES = 'https://josefhughes.github.io/Campervan';
 const MAX_DATA = 1 << 20; // 1 MB of journey per account; photos stay on the phone
 const SESSION_DAYS = 400, DAY = 864e5;
@@ -112,7 +113,7 @@ function services(url, ctx) {
     return relay(ctx, `${url.origin}/api/rev?lat=${a}&lon=${o}`, `https://photon.komoot.io/reverse?lat=${a}&lon=${o}&limit=1`, 30 * 86400);
   }
   // Shared checks, spots and pins merged by the community job, refreshed every 5 minutes.
-  if (p === '/api/community') return relay(ctx, url.origin + '/api/community', 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json', 300);
+  if (p === '/api/community') return relay(ctx, url.origin + '/api/community', FEED, 300);
 }
 
 // ---------- shared posts (checks, spots, pins, flags, owner listings, erasures) ----------
@@ -126,12 +127,16 @@ export async function limited(db, key, max, windowMs) {
   await db.prepare('INSERT INTO hits (k, t) VALUES (?, ?)').bind(key, now).run();
   return false;
 }
+// The public name of a phone or of one review: the hash of its secret, as js/sync.js and tools/community.py make it.
+const ridOf = async s => 'h' + [...(await sha(String(s).slice(0, 64))).slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('');
+const network = async req => 'n' + (await hashId(new Date().toISOString().slice(0, 10) + (req.headers.get('cf-connecting-ip') || ''))).slice(0, 16);
 async function addPost(db, req, body) {
   const txt = JSON.stringify(body);
   if (body?.v !== 1 || !KINDS.has(body.k) || !body.d || typeof body.d !== 'object' || txt.length > 8000) return fail(400, 'bad post');
   // The network is only kept as a salted daily hash, for an hour, to slow down floods.
-  const net = 'n' + (await hashId(new Date().toISOString().slice(0, 10) + (req.headers.get('cf-connecting-ip') || ''))).slice(0, 16);
-  if (await limited(db, net, 60, 36e5) || (typeof body.d.device === 'string' && await limited(db, 'd' + body.d.device.slice(0, 24), 20, 36e5))) return fail(429, 'slow down');
+  if (await limited(db, await network(req), 60, 36e5) || (typeof body.d.device === 'string' && await limited(db, 'd' + body.d.device.slice(0, 24), 20, 36e5))) return fail(429, 'slow down');
+  // An erasure takes the photos with it at once, shown or not.
+  if (body.k === 'x') { const h = await ridOf(body.d.secret); await db.prepare('DELETE FROM photos WHERE rid = ?1 OR device = ?1').bind(h).run(); }
   const id = 'w' + b64(rand(9));
   await db.prepare('INSERT INTO posts (id, t, body) VALUES (?, ?, ?)').bind(id, Date.now(), txt).run();
   return json({id});
@@ -140,6 +145,34 @@ async function listPosts(db, url) {
   const m = (url.searchParams.get('since') || '12h').match(/^(\d+)h$/), since = Date.now() - Math.min(48, +(m?.[1] || 12)) * 36e5;
   const {results} = await db.prepare('SELECT id, t, body FROM posts WHERE t > ? ORDER BY t').bind(since).all();
   return new Response(results.map(r => JSON.stringify({id: r.id, time: Math.floor(r.t / 1000), event: 'message', message: r.body})).join('\n'), {headers: {'content-type': 'application/x-ndjson', 'cache-control': 'public, max-age=30', 'access-control-allow-origin': '*'}});
+}
+
+// ---------- photos of a place, one per review ----------
+// Nobody sees a photo before it has been looked at (tools/photos.py), and it never enters the public posts. The phone sends the
+// review's own secret, so only its writer can add the photo; it can't be swapped afterwards. The free database holds 500 MB.
+const MAX_PHOTO = 4e5, MAX_PHOTOS = 1000;
+async function addPhoto(db, req, {id, device, data}) {
+  if (typeof id !== 'string' || id.length < 32 || !/^h[0-9a-f]{16}$/.test(device) || typeof data !== 'string' || data.length > MAX_PHOTO || !/^\/9j\/4AAQ[\w+/]+=*$/.test(data)) return fail(400, 'bad photo');
+  if (await limited(db, 'p' + await network(req), 12, 36e5) || (await db.prepare('SELECT count(*) AS n FROM photos').first()).n >= MAX_PHOTOS) return fail(429, 'slow down');
+  await db.prepare('INSERT OR IGNORE INTO photos (rid, device, t, data) VALUES (?, ?, ?, ?)').bind(await ridOf(id), device, Date.now(), data).run();
+  return json({ok: true});
+}
+async function getPhoto(db, url, ctx) {
+  const key = url.origin + url.pathname, hit = await caches.default.match(key); if (hit) return hit;
+  const r = await db.prepare('SELECT data FROM photos WHERE rid = ? AND ok = 1').bind(url.pathname.slice(11)).first(); if (!r) return fail(404, 'no photo');
+  const s = atob(r.data), jpg = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) jpg[i] = s.charCodeAt(i);
+  const res = new Response(jpg, {headers: {'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=3600'}});
+  ctx.waitUntil(caches.default.put(key, res.clone())); return res;
+}
+// Which photos are shown and refused, for tools/community.py; how many wait and since when, for the health check.
+async function listPhotos(db) {
+  const {results} = await db.prepare('SELECT rid, ok, t FROM photos').all(), of = ok => results.filter(r => r.ok === ok), wait = of(0);
+  return json({ok: of(1).map(r => r.rid), no: of(-1).map(r => r.rid), wait: wait.length, since: wait.length ? Math.min(...wait.map(r => r.t)) : null});
+}
+// A photo goes when its review does, whichever way that went (reported, two years old, erased while our server was away).
+async function dropPhotos(db) {
+  const r = await fetch(FEED, {headers: UA}), rids = r.ok ? (await r.json()).reports?.map(x => x.rid).filter(Boolean) : null;
+  if (rids?.length) await db.prepare('DELETE FROM photos WHERE t < ?1 AND rid NOT IN (SELECT value FROM json_each(?2))').bind(Date.now() - 2 * DAY, JSON.stringify(rids)).run();
 }
 
 // ---------- weather: MET Norway locationforecast (free, CC BY 4.0, commercial use allowed) ----------
@@ -173,6 +206,8 @@ async function api(req, env, url, ctx) {
   if (path === '/health') return new Response('ok', {headers: {'access-control-allow-origin': '*', 'cache-control': 'no-store'}});
   if (m === 'GET') { const r = services(url, ctx); if (r) return r; }
   if (path === '/posts' && m === 'GET') return listPosts(db, url);
+  if (path === '/photos' && m === 'GET') return listPhotos(db);
+  if (path.startsWith('/photo/') && m === 'GET') return getPhoto(db, url, ctx);
   // Same-origin only: browsers send Origin on POST/PUT/DELETE, and nothing else may call in with a stolen token.
   if (m !== 'GET' && req.headers.get('origin') !== url.origin) return fail(403, 'wrong origin');
   if (path === '/m' && m === 'POST') return metrics.post(req, env);
@@ -180,6 +215,7 @@ async function api(req, env, url, ctx) {
   const body = m === 'POST' || m === 'PUT' ? await req.json().catch(() => ({})) : {};
 
   if (path === '/post' && m === 'POST') return addPost(db, req, body);
+  if (path === '/photo' && m === 'POST') return addPhoto(db, req, body);
   if (path === '/challenge' && m === 'POST') {
     const c = b64(rand(32)), now = Date.now();
     await db.batch([db.prepare('DELETE FROM challenges WHERE exp < ?').bind(now), db.prepare('INSERT INTO challenges (c, exp) VALUES (?, ?)').bind(c, now + 5 * 60e3)]);
@@ -251,6 +287,7 @@ export default {
       db.prepare('DELETE FROM challenges WHERE exp < ?').bind(now),
       db.prepare('DELETE FROM posts WHERE t < ?').bind(now - 2 * DAY),
       db.prepare('DELETE FROM hits WHERE t < ?').bind(now - DAY)]);
+    await dropPhotos(db);
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname; metrics.countRequest(env, ctx);

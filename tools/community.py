@@ -14,6 +14,7 @@ from datetime import datetime, timezone, timedelta
 NTFY = os.environ.get('NTFY', 'https://ntfy.sh')
 TOPIC = os.environ.get('TOPIC', 'stillspot-eu-community-v1')
 POSTS = os.environ.get('POSTS', 'https://stillspot.app/api/posts')
+PHOTOS = os.environ.get('PHOTOS', 'https://stillspot.app/api/photos')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'community.json')
 BLOCK = os.path.join(os.path.dirname(__file__), 'community_block.txt')  # one device id per line
 PER_DEVICE = 40  # max accepted posts per device per run
@@ -226,6 +227,16 @@ def main():
     db['flags'] = [f for f in db['flags'] if f['created_at'] > cut]
     for k in db:
         db[k].sort(key=lambda x: x['created_at'])
+    # A review's photo is shown once it has been looked at (tools/photos.py): pic 1 shown, 0 refused, none while it waits.
+    try:
+        ph = json.loads(urllib.request.urlopen(urllib.request.Request(PHOTOS, headers={'User-Agent': 'stillspot-community-job'}), timeout=60).read())
+        pic = {**dict.fromkeys(ph['no'], 0), **dict.fromkeys(ph['ok'], 1)}
+        for r in db['reports']:
+            r.pop('pic', None)
+            if r.get('rid') in pic:
+                r['pic'] = pic[r['rid']]
+    except Exception as e:
+        print('could not read', PHOTOS, e)
     # Open data: traveller checks as GeoJSON under ODbL, without device ids.
     feats = [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [r['lon'], r['lat']]},
               'properties': {k: r[k] for k in ('spot_key', 'overnight', 'dog', 'view', 'price', 'quiet', 'has', 'note', 'stars', 'slept', 'sig', 'op', 'tilt', 'db', 'ko', 'kt', 'created_at') if k in r}} for r in db['reports']]

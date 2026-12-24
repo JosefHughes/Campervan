@@ -819,5 +819,11 @@ StillI18n({
     "Microphone not available": "Mikrofonen är inte tillgänglig",
     "No tilt readings. Allow motion access, or try on a phone": "Inga lutningsvärden. Tillåt rörelsesensorn, eller prova på en mobil",
     "More for tonight": "Mer för i natt",
+    "Photo of the place": "Foto av platsen",
+    "We look at each photo before others see it. Show the place, not people or number plates.": "Vi tittar på varje foto innan andra ser det. Visa platsen, inte människor eller nummerskyltar.",
+    "Remove photo": "Ta bort fotot",
+    "Others see your photo once we have looked at it.": "Andra ser ditt foto när vi har tittat på det.",
+    "Not shown to others: a photo must show the place, without people or number plates.": "Visas inte för andra: ett foto ska visa platsen, utan människor eller nummerskyltar.",
+    "This photo can't be opened": "Fotot går inte att öppna",
   },
 });
