@@ -100,15 +100,16 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(await page.locator('#viewBox svg polygon').count() === 1 && /Wake-up view/.test(await page.locator('#viewBox').innerText()), 'spot page draws the skyline of the wake-up view');
   check((await smallTargets(page)).length === 0, 'no tap targets under 40 px on spot page: ' + (await smallTargets(page)).join(', '));
   if (name === 'Pixel 5') {
-    // Written traveller notes: anyone can leave a short dated note on a spot; it is shared but never counts as a fresh check.
+    // Words without stars are a dated note: shared, but never counted as a review or a fresh check.
     const fresh0 = await page.locator('#sheet').innerText();
-    check(/Write a note/.test(fresh0) && !/Traveller notes/.test(fresh0), 'a spot without notes only offers to write one');
+    check(/Write a review/.test(fresh0) && !/What travellers say/.test(fresh0), 'a place nobody has written about only offers to write a review');
     await page.locator('#pNote').click();
+    await page.locator('#nOk').click(); check(await page.locator('#nTx').isVisible(), 'an empty review is not shared');
     await page.locator('#nTx').fill('Barrier closes at 22. Flat spots by the lake.');
     await page.locator('#nOk').click(); await page.waitForTimeout(500);
     const box = await page.locator('#notesBox').innerText(), st = await page.evaluate(() => [JSON.parse(localStorage.getItem('stillspot.v2')).tips, JSON.parse(localStorage.getItem('stillspot.outbox') || '[]')]);
     const sent = st[1].find(q => q.k === 'r' && q.d.note === 'Barrier closes at 22. Flat spots by the lake.');
-    check(/Traveller notes \(1\)/.test(box) && /Flat spots by the lake/.test(box) && /today · You/.test(box) && st[0].length === 1 && sent?.d.overnight === 'unsure' && !page.errors.length, 'writing a note shows it dated on the spot and queues it as a note-only post');
+    check(/What travellers say/.test(box) && !/★/.test(box) && /Flat spots by the lake/.test(box) && /today · You/.test(box) && st[0].length === 1 && sent?.d.overnight === 'unsure' && !sent.d.stars && !page.errors.length, 'a note shows dated on the spot and waits to be sent');
     check(!/Checked today/.test(await page.locator('#sheet').innerText()), 'a note on its own does not mark the spot as freshly checked');
   }
   for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
@@ -586,6 +587,45 @@ console.log('Meet another van');
 }
 
 console.log('Which way to park tonight');
+// A review of a night: written with no signal, sent later, seen by the next traveller in the list and on the page, changed, deleted for everyone.
+{
+  console.log('Reviews');
+  const wire = [], at = { geolocation: { latitude: 37.09, longitude: -8.25 } };
+  const join = async (dev = PHONES['iPhone SE']) => {
+    const t = await open(browser, dev, at);
+    await t.ctx.route(/\/api\/posts/, r => r.fulfill({ body: wire.map((b, i) => JSON.stringify({ id: 'w' + i, event: 'message', message: b })).join('\n') }));
+    await t.ctx.route(/\/api\/post$/, r => { wire.push(r.request().postData()); return r.fulfill({ contentType: 'application/json', body: '{"id":"w"}' }); });
+    await t.page.reload(); await t.page.waitForSelector('#modal.on');
+    await t.page.locator('#oNear').click(); await t.page.locator('#pick .pk').waitFor({ timeout: 10000 });
+    return t;
+  };
+  const page0 = async (page, k) => { await page.evaluate(k => openPoi(k), k); await page.locator('#pVerify').waitFor(); await page.waitForTimeout(500); return page.locator('#sheet').innerText(); };
+  const a = await join(), k = await a.page.locator('#pick .pk').getAttribute('data-k');
+  await a.page.evaluate(k => { const p = getPoi(k); S.checkins.push({ id: 'n1', key: k, lat: p.lat, lon: p.lon, name: 'X', t: Date.now() - 5 * 864e5, date: addDays(today(), -5), nights: 1, km: '', spend: '', stay: 'aire' }); refresh(); }, k);
+  await page0(a.page, k); await a.ctx.setOffline(true); await a.page.evaluate(() => { window.fetch0 = fetch; window.fetch = () => Promise.reject(new Error('no signal')); });
+  await a.page.locator('.fresh [data-note]').click(); await a.page.locator('#nStars [data-n="4"]').click();
+  const day = await a.page.locator('#nDay').inputValue();
+  await a.page.locator('#nTx').fill('Quiet pitch, <b>cold</b> showers'); await a.page.locator('#nOk').click(); await a.page.waitForTimeout(500);
+  const mine = await a.page.locator('#sheet').innerText();
+  check(day === await a.page.evaluate(() => addDays(today(), -5)) && /4\.0 ★ \(1\)/.test(mine) && /4\.0 ★ · 1 review/.test(mine) && /<b>cold<\/b>/.test(mine) && /Change your review/.test(mine) && !/Checked today/.test(mine) && !wire.length, 'a review written with no signal shows at once, with the night you checked in, and is not a check of the place');
+  await a.ctx.setOffline(false); await a.page.evaluate(() => { window.fetch = fetch0; return StillSync.flush(); });
+  const sent = wire.map(w => JSON.parse(w)).filter(w => w.k === 'r'), own = await a.page.evaluate(() => S.tips[0].id);
+  check(sent.length === 1 && sent[0].d.stars === 4 && sent[0].d.slept === day && /^h[0-9a-f]{16}$/.test(sent[0].d.rid) && !wire.join().includes(own), 'it is sent when there is signal, without the key that deletes it');
+  const b = await join(), row = await b.page.locator('#pick').innerText(), seen = await page0(b.page, k);
+  check(/4\.0 ★ \(1\)/.test(row) && /Slept here/.test(seen) && /cold/.test(seen) && await b.page.locator('.said [data-flag]').count() === 1 && await b.page.locator('.said [data-note]').count() === 0, 'the next traveller sees the stars in the list and the review on the page, and can only report it');
+  check(await b.page.evaluate(() => document.querySelector('#notesBox').compareDocumentPosition(document.querySelector('#commBox')) & 4) && await b.page.evaluate(() => document.querySelector('#sheet a.btn.wide').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'reviews come first among what travellers say, and Navigate stays on the first screen');
+  await b.page.locator('#pNote').click(); await b.page.locator('#nStars [data-n="1"]').click(); await b.page.locator('#nOk').click(); await b.page.waitForTimeout(500);
+  check(/2\.5 ★ · 2 reviews/.test(await b.page.locator('#notesBox').innerText()), 'stars alone are a review too, and the average counts each traveller once');
+  await b.page.locator('.said [data-flag]').click(); check(await b.page.locator('.said').count() === 1, 'a reported review disappears for the one who reported it');
+  await a.page.locator('.said [data-note]').click(); await a.page.locator('#nStars [data-n="5"]').click(); await a.page.locator('#nOk').click(); await a.page.waitForTimeout(600);
+  const c = await join(PHONES['Small Android 320px']), after = await page0(c.page, k), one = await c.page.evaluate(k => ratingOf(getPoi(k)).join(), k);
+  check(one === '3.0,2' && !/4\.0/.test(after), `a changed review replaces the old one for everyone (${one})`);
+  await a.page.locator('.said [data-note]').click(); await a.page.locator('#nDel').click(); await a.page.waitForTimeout(600);
+  const d = await join(), gone = await page0(d.page, k);
+  check(!/What travellers say/.test(await a.page.locator('#sheet').innerText().then(t => t.replace(/1\.0 ★[^]*/, ''))) && !/cold/.test(gone) && /1\.0 ★ · 1 review/.test(gone), 'a deleted review is gone for its writer and for everyone, others stay');
+  for (const t of [a, b, c, d]) { check(!t.page.errors.length && await overflow(t.page) <= 0, 'no script errors or sideways scrolling ' + t.page.errors.join(' | ')); await t.ctx.close(); }
+}
+
 {
   // A January evening on the Algarve: the wind and the clouds are set per case, the sun is the real one (it rises near 118°, in the south-east).
   const now = Date.parse('2027-01-10T18:20:00Z'), h0 = Math.floor(now / 36e5) * 36e5; let wind = { d: 270, g: 18 }, cloud = 10, old = false;

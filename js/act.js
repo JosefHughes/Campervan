@@ -2,17 +2,30 @@
 // Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
 const shrink = file => new Promise(res => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .74)); }; img.onerror = () => res(null); img.src = url; });
 
-function writeNote(p) {
-  openModal(`<h2>Note for other travellers</h2><p class="small muted" style="margin:4px 0 10px">${p.n ? `<b>${esc(p.n)}</b><br>` : ''}Tips that help: gate times, flat pitches, noise, how to pay, where the signal is.</p>
-    <label for="nTx">Your note</label><textarea id="nTx" rows="3" maxlength="280" placeholder="Barrier closes at 22. Flattest spots by the lake."></textarea>
-    <p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name and today's date, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
-    <div class="row" style="margin-top:12px"><button class="btn" id="nOk">Share note</button><button class="btn alt" id="nNo">Cancel</button></div>`);
+// A place to sleep gets a review: stars for the night with the date slept, a few words, or both. Any other place gets a note.
+// Each post carries only the hash (rid) of a random id kept on this phone: sending the id back takes that one post away again.
+function writeNote(p, id) {
+  const bed = C.TYPES[p.t]?.group === 'sleep', old = (S.tips || []).find(x => id ? x.id === id : bed && x.k === p.k && x.stars), min = addDays(today(), -730), last = sleptAt(p.k).at(-1)?.date;
+  let stars = old?.stars || 0;
+  openModal(`<h2>${bed ? 'Your review' : 'Note for other travellers'}</h2>${p.n ? `<p class="small" style="margin:4px 0 0"><b translate="no">${esc(p.n)}</b></p>` : ''}
+    ${bed ? `<label>How was the night?</label><div class="seg stars" id="nStars" role="group">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="${n} of 5">★</button>`).join('')}</div>
+    <div id="nSlept"><label for="nDay">Night you slept here</label><input type="date" id="nDay" required min="${min}" max="${today()}" value="${old?.slept || (last >= min ? last : addDays(today(), -1))}"></div>` : ''}
+    <label for="nTx">Your note</label><textarea id="nTx" rows="3" maxlength="500" placeholder="Barrier closes at 22. Flattest spots by the lake.">${esc(old?.note || '')}</textarea>
+    <p class="small muted" style="margin:8px 0 0"><span>Shared publicly with your traveller name and today's date, under an open licence. Don't include personal details.</span> <a class="tap" href="legal.html#share" target="_blank">How sharing works</a></p>
+    <div class="row" style="margin-top:12px"><button class="btn" id="nOk">${old ? 'Save changes' : bed ? 'Share review' : 'Share note'}</button>${old ? '<button class="btn alt" id="nDel">Delete</button>' : ''}<button class="btn alt" id="nNo">Cancel</button></div>`);
+  const paint = () => { $('nStars').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.n <= stars); b.setAttribute('aria-pressed', +b.dataset.n === stars); }); $('nSlept').hidden = !stars; };
+  if (bed) { paint(); $('nStars').onclick = e => { const n = +e.target.closest('button')?.dataset.n; if (n) { stars = n === stars ? 0 : n; paint(); } }; }
+  const takeBack = () => { if (!old) return; S.tips = S.tips.filter(x => x.id !== old.id); COMM.reports.set(p.k, (COMM.reports.get(p.k) || []).filter(r => r.rid !== old.rid)); window.StillSync?.takeBack(old.id); };
   $('nNo').onclick = closeModal;
-  $('nOk').onclick = () => {
-    const note = $('nTx').value.trim().replace(/\s+\n/g, '\n').slice(0, 280); if (note.length < 3) return toast('Write a few words first');
-    const before = ST; S.tips = [...(S.tips || []).slice(-300), {k: p.k, t: Date.now(), note}]; save(); closeModal();
-    posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: 'unsure', price: '', amount: '', quiet: 0, has: [], note, author: S.profile?.name || 'Traveller', lvl: ST.level});
-    refresh(); celebrate(before, ST, 'Note shared with other travellers'); openPoi(p.k);
+  if (old) $('nDel').onclick = () => { takeBack(); save(); closeModal(); refresh(); openPoi(p.k); toast('Deleted<small>It leaves the shared map, usually within an hour.</small>'); };
+  $('nOk').onclick = async e => {
+    const note = $('nTx').value.trim().replace(/\s+\n/g, '\n'), nid = crypto.randomUUID(); if (!stars && note.length < 3) return toast(bed ? 'Give stars or write a few words first' : 'Write a few words first');
+    if (stars && !$('nDay').reportValidity()) return;
+    const night = stars ? {stars, slept: $('nDay').value} : {}, before = ST; e.currentTarget.disabled = true;
+    const rid = await window.StillSync?.ridOf(nid); takeBack();
+    S.tips = [...(S.tips || []).slice(-300), {id: nid, rid, k: p.k, t: Date.now(), note, ...night}]; save(); closeModal();
+    posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: 'unsure', price: '', amount: '', quiet: 0, has: [], note, ...night, rid, author: S.profile?.name || 'Traveller', lvl: ST.level});
+    refresh(); if (old) toast('Saved'); else celebrate(before, ST, stars ? 'Review shared with other travellers' : 'Note shared with other travellers'); openPoi(p.k);
   };
 }
 

@@ -4,6 +4,7 @@ Run by .github/workflows/community.yml every 30 minutes. Standard library only.
 Both keep posts at least 12 hours, so any run inside that window catches everything.
 Every post is validated and clamped; anything malformed is dropped.
 An erasure post (k "x") carries a device's secret; every post under its pseudonym, sha256(secret)[:16], is removed.
+A review carries the hash of its own random id (rid); an erasure post with that id removes just that review.
 The erasure stays in ntfy for 12 hours, as long as the posts it covers, so every run in that window re-applies it.
 """
 import hashlib, json, math, os, re, urllib.request
@@ -47,6 +48,16 @@ def geo(d):
     return round(lat, 5), round(lon, 5)
 
 
+def review(d):
+    """A traveller's review of a night: 1-5 stars and the date slept, at most two years ago. Notes and reviews carry rid, so their writer can take them back."""
+    out = {'rid': d['rid']} if re.fullmatch(r'h[0-9a-f]{16}', str(d.get('rid'))) else {}
+    try:
+        days = (datetime.now(timezone.utc).date() - datetime.strptime(d['slept'], '%Y-%m-%d').date()).days
+    except Exception:
+        return out
+    return {**out, 'stars': d['stars'], 'slept': d['slept']} if type(d.get('stars')) is int and 1 <= d['stars'] <= 5 and -1 <= days <= 732 else out
+
+
 def clean(k, d, mid):
     base = {'id': mid, 'author': s(d.get('author'), 30) or 'Traveller', 'device': s(d.get('device'), 24)}
     if k != 'f':
@@ -70,7 +81,7 @@ def clean(k, d, mid):
         if ov not in ('yes', 'no', 'day', 'unsure') or not s(d.get('spot_key'), 40):
             return None
         return 'reports', {**base, 'spot_key': s(d['spot_key'], 40), 'overnight': ov, 'price': s(d.get('price'), 10), 'amount': s(d.get('amount'), 19),
-                           'quiet': max(0, min(5, int(d.get('quiet') or 0))), 'has': [h for h in (d.get('has') or [])[:10] if h in HAS], 'note': s(d.get('note'), 280),
+                           'quiet': max(0, min(5, int(d.get('quiet') or 0))), 'has': [h for h in (d.get('has') or [])[:10] if h in HAS], 'note': s(d.get('note'), 500), **review(d),
                            **({'dog': d['dog']} if d.get('dog') in ('yes', 'leashed', 'no') else {}), **({'view': d['view']} if d.get('view') in ('wow', 'nice', 'none') else {}), **({'sig': int(d['sig'])} if str(d.get('sig')) in ('0', '1', '2') else {}), **({'op': s(d['op'], 20)} if d.get('op') else {}),
                            **({'ko': d['ko'], 'kt': d['kt'] if d.get('kt') in ('evening', 'night', 'morning') else ''} if ov == 'no' and d.get('ko') in ('police', 'owner', 'other', 'yes') else {}),
                            **({'tilt': round(min(30.0, abs(float(d['tilt']))), 1)} if type(d.get('tilt')) in (int, float) and abs(d['tilt']) < 1e6 else {}),
@@ -187,7 +198,7 @@ def main():
     now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     cut = (datetime.now(timezone.utc) - timedelta(days=730)).strftime('%Y-%m-%dT%H:%M:%SZ')
     db['pins'] = [p for p in db['pins'] if p['expires_at'] > now and p.get('device') not in blocked]
-    db['reports'] = [r for r in db['reports'] if r['created_at'] > cut and r.get('device') not in blocked]
+    db['reports'] = [r for r in db['reports'] if r['created_at'] > cut and r.get('device') not in blocked and r.get('rid') not in blocked]
     db['reports'] = one_knock(db['reports'])
     db['spots'] = [x for x in db['spots'] if x.get('device') not in blocked]
     # One rating per sight and device (the latest), kept two years like reports.
@@ -217,7 +228,7 @@ def main():
         db[k].sort(key=lambda x: x['created_at'])
     # Open data: traveller checks as GeoJSON under ODbL, without device ids.
     feats = [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [r['lon'], r['lat']]},
-              'properties': {k: r[k] for k in ('spot_key', 'overnight', 'dog', 'view', 'price', 'quiet', 'has', 'note', 'sig', 'op', 'tilt', 'db', 'ko', 'kt', 'created_at') if k in r}} for r in db['reports']]
+              'properties': {k: r[k] for k in ('spot_key', 'overnight', 'dog', 'view', 'price', 'quiet', 'has', 'note', 'stars', 'slept', 'sig', 'op', 'tilt', 'db', 'ko', 'kt', 'created_at') if k in r}} for r in db['reports']]
     feats += [{'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [x['lon'], x['lat']]},
                'properties': {'added_spot': x['key'], 'type': x['type'], 'name': x.get('name', ''), 'created_at': x['created_at']}} for x in db['spots']]
     gj = json.dumps({'type': 'FeatureCollection', 'license': 'ODbL-1.0', 'attribution': 'Stillspot travellers, OpenStreetMap contributors', 'features': feats}, separators=(',', ':'), ensure_ascii=False)

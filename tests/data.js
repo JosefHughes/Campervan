@@ -147,6 +147,16 @@ rows = json.load(sys.stdin); d = repeats(rows); print(json.dumps([sorted(d), row
 ])}));
 ok(JSON.stringify(rep[0]) === '[1,8]', `only the repeated campsite and the far copy are dropped, got ${JSON.stringify(rep[0])}`);
 ok(rep[1][4]._reg?.id === 'AL-1' && !rep[1][4]._view, 'the kept campsite takes the register match, not the terrain view');
+// Shared posts (tools/community.py): a review keeps its stars and night, a made-up one loses them, and its own key takes back that one only.
+const crypto = require('crypto'), hash = x => 'h' + crypto.createHash('sha256').update(x).digest('hex').slice(0, 16), ymd = d => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+const rev = (n, d) => ({id: 'p' + n, event: 'message', message: JSON.stringify({v: 1, k: d.secret ? 'x' : 'r', d: {spot_key: 'camp:-8.6400:37.1000', lat: 37.1, lon: -8.64, overnight: 'unsure', created_at: new Date().toISOString(), device: 'h' + n, ...d}})});
+['tools/community.py', 'js/quests.js'].forEach(cp); fs.writeFileSync(path.join(T, 'data/community.json'), '{}');
+const merge = posts => { execFileSync('python3', [path.join(T, 'tools/community.py')], {stdio: 'ignore', env: {...process.env, NTFY: 'data:,', POSTS: 'data:,' + encodeURIComponent(posts.map(p => JSON.stringify(p)).join('\n') + '\n')}}); return JSON.parse(fs.readFileSync(path.join(T, 'data/community.json'))).reports; };
+const posts = [rev(1, {stars: 5, slept: ymd(-3), rid: hash('one'), note: 'Calm'}), rev(2, {stars: 2, slept: ymd(-9), rid: hash('two')}), rev(3, {stars: 9, slept: ymd(-9), note: 'Nine stars'}), rev(4, {stars: 4, slept: ymd(40), note: 'Next month'}), rev(5, {stars: 4, slept: '<b>', rid: '<b>', note: 'No date'})];
+const got = merge(posts);
+ok(got.length === 5 && got.map(r => r.stars || 0).join() === '5,2,0,0,0' && got[0].slept === ymd(-3) && !got[4].rid, 'reviews are merged, impossible stars and nights are not: ' + JSON.stringify(got.map(r => [r.stars, r.slept])));
+ok(fs.readFileSync(path.join(T, 'data/open/community.geojson'), 'utf8').includes('"stars":5') && !fs.readFileSync(path.join(T, 'data/open/community.geojson'), 'utf8').includes(hash('one')), 'the open data has the stars, not who wrote them');
+ok(merge([...posts, rev(6, {secret: 'one'})]).map(r => r.id).sort().join() === 'p2,p3,p4,p5', 'a deleted review leaves the shared file and stays away while its post is still in the queue');
 fs.rmSync(T, {recursive: true, force: true});
 if (fails.length) { console.error('FAIL\n' + fails.join('\n')); process.exit(1); }
 console.log('data: ok');
