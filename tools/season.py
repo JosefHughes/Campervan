@@ -27,17 +27,25 @@ ALL = re.compile(r'(öppe[tn]\w* (?:(?:hela )?året (?:runt|om)|hela året|året
                  r'open (?:all|the whole|throughout the|the entire) year|open all[- ]year[- ]round|open year[- ]round|year[- ]round (?:open|campsite|camping)|open 365 days|open 12 months|'
                  r'ganzjährig (?:geöffnet|offen)|ganzjahrescamping|das ganze jahr (?:über )?(?:geöffnet|offen)|ouvert(?:e|s)? (?:toute l\'année|à l\'année|12 mois)|(?:hele|gehele) jaar (?:door )?(?:geopend|open)|(?:geopend|open) het hele jaar|jaarrond (?:geopend|open)|'
                  r'aperto tutto l\'anno|abiert[oa] todo el año|abert[oa] todo o ano)', re.I)
-NOT = re.compile(r'\b(ej|inte|icke|ikke|not|nicht|pas|niet|non|no|não|ei)\s+(?:\w+\s+)?(?:öppe|åpe|åbe|open|geöff|ouv|geop|aper|abier|aber|avoin)|förutom|except|utom |bortsett|undtagen|außer|sauf|'
-                 r'\b(många|några|flera|vissa|en del|mange|nogle|noen|flere|some|many|most|several|einige|viele|manche|plusieurs|certains|sommige|veel) (av |af |of |av de |der |de )?(vår|vor|våre|our|unser|nos|onze|pladser|plasser|platser|pitches|plätze)|\b(endast|bara|kun|only|nur|uniquement|alleen) (för|for|für|pour|voor)\b', re.I)
+NOT = re.compile(r'\bwish\b|\b(ej|inte|icke|ikke|not|nicht|pas|niet|non|no|não|ei)\s+(?:\w+\s+)?(?:öppe|åpe|åbe|open|geöff|ouv|geop|aper|abier|aber|avoin)|förutom|except|utom |bortsett|undtagen|außer|sauf|'
+                 r'\b(många|några|flera|vissa|en del|mange|nogle|noen|flere|some|many|most|several|einige|viele|manche|plusieurs|certains|sommige|veel) (av |af |of |av de |der |de )?(vår|vor|våre|our|unser|nos|onze|pladser|plasser|platser|pitches|plätze)|\b(endast|bara|kun|only|nur|uniquement|alleen) (för|for|für|pour|voor)\b|\b(les|des) campings\b', re.I)
 # "All year, but for a short winter break" is no promise in December
 SHUT = re.compile(r'vinterl[uå][kc]?[kn]|vinterstäng|vinterstengt|winterpause|winterschlie|winter (?:closure|break)', re.I)
 # Parts of a site, or things near it, with a season of their own
 PART = re.compile(r'(pool|bad\b|bade|simhall|swim|schwimm|piscin|zwembad|uima|sauna|bastu|badstu|restaurang|restaurant|ristorante|ravintola|caf[eé]|kafé|kahvila|kiosk|kiosq|bistro|\bbar\b|pub\b|butik|lanthandel|naturbad|\bteos\b|sæsonlej|\blej[ea]\b|fastlæg|shop|kauppa|laden|winkel|tienda|loja|negozio|museum|golf|padel|tennis|lekplats|spielplatz|'
                   r'recep|resep|rezeption|ricezione|vastaanotto|vandrarhem|vandrahem|vandrerhjem|gästhus|motel|hostel|hotel|hotell|färja|färge|færge|ferry|\broads?\b|centre|senter|center|sommerhus|sommarhus|vandland|leirsted|latrin|tømning|tömning|legeplads|lekeplass|mølle|sjömack|havnekontor|harbour office|brasserie|fähre|bokning|booking|buchung|spela |spille |spielen|sanitär|sanitet|föreningar|konferens|reserv|varaus|erbjud|angebot|tilbud|offer|korttids|helsäsong|säsongs[- ]?(?:plats|gäst|camp|pris|avgift|kort|besökare)|sesong[- ]?(?:plass|gjest|camp|pris|kort)|sæson[- ]?(?:plads|gæst|camp|pris|kort)|saison-?(?:platz|stellplatz|camper|gäste|preis)|seasonal|available|ledig|in (?:the )?winter|om vinteren|im winter|på vintern|leie av|leje af|uthyrning av|fastligger|dauer|kausipaik|uthyr|verleih|rental|kanot|kajak|kayak|båt|boat|cykel|bike|'
-                  r'fisk|fish|angel|fångst|jakt|skid|ski\b|vattnet|water|vesi|dusch|shower|servicehus|servicebyg|sommarstug|sonntag|söndag|søndag|sunday|måndag|mandag|montag|monday|lördag|lørdag|saturday|samstag|fredag|friday|freitag|toalett|toilet|café|vecka|week|woche|telefon|phone|chatt|kundtj)', re.I)
-CABIN = re.compile(r'(boende|accommodation|unterkünft|stug|hytte|\bhytt|cabin|cottage|chalet|mobil ?-?ho|hütte|bungalow|glamping|lodge|rum\b|rooms?\b|zimmer|apartment|lägenhet|leilighet|mökki|mökit|ferienhaus|ferienwohnung|gîte)', re.I)
-VAN = re.compile(r'(campingen|campingplats|campingplass|campingplads|campsite|husbil|bobil|autocamper|motorhome|wohnmobil|husvagn|campingvogn|caravan|tält|telt|tent|ställplats|stellpl|leirintä|karavaan|pitch)', re.I)
-BAND = re.compile(r'(hög|låg|mellan|høy|høj|lav|mellom|mellem|high|low|mid|peak|shoulder|off|haupt|neben|vor|nach|zwischen|haute|basse|moyenne|hoog|laag|voor|na|alta|baja|baixa|media|média|bassa|for|efter|etter|sommer |sommar |efteråret |foråret )[- ]?(säsong|sesong|sæson|season|saison|seizoen|temporada|stagione)|\b(kr|sek|nok|dkk|eur|pris|priser|price|fees?|prices|preise?|tarif\w*|hinnat?|prix|prijs|prijzen|precio|preço)\b|€|\d+:-', re.I)
+                  r'fisk|fish|angel|fångst|jakt|skid|ski\b|vattnet|water|vesi|dusch|shower|servicehus|servicebyg|sommarstug|sonntag|söndag|søndag|sunday|måndag|mandag|montag|monday|lördag|lørdag|saturday|samstag|fredag|friday|freitag|toalett|toilet|café|vecka|week|woche|telefon|phone|chatt|kundtj|'
+                  # the pool, the shop, the desk and the rentals in French, Spanish, Italian, Dutch and German, and the homes of those who live there
+                  r'aquatique|pataugeoire|bassins?\b|chauffée|récep|secrétariat|bureau|\boffices?\b|kantoor|capitainerie|(?<!aire d\')(?<!parking d\')\baccueil\b|[ée]picerie|supérette|boulangerie|viennois|magasin|\bsnack|guinguette|supermar|minimarket|boutique|bakery|bäckerei|bakkerij|panader|gaststätte|biergarten|imbiss|'
+                  r'locatifs?\b|\blocations\b|\b(?:la|en|de|les) location\b|résident|residential|sanita|\bspas?\b|bien-être|wellness|pêche\b|\bzoo\b|musée|cimetière|petit train|animations|entertainment|activities|activités|mini-?club|yachthafen|offroad|quadbahn|ballenbak|tourist(?:ique| office|en-?info)|tourismus\b|caveau|(?:lundi|samedi)(?! \d)|\bkirche\b|interdit|nombre ?:|'
+                  r'auberge|buvette|\btickets?\b|food ?truck|atelier|patrimoine|\bplages\b|\bplayas\b|\bbaño|\brues\b|hot tub|arcade|playground|clubhouse|infirmary|warden|\bowners\b|residents|storage|legoland|vulcania|kinderland|landhaus|unsere pension|mitarbeiter|rabatt|manege|paviljoen|horeca|slagboom|vergader|visakte|ligplaats|recreatiehaven|jaarplaats|vaste (?:stand)?plaats|seizoen ?plaats|selvbetj)', re.I)
+CLOCK = re.compile(r'\b(?!24)\d{1,2} ?(?:h(?:\d\d)?\b|uhr|uur|[ap]m\b)|\b\d{1,2}(?::\d\d|\.\d\d ?(?:uhr|uur|[ap]m))', re.I)  # the hours of a desk, unless the line names the campsite
+# "Ouverte" agrees with a pool, a shop or a desk: a camping is "ouvert", only a motorhome area (aire) is not
+HERS = re.compile(r'\bouvertes?\b', re.I)
+HIS = re.compile(r'\baire\b|camping-car|réserv|résas|\bferme\b', re.I)
+CABIN = re.compile(r'(boende|accommodation|unterkünft|stug|hytte|\bhytt|cabin|cottage|chalet|mobil ?-?ho|hütte|bungalow|glamping|lodge|rum\b|rooms?\b|zimmer|apartment|lägenhet|leilighet|mökki|mökit|ferienhaus|ferienwohnung|gîte|hébergement|chambres|roulotte|cabanon|cabane|\byurts?\b|holiday homes?|gites?\b|b&b|bunkhouse|\bhut\b|vintage trailer|vakantiehuis|trekkershut|blokhut|groepsaccommodatie|weilandkamer|villaggio turistico)', re.I)
+VAN = re.compile(r'(campingen|campingplats|campingplass|campingplads|campsite|husbil|bobil|autocamper|motorhome|wohnmobil|husvagn|campingvogn|caravan|tält|telt|tent|ställplats|stellpl|leirintä|karavaan|pitch|camperplaats|touring)', re.I)
+BAND = re.compile(r'(temporada|stagione|saison) (alta|baja|media|bassa|haute|basse)|(hög|låg|mellan|høy|høj|lav|mellom|mellem|high|low|mid|peak|shoulder|off|haupt|neben|vor|nach|zwischen|haute|basse|moyenne|hoog|laag|voor|na|hors|alta|baja|baixa|media|média|bassa|for|efter|etter|sommer |sommar |efteråret |foråret )[- ]?(säsong|sesong|sæson|season|saison|seizoen|temporada|stagione)|\b(kr|sek|nok|dkk|eur|pris|priser|price|fees?|prices|preise?|tarif\w*|hinnat?|prix|prijs|prijzen|precio|preço)\b|€|\d+:-', re.I)
 
 GENERIC = set('camping campings camp campsite parque de do da dos das del la las el los le les l d e y i and the of area areas autocaravanas autocaravana caravanas caravaning '
               'camper campers park parking motorhome motorhomes stop resort village club municipal parc playa praia beach mar sol natura naturista '
@@ -75,11 +83,11 @@ def season(text, today):
     ls = [re.sub(r'\s+', ' ', x.replace('’', "'")).strip() for x in re.split(r'(?<=[a-zåäöæøéß)]{2}[.!?])\s+|(?<=20\d\d[.!?])\s+(?=[A-ZÅÄÖÆØ])|[\n\t]|•|\|', text)]
     ls, al, spans = [x for x in ls if x], None, {}
     for i, s in enumerate(ls):
-        if len(s) > 500 or '?' in s or SHUT.search(s): continue
+        if len(s) > 500 or '?' in s or re.match(r'q ?:', s, re.I) or SHUT.search(s): continue
         # What an answer is about stands before it, or right after it: "open all year, the reception from May" is about the campsite.
         def other(r):
-            e = re.search(r'[,;(]', s[r.end():]); w = s[max(0, r.start() - 160):r.end() + e.start() if e else len(s)]
-            return NOT.search(w) or PART.search(w) or BAND.search(w) or CABIN.search(w) and not VAN.search(w)
+            e = re.search(r'[,;(]| [-–—·] ', s[r.end():]); w = s[max(0, r.start() - 160):r.end() + e.start() if e else len(s)]
+            return NOT.search(w) or PART.search(w) or BAND.search(w) or CABIN.search(w) and not VAN.search(w) or HERS.search(w) and not HIS.search(s)
                 # "Öppettider" on one line and the dates on the next: the heading speaks for them
         head = ls[i - 1] if i and len(ls[i - 1]) < 60 else ''
         ys = re.findall(r'\b20\d\d\b', s) or re.findall(r'\b20\d\d\b', head)
@@ -89,7 +97,7 @@ def season(text, today):
         if a and not other(a): al = al or cut(s, a.start()); continue
         if not OPEN.search(s) and not OPEN.search(head): continue
         for r in RANGE.finditer(s):
-            if other(r): continue
+            if other(r) or CLOCK.search(s) and not CAMP.search(s) or re.search(rf'(?:{NAME})\s*[-–,]\s*$', s[:r.start()], re.I): continue  # "April - May - June - September" is a list
             m1, m2 = (month(r[1]), month(r[2])) if r[1] else (month(r[3]), month(r[4]))
             # a season for campers takes in the summer: anything else on the line is a price band, an event or a week. June to August
             # only counts when it is said of the campsite.
@@ -116,7 +124,11 @@ def selftest():
              ('Året runt öppen restaurang', None), ('Öppet 2023\n30 april - 19 september', None), ('Plass til helårscamping', None), ('Säsongspriser 2026 1/4 – 6/9', None), ('Många av våra campingar har öppet året runt', None),
              ('Nogle pladser har åbent hele året', None), ('Vi har åpent fra 1. mai til 30. september, og tilbyr overnatting i hytter', [5, 9]), ('Von Juni bis Mitte September am Sonntag geöffnet', None), ('Unser Campingplatz ist vom 15. März bis 31. Oktober geöffnet.', [3, 10]),
              ('Campingplassen er åpen hele året for leie av hytte', None), ('Our camping is open 23 April-6 September 2026. We have seasonal pitches', [4, 9]), ('Open in winter from November until April, and in summer from June to October', None),
-             ('Nur für Dauercamper ganzjährig geöffnet', None), ('Vi holder åbent året rundt, dog med en kort vinterlukning i januar.', None), ('Lanthandel öppen 24/5-25/8', None), ('Poolen\nÖppet 1 maj - 30 september', None), ('Season: May - September', [5, 9]), ('Poolen\n1 maj - 30 september', None), ('Öppet 1 april - 31 oktober\nÖppet 1 maj - 30 september', [4, 10]), ('Öppet 1 april - 31 augusti\nÖppet 1 maj - 30 september', None)]
+             ('Nur für Dauercamper ganzjährig geöffnet', None), ('Vi holder åbent året rundt, dog med en kort vinterlukning i januar.', None), ('Lanthandel öppen 24/5-25/8', None), ('Poolen\nÖppet 1 maj - 30 september', None), ('Season: May - September', [5, 9]),
+             ('Notre épicerie est ouverte d\'avril à septembre.', None), ('Locations ouvertes de mai à fin septembre', None), ('Pour nos résidents, le camping est ouvert du 1er mars au 31 octobre.', None), ('Elle est ouverte de mai à septembre.', None),
+             ('Aire ouverte toute l\'année', 'all'), ('Les réservations sont ouvertes ! Le camping vous accueille du 5 mai au 19 septembre 2027.', [5, 9]), ('Ouvert du 2 avril au 16 octobre 2027 - Réception ouverte le matin', [4, 10]),
+             ('Ouvert d\'avril à septembre de 9h à 12h', None), ('Ouvert : Avril - Mai - Juin - Septembre', None), ('(nombre : 1 - dates d\'ouverture : 16/04/2027 - 20/09/2027)', None), ('Apertura 2027: 23.04 - 27.09', [4, 9]),
+             ('Our bakery is open from early May to mid-September.', None), ('Temporada Alta: 15 Junio - 15 Septiembre', None), ('Our hot tub is open all year round', None), ('Bijzonder: de trekkershutten zijn het hele jaar geopend', None), ('Poolen\n1 maj - 30 september', None), ('Öppet 1 april - 31 oktober\nÖppet 1 maj - 30 september', [4, 10]), ('Öppet 1 april - 31 augusti\nÖppet 1 maj - 30 september', None)]
     got = lambda t: (lambda r: r and ('all' if r.get('all') else r['open']))(season('Sjö Camping\n' + t, d))
     bad = [(t, want, got(t)) for t, want in cases if got(t) != want]
     for b in bad: print('FAIL', b)
