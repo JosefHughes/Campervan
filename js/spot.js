@@ -42,7 +42,7 @@ function feeInfo(p) {
   const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), [r.amount]]; }
   const g = p.g || {}, wb = g._web; if (wb?.pr) return ['paid', ['Its own website, checked', monTxt(wb.t)], [...webFee(wb), wb.two ? 'a night for two adults' : 'a night', wb.pr[2] && wb.pr[2] < new Date().getFullYear() ? `(${wb.pr[2]})` : ''], wb.pq];
   if (g.fee === 'no') return ['free', edTxt(g)]; if (g.fee === 'yes' || g.charge) return ['paid', edTxt(g), [g.charge]];
-  if (p.t === 'rest' && !g.fee) return ['free', ['Rest areas on public roads are free']];
+  if (p.t === 'rest' && g._pub && !g.fee) return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }
 // Toilets on site, or a mapped public toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night.

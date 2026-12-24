@@ -24,6 +24,8 @@ OTHER = re.compile(r"yayla|\btábor\b|colonie|groepsaccommodatie|gîte|köyü|\b
 CLOSED = re.compile(r"\b(geschlossen|closed|fermée?|cerrado|chiuso|stängd|nedlagd?|lukket|suljettu)\b|\bex[ -](campeggio|camping|base)\b", re.I)
 # Camps for groups that book the whole site, by name, operator or website: scouts, guides and youth groups.
 GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|cent)|pfadfind|\bpfadi|spejder|speider|skaut|harcer|\bzhp\b|gilwell|escutis|escoteir|escotis|izvi[đd]a[čc]|cserk[eé]sz|\bpartio|[ée]claireu|προσκοπ|jugendzelt|kinderzelt|jungschar", re.I)
+# Shelters, cabins and toilets on paths that the map calls a rest area; Glaskogen's are numbered lean-tos in a nature reserve.
+HUT = re.compile(r'^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|raststuga\b|hyddan\b|laavu\b|\|.*glaskogen', re.I)
 # A company's or association's office, not one of its sites ('Haulfryn Group', 'SCR Svensk Camping'), or a yearly event's camp.
 OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic", re.I)
 # Websites that are not one place's own: associations, guides, booking and social sites.
@@ -196,6 +198,7 @@ def clean(rows):
     for r in rows: tidy(r)
     drop = repeats(rows) | twins(rows); keep = []
     for i, r in enumerate(rows):
+        if r[0] == 'rest' and HUT.search(f"{r[3]}|{r[4].get('operator', '') if len(r) > 4 else ''}"): drop.add(i)
         if r[0] in ('camp', 'mh') and i not in drop:
             v = 'other' if _src(r) == 'ov' and junk(r[3]) else verdict(r)
             if v in ('other', 'closed'): drop.add(i)

@@ -1,0 +1,78 @@
+"""Which mapped rest areas are a road's own. OpenStreetMap's highway=rest_area also holds shelters on hiking and cycling
+paths, and the road authority's 24 hour rule only covers rest areas and signed parking along its roads.
+- One no van can drive to is taken out: no road within 50 m, no main road within 100 m (150 m with a track to it), no
+  car park within 60 m, and nothing on the map about vans or an authority.
+- One on a main public road gets _pub = 1; only those may say "Overnight likely" with the authority's rule (REST in
+  js/app.js) and "free". In Sweden that is an E road, national road or numbered county road (Trafikverket runs those),
+  within 150 m, or 300 m when it is called rastplats, or Trafikverket as operator. Elsewhere a trunk, primary or
+  secondary road within 150 m. All others say "Not known yet".
+Roads and car parks from Overture Maps (OSM-derived, ODbL). Run after tools/merge_osm.py and before tools/clean_places.py.
+Usage: python3 tools/rest_areas.py [release] | --selftest. Needs pyarrow and shapely, about five minutes."""
+import collections, glob, json, math, os, re, sys
+import numpy as np, pyarrow as pa, shapely
+import near_names as N
+from near_names import b, ds, pf
+
+MAIN = {'motorway', 'trunk', 'primary', 'secondary'}
+ROADS = MAIN | {'tertiary', 'unclassified', 'residential', 'living_street', 'service'}
+KM = .3
+
+
+def judge(g, name, swedish, road, main, state, park, track=999):
+    """(can a van get there, is it a main public road's own) from the metres to the nearest road of any kind, main road,
+    numbered Swedish state road, car park and track."""
+    named, run = re.search(r'rastplats', name or '', re.I), re.search(r'trafikverket|statens vegvesen', g.get('operator') or '', re.I)
+    reach = road <= 50 or main <= (150 if track <= 30 else 100) or park <= 60 or bool(run) or 'yes' in (g.get('motorhome'), g.get('caravans'))
+    return reach, reach and (bool(run) or road <= 50 and (state <= (300 if named else 150) if swedish else main <= 150))
+
+
+def nearest(spots, theme, cols, flt):
+    """For each spot the (metres, record) of everything in a set within KM, streamed so a whole region fits in memory."""
+    dy = KM / 111; size = [(r[1], r[2], dy / math.cos(math.radians(r[2]))) for r in spots]
+    boxes = [shapely.box(x - dx, y - dy, x + dx, y + dy) for x, y, dx in size]; tree, out = shapely.STRtree(boxes), [[] for _ in spots]
+    x0, y0, x1, y1 = shapely.total_bounds(boxes)
+    flt = flt & (b('bbox', 'xmin') < x1) & (b('bbox', 'xmax') > x0) & (b('bbox', 'ymin') < y1) & (b('bbox', 'ymax') > y0)
+    for batch in ds.dataset(f'{N.TOP}{N.REL}/{theme}/', filesystem=N.FS, format='parquet').to_batches(columns=[*cols, 'bbox', 'geometry'], filter=flt):
+        bb = batch.column('bbox')
+        rows, hits = tree.query(shapely.box(*[np.asarray(bb.field(k)) for k in ('xmin', 'ymin', 'xmax', 'ymax')]))
+        if not len(rows): continue
+        rows, back = np.unique(rows, return_inverse=True); recs = batch.take(pa.array(rows)).to_pylist()
+        for a, i in zip(back, hits): out[i].append((shapely.distance(N.metres(shapely.from_wkb(recs[a]['geometry']), *spots[i][1:3]), shapely.Point(0, 0)), recs[a]))
+    return out
+
+
+def selftest():
+    far = 999
+    assert judge({}, 'Kurajaure rastskydd', True, far, far, far, far) == (False, False)
+    assert judge({}, '', True, 8, 40, 40, far) == (True, True)                          # a lay-by on the E45
+    assert judge({}, '', True, 8, 40, far, 20) == (True, False)                         # a town's own street
+    assert judge({}, 'Rastplats Ödeshög', True, 3, 171, 274, 70) == (True, True)
+    assert judge({}, '', False, 5, 30, far, far) == (True, True) and judge({}, '', False, 5, far, far, far) == (True, False)
+    assert judge({'operator': 'Trafikverket'}, '', True, 8, 200, far, far) == (True, True)
+    assert judge({}, '', True, 90, 140, 140, far) == (False, False)                     # a hiking shelter near a road
+    assert judge({}, '', True, 74, far, far, 108, 100) == (False, False)                # a shelter on a trail, its car park further off
+    assert judge({}, 'Ryssäjoki', True, 146, 146, 146, 113, 5) == (True, False)         # set back from the E45 along a track
+    print('rest_areas: self-test passes')
+
+
+if __name__ == '__main__':
+    if '--selftest' in sys.argv: selftest(); sys.exit()
+    N.REL = sys.argv[1] if len(sys.argv) > 1 else max(f.base_name for f in N.FS.get_file_info(pf.FileSelector(N.TOP)))
+    files = {f: json.load(open(f)) for f in glob.glob(os.path.join(N.ROOT, 'data/t/*.json'))}
+    spots = [r for rows in files.values() for r in rows if r[0] == 'rest']
+    t = N.table('theme=divisions/type=division_area', ['geometry'], (b('subtype') == 'country') & (b('country') == 'SE'), (10, 55, 25, 70))
+    land = shapely.union_all(shapely.from_wkb(t['geometry'].to_pylist())); shapely.prepare(land)
+    roads = nearest(spots, 'theme=transportation/type=segment', ['class', 'routes'], b('class').isin([*ROADS, 'track']))
+    parks = nearest(spots, 'theme=base/type=infrastructure', ['class'], b('class') == 'parking')
+    state = lambda r: any((a['network'] or '').startswith(('e-road', 'SE:')) for a in r['routes'] or [])
+    least = lambda found, ok=lambda r: True: min((d for d, r in found if ok(r)), default=999)
+    gone, n = set(), collections.Counter()
+    for r, near, park in zip(spots, roads, parks):
+        se = land.contains(shapely.Point(r[1], r[2])); r[4].pop('_pub', None)
+        reach, public = judge(r[4], r[3], se, least(near, lambda x: x['class'] != 'track'), least(near, lambda x: x['class'] in MAIN), least(near, state), least(park), least(near, lambda x: x['class'] == 'track'))
+        if public: r[4]['_pub'] = 1
+        if not reach: gone.add(id(r))
+        n['Sweden' if se else 'elsewhere', 'on a main public road' if public else 'unknown' if reach else 'no van gets there'] += 1
+    for f, rows in files.items():
+        if any(r[0] == 'rest' for r in rows): json.dump([r for r in rows if id(r) not in gone], open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
+    print(*(f'{a}, {k}: {c}' for (a, k), c in sorted(n.items())), sep='\n')

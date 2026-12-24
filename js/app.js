@@ -110,8 +110,8 @@ function overnightInfo(p) {
   if (p.t === 'mh' && g.amenity !== 'parking' && !(tw?.[8] && tw[4] === 'park')) return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
   // Day only: any place inside the border of a national park that bans nights, and a plain car park in a town that does.
   if (tw && tw[4] !== 'cap') return ['day', by];
-  // A road rest area where the road authority's own rule allows a night (signs still win): likely, never "allowed".
-  const rr = p.t === 'rest' && REST[p._cc ||= countryFeats.length && countryAt(p.lat, p.lon) || '']; if (rr) return ['likely', ['Rest area rule:', rr]];
+  // A rest area on a main public road (_pub, tools/rest_areas.py) where the road authority's own rule allows a night (signs still win): likely, never "allowed".
+  const rr = p.t === 'rest' && g._pub && REST[p._cc ||= countryFeats.length && countryAt(p.lat, p.lon) || '']; if (rr) return ['likely', ['Rest area rule:', rr]];
   return ['unknown', by || ['Not known yet']];
 }
 // Rest areas: countries whose road authority (or national motoring club) says a night is fine unless signed. Checked 2026-12-20:
