@@ -25,7 +25,8 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (typeof name !== 'string' || /^https?:|^-?\d+\.\d+,\s*-?\d+\.\d+/.test(name)) fail(`${f}: bad name ${JSON.stringify(name)}`);
     for (const k of ['_ed', 'check_date', 'survey:date']) if (g[k] && (!DATE.test(g[k]) || g[k] > TODAY)) fail(`${f}: ${name} ${k}=${g[k]}`);
     if (g._web && !(DATE.test(g._web.t) && g._web.t <= TODAY)) fail(`${f}: ${name} website check date ${g._web.t}`);
-    const [p1, p2, y] = g._web?.pr || [80, 80, 0]; if (!(p1 >= 80 && p1 <= 900 && (p2 === 0 || p2 >= p1 && p2 <= 900) && (y === 0 || y > 2024)) || !!g._web?.pr !== !!g._web?.pq) fail(`${f}: ${name} website price ${g._web.pr}`);
+    const [p1, p2, y] = g._web?.pr || [80, 80, 0]; const cu = g._web?.cu, top = cu === 'EUR' ? 90 : 900; if (![undefined, 'NOK', 'DKK', 'EUR'].includes(cu)) fail(`${f}: ${name} website price in ${cu}`);
+    if (!(p1 >= (cu === 'EUR' ? 8 : 80) && p1 <= top && (p2 === 0 || p2 >= p1 && p2 <= top) && (y === 0 || y > 2024)) || !!g._web?.pr !== !!g._web?.pq) fail(`${f}: ${name} website price ${g._web.pr}`);
     for (const [k, q] of Object.entries(g._web?.has || {})) if (g[k] !== 'yes' || !q || q.length > 145) fail(`${f}: ${name} ${k} from its website has no tag or no sentence`);
     if (g._reg && !(DATE.test(g._reg.t) && g._reg.t <= TODAY && g._reg.w && g._reg.s)) fail(`${f}: ${name} register match incomplete`);
     if (g._n && !(g._n.length === 3 && g._n.every(m => m === 0 || m >= 10 && m <= 1000))) fail(`${f}: ${name} noise distances ${g._n}`);

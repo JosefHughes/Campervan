@@ -1,5 +1,5 @@
 name: Trial of the website reader
-# 1: the pages' own lines
+# 2: the finished reader, Sweden with it
 on:
   push:
     branches: [claude/project-thread-bm3raj]

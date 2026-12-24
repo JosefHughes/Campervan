@@ -1,6 +1,6 @@
 """Read each campsite's and motorhome area's own website and note whether it says dogs are welcome, welcome
-on a lead, or not allowed, when it is open (tools/season.py) and, in Sweden so far, what a night costs and what is there
-(tools/onsite.py: "pr", "pq", "has"). Stores {"t": date, "dog": "yes"|"leashed"|"no",
+on a lead, or not allowed, when it is open (tools/season.py) and, in the countries of LANDS, what a night costs and what is there
+(tools/onsite.py: "pr", "pq", "cu", "two", "has"). Stores {"t": date, "dog": "yes"|"leashed"|"no",
 "q": the sentence it says it in, "all": 1 or "open": [first month, last month], "oq": the sentence} as tag "_web"
 on the spot in data/t, and what is there as the map's own tags where the map does not say, so the app can show "Its own website, checked <month>" with the quote.
 Polite: obeys robots.txt, one request at a time per site with a pause, at most CAP pages per site per run,
@@ -157,7 +157,11 @@ def outline(country):
     return lambda lon, lat: any(sum((a[1] > lat) != (b[1] > lat) and lon < (b[0] - a[0]) * (lat - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(r, r[1:] + r[:1])) % 2 for r in rings)
 
 
-def check_host(host, urls, names, today, onsite=()):
+# Where a night's price and what is there are read, by the language and the money tools/onsite.py knows.
+LANDS = {'Sweden': ('se', 'SEK'), 'Norway': ('no', 'NOK'), 'Denmark': ('dk', 'DKK'), 'Finland': ('fi', 'EUR')}
+
+
+def check_host(host, urls, names, today, onsite={}):
     """{url: what it says, {} when nothing, or None when the site could not be read}"""
     out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme
     rp = robots(host, scheme)
@@ -181,11 +185,12 @@ def check_host(host, urls, names, today, onsite=()):
             out[u].update(season(txt, today) or {})
             # A town's or a chain's site has pages about much else: there only those that name the place count.
             own = texts if urllib.parse.urlsplit(u).path.strip('/') == '' else [x for x in texts if names_it(x, *names[u])]
-            if u in onsite: out[u].update({**(price(own, today) or {}), **(facilities(own) or {})})
+            if u in onsite: out[u].update({**(price(own, today, onsite[u]) or {}), **(facilities(own) or {})})
     if len(urls) > 1:  # a chain's or a town's site: a sentence that stands on several of its pages, or on the only page read, is about no one place
-        n = Counter(v.get('oq') for v in out.values() if v is not None); lone = sum(n.values()) < 2
+        n = Counter(q for v in out.values() if v for q in (v.get('oq'), v.get('pq'))); lone = sum(v is not None for v in out.values()) < 2
         for v in out.values():
             if v and v.get('oq') and (lone or n[v['oq']] > 1): [v.pop(k, None) for k in ('open', 'all', 'oq')]
+            if v and v.get('pq') and n[v['pq']] > 1: [v.pop(k, None) for k in ('pr', 'pq', 'cu', 'two')]
     return out
 
 
@@ -193,7 +198,7 @@ OUT = os.environ.get('WEB_OUT', '/tmp/web_answers.json')
 
 
 def main(limit, box):
-    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); where = defaultdict(set); sweden, onsite = outline('Sweden'), set()
+    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); where = defaultdict(set); inside, onsite = {c: outline(c) for c in LANDS}, {}
     for f in files:
         la, lo = map(int, os.path.basename(f)[:-5].split('_'))
         if not (box[0] <= la < box[1] and box[2] <= lo < box[3]): continue
@@ -201,7 +206,8 @@ def main(limit, box):
             if r[0] in ('camp', 'mh') and isinstance(r[4], dict) and r[4].get('website'):
                 w = r[4]['website'].split(';')[0].strip(); w = w if re.match(r'https?://', w) else 'https://' + w
                 where[w].add(r[3])
-                if urllib.parse.urlsplit(w).netloc.endswith('.se') or sweden(r[1], r[2]): onsite.add(w)
+                c = next((c for c in LANDS if inside[c](r[1], r[2])), None) or next((c for c in LANDS if urllib.parse.urlsplit(w).netloc.endswith('.' + LANDS[c][0])), None)
+                if c: onsite[w] = LANDS[c][1]
     hosts = defaultdict(list)
     for u in list(where)[:limit]:
         h = urllib.parse.urlsplit(u).netloc.lower()
