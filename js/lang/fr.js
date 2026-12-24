@@ -461,6 +461,7 @@ StillI18n({
     "Motorhome parking near": "Parking camping-car près de",
     "Unchecked": "Non vérifié",
     "Rest stop near": "Aire de repos près de",
+    "Road #": "Route #", "northbound": "direction nord", "eastbound": "direction est", "southbound": "direction sud", "westbound": "direction ouest",
     "Sleep somewhere good tonight. Know if it is allowed before you park.": "Bien dormir ce soir. Savoir si c’est autorisé avant de se garer.",
     "Beautiful places near here": "De beaux endroits près d'ici",
     "Worth a longer drive": "Vaut un plus long trajet",

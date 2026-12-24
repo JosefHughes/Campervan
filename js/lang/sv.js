@@ -499,6 +499,7 @@ StillI18n({
     "Motorhome parking near": "Husbilsparkering nära",
     "Unchecked": "Okontrollerad",
     "Rest stop near": "Rastplats nära",
+    "Road #": "Väg #", "northbound": "mot norr", "eastbound": "mot öster", "southbound": "mot söder", "westbound": "mot väster",
     "Sleep somewhere good tonight. Know if it is allowed before you park.": "Sov gott i natt. Vet om det är tillåtet innan du parkerar.",
     "Beautiful places near here": "Vackra platser i närheten",
     "Worth a longer drive": "Värt en längre körning",
