@@ -1,5 +1,5 @@
 // The 8 core traveller journeys, on 3 phone sizes, in every app language, near Faro on the winter sun coast:
-// find tonight, open a spot, navigate, verify, check in, plan a trip, search a town, offline.
+// find tonight, open a spot, navigate, verify, check in, plan a trip, search a town, offline; and the best bet card near a sight.
 // Each journey must finish with zero script errors, no sideways scrolling, its main button on screen (not under the tab bar)
 // and, outside English, no English left on screen. Run: python3 tests/serve.py & node tests/journeys.js
 // ONLY=pt or ONLY=iPhone narrows a run while fixing.
@@ -113,6 +113,16 @@ await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (co
     await town.click();
     await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 });
     await must(page.locator('#sheet h2').innerText().then(t => /Montpellier/.test(t)), 'the list is not about the town');
+  });
+  await close();
+  // Issue #210: a best bet near a sight keeps its name, facts and Navigate on the first screen, also when it was learned from your nights, and the photo's distance is from the place.
+  await journey('best bet near a sight', async () => {
+    for (const nights of [0, 3]) {
+      const r = await page.evaluate(async n => { const was = S.checkins; S.checkins = [...was, ...Array.from({ length: n }, (_, i) => ({ id: 'n' + i, t: Date.now() - (i + 2) * 864e5, stay: 'aire' }))]; await openTonight({ lat: 63.18, lon: 14.64 }); S.checkins = was;
+        const p = getPoi(document.querySelector('#pick .pk').dataset.k); return { km: kmTxt(hav(p, sightNear(p)[0])), said: document.querySelector('#pick .cap small:last-child').textContent, learned: !!document.querySelector('#pick p.muted'), top: sheet.scrollTop }; }, nights);
+      await must(r.said.includes(r.km) && (l !== 'en' || r.said === r.km + ' from this place') && r.learned === !!nights && !r.top, 'the photo does not say how far the sight is from the place: ' + JSON.stringify(r));
+      await must(reachable(page, '#pick .pk'), 'the best bet is not on the first screen'); await must(reachable(page, '#pick a'), 'Navigate on the best bet is not on the first screen');
+    }
   });
   await close();
   await journey('offline', async () => {

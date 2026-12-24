@@ -438,6 +438,8 @@ StillI18n({
     "Sleep on the way": "Dormir en route",
     "# km away": "à # km",
     "# m away": "à # m",
+    "# km from this place": "à # km de ce lieu",
+    "# m from this place": "à # m de ce lieu",
     "No sleep spot within 15 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Pas encore d'endroit pour dormir à moins de 15 km sur notre carte. Les aires de repos sont permises en Norvège, en Suède et en Finlande sauf panneau contraire.",
     "# places": "# lieux",
     "Chosen for what you love and the season.": "Choisis selon vos goûts et la saison.",
