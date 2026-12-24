@@ -1,7 +1,7 @@
 # Gives a municipality's or national park's own rule in data/towns.json its real border, so it never spills over to a neighbour.
 # Add the rule with radius 0 and the position of the main town (or the park's entrance), then run: python3 tools/town_borders.py
 # (needs pyarrow and shapely). The border comes from Overture Maps: the municipality with its sea, simplified to 500 m, or for
-# kind "park" the national park, simplified to 100 m, as [lon, lat] corners.
+# kind "park" and a name ending in "Nature Reserve" the park or reserve, simplified to 100 m, as [lon, lat] corners.
 import json, math, pathlib
 import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as pf
 import shapely
@@ -17,7 +17,7 @@ for t in towns:
     if t[3]: continue
     name, lat, lon, _, kind = t[:5]
     here = shapely.Point(lon, lat)
-    src, own, fine = (parks, b('class') == 'national_park', .0009) if kind == 'park' else (areas, b('subtype') == 'county', .0045)
+    src, own, fine = (parks, b('class').isin(['national_park', 'nature_reserve']), .0009) if kind == 'park' or name.endswith('Nature Reserve') else (areas, b('subtype') == 'county', .0045)
     near = src.to_table(columns=['names', 'geometry'], filter=own & (b('bbox', 'xmin') < lon + .5) & (b('bbox', 'xmax') > lon - .5)
         & (b('bbox', 'ymin') < lat + .5) & (b('bbox', 'ymax') > lat - .5)).to_pylist()
     for x in near: x['geometry'] = shapely.from_wkb(x['geometry'])

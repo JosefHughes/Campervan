@@ -359,6 +359,7 @@ StillI18n({
     "You": "Jij",
     // Can I stay here? card and dog question
     "Tents only, no vans": "Alleen tenten, geen voertuigen",
+    "No road on the map leads here": "Geen weg op de kaart leidt hierheen",
     "Private, not open to the public": "Privé, niet openbaar",
     "Dogs allowed": "Honden toegestaan",
     "Dogs allowed on a lead": "Honden aangelijnd toegestaan",

@@ -32,6 +32,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (!(p1 >= (cu === 'EUR' ? 8 : 80) && p1 <= top && (p2 === 0 || p2 >= p1 && p2 <= top) && (y === 0 || y > 2024)) || !!g._web?.pr !== !!g._web?.pq) fail(`${f}: ${name} website price ${g._web.pr}`);
     for (const [k, q] of Object.entries(g._web?.has || {})) if (g[k] !== 'yes' || !q || q.length > 145) fail(`${f}: ${name} ${k} from its website has no tag or no sentence`);
     if (g._reg && !(DATE.test(g._reg.t) && g._reg.t <= TODAY && g._reg.w && g._reg.s)) fail(`${f}: ${name} register match incomplete`);
+    if (g._foot && (t !== 'camp' || g._foot < 300 || g._list || g._reg || ['yes', 'designated'].includes(g.motorhome) || g.caravans === 'yes')) fail(`${f}: ${name} is said to have no road, yet takes vans`);
     if (g._list) { n.list++; if (!(DATE.test(g._list.t) && g._list.t <= TODAY && g._list.w && /^https:/.test(g._list.u) && (t === 'mh' || t === 'camp') && g._list.has.every(k => g[k]))) fail(`${f}: ${name} listing incomplete`); }
     if (g._n && !(g._n.length === 3 && g._n.every(m => m === 0 || m >= 10 && m <= 1000))) fail(`${f}: ${name} noise distances ${g._n}`);
     if (g._at) n.at++;

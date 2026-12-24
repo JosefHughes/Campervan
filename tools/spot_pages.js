@@ -86,7 +86,7 @@ function status(s) {
   const notes = all.filter(r => r.note).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5);
   const yes = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length, g = s.g;
   const last = Math.max(0, ...rs.map(r => Date.parse(r.created_at)));
-  const tentOnly = (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans), tw = townAt(s);
+  const tentOnly = (g._foot || g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans), tw = townAt(s);
   const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : ['private', 'no', 'members'].includes(g.access) ? 'private' : s.t === 'camp' && tentOnly ? 'tent' : g.overnight === 'yes' ? 'yes' : g._list ? 'likely' : g.amenity !== 'parking' && (s.t === 'camp' || !(tw?.[8] && tw[4] === 'park')) ? 'likely' : tw && tw[4] !== 'cap' ? 'day' : 'unk';
   // Dogs: newest traveller answer, then the place's own website, then OpenStreetMap.
   const dr = rs.filter(r => ['yes', 'leashed', 'no'].includes(r.dog)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];

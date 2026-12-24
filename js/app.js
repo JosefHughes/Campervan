@@ -87,6 +87,7 @@ const recentRs = (p, days = 365) => (COMM.reports.get(p.k) || []).filter(r => Da
 const byWho = rs => [`${rs.length} traveller${rs.length > 1 ? 's' : ''},`, agoD((Date.now() - Math.max(...rs.map(r => Date.parse(r.created_at)))) / 864e5)];
 const listTxt = l => [...l.own ? ['Its own website, checked'] : ['Listed by', l.w + ','], MON[+l.t.slice(5, 7) - 1] + ' ' + l.t.slice(0, 4)]; // a municipality, tourist board or the place itself (tools/listed.py)
 const edTxt = g => g._ed ? ['OpenStreetMap, edited', agoD((Date.now() - Date.parse(g._ed)) / 864e5)] : ['OpenStreetMap'];
+const tagTxt = (g, k) => g._list?.has.includes(k) ? listTxt(g._list) : edTxt(g);
 const youOn = r => ['You,', fmtDate(r.date)], newest = rs => rs.reduce((a, b) => Date.parse(b.created_at) > Date.parse(a.created_at) ? b : a);
 // Hike-in pitches, shelters and tent fields: no vehicles unless the map says vans or caravans are welcome.
 const tentOnly = g => (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans);
@@ -98,9 +99,9 @@ function overnightInfo(p) {
   const yes = sum('yes'), no = sum('no');
   if (no > yes) return ['day', byWho(said('no'))]; if (yes) return ['yes', byWho(said('yes'))];
   const g = p.g || {};
-  if (g.overnight === 'no' || g.maxstay === '0') return ['day', g._list?.has.includes('overnight') ? listTxt(g._list) : edTxt(g)];
+  if (g.overnight === 'no' || g.maxstay === '0') return ['day', tagTxt(g, 'overnight')];
   if (['private', 'no', 'members'].includes(g.access)) return ['private', edTxt(g)];
-  if (p.t === 'camp' && tentOnly(g)) return ['tent', edTxt(g)];
+  if (p.t === 'camp' && (g._foot || tentOnly(g))) return ['tent', g._foot ? ['No road on the map leads here'] : tagTxt(g, 'tents')]; // _foot: tools/roadless.py
   if (g.overnight === 'yes') return ['yes', edTxt(g)];
   // Map data alone never says "allowed": a campsite or motorhome area is likely fine, but nobody has confirmed it.
   if (p.mine && (p.t === 'camp' || p.t === 'mh')) return ['yes', ['You added it']];
@@ -499,13 +500,8 @@ function sigOf(p) {
   const r = [...mine, ...theirs].filter(r => Date.now() - r.t < 365 * 864e5).sort((a, b) => b.t - a.t)[0];
   return r || null;
 }
-const SIGTXT = ['Signal: none', 'Signal: weak', 'Signal: good'];
 // Step-free: OpenStreetMap says wheelchair yes/limited, or a traveller ticked Step-free in a check.
 function stepFree(g, p) { return YES.has(g.wheelchair) || g.wheelchair === 'limited' || !!p && [...(COMM.reports.get(p.k) || []), ...(S.reports[p.k] || [])].some(r => r.has?.includes('Step-free')); }
-
-
-const dbWord = db => db < 35 ? 'very quiet' : db < 45 ? 'quiet' : db < 55 ? 'some noise' : 'noisy';
-
 
 // ----- check-in -----
 // Places Stillspot sent you to (picked from the sleep list, or a night in a trip plan), kept 30 days on this phone: a check-in there is ours.

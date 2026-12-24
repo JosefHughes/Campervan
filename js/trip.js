@@ -1,6 +1,8 @@
 // Trip screens, fetched on first use: family follow-along link, trip card image, chase the sun, route planner.
 // js/edit.js changes a planned trip. Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
 
+const SIGTXT = ['Signal: none', 'Signal: weak', 'Signal: good'];
+
 // Road charges and low-emission zones per country, for the trip planner. Official sites only. Over 3.5 t, most vignettes become distance tolls.
 C.ROAD = {
   Germany: ['Low-emission zones (Umweltzonen) in about 35 cities need the green Umweltplakette sticker, foreign vans too. Get it at a TÜV or DEKRA station before you go.', 'https://www.umweltbundesamt.de/en/topics/air/particulate-matter-pm10/low-emission-zones-in-germany'],
