@@ -72,7 +72,7 @@ def cut(s, at=0):
 
 def season(text, today):
     if not CAMP.search(text): return None
-    ls = [re.sub(r'\s+', ' ', x.replace('’', "'")).strip() for x in re.split(r'(?<=[a-zåäöæøéß)]{2}[.!?])\s+|(?<=20\d\d[.!?])\s+(?=[A-ZÅÄÖÆØ])|\n|•|\|', text)]
+    ls = [re.sub(r'\s+', ' ', x.replace('’', "'")).strip() for x in re.split(r'(?<=[a-zåäöæøéß)]{2}[.!?])\s+|(?<=20\d\d[.!?])\s+(?=[A-ZÅÄÖÆØ])|[\n\t]|•|\|', text)]
     ls, al, spans = [x for x in ls if x], None, {}
     for i, s in enumerate(ls):
         if len(s) > 500 or '?' in s or SHUT.search(s): continue

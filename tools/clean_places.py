@@ -27,7 +27,7 @@ GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|
 # A company's or association's office, not one of its sites ('Haulfryn Group', 'SCR Svensk Camping'), or a yearly event's camp.
 OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic", re.I)
 # Websites that are not one place's own: associations, guides, booking and social sites.
-GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
+GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
 YES = {'yes', 'designated', 'customers', 'public'}
 def grouponly(r, g):
     open_ = g.get('_reg') or g.get('motorhome') in YES or g.get('caravans') in YES or r[0] == 'mh' and _src(r) != 'ov'
@@ -176,6 +176,10 @@ def tidy(r):
         if g is not None and not g.get('website'): g['website'] = r[3]
         r[3] = ''
 
+def forget(g):
+    """Take back what a place's own website said (_web), with the facilities only it told us about."""
+    for k in (g.pop('_web', None) or {}).get('has', {}): g.pop(k, None)
+
 def notown(rows):
     """Take back website checks (_web) read from a page that is not the place's own: an association's or guide's site, or one
     page that three or more differently named places more than 3 km apart give as theirs (a chain's front page)."""
@@ -185,7 +189,7 @@ def notown(rows):
     for w, rs in page.items():
         wide = max(x[2] for x in rs) - min(x[2] for x in rs) > .03 or max(x[1] for x in rs) - min(x[1] for x in rs) > .06
         if GUIDES.search(w.split('/')[0]) or wide and len({frozenset(_words(x[3])) for x in rs}) > 2:
-            for r in rs: r[4].pop('_web', None)
+            for r in rs: forget(r[4])
 
 def clean(rows):
     """Clean rows in place, one tile or all of them (a copy can sit in another tile): returns (kept rows, number dropped)."""

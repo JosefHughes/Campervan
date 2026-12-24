@@ -96,7 +96,7 @@ def months_open(s):
 
 
 def lines(t):
-    for x in re.split(r'(?<=[.!])\s+|\n|•|\|', t):
+    for x in re.split(r'(?<=[.!])\s+|[\n\t]|•|\|', t):
         x = x.strip()
         if 6 <= len(x) <= 600: yield x
 
@@ -154,7 +154,7 @@ def cut(s):
 
 
 def snip(t, i):
-    a = t.rfind('\n', 0, i) + 1; b = t.find('\n', i); s = t[a:b if b > 0 else len(t)].strip()
+    a = t.rfind('\n', 0, i) + 1; b = t.find('\n', i); s = t[a:b if b > 0 else len(t)].replace('\t', ' ').strip()
     if len(s) > 140: k = max(0, min(i - a - 50, len(s) - 140)); s = ('…' if k else '') + s[k:k + 138].strip() + '…'
     return s
 
