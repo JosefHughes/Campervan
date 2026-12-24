@@ -245,7 +245,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   check(open12 === '1,Open all year,Its own website, checked, | 0,Likely closed in December. Usually open May to September,Its own website, checked,false | 1,Open all year,Its own website, checked, | -1,Winter opening: not known yet,Many campsites close for winter. Ask before you drive there.,true | ,,, | ,,, | ,,,', 'December: open, closed or not known, with its source and the number to call: ' + open12);
   // What a night costs, from its own website: the amount, its sentence, and the year when the list is an old one; a traveller's own answer wins.
   const cost = await page.evaluate(() => { const y = new Date().getFullYear(), w = (...pr) => ({ fee: 'yes', _web: { t: '2026-12-24', pr, pq: 'q' } });
-    const say = g => { const p = { k: 'w1', t: 'camp', lat: 62, lon: 15, g }, d = document.createElement('div'); d.innerHTML = stayBox(p); return [...d.querySelectorAll('.stay li')].map(x => x.querySelector('b').textContent + (x.textContent.includes('"q"') ? ' "q"' : '')).find(x => /^Paid/.test(x)) + ' / ' + feeTag(p).replace(/<[^>]+>/g, ''); };
+    const say = g => { const p = { k: 'w1', t: 'camp', lat: 62, lon: 15, g }, d = document.createElement('div'); d.innerHTML = stayTop(p); return [...d.querySelectorAll('.stay b')].map(b => b.closest('li')).map(x => x.querySelector('b').textContent + (x.textContent.includes('"q"') ? ' "q"' : '')).find(x => /^Paid/.test(x)) + ' / ' + feeTag(p).replace(/<[^>]+>/g, ''); };
     const out = [say(w(250, 350, y)), say(w(300, 0, 0)), say(w(200, 200, y - 1)), say({ fee: 'yes' }), say({ _web: { t: '2026-12-24', pr: [240, 300, y], pq: 'q', cu: 'DKK', two: 1 } })]; S.reports.w1 = [{ t: Date.now(), date: '2026-12-24', price: 'paid', amount: '90 SEK' }]; out.push(say(w(250, 350, y))); delete S.reports.w1; return out.join(' | ').replace(y - 1, 'last year'); });
   check(cost === 'Paid: 250–350 SEK a night "q" / 250–350 SEK | Paid: from 300 SEK a night "q" / from 300 SEK | Paid: 200 SEK a night (last year) "q" / 200 SEK | Paid / paid | Paid: 240–300 DKK a night for two adults "q" / 240–300 DKK | Paid: 90 SEK / paid', 'what a night costs, from its own website: ' + cost);
   // "Max 30 €" keeps free nights and those a website asks less for, in its own money; a price nobody knows is left out.
@@ -581,7 +581,7 @@ console.log('Which way to park tonight');
   await ctx.route(/\/api\/wx\?/, r => { const t = Array.from({ length: 58 }, (_, h) => h), all = v => t.map(() => v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0: h0, t, T: all(9), c: all(cloud), w: all(wind.g / 2), g: all(wind.g), ...(!old && { d: all(wind.d) }), p: all(0) }) }); });
   await page.reload(); await page.locator('#oGo').click();
   await page.evaluate(() => { me = { lat: 37.1, lon: -8.2, t: Date.now() }; });
-  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.locator('#pPark').click(); await page.locator('#pkWay').waitFor({ timeout: 15000 }); await settled(page);
+  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.locator('#pTools > summary').click(); await page.locator('#pPark').click(); await page.locator('#pkWay').waitFor({ timeout: 15000 }); await settled(page);
   const read = () => page.evaluate(() => ({ way: $('pkWay').innerText, say: $('sheet').innerText, h: +$('pkTurn').lastElementChild.getAttribute('transform').match(/\d+/)[0] }));
   const again = async () => { await page.evaluate(() => { closeSheet(); return openPark({ lat: 37.1, lon: -8.2 }); }); return read(); }, off = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
   const gale = await read();
@@ -621,7 +621,7 @@ console.log('How long can we stay');
   await ctx.route(/\/api\/wx\?/, r => { if (down) return r.fulfill({ status: 502, body: '' }); const t = Array.from({ length: 86 }, (_, i) => i < 60 ? i : 60 + (i - 60) * 6), all = v => t.map(() => v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0: now, t, T: all(T), c: all(cloud), w: all(2), g: all(4), d: all(270), p: all(0) }) }); });
   await page.reload(); await page.locator('#oGo').click();
   await page.evaluate(() => { me = { lat: 37.1, lon: -8.2, t: Date.now() }; });
-  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.locator('#pStay').click();
+  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.locator('#pTools > summary').click(); await page.locator('#pStay').click();
   await page.locator('#stVan [data-v=camper]').click(); await page.locator('#stSay').waitFor({ timeout: 15000 }); await settled(page);
   check(/^(Good for|A week|Not for)/.test(await page.locator('#stSay').innerText()) && await overflow(page) <= 0, 'from a spot, one tap on your kind of van gives the answer: ' + await page.locator('#stSay').innerText());
   // Two people, 100 l of water at 17 l a day each: dry on the third day. The battery lives off the sun, so a grey week empties it first.
@@ -811,7 +811,7 @@ console.log('Level the van');
   await page.addInitScript(() => { window.tilt = null; window.tones = []; setInterval(() => window.tilt && dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: tilt[0], gamma: tilt[1], alpha: tilt[2] || 0 })), 50); const st = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (t) { tones.push(this.frequency.value); return st.call(this, t); }; });
   await page.reload(); await page.locator('#oGo').click();
   await page.evaluate(() => { me = { lat: 37.09, lon: -8.25, t: Date.now() }; });
-  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.evaluate(() => { const p = getPoi(selKey); me = { lat: p.lat, lon: p.lon, t: Date.now() }; }); await page.locator('#pLevel').click(); await page.locator('#lvGo').waitFor({ timeout: 15000 });
+  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.evaluate(() => { const p = getPoi(selKey); me = { lat: p.lat, lon: p.lon, t: Date.now() }; }); await page.locator('#pTools > summary').click(); await page.locator('#pLevel').click(); await page.locator('#lvGo').waitFor({ timeout: 15000 });
   const lies = (...t) => page.evaluate(t => { window.tilt = t; }, t), says = re => page.waitForFunction(re => new RegExp(re).test(document.getElementById('lvSay').innerText), re, { timeout: 8000 }).then(() => true, () => false), body = () => page.locator('#sheet').innerText();
   // Every way the ground can fall, for a van 6 m long and 2.05 m wide; the turn that leaves the least to lift; the pair under way is kept.
   const plan = await page.evaluate(() => { const t = d => Math.tan(d * rad), f = (r, u, h) => { const p = levelPlan(t(r), t(u), h); return [p.ok ? 'ok' : p.first.k + p.first.cm, p.then.cm, p.turn && `${p.turn.to}${p.turn.by}${p.turn.k}${p.turn.cm}`, p.over, p.steep].join(); }; return [f(2, 0), f(-2, 0), f(0, 2), f(0, -2), f(.5, .5), f(-1, 3), f(5, 0), f(1, 1.5, 'left'), f(-1, 0, 'left')]; });

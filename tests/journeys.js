@@ -67,6 +67,16 @@ await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (co
     await must(reachable(page, '#sheet a[href*="maps/dir"]'), 'Navigate is not on screen without scrolling');
     await must(page.locator('#sheet a[href*="maps/dir"]').first().getAttribute('href').then(h => /destination=-?\d+\.\d+,-?\d+\.\d+/.test(h)), 'Navigate has no destination');
   });
+  // Issue #197: may I stay, is it open, what does it cost, what is there and Navigate, all on screen before any scrolling, even for the longest answers.
+  await journey('the basics at a glance', async () => {
+    const seen = () => page.evaluate(() => { const nav = document.querySelector('nav').getBoundingClientRect().top, top = document.querySelector('#sheet .top').getBoundingClientRect().bottom, card = document.querySelector('#sheet .stay'), r = card.getBoundingClientRect();
+      return { rows: card.children.length, cells: card.querySelectorAll('.basics li').length, ok: sheet.scrollTop === 0 && r.top >= top - 52 && document.querySelector('#sheet a.btn.wide').getBoundingClientRect().bottom <= nav && r.bottom <= nav }; });
+    const real = await seen(); await must(real.ok && real.rows >= 3 && real.cells === 4, 'the first spot hides an answer: ' + JSON.stringify(real));
+    const back = await page.evaluate(() => { const k = selKey, q = getPoi(k), n = new Date().getMonth(), t = new Date().toISOString().slice(0, 10);
+      POI.set('basics', { ...q, k: 'basics', t: 'camp', n: 'Siljansbadets Camping', _sea: undefined, g: { _ed: new Date(Date.now() - 800 * 864e5).toISOString().slice(0, 10), _web: { t, pr: [250, 350], two: 1, open: [(n + 3) % 12 + 1, (n + 7) % 12 + 1], oq: 'q', pq: 'q' } } }); openPoi('basics'); return k; });
+    const long = await seen(); await page.evaluate(k => { POI.delete('basics'); openPoi(k); }, back);
+    await must(long.ok && long.rows === 4 && long.cells === 4, 'the longest answers push something off screen: ' + JSON.stringify(long));
+  });
   await journey('verify', async () => {
     await page.locator('#pVerify').click(); await page.waitForTimeout(500);
     await page.locator('#sheet [data-q=overnight] [data-v=yes]').click();
