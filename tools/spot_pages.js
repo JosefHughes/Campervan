@@ -173,10 +173,12 @@ function noiseLine(g, lang) {
 }
 const dir = path.join(OUT, 's'); fs.mkdirSync(dir, {recursive: true});
 fs.writeFileSync(path.join(dir, 's.css'), '.bad{color:#ff8a7a;font-weight:600}.t-verified{color:#7fd17a}.t-likely{color:#ffb020}.t-unchecked{color:#9bb}body{margin:0;font:17px/1.55 system-ui,sans-serif;background:#0f2a30;color:#f3efe6}header,main,footer{max-width:760px;margin:0 auto;padding:14px 18px}.logo{font-weight:700;color:#ffb020;text-decoration:none;font-size:20px}h1{font-size:28px;line-height:1.2;margin:8px 0}a{color:#7fd1e0}.ok{color:#7fd17a;font-weight:600}.btn{display:inline-block;background:#ff5d3a;color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:600;margin:6px 8px 6px 0}.alt{background:#1f4a52}ul{padding-left:20px}footer{color:#9bb;font-size:13px}');
+// Free, paid, or what its own website asks a night (tag _web.pr, tools/onsite.py).
+const feeOf = (g, L, from) => { const [lo, hi] = g._web?.pr || []; return lo ? `${L.paid}: ${hi === 0 ? from + ' ' + lo : lo === hi ? lo : lo + '–' + hi} SEK` : g.fee === 'no' ? L.free : g.fee === 'yes' ? L.paid : ''; };
 const byCountry = new Map();
 for (const s of spots) {
   const g = s.g, sv = s.cc === 'Sweden', L = sv ? LSV : LEN, label = L.type[s.t], fac = FAC.filter(([k]) => YES.has(g[k]) || /^\d/.test(g[k] || '')).map(x => sv ? x[2] : x[1]);
-  const fee = g.fee === 'no' ? L.free : g.fee === 'yes' ? L.paid : '', st = s.st, cc = sv ? 'Sverige' : s.cc;
+  const fee = feeOf(g, L, sv ? 'från' : 'from'), st = s.st, cc = sv ? 'Sverige' : s.cc;
   const app = `${BASE}?s=${s.t},${s.lat},${s.lon}`, canon = BASE + 's/' + s.file;
   const title = sv ? `${s.n}: ${s.t === 'mh' ? 'ställplats för husbil' : 'camping'} i Sverige | Stillspot` : `${s.n}: ${s.t === 'mh' ? 'motorhome overnight parking' : 'campsite'} in ${s.cc} | Stillspot`;
   const desc = sv ? `${s.n} är en ${label.toLowerCase()} i Sverige.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} Se om övernattning är tillåten, färska kontroller från resenärer, väder och platser i närheten.`
