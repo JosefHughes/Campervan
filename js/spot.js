@@ -36,12 +36,14 @@ function dogInfo(p) {
 const amountTxt = a => !a ? '' : /^[\d.,]+$/.test(a) ? a + ' ' + S.settings.cur : a;
 // What a van pays a night, as its own website says (tools/onsite.py): "250–350 SEK", or "from" and "250 SEK".
 const webFee = ({pr: [lo, hi], cu = 'SEK'}) => !hi ? ['from', `${lo} ${cu}`] : [`${lo === hi ? lo : `${lo}–${hi}`} ${cu}`];
+// The lowest price a night a place is known to ask, and its currency: from its website, or from a page read by hand (tools/listed.py).
+const askFee = g => { if (g._web?.pr) return [g._web.pr[0], g._web.cu || 'SEK']; const m = g._list?.has.includes('charge') && /^(\d+)(?:–\d+)? ([A-Z]{3})$/.exec(g.charge); return m ? [+m[1], m[2]] : null; };
 // [free, paid or '', source, [amount], quote]
 function feeInfo(p) {
   const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), [amountTxt(mine.amount)]];
   const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), [r.amount]]; }
   const g = p.g || {}, wb = g._web; if (wb?.pr) return ['paid', ['Its own website, checked', monTxt(wb.t)], [...webFee(wb), wb.two ? 'a night for two adults' : 'a night', wb.pr[2] && wb.pr[2] < new Date().getFullYear() ? `(${wb.pr[2]})` : ''], wb.pq];
-  const by = g._list?.has.includes('fee') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee === 'yes' || g.charge) return ['paid', by, [g.charge]];
+  const by = g._list?.has.some(k => k === 'fee' || k === 'charge') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee === 'yes' || g.charge) return ['paid', by, [g.charge]];
   if (p.t === 'rest' && g._pub && !g.fee) return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }

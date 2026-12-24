@@ -157,6 +157,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] A rest area only promises a night when it lies on a main public road, where the road authority's 24 hour rule applies: 417 of 572 in Sweden do. Shelters on paths are gone, the others say not known yet (tools/rest_areas.py)
 - [x] Motorhome places the map did not have: 36 near the Swedish must-see places, from municipalities' and tourist boards' own pages, each with its source, date, facilities and season (tools/listed.py)
 - [x] More of them, second batch: along the Göta Canal, around Falköping and Lake Hornborga, on the Kalmar coast, by Lake Vättern and in Västmanland; places already on the map got their name, price and facilities from the same pages; places whose page gives no clear position were left out
+- [x] Prices, toilets and power filled in at the first places near the Swedish must-see places, read by hand from each place's own page or its tourist board, with source and month; a price from such a page also shows in the sleep list and counts in the price filter; the Sala silver mine's car park now says day parking only, as its own page does
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
