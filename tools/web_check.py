@@ -172,12 +172,14 @@ def check_host(host, urls, names, today, onsite={}):
     rp = robots(host, scheme)
     if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, f'{scheme}://{host}/'): return {u: None for u in urls}
     deep = len(urls) <= 3  # a site with many spots is a directory: read only each spot's own page
+    down = 0  # addresses in a row that did not answer: after three the whole site is taken to be down
     for u in urls[:CAP]:
+        if down == 3: out[u] = None; continue
         if not rp.can_fetch(UA, u): out[u] = None; continue
         try:
-            body, final = get(u); time.sleep(PAUSE)
-        except Exception:
-            out[u] = None; continue
+            body, final = get(u); time.sleep(PAUSE); down = 0
+        except urllib.error.HTTPError: out[u] = None; down = 0; continue
+        except Exception: out[u] = None; down += 1; continue
         pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
         for v in pages(pg.links, final)[:MOST - 1] if deep else ():
             if not rp.can_fetch(UA, v): continue

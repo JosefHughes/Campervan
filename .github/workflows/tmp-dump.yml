@@ -1,5 +1,5 @@
 name: Trial of the website reader
-# 3: Swedish words apart from the others, and a second go at slow sites
+# 4: a site that is down is left after three tries
 on:
   push:
     branches: [claude/project-thread-bm3raj]
