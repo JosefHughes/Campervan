@@ -142,6 +142,20 @@ def repeats(rows):
                 if j != i and (_web(r) == _web(o) or not GUIDES.search(h)) and j not in drop and a <= b and (a < b or sure) and (sure or km < 3) and not re.search(r'\d', o[3]) \
                         and verdict(o) in ('', 'unconfirmed') and not OTHER.search(o[3]) and (CAMPW.search(o[3]) or not CAMPW.search(r[3])):
                     drop.add(i); break
+    # A directory listing whose own page only one other place gives, a mapped one of the same type under 5 km away: the same campsite
+    # at a rough address ('Vita Sandars Camping' and 'Mellerud SweCamp Vita Sandar'). The mapped one takes over what it lacked.
+    page = {}
+    for i, r in enumerate(rows):
+        if r[0] in ('camp', 'mh') and i not in drop and _web(r) and not GUIDES.search(_web(r).split('/')[0]): page.setdefault(_web(r), []).append(i)
+    for ix in page.values():
+        if len(ix) != 2: continue
+        i, j = sorted(ix, key=lambda i: _src(rows[i]) != 'ov'); r, o = rows[i], rows[j]
+        if _src(r) == 'ov' and _src(o) == 'osm' and r[0] == o[0] and '_reg' not in r[4] and math.hypot((r[1] - o[1]) * 111 * math.cos(math.radians(r[2])), (r[2] - o[2]) * 111) < 5:
+            drop.add(i); o[3] = o[3] or r[3]; web = r[4].get('_web')
+            if web and '_web' not in o[4]:
+                o[4]['_web'] = {**web, **({'has': {t: q for t, q in web['has'].items() if t not in o[4]}} if 'has' in web else {})}   # the map's own word stays
+            for t, v in r[4].items():
+                if t not in ('_view', '_scenic', '_kid', '_n', '_wc', '_dir', '_list'): o[4].setdefault(t, v)
     # An Overture listing without a website, named by a long word that only one other place has ('Bergeforsparken Stugby och
     # Camping,' in Göteborg, 600 km from Bergeforsparkens Camping): the other one, mapped or with a website, is the real one.
     # Short or well-used words prove nothing far away: there is more than one Westerhoeve.
