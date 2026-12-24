@@ -171,7 +171,7 @@ function renderMe() {
   <p class="small muted" style="margin:4px 0 8px">Places with a lower height or length limit are left out of your sleep list.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label>`)}
-  ${part('meOff', 'Offline', `<p class="small muted" style="margin-top:0">Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, plan a trip and tap Take the map with you.</p><div id="kept"></div>
+  ${part('meOff', 'Offline', `<p class="small muted" style="margin:0 0 12px">Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, keep the area around you, or plan a trip and tap Take the map with you.</p><div id="kept"></div>${canKeep() && navigator.onLine ? '<button class="btn" id="offNear" style="margin-bottom:12px">The map around you</button>' : ''}
   <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p>`)}
   ${part('meBak', 'Backup', `<p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
   <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
@@ -194,7 +194,7 @@ function renderMe() {
   const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); s.vWd = Math.max(0, +$('sVW').value || 0); s.vWt = Math.max(0, +$('sVT').value || 0); applyEasy(); save(); refresh(); };
   ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
-  keptList();
+  keptList(); if ($('offNear')) $('offNear').onclick = () => { areaAsked = true; setView('map'); $('tonightBtn').click(); };
   $('editProf').onclick = () => onboarding(true);
   $('meOut').querySelector('[data-places]').onclick = () => { jTab = 'places'; setView('journal'); };
   $('meOut').querySelectorAll('[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -219,7 +219,7 @@ function renderMe() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Backup saved'); renderMe();
   };
   wireAccount();
-  $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { keptTrips().then(ms => ms.forEach(m => dropMap(m.id))); S = fresh(); save(); refresh(); renderAll(); onboarding(); });
+  $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { keptMaps().then(ms => ms.forEach(m => dropMap(m.id))); S = fresh(); save(); refresh(); renderAll(); onboarding(); });
 }
 async function saveOffline(cc) {
   const f = countryFeats.find(x => x.properties.name === cc); if (!f) return;

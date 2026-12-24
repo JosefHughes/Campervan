@@ -410,7 +410,7 @@ StillI18n({
     "Simple mode: bigger text, no game elements": "Modo sencillo: texto más grande, sin elementos de juego",
     "Sound effects": "Efectos de sonido",
     "Offline": "Sin conexión",
-    "Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, plan a trip and tap Take the map with you.": "Guarda todos los lugares de un país en este dispositivo para que la lista y las fichas funcionen sin cobertura. Para llevarte también el mapa, planifica un viaje y toca Llévate el mapa.",
+    "Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, keep the area around you, or plan a trip and tap Take the map with you.": "Guarda todos los lugares de un país en este dispositivo para que la lista y las fichas funcionen sin cobertura. Para llevarte también el mapa, guarda la zona que te rodea, o planifica un viaje y toca Llévate el mapa.",
     "Backup": "Copia de seguridad",
     "Copy backup": "Copiar copia de seguridad",
     "Reset everything": "Borrarlo todo",

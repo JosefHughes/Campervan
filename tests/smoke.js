@@ -826,6 +826,30 @@ console.log('Offline');
   check(/Faro.*Lagos/s.test(await page.locator('#kept').innerText()), 'Me, Offline lists the trip that is on the phone');
   await page.locator('#kept [data-drop]').click(); await page.waitForFunction(() => !document.querySelector('#kept').children.length);
   check(await page.evaluate(() => caches.has('still-map-kept')) === false && !page.errors.length, 'Remove takes its map off the phone ' + page.errors.join(' | '));
+  // No trip needed: the sleep list keeps the area it is about. Then no signal: the same list, its places and the map 40 km away.
+  await ctx.setOffline(false); await page.locator('nav button[data-v=map]').click(); asked.length = busy.most = 0;
+  const near = () => page.evaluate(async () => { await openTonight({ lat: 37.02, lon: -7.93, name: 'Faro' }); return [...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k).join(); }), online = await near();
+  const area = t => page.locator('#akeep .keep', { hasText: t }).waitFor({ timeout: 90000 }).then(() => true, () => false);
+  check(await area('Keep this area on your phone'), 'the sleep list offers to keep its area');
+  await page.locator('#akeep button').click();
+  check(await area('Ready without signal') && asked.length > 100 && asked.length <= 3000 && busy.most <= 4, `the area around Faro is on the phone after one tap (${asked.length} tiles, ${busy.most} at once)`);
+  await page.waitForTimeout(500); await ctx.setOffline(true); await page.reload();
+  await page.locator('#sheet.on .x').click({ timeout: 10000 }); await page.waitForFunction(() => typeof mapReady !== 'undefined' && mapReady, null, { timeout: 15000 });
+  const same = await near(); check(online && same === online, 'with no signal the list around Faro has the same places in the same order');
+  check(await area('Ready without signal'), 'and says it is ready');
+  check(await seen(-8.4, 37.1, 14) && await seen(-7.93, 37.02, 14) && asked.some(u => u.includes('/14/')), 'the map draws the streets there and the roads 40 km away');
+  await page.evaluate(() => openTonight({ lat: 37.1, lon: -8.1 })); check(await area('Ready without signal'), 'a place well inside the area is not offered again');
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#meOff summary').click().catch(() => {}); await page.locator('#kept [data-drop]').waitFor({ timeout: 5000 });
+  check(/Around\s+Faro/.test(await page.locator('#kept').innerText()), 'Me, Offline lists the area by name');
+  await page.locator('#kept [data-drop]').click(); await page.waitForFunction(() => !document.querySelector('#kept').children.length);
+  check(!await page.evaluate(async () => (await caches.keys()).some(k => k.startsWith('still-map-'))) && !page.errors.length, 'and Remove takes it off the phone ' + page.errors.join(' | '));
+  // A phone with no room says so before anything is fetched; Me, Offline leads to the same line in the list.
+  await ctx.setOffline(false); await page.locator('nav button[data-v=map]').click(); await page.evaluate(() => { me = { lat: 37.02, lon: -7.93, t: Date.now() }; }); await page.locator('nav button[data-v=me]').click();
+  if (!await page.locator('#offNear').isVisible()) await page.locator('#meOff summary').click(); await page.locator('#offNear').click();
+  await page.locator('#akeep button').waitFor(); await page.waitForTimeout(400); asked.length = 0;
+  check(await page.locator('#akeep button').evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'the button in Me brings the offer into view');
+  await page.evaluate(() => { navigator.storage.estimate = async () => ({ quota: 100e6, usage: 60e6 }); }); await page.locator('#akeep button').click();
+  check(await page.getByText('Not enough room on this phone').waitFor({ timeout: 5000 }).then(() => true, () => false) && !asked.length, 'no room on the phone is said before anything is fetched');
   await ctx.close();
 }
 
