@@ -19,7 +19,7 @@ def main():
             g = r[4] if len(r) > 4 and isinstance(r[4], dict) else {}; old = g.pop('_list', None)
             if not old: continue
             for k in old['has']: g.pop(k, None)
-            if r[5] == 'list': had[old['u']] = r   # keeps its view, noise and other worked out tags
+            if r[5] == 'list': had[old['u'], r[3]] = r   # keeps its view, noise and other worked out tags
         tiles[f] = [r for r in rows if not (len(r) > 5 and r[5] == 'list')]
     taken = set()
     for e in book['places']:
@@ -27,7 +27,7 @@ def main():
         far = lambda r: math.hypot((r[1] - e['lon']) * k, r[2] - e['lat']) * 111320
         r = min((r for r in rows if r[0] in ('camp', 'mh') and id(r) not in taken), key=far, default=None)
         if not r or far(r) > e.get('within', 150):
-            r = had.get(e['page']) or ['mh', 0, 0, '', {}, 'list', 35]; r[1:4] = e['lon'], e['lat'], e['name']; rows.append(r); added += 1
+            r = had.get((e['page'], e['name'])) or ['mh', 0, 0, '', {}, 'list', 35]; r[1:4] = e['lon'], e['lat'], e['name']; rows.append(r); added += 1
         taken.add(id(r))
         while len(r) < 5: r.append({})
         g = r[4]
