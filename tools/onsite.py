@@ -9,15 +9,16 @@ from season import cut
 
 I = re.I
 VAN = re.compile(r'husbil|husvagn|\bhusv|ställ-?\s?plats|campingplats(?!en)|campingtomt|\btomt(?:er|en)?\b|elplats|el-plats|motorhome|motor ?home|campervan|camper ?van|\bcamper\b|caravan|\brv\b|mobile home pitch|\bpitch|wohnmobil|wohnwagen|stellpl', I)
+RIG = re.compile(r'husbil|husvagn|\bhusv|motor ?home|camper|caravan|\brv\b|wohn|\bbil\b', I)
 # What else a campsite sells, and what is not one night for one van. A line about it is no answer, and it ends the van's part of a price list.
-CABIN = re.compile(r'stug|cabin|cottage|hytt|hütte|ferienh|ferienw|\brum\b|\brums|\broom|bedroom|sovrum|zimmer|vandrarhem|hostel|hotel|lägenhet|apartment|villa|glamping|badrum|bathroom|egen dusch|relaxavd|sovutrym|toilet use|bungalow|lodge|\bbädd|\bbett|\bbeds?\b|mobilheim|uthyrningsv|hyrhusv|hyrvagn|husvagnsuthyrning|koja|\btipi|barack|chalet|våning|boende i|logi\b|b&b|frukost|breakfast', I)
+CABIN = re.compile(r'stug|cabin|cottage|hytt|hütte|ferienh|ferienw|\brum\b|\brums|\broom|bedroom|sovrum|zimmer|vandrarhem|hostel|hotel|lägenhet|apartment|villa|glamping|badrum|bathroom|egen dusch|relaxavd|sovutrym|toilet use|bungalow|lodge|\bbädd|\bbett|\bbeds?\b|mobilheim|uthyrningsv|hyrhusv|hyrvagn|husvagnsuthyrning|koja|\btipi|barack|chalet|våning|boende i|logi(?:plats\w*)?\b|logement|sängplats|b&b|frukost|breakfast', I)
 TENT = re.compile(r'\btält|\btent|\bzelt|cykl|bicycl|cyclist|\bbike|\bmc\b|motorcy|vandrare|hikers?\b|hammock|hängmat|vindskydd', I)
 OTHER = re.compile(r'säsongs?-?\s?(?:plats|gäst|camp|hyr|avgift|kort|tomt)|helsäsong|halvsäsong|(?:hel|höst|vår|vinter|sommar|års?)-?(?:säsong(?!en)|plats|camping|uppställ|förvaring|parkering|abonn)|säsongsuppst|(?:för|per|hela|/) ?säsong|/ ?säs|per season|season pitch|seasonal|saisonpl|dauer|långtid|long.?term|'
                    r'månad|\bmån\b|/mån|month|monat|vecka|veckor|\bv\.|weeks?\b|weekly|woche|\bår\b|året(?! runt)|/år|årsavg|medlem|member|mitglied|kwh|/ ?h\b|timm|\btim\b|hour|stunde|minut|\bmin\b|'
                    r'uppställ|förvaring|storage|avställ|extra|ytterligare|additional|tillägg|surcharge|zusätz|per person|/person|/pers|per pers|p\.p|vuxen|vuxna:|\badults?:|\bbarn\b|child|ungdom|kinder|erwachs|besök|visitor|dagsgäst|dagcamp|day visit|dagpark|\bhund|\bdogs?\b|\bhaustier|'
                    r'dusch|shower|tvätt|laundry|wasch|tork|bastu|sauna|förtält|awning|vorzelt|\bbåt|\bboat|boot|kanot|canoe|kajak|kayak|gästhamn|gästbrygg|harbou?r|bryggpl|personbil|släp|trailer|fiske|fishing|golf|pool|\bbad\b|inträde|entrance fee|biljett|ticket|ved\b|ved(?:säck|korg)|firewood|lakan|sängkl|ändring|dubbel|double|linen|handduk|towel|städ|cleaning|'
                    r'quick ?stop|snabbstopp|kvick|deposition|deposit|kaution|avbok|cancel|storn|bokningsavg|e-post|tillval|optional|kampanj|förbok|visning|säljes|till salu|for sale|booking fee|expeditionsavg|\bavgift tas|faktur|straff|kontroll|böter|rabatt|discount|erbjud|paket|package|weekend|\bpass(?:et)?\b|husbilspass|endast bokning|minst \d|helg|midsommar|midsummer|valborg|påsk|kristi|festival|marknad|event|presentkort|voucher|'
-                   r'laddning|ladda|charging|elbil|gasol|wifi|wi-fi|nyckel|\bkey|camping ?key|tömning|latrin|\bdump|toalett|toilet|(?<!vid )vatten\b|(?<!by the )water\b|konferens|lokal|hyra|\brent|grupp|group|dygnskort|fika|kaffe|meny|lunch|pizza|öl\b|vin\b', I)
+                   r'laddning|ladda|charging|elbil|gasol|wifi|wi-fi|nyckel|\bkey|camping ?key|tömning|latrin|\bdump|toalett|toilet|(?<!vid )vatten\b|(?<!by the )water\b|konferens|lokal|hyra|\brent|grupp|group|dygnskort|fika|brunch|buff|konsert|kaffe|meny|lunch|pizza|öl\b|vin\b', I)
 MONEY = re.compile(r'(?<![\d.,:/])(?<!\d )(?:(\d{2,3}) ?[-–] ?)?(\d{1,2}[ .]\d{3}|\d{2,5})(?:[,.]00)?\s*(?:kr\b|kronor|sek\b|:-|;-|,-)|\b(?:sek|kr)\.?\s?(\d{2,5})(?![\d-])', I)
 NIGHT = re.compile(r'natt|nätter|dygn|\bnights?\b|/ ?day\b|per day|24 ?h|nacht|\btag\b|overnight', I)
 PRICES = re.compile(r'\bpris|\bprice|\bpreis|avgift|\btaxa|\bfees?\b|\brates\b|tariff|kostar|\bkostnad', I)
@@ -42,8 +43,8 @@ def price(pages, today):
     for text in pages:
         about, night, priced, year, left = '', False, False, 0, 0  # what the lines below a heading are about, and how long that lasts
         for s in lines(text):
-            row = re.sub(r'\s*\t[\s\t]*', ' · ', s).strip(' ·'); say, row = row, WITH.sub(' ', row); ys = [int(y) for y in YEAR.findall(row)]; am = [a for a in amounts(row) if 60 <= a <= 900]
-            van, off = VAN.search(row), CABIN.search(row) or OTHER.search(row) or re.search(r'julbord|golf', say, I) or TENT.search(row) and not VAN.search(row)
+            row = re.sub(r'\s*\t[\s\t]*', ' · ', s).strip(' ·-–•✔✓'); say, row = row, WITH.sub(' ', row); ys = [int(y) for y in YEAR.findall(row)]; am = [a for a in amounts(row) if 60 <= a <= 900]
+            van, off = VAN.search(row), CABIN.search(row) or OTHER.search(row) or re.search(r'julbord|golf', say, I) or TENT.search(row) and not RIG.search(row)
             priced = priced or bool(PRICES.search(row))
             if not am:
                 if amounts(row): continue  # a month, a season or a small extra
@@ -82,7 +83,7 @@ HAS = {
 HAS = {k: re.compile(v, I) for k, v in HAS.items()}
 HAVE = re.compile(r'servicehus|servicebyg|service ?house|service building|sanitets?(?:hus|byg|anl)|\bvi har\b|\bfinns\b|tillgång|tillgänglig|\bingår\b|erbjud|inkl|innehåll|utrusta|välutr|\bfräsch|nyrenov|\bfri(?:a|tt)?\b|we have|there (?:is|are)|access|availab|includ|offer|equipped|we provide|free\b|modern|\bfacilit|bekväm|wir haben|vorhanden|verfüg|inklusive|gemensam|shared|kostar|\d ?(?:st\b|kr\b|:-|sek)|possib|möjlig|\bkan\b|\bcan\b', I)
 # A sentence that says no, is about somewhere or someone else, or lays down a rule.
-NO = re.compile(r'\b(?:inga?|ingen|ingenting|kommer vi|inget|ej|inte|icke|saknas?|saknar|utan|no|not|without|none|kein\w*|nicht|ohne|förbj\w*|forbidden|prohibited|stängd\w*|closed|avstäng\w*|trasig\w*|tyvärr|unfortunately|planer\w*|kommer att|will be)\b', I)
+NO = re.compile(r'\b(?:inga?|ingen|ingenting|kommer vi|kan vara|kan ha|may (?:be|have)|volontär|inget|ej|inte|icke|saknas?|saknar|utan|no|not|without|none|kein\w*|nicht|ohne|förbj\w*|forbidden|prohibited|stängd\w*|closed|avstäng\w*|trasig\w*|tyvärr|unfortunately|planer\w*|kommer att|will be)\b', I)
 AWAY = re.compile(r'\bkm\b|\d ?m(?:eter|etres?)?\b (?:från|bort|away|from)|promenad|avstånd|\bwalk|torrdass|närmaste|nearest|nearby|i närheten|i samhället|\bi byn|in town|centrum|badplats|\bstranden\b|\bbeach|restaurang|restaurant|\bcaf|kiosk|\bpub\b|butik|\bshop|museum|bensin|\brastplats|simhall|varuhus|landbadet|\bpool|gästhamn|\bbåt|\bboat|\bhamnen|festival|idrott|sporthall|omklädning|konferens|personal|\bstaff|\bhund|\bdogs?\b|säsongs|season|leirsted|medlem|member|elbil|electric car|laddbox|laddstation|\bladd', I)
 PLACE = re.compile(r'servicehus|servicebyg|service ?house|service building|sanit|facilit|bekväml|\bservice\b|på campingen|på området|campingen (?:har|erbjuder)|at the camp|vi erbjuder|we offer|\bingår|includes|included|ausstattung|husbil|ställplats|motorhome|campingplats|camping pitch', I)
 HOUSE = re.compile(CABIN.pattern.replace('|boende i', ''), I)
@@ -93,8 +94,8 @@ def facilities(pages):
     for text in pages:
         head, left = '', 0
         for s in lines(text):
-            row = re.sub(r'\s*\t[\s\t]*', ' · ', s).strip(' ·'); short = len(row) < 60; left -= 1
-            if short and HOUSE.search(row): head = ''
+            row = re.sub(r'\s*\t[\s\t]*', ' · ', s).strip(' ·-–•✔✓'); short = len(row) < 60; left -= 1
+            if short and (HOUSE.search(row) or re.search(r'varuhus', row, I)): head = ''
             elif short and PLACE.search(row): head, left = row, 12
             for x in re.split(r'(?<=[a-zåäö)]{2}[.!])\s+', row):
                 if len(x) > 400 or '?' in x or HOUSE.search(x) or AWAY.search(x) or re.search(r'töm|empt', x, I) and re.search(r'\b(?:måste|skall?|must|får)\b', x, I) and NO.search(x): continue
@@ -116,7 +117,7 @@ def selftest():
              ('Ställplats 200:-/dygn, utan el.', [200, 200, 0]), ('Priser 2025\nHusvagn/husbil 250 kr/dygn', None), ('Säsongsplats husvagn 9500 kr', None), ('Husvagn vinterförvaring 300 kr/månad', None),
              ('Husbilspasset 2027 | Campa för 275 kr/natt på nära 70 campingar', None), ('Campingplats\nExtra person 50 kr/natt\nHund 100 kr/natt', None), ('Quick stop husbil 150 kr/natt', None),
              ('Campingtomt inkl el och dusch 370kr/dygn', [370, 370, 0]), ('Husbil/Husvagn 260 SEK/dygn + 20 sek/person', [260, 260, 0]), ('Husvagnsplats 250-300 kr/natt', [250, 300, 0]), ('Pitch with electricity\nSEK 420 per night', [420, 420, 0]),
-             ('Husbil 445 kr/dygn exkl. el. El tillkommer med 50 kr/dygn', [445, 445, 0]), ('7 meters tomt: 8.200 kr - 141 kr per natt', None), ('Caravan / motorhome 430 SEK per night incl. electricity INF/SNF member: 387 SEK', [430, 430, 0]), ('Husvagn & husbilfrån 290 kr/natt', [290, 0, 0]), ('Ställplats 99:- inkl. el för våra julbordsgäster', None), ('Husbilar till salu: 956 500 kr', None), ('Priser\nStuga för 4\n450 kr', None)]
+             ('Husbil 445 kr/dygn exkl. el. El tillkommer med 50 kr/dygn', [445, 445, 0]), ('7 meters tomt: 8.200 kr - 141 kr per natt', None), ('Caravan / motorhome 430 SEK per night incl. electricity INF/SNF member: 387 SEK', [430, 430, 0]), ('Husvagn & husbilfrån 290 kr/natt', [290, 0, 0]), ('Ställplats 99:- inkl. el för våra julbordsgäster', None), ('Pitch with electricity\nCamping pitch for cyclist with small tent 120 SEK\nCaravan 340 SEK/night', [340, 340, 0]), ('Husbilar till salu: 956 500 kr', None), ('Priser\nStuga för 4\n450 kr', None)]
     has = lambda t: sorted((facilities([t]) or {'has': {}})['has'])
     fac = [('Servicehus med dusch och toalett.', ['shower', 'toilets']), ('Vi har tyvärr inga toaletter.', []), ('Stuga med wc och dusch finns.', []), ('Campingplats med el 300 kr', ['power_supply']),
            ('Tömning av latrin finns vid servicehuset.', ['sanitary_dump_station']), ('Möjlighet att tömma toalettkassett och fylla på färskvatten.', ['drinking_water', 'sanitary_dump_station']),

@@ -18,7 +18,7 @@ from clean_places import forget
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = 'StillspotBot/1.0 (+https://stillspot.app/legal.html#bot)'
 CAP, PAUSE, WORKERS, TIMEOUT, MAXB = 250, 1.0, 48, 12, 1_500_000
-SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter)\.')
+SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter|husbil)\.')
 
 # ---------- reading what a page says about dogs ----------
 DOGW = r"(dogs?|pets?|hund(?:ar|e|en|er|ene)?|husdjur|husdyr|haustiere?|chiens?|animaux|hond(?:en)?|huisdier(?:en)?|perros?|mascotas?|cani|cane|animali|koira(?:t)?|lemmik(?:it|ki)|cães|cão|animais)"

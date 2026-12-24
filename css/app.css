@@ -157,7 +157,7 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .facts span{font-size:13px;padding:4px 11px;border-radius:99px;background:var(--deep);border:1px solid var(--hair)}
 .facts span span{padding:0;border:0;background:none;font-size:inherit}
 .facts span.yes{border-color:var(--good);color:var(--good)}
-.said summary{min-height:44px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;cursor:pointer}.said p{margin:0 0 8px}
+.said summary{min-height:44px;display:flex;align-items:center;gap:0 4px;flex-wrap:wrap;align-content:center;cursor:pointer}.said summary span:first-child{text-decoration:underline;text-underline-offset:3px}.said p{margin:0 0 8px}
 .facts span.no{color:var(--mute);border-color:transparent}
 .fresh{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--deep);margin:10px 0;font-size:14px}
 .fresh i{width:10px;height:10px;border-radius:50%;flex:none}
