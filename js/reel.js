@@ -73,7 +73,18 @@ function reelCam(x, t) {
   if (!x.p) { const c = reel.whole, v = ease(Math.min(1, u)), last = x.kind !== 'road'; return {lon: c.center.lng, lat: c.center.lat, zoom: c.zoom + (last ? .12 : .16 * v), pitch: 38, turn: (last ? 10 : -8) + 14 * (last ? .4 * u : v), flat: true}; }
   // Down to the place from the road that leads there, fast at first and then gliding round it.
   const v = x.kind === 'open' ? 1 : out4(part(t, 0, 1.7)), [turn, pitch] = x.view, a = x.way || x.p;
-  return {lon: mix(a.lon, x.p.lon, v), lat: mix(a.lat, x.p.lat, v), zoom: mix(10.4, NEAR + .5, v) + .07 * t, pitch: mix(48, pitch, v), turn: turn - 60 * (1 - v) + (x.kind === 'open' ? 11 : 7) * t};
+  return {lon: mix(a.lon, x.p.lon, v), lat: mix(a.lat, x.p.lat, v), zoom: mix(10.4, NEAR + .5, v) + .07 * t, pitch: mix(48, pitch, v) - (x.dip ? mix(x.dip[Math.floor(t * 10)], x.dip[Math.floor(t * 10) + 1], t * 10 % 1) : 0), turn: turn - 60 * (1 - v) + (x.kind === 'open' ? 11 : 7) * t};
+}
+// No hill between the camera and the place, nor the camera inside one: the whole way is walked before it is filmed, and where the
+// ground rises into the view the camera looks more from above, easing into it half a second before.
+function reelClear(x) {
+  x.dip = null; const need = [], up = (lon, lat) => reel.map.queryTerrainElevation([lon, lat]) || 0;
+  for (let i = 0; i <= x.s * 10 + 2; i++) {
+    const c = reelCam(x, i / 10), away = 78271.5 * Math.cos(c.lat * rad) / 2 ** c.zoom * 960, z = up(c.lon, c.lat); let p = c.pitch; // 960: how far a camera stands from a map 640 high, in its pixels
+    const hidden = () => { for (let f = .1; f <= 1.05; f += .1) { const d = f * away * Math.sin(p * rad) / 111200, a = (c.turn + 180) * rad; if (up(c.lon + Math.sin(a) * d / Math.cos(c.lat * rad), c.lat + Math.cos(a) * d) + 60 + 200 * f > z + f * away * Math.cos(p * rad)) return true; } };
+    while (p > 20 && hidden()) p -= 2; need.push(c.pitch - p);
+  }
+  const near = (list, i, fn) => fn(list.slice(Math.max(0, i - 5), i + 6)), most = need.map((_, i) => near(need, i, l => Math.max(...l))); x.dip = most.map((_, i) => near(most, i, l => l.reduce((a, v) => a + v, 0) / l.length));
 }
 function reelAim(c, dt) {
   const {map} = reel, land = map.queryTerrainElevation([c.lon, c.lat]) || 0; reel.land = dt ? mix(reel.land, land, 1 - Math.exp(-dt * 5)) : land;
@@ -120,7 +131,7 @@ const reelLine = (c, to) => ['step', ['line-progress'], c, Math.min(.9999, Math.
 async function reelFrame(x, t, first) {
   const {map} = reel; reelLight(x, t);
   // Seen from straight above first, so the hills on every side are known when the view is chosen.
-  if (first) { map.setLayoutProperty('stops', 'visibility', x.kind === 'road' ? 'none' : 'visible'); if (x.p) { reelAim({...x.p, zoom: 9.6, pitch: 0, turn: 0}); await reelTiles(9000); x.view = openTo(x.p, 20); if (x.kind !== 'open') reelAim(reelCam(x, 0)); } }
+  if (first) { map.setLayoutProperty('stops', 'visibility', x.kind === 'road' ? 'none' : 'visible'); if (x.p) { reelAim({...x.p, zoom: 9.6, pitch: 0, turn: 0}); await reelTiles(30000); x.view = openTo(x.p, 20); reelClear(x); if (x.kind !== 'open') reelAim(reelCam(x, 0)); } }
   const d = x.kind === 'road' ? ease(part(t, .2, 3.4)) : 1; if (d !== reel.drawn) { reel.drawn = d; map.setPaintProperty('trip-edge', 'line-gradient', reelLine('#0a171b', d)); map.setPaintProperty('trip', 'line-gradient', reelLine('#ffd166', d)); }
   reelAim(reelCam(x, t), first ? 0 : 1 / RFPS); await reelTiles(first ? 9000 : 1500); if (reel) { map.redraw(); reelPaint(x, t); }
 }
