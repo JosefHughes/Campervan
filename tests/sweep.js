@@ -185,12 +185,13 @@ const axe = async page => {
 };
 
 // Nothing in Playwright ends an evaluate() that never returns. Says what a frozen page is doing: the functions it is stuck in, or
-// that it only waits for something that never comes. Set up while the page still answers.
+// that it only waits for something that never comes, with the requests still open. Set up while the page still answers.
 const watch = async page => {
   const c = await page.context().newCDPSession(page); await c.send('Debugger.enable');
+  const open = new Set(); page.on('request', r => open.add(r)); for (const e of ['requestfinished', 'requestfailed']) page.on(e, r => open.delete(r));
   return () => new Promise(ok => {
     c.on('Debugger.paused', e => ok('in ' + e.callFrames.slice(0, 5).map(f => `${f.functionName || '?'} ${f.url.split('/').pop()}:${f.location.lineNumber + 1}`).join(' < ')));
-    c.send('Debugger.pause').catch(() => {}); setTimeout(ok, 5000, 'waiting, no script running');
+    c.send('Debugger.pause').catch(() => {}); setTimeout(() => ok('waiting, no script running, open requests: ' + ([...open].slice(-5).map(r => r.url().split('/').slice(-2).join('/')).join(' ') || 'none')), 5000);
   });
 };
 

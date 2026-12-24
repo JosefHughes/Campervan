@@ -67,8 +67,11 @@ async function openTonight(at) {
   // A plain-words ask from the search bar arrives with its filters; they apply once, then the chips take over.
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
+  // On a weak signal one piece of the map can hang for ever: after 5 seconds the places already here answer.
+  let full = false; const places = loadAround(c.lat, c.lon, 1).then(() => { full = true; });
   // The sheet shows first (within a frame of the tap), then the list is built: places, the country (it names its overnight rule) and a paint.
-  await Promise.all([loadAround(c.lat, c.lon, 1), countriesReady.catch(() => {}), new Promise(r => setTimeout(r)), Promise.race([Promise.all([C.photos, reportsIn({s: c.lat - R / 111, n: c.lat + R / 111, w: c.lon - R / 111 / Math.cos(c.lat * rad), e: c.lon + R / 111 / Math.cos(c.lat * rad)}).catch(() => {})]), new Promise(r => setTimeout(r, 300))])]);
+  await Promise.all([Promise.race([places, new Promise(r => setTimeout(r, 5000))]), countriesReady.catch(() => {}), new Promise(r => setTimeout(r)), Promise.race([Promise.all([C.photos, reportsIn({s: c.lat - R / 111, n: c.lat + R / 111, w: c.lon - R / 111 / Math.cos(c.lat * rad), e: c.lon + R / 111 / Math.cos(c.lat * rad)}).catch(() => {})]), new Promise(r => setTimeout(r, 300))])]);
+  if (!full && ![...POI.values()].some(p => C.TYPES[p.t]?.group === 'sleep' && hav(c, p) <= R)) await places;
   // Place tiles read before the service worker took over were never saved: save them now, so the next answer works offline too.
   window.caches?.open('still-tiles').then(t => tiles.forEach((v, id) => Array.isArray(v) && t.match('data/t/' + id + '.json').then(h => h || t.add('data/t/' + id + '.json')))).catch(() => {});
   // Closed with Back, another screen opened, or a newer list asked for (a town searched while the last one loaded): this answer is stale.
@@ -110,6 +113,8 @@ async function openTonight(at) {
   if (bed) $('tStay').onclick = () => { drill(); openStay(bed); };
   if (bed) $('tMove').onclick = () => { drill(); openMove(); };
   if (list.length) navSafe(list[0][0]);
+  // The rest arrived after all: the whole list, unless this one is already in use.
+  if (!full) { let used = false; sheet.addEventListener('pointerdown', () => { used = true; }, {once: true}); places.then(() => !used && seq === tseq && sheet.classList.contains('on') && $('tfil') && !sheetStack.length && openTonight(at)); }
   if (navigator.serviceWorker?.controller) Promise.all([need('been'), need('keep')]).then(ok => ok.every(Boolean) && offerArea(c, at?.name)); // been.js brings the line's words
   $('tfb').onclick = () => feedback('tonight');
   if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
