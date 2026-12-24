@@ -1,5 +1,5 @@
 name: Trial of the website reader
-# 2: the finished reader, Sweden with it
+# 3: Swedish words apart from the others, and a second go at slow sites
 on:
   push:
     branches: [claude/project-thread-bm3raj]

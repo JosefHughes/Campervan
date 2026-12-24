@@ -101,9 +101,14 @@ class Page(HTMLParser):
         if self.href: self.atext.append(d)
 
 
-def get(url):
+def get(url, tries=2):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html', 'Accept-Language': 'en,sv,de,fr,nl,da,no,fi'})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    try: r = urllib.request.urlopen(req, timeout=TIMEOUT)
+    except urllib.error.HTTPError: raise
+    except OSError:  # a slow or broken connection gets one more go
+        if tries < 2: raise
+        time.sleep(5); return get(url, 1)
+    with r:
         if 'html' not in (r.headers.get('Content-Type') or ''): return '', url
         b = r.read(MAXB); cs = r.headers.get_content_charset() or (re.search(rb'charset=["\']?([\w-]+)', b[:3000]) or [None, b'utf-8'])[1].decode()
         try: return b.decode(cs, 'replace'), r.geturl()
@@ -185,7 +190,7 @@ def check_host(host, urls, names, today, onsite={}):
             out[u].update(season(txt, today) or {})
             # A town's or a chain's site has pages about much else: there only those that name the place count.
             own = texts if urllib.parse.urlsplit(u).path.strip('/') == '' else [x for x in texts if names_it(x, *names[u])]
-            if u in onsite: out[u].update({**(price(own, today, onsite[u]) or {}), **(facilities(own) or {})})
+            if u in onsite: out[u].update({**(price(own, today, onsite[u]) or {}), **(facilities(own, onsite[u]) or {})})
     if len(urls) > 1:  # a chain's or a town's site: a sentence that stands on several of its pages, or on the only page read, is about no one place
         n = Counter(q for v in out.values() if v for q in (v.get('oq'), v.get('pq'))); lone = sum(v is not None for v in out.values()) < 2
         for v in out.values():
@@ -206,7 +211,7 @@ def main(limit, box):
             if r[0] in ('camp', 'mh') and isinstance(r[4], dict) and r[4].get('website'):
                 w = r[4]['website'].split(';')[0].strip(); w = w if re.match(r'https?://', w) else 'https://' + w
                 where[w].add(r[3])
-                c = next((c for c in LANDS if inside[c](r[1], r[2])), None) or next((c for c in LANDS if urllib.parse.urlsplit(w).netloc.endswith('.' + LANDS[c][0])), None)
+                c = next((c for c in LANDS if urllib.parse.urlsplit(w).netloc.endswith('.' + LANDS[c][0])), None) or next((c for c in LANDS if inside[c](r[1], r[2])), None)
                 if c: onsite[w] = LANDS[c][1]
     hosts = defaultdict(list)
     for u in list(where)[:limit]:

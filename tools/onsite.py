@@ -1,7 +1,7 @@
 """What a night costs for a van and what is there, read from the visible text of a campsite's own website: Swedish,
 Norwegian, Danish and Finnish ones, and the English and German ones beside them. price(pages, today, currency) gives {"pr": [lowest, highest, year], "pq": quote} a
 night, highest 0 when the page says "from" and year 0 when it names none, with "cu": currency when it is not SEK and "two": 1 when the site asks a fee for each adult and
-one for the pitch, and the price is those for two adults; facilities(pages) gives {"has": {tag: quote}} with the tags of OpenStreetMap. Only plain words about a van's own
+one for the pitch, and the price is those for two adults; facilities(pages, currency) gives {"has": {tag: quote}} with the tags of OpenStreetMap. Only plain words about a van's own
 pitch count: cabins, tents, season tenants, day visitors, extra guests, quick stops and old years answer nothing, and a tap or toilet somewhere else is
 not one here. A table row is one line with tabs between its cells (web_check.Page). Used by web_check.py.
 Usage: python3 tools/onsite.py  (self-test)"""
@@ -12,17 +12,31 @@ I = re.I
 VAN = re.compile(r'husbil|husvagn|\bhusv|ställ-?\s?plats|campingplats(?!en)|campingtomt|\btomt(?:er|en)?\b|elplats|el-plats|motorhome|motor ?home|campervan|camper ?van|\bcamper\b|caravan|\brv\b|mobile home pitch|\bpitch|wohnmobil|wohnwagen|stellpl|bobil|bubil|campingvogn|autocamper|oppstillingsplas|campingpla[sd]s(?!en)|matkailuau|matkailuvau|matkailuajon|asuntovau|asuntoau|(?:vaunu|auto|karavaani)paik', I)
 RIG = re.compile(r'husbil|husvagn|\bhusv|motor ?home|camper|caravan|\brv\b|wohn|\bbil\b|bobil|bubil|campingvogn|matkailu(?:au|vau|ajon)|asunto(?:au|vau)|vaunu', I)
 # What else a campsite sells, and what is not one night for one van. A line about it is no answer, and it ends the van's part of a price list.
-CABIN = re.compile(r'stug|cabin|cottage|hytt|hütte|ferienh|ferienw|\brum\b|\brums|\broom|bedroom|sovrum|zimmer|vandrarhem|hostel|hotel|lägenhet|apartment|villa|glamping|badrum|bathroom|egen dusch|relaxavd|sovutrym|toilet use|bungalow|lodge|\bbädd|\bbett|\bbeds?\b|mobilheim|uthyrningsv|hyrhusv|hyrvagn|husvagnsuthyrning|koja|\btipi|barack|chalet|våning|boende i|logi(?:plats\w*)?\b|logement|sängplats|b&b|frukost|breakfast|værelse|\brom\b|leilighet|lejlighed|\bseng|mobile ?home(?! pitch)|rorbu|frokost|morgenmad|motell|feriebolig|feriehus|sommerhus|utleie|udlej|\ble[ij]e a[vf]|mökk|\baitta|\baitat|huone|\w+seng\b|parabol|sovesofa|på stua|\btupa|majoitus|vuode|aami?ai|aamupala|vuokra|liinava|kesäasun', I)
-TENT = re.compile(r'\btält|\btent|\bzelt|cykl|bicycl|cyclist|\bbike|\bmc\b|motorcy|vandrare|hikers?\b|hammock|hängmat|vindskydd|\btelt|\bsykl|\bsykkel|cykel|hengekøy|hængekøj|shelter|lavvo|gapahuk|pyöräil|\bmp\b', I)
+CABIN = re.compile(r'stug|cabin|cottage|hytt|hütte|ferienh|ferienw|\brum\b|\brums|\broom|bedroom|sovrum|zimmer|vandrarhem|hostel|hotel|lägenhet|apartment|villa|glamping|badrum|bathroom|egen dusch|relaxavd|sovutrym|toilet use|bungalow|lodge|\bbädd|\bbett|\bbeds?\b|mobilheim|uthyrningsv|hyrhusv|hyrvagn|husvagnsuthyrning|koja|\btipi|barack|chalet|våning|boende i|logi(?:plats\w*)?\b|logement|sängplats|b&b|frukost|breakfast', I)
+TENT = re.compile(r'\btält|\btent|\bzelt|cykl|bicycl|cyclist|\bbike|\bmc\b|motorcy|vandrare|hikers?\b|hammock|hängmat|vindskydd', I)
 OTHER = re.compile(r'säsongs?-?\s?(?:plats|gäst|camp|hyr|avgift|kort|tomt)|helsäsong|halvsäsong|(?:hel|höst|vår|vinter|sommar|års?)-?(?:säsong(?!en)|plats|camping|uppställ|förvaring|parkering|abonn)|säsongsuppst|(?:för|per|hela|/) ?säsong|/ ?säs|per season|season pitch|seasonal|saisonpl|dauer|långtid|long.?term|'
                    r'månad|\bmån\b|/mån|month|monat|vecka|veckor|\bv\.|weeks?\b|weekly|woche|\bår\b|året(?! runt)|/år|årsavg|medlem|member|mitglied|kwh|/ ?h\b|timm|\btim\b|hour|stunde|minut|\bmin\b|'
                    r'uppställ|förvaring|storage|avställ|extra|ytterligare|additional|tillägg|surcharge|zusätz|per person|/person|/pers|per pers|p\.p|vuxen|vuxna:|\badults?:|\bbarn\b|child|ungdom|kinder|erwachs|besök|visitor|dagsgäst|dagcamp|day visit|dagpark|\bhund|\bdogs?\b|\bhaustier|'
                    r'dusch|shower|tvätt|laundry|wasch|tork|bastu|sauna|förtält|awning|vorzelt|\bbåt|\bboat|boot|kanot|canoe|kajak|kayak|gästhamn|gästbrygg|harbou?r|bryggpl|personbil|släp|trailer|fiske|fishing|golf|pool|\bbad\b|inträde|entrance fee|biljett|ticket|ved\b|ved(?:säck|korg)|firewood|lakan|sängkl|ändring|dubbel|double|linen|handduk|towel|städ|cleaning|'
                    r'quick ?stop|snabbstopp|kvick|deposition|deposit|kaution|avbok|cancel|storn|bokningsavg|e-post|tillval|optional|kampanj|förbok|visning|säljes|till salu|for sale|booking fee|expeditionsavg|\bavgift tas|faktur|straff|kontroll|böter|rabatt|discount|erbjud|paket|package|weekend|\bpass(?:et)?\b|husbilspass|endast bokning|minst \d|helg|midsommar|midsummer|valborg|påsk|kristi|festival|marknad|event|presentkort|voucher|'
-                   r'laddning|ladda|charging|elbil|gasol|wifi|wi-fi|nyckel|\bkey|camping ?key|tömning|latrin|\bdump|toalett|toilet|(?<!vid )vatten\b|(?<!by the )water\b|konferens|lokal|hyra|\brent|grupp|group|dygnskort|fika|brunch|buff|konsert|kaffe|meny|lunch|pizza|öl\b|vin\b|'
-                   r'sesong|sæson|fastligg|kausi|kesä(?:paik|kuuk)|talvi(?:paik|säil)|vuosi|vuode[nks]|kuukau|/ ?kk\b|viikko|viikon|\bvko\b|\buker?\b|\buger?\b|/ ?(?:uke|uge)\b|måned|\bmdr?\b|opplag|opbevar|säilyt|ekstra|lisä(?:henk|maks|vuode)|tillegg|tillæg|voks[en][en]|\bbørn|aikui|\blap(?:si|set)|henkilö|\bhlö|perso[na]|\bpers\b|besøg|gjest|gæst|vieras|päiväkäv|koira|lemmik|'
-                   r'dusj|\bbruse|suihku|vask|pesu|kuivaus|tørke|tørre|badstu|\bbåd|\bjolle|\bvene|laituri|havne?plads|havnepenge|fisk[ek]|kalast|adgangskort|entré|pääsyma|pääsylip|lippu|\bved\b|brensel|brænde|polttopuu|lakana|pyyhe|sengetøy|sengelin|siivo|rengøring|rengjøring|varausmaksu|booking(?:avgift|gebyr)|gebyr for|depositum|pantti|avbestil|afbestil|peruutus|alennus|\brabat|tilbud|pakke|paketti|tarjous|weekend|helg|pinse|påske|juhannus|jul\b|'
-                   r'camper ?clean|linja-auto|\bsalg|selges|sælges|myydään|skipass|heiskort|liftkort|\d\d? ?(?:nights|nætter|netter|dage|dager|days|yötä)\b|ef?tter \d+|\blade|opplading|opladning|lataus|\bgas|kaasu|nøgle|nøkkel|avain|tømm|tømn|tyhjen|\bvand\b|\bvann\b|\bleie\b|\ble?je\b|gruppe|ryhmä|\btimer?\b|/ ?time|tunti|tunnin|\bh\b|kaffe|kahvi|middag|aftensmad|\bmat\b|ruoka|lounas|olut|øl\b|konsert|jäsen|\bbøde|\bbot\b|parkeringsgeb', I)
+                   r'laddning|ladda|charging|elbil|gasol|wifi|wi-fi|nyckel|\bkey|camping ?key|tömning|latrin|\bdump|toalett|toilet|(?<!vid )vatten\b|(?<!by the )water\b|konferens|lokal|hyra|\brent|grupp|group|dygnskort|fika|brunch|buff|konsert|kaffe|meny|lunch|pizza|öl\b|vin\b', I)
+
+
+def more(r, words):
+    return re.compile(r.pattern + '|' + words, I)
+
+
+# The same on Norwegian, Danish and Finnish pages, kept apart because some of these words mean something else in Swedish.
+FAR_CABIN = more(CABIN, r'værelse|\brom\b|leilighet|lejlighed|\bseng|mobile ?home(?! pitch)|rorbu|frokost|morgenmad|motell|feriebolig|feriehus|sommerhus|utleie|udlej|\ble[ij]e a[vf]|mökk|\baitta|\baitat|huone|\w+seng\b|'
+                        r'parabol|sovesofa|på stua|\btupa|majoitus|vuode|aami?ai|aamupala|vuokra|liinava|kesäasun')
+FAR_TENT = more(TENT, r'\btelt|\bsykl|\bsykkel|cykel|hengekøy|hængekøj|shelter|lavvo|gapahuk|pyöräil|\bmp\b')
+FAR_OTHER = more(OTHER, r'sesong|sæson|fastligg|kausi|kesä(?:paik|kuuk)|talvi(?:paik|säil)|vuosi|vuode[nks]|kuukau|/ ?kk\b|viikko|viikon|\bvko\b|\buker?\b|\buger?\b|/ ?(?:uke|uge)\b|måned|\bmdr?\b|opplag|opbevar|säilyt|ekstra|'
+                        r'lisä(?:henk|maks|vuode)|tillegg|tillæg|voks[en][en]|\bbørn|aikui|\blap(?:si|set)|henkilö|\bhlö|perso[na]|\bpers\b|besøg|gjest|gæst|vieras|päiväkäv|koira|lemmik|dusj|\bbruse|suihku|vask|pesu|kuivaus|'
+                        r'tørke|tørre|badstu|\bbåd|\bjolle|\bvene|laituri|havne?plads|havnepenge|fisk[ek]|kalast|adgangskort|entré|pääsyma|pääsylip|lippu|\bved\b|brensel|brænde|polttopuu|lakana|pyyhe|sengetøy|sengelin|siivo|'
+                        r'rengøring|rengjøring|varausmaksu|booking(?:avgift|gebyr)|gebyr for|depositum|pantti|avbestil|afbestil|peruutus|alennus|\brabat|tilbud|pakke|paketti|tarjous|weekend|helg|pinse|påske|juhannus|jul\b|'
+                        r'camper ?clean|linja-auto|\bsalg|selges|sælges|myydään|skipass|heiskort|liftkort|\d\d? ?(?:nights|nætter|netter|dage|dager|days|yötä)\b|ef?tter \d+|\blade|opplading|opladning|lataus|\bgas|kaasu|nøgle|'
+                        r'nøkkel|avain|tømm|tømn|tyhjen|\bvand\b|\bvann\b|\bleie\b|\ble?je\b|gruppe|ryhmä|\btimer?\b|/ ?time|tunti|tunnin|\bh\b|kaffe|kahvi|middag|aftensmad|\bmat\b|ruoka|lounas|olut|øl\b|konsert|jäsen|\bbøde|'
+                        r'\bbot\b|parkeringsgeb')
 MONEY = re.compile(r'(?<![\d.,:/])(?<!\d )(?:(\d{2,3}) ?[-–] ?)?(\d{1,2}[ .]\d{3}|\d{2,5})(?:[,.]00)?\s*(?:kr\b|kronor|sek\b|:-|;-|,-)|\b(?:sek|kr)\.?\s?(\d{2,5})(?![\d-])', I)
 # In the currency of the country: a page that also names a price in another one means the same night.
 COIN = {'SEK': MONEY, **{c: re.compile(MONEY.pattern.replace('sek', c.lower()).replace(',-)', r',-|\.-|kroner)').replace(r'(\d{2,5})(?![\d-])', r'(\d{2,5})(?: ?[-–] ?(\d{3}))?(?![\d-]|\.\d)'), I) for c in ('NOK', 'DKK')},
@@ -68,14 +82,14 @@ def adults(pages, today, cur):
             ys = [int(y) for y in YEAR.findall(s) if int(y) <= today.year + 1]
             if ys and not amounts(s, cur) and len(s) < 80: year = max(ys)
             for r in (ADULT, PITCH):
-                if not r.match(s) or MORE.search(s) or len(s) > 160 or r is PITCH and TENT.search(s) and not RIG.search(s): continue
+                if not r.match(s) or MORE.search(s) or len(s) > 160 or r is PITCH and FAR_TENT.search(s) and not RIG.search(s): continue
                 am, said = amounts(s, cur), s
                 for j in range(i + 1, min(i + 5, len(ls))) if not am and not re.search(r'\b0(?:[.,]00)? ?(?:kr|dkk|nok|€)', s, I) else ():  # the amounts stand on the line, or just below
-                    if (ADULT.match(ls[j]) or PITCH.match(ls[j]) or TENT.search(ls[j]) or MORE.search(ls[j]) or re.search(r'børn|barn|child|laps|strøm|\bel\b|sähkö|electric|hund|\bdog', ls[j], I)): break
-                    more = amounts(ls[j], cur)
-                    if am and not more: break
-                    if more and not am: said = s.rstrip(' :') + ': ' + ls[j]
-                    am = am + more
+                    if (ADULT.match(ls[j]) or PITCH.match(ls[j]) or FAR_TENT.search(ls[j]) or MORE.search(ls[j]) or re.search(r'børn|barn|child|laps|strøm|\bel\b|sähkö|electric|hund|\bdog', ls[j], I)): break
+                    below = amounts(ls[j], cur)
+                    if am and not below: break
+                    if below and not am: said = s.rstrip(' :') + ': ' + ls[j]
+                    am = am + below
                 if am: seen[r].append((i, am, max(ys or [year]), said))
         for i, am, y, q in seen[PITCH]:
             near = [a for a in seen[ADULT] if abs(a[0] - i) < 12 and (a[2] == y or not a[2] or not y)]
@@ -101,22 +115,23 @@ def price(pages, today, cur='SEK'):
 
 
 def direct(pages, today, cur):
+    cabin, tent, other = (CABIN, TENT, OTHER) if cur == 'SEK' else (FAR_CABIN, FAR_TENT, FAR_OTHER)
     per = 10 if cur == 'EUR' else 1  # a krona is about a tenth of a euro
     found = {}  # year: [(amount, "from", quote)]
     for text in pages:
         about, night, priced, year, left = '', False, False, 0, 0  # what the lines below a heading are about, and how long that lasts
         for s in lines(text):
             row = NONM.sub(' ', re.sub(r'\s*\t[\s\t]*', ' · ', s).strip(' ·-–•✔✓')); row = re.sub(r'(\d,)$', r'\1-', re.sub(r'[.…]{3,}', '…', row)); say, row = row, WITH.sub(' ', row); ys = [int(y) for y in YEAR.findall(row) if int(y) <= today.year + 1]; am = [a for a in amounts(row, cur) if 60 <= a * per <= 900]
-            parts = re.split(r'[,;] ', row); tent = [TENT.search(x) and not RIG.search(x) and bool(amounts(x, cur)) for x in parts]
-            if any(tent) and not all(tent): row = ', '.join(x for x, t in zip(parts, tent) if not t); am = [a for a in amounts(row, cur) if 60 <= a * per <= 900]  # "van 390 kr, tent 350 kr"
-            van, off = VAN.search(row), CABIN.search(row) or OTHER.search(row) or re.search(r'julbord|golf', say, I) or TENT.search(row) and not RIG.search(row)
+            parts = re.split(r'[,;] ', row); camp = [tent.search(x) and not RIG.search(x) and bool(amounts(x, cur)) for x in parts]
+            if cur != 'SEK' and any(camp) and not all(camp): row = ', '.join(x for x, t in zip(parts, camp) if not t); am = [a for a in amounts(row, cur) if 60 <= a * per <= 900]  # "van 390 kr, tent 350 kr"
+            van, off = VAN.search(row), cabin.search(row) or other.search(row) or re.search(r'julbord|golf', say, I) or tent.search(row) and not RIG.search(row)
             priced = priced or bool(PRICES.search(row))
             if not am:
                 if amounts(row, cur): continue  # a month, a season or a small extra
                 if len(row) > 160: about = '' if off else about; continue
                 if ys and (PRICES.search(row) or len(row) < 40): year = max(ys); night = False
                 if NIGHT.search(row): night = True
-                if PRICES.search(row) and OTHER.search(row): about = ''
+                if PRICES.search(row) and other.search(row): about = ''
                 if van and not off and len(row) < 90: about, left = row, 8
                 elif off and len(row) < 90: about = ''
                 continue
@@ -150,29 +165,35 @@ HAS = {
 HAS = {k: re.compile(v, I) for k, v in HAS.items()}
 HAVE = re.compile(r'servicehus|servicebyg|service ?house|service building|sanitets?(?:hus|byg|anl)|\bvi har\b|\bfinns\b|tillgång|tillgänglig|\bingår\b|erbjud|inkl|innehåll|utrusta|välutr|\bfräsch|nyrenov|\bfri(?:a|tt)?\b|we have|there (?:is|are)|access|availab|includ|offer|equipped|we provide|free\b|modern|\bfacilit|bekväm|wir haben|vorhanden|verfüg|inklusive|gemensam|shared|kostar|\d ?(?:st\b|kr\b|:-|sek)|possib|möjlig|\bkan\b|\bcan\b|vi tilby|\bdet er\b|\bder er\b|\ber der\b|tilgang|adgang|tilgjengelig|tilgængelig|inklud|gratis|mulig|utstyrt|udstyret|felles|fælles|löyty|käytössä|käytettäv|sisält|\bsis\.|mahdolli|tarjo|kuuluu|kuuluvat|varustet|ilmai|meillä on|alueella on|paikalla on|\bon (?:myös|suihku|wc|sähkö|vessa|käymälä|juoma)|\bfin(?:nes|des|ns|n)\b|koster', I)
 # A sentence that says no, is about somewhere or someone else, or lays down a rule.
-NO = re.compile(r'\b(?:inga?|ingen|ingenting|kommer vi|kan vara|kan ha|may (?:be|have)|volontär|inget|ej|inte|icke|saknas?|saknar|utan|no|not|without|none|kein\w*|nicht|ohne|förbj\w*|forbidden|prohibited|stängd\w*|closed|avstäng\w*|trasig\w*|tyvärr|unfortunately|planer\w*|kommer att|will be|ikke|intet|uden|uten|mangler|stengt|lukket|dessverre|desværre|ei|eivät|eikä|ilman|puuttu\w*|kielletty|valitettavasti|suljettu|tulossa|ikkje|manglar|forbud\w*|finn din|ofte|kommer til å)\b', I)
-AWAY = re.compile(r'\bkm\b|\d ?m(?:eter|etres?)?\b (?:från|bort|away|from)|promenad|avstånd|\bwalk|torrdass|närmaste|nearest|nearby|i närheten|i samhället|\bi byn|in town|centrum|badplats|\bstranden\b|\bbeach|restaurang|restaurant|\bcaf|kiosk|\bpub\b|butik|\bshop|museum|bensin|\brastplats|simhall|varuhus|landbadet|\bpool|gästhamn|\bbåt|\bboat|\bhamnen|festival|idrott|sporthall|omklädning|konferens|personal|\bstaff|\bhund|\bdogs?\b|säsongs|season|leirsted|medlem|member|elbil|electric car|laddbox|laddstation|\bladd|\d ?m(?:eter)? (?:fra|unna|væk|päässä)|metrin päässä|gå-?afstand|gåavstand|nærmeste|i nærhe[td]en|i byen|sentrum|svømmehal|gjestehavn|gæstehavn|\bbåd|sejler|marina\b|kävely|\blähi(?:n|mm|mpä)|keskusta|uimaran|ravintola|kahvila|\bkauppa|huoltoasema|kylpylä|koira|jäsen|kausi|sesong|sæson|sähköauto|lataus|\bvene|laituri|shelter|\bbutikk|offentlig|kommunal|over gat[ea]|over vejen|vinterlag|museo|henkilökun|personale|ansatte', I)
+NO = re.compile(r'\b(?:inga?|ingen|ingenting|kommer vi|kan vara|kan ha|may (?:be|have)|volontär|inget|ej|inte|icke|saknas?|saknar|utan|no|not|without|none|kein\w*|nicht|ohne|förbj\w*|forbidden|prohibited|stängd\w*|closed|avstäng\w*|trasig\w*|tyvärr|unfortunately|planer\w*|kommer att|will be)\b', I)
+AWAY = re.compile(r'\bkm\b|\d ?m(?:eter|etres?)?\b (?:från|bort|away|from)|promenad|avstånd|\bwalk|torrdass|närmaste|nearest|nearby|i närheten|i samhället|\bi byn|in town|centrum|badplats|\bstranden\b|\bbeach|restaurang|restaurant|\bcaf|kiosk|\bpub\b|butik|\bshop|museum|bensin|\brastplats|simhall|varuhus|landbadet|\bpool|gästhamn|\bbåt|\bboat|\bhamnen|festival|idrott|sporthall|omklädning|konferens|personal|\bstaff|\bhund|\bdogs?\b|säsongs|season|leirsted|medlem|member|elbil|electric car|laddbox|laddstation|\bladd', I)
 PLACE = re.compile(r'servicehus|servicebyg|service ?house|service building|sanit|facilit|bekväml|\bservice\b|på campingen|på området|campingen (?:har|erbjuder)|at the camp|vi erbjuder|we offer|\bingår|includes|included|ausstattung|husbil|ställplats|motorhome|campingplats|camping pitch|fasilitet|bekvem|på plassen|på pladsen|vi tilby|inkludert|inkluderet|huoltorak|saniteet|palvelut|varustelu|bobil|autocamper|matkailuau|campingplass|campingplads|caravan-?(?:alue|paik)', I)
 HOUSE = re.compile(CABIN.pattern.replace('|boende i', ''), I)
+FAR_NO = re.compile(NO.pattern + r'|\b(?:ikke|intet|uden|uten|mangler|stengt|lukket|dessverre|desværre|ei|eivät|eikä|ilman|puuttu\w*|kielletty|valitettavasti|suljettu|tulossa|ikkje|manglar|forbud\w*|finn din|ofte|kommer til å)\b', I)
+FAR_AWAY = more(AWAY, r'\d ?m(?:eter)? (?:fra|unna|væk|päässä)|metrin päässä|gå-?afstand|gåavstand|nærmeste|i nærhe[td]en|i byen|sentrum|svømmehal|gjestehavn|gæstehavn|\bbåd|sejler|marina\b|kävely|\blähi(?:n|mm|mpä)|'
+                      r'keskusta|uimaran|ravintola|kahvila|\bkauppa|huoltoasema|kylpylä|koira|jäsen|kausi|sesong|sæson|sähköauto|lataus|\bvene|laituri|shelter|\bbutikk|offentlig|kommunal|over gat[ea]|over vejen|vinterlag|'
+                      r'museo|henkilökun|personale|ansatte')
+FAR_HOUSE = re.compile(FAR_CABIN.pattern.replace('|boende i', ''), I)
 
 
-def facilities(pages):
+def facilities(pages, cur='SEK'):
+    house, no, away = (HOUSE, NO, AWAY) if cur == 'SEK' else (FAR_HOUSE, FAR_NO, FAR_AWAY)
     got = {}
     for text in pages:
         head, left = '', 0
         for s in lines(text):
             row = re.sub(r'\s*\t[\s\t]*', ' · ', s).strip(' ·-–•✔✓'); short = len(row) < 60; left -= 1
-            if short and (HOUSE.search(row) or re.search(r'varuhus', row, I)): head = ''
+            if short and (house.search(row) or re.search(r'varuhus', row, I)): head = ''
             elif short and PLACE.search(row): head, left = row, 12
             for x in re.split(r'(?<=[a-zåäöæø)]{2}[.!])\s+', row):
-                if len(x) > 400 or '?' in x or HOUSE.search(x) or AWAY.search(x) or re.search(r'töm|tøm|empt', x, I) and re.search(r'\b(?:måste|skall?|must|får|må|skal)\b', x, I) and NO.search(x): continue
+                if len(x) > 400 or '?' in x or house.search(x) or away.search(x) or re.search(r'töm|tøm|empt', x, I) and re.search(r'\b(?:måste|skall?|must|får|må|skal)\b', x, I) and no.search(x): continue
                 for k, r in HAS.items():
                     if k in got: continue
                     m = r.search(x)
                     if not m: continue
                     if re.search(r'må ikke|må kun|forbud', x, I): continue
                     if k == 'drinking_water' and re.search(r'fisk[ei]|laks|ørre[td]|coliform|foruren', x, I) or k == 'sanitary_dump_station' and re.search(r'gråva|spillva|spildeva|harmaa|grey ?water', x, I) and not re.search(r'toal|toil|septi|kem|kjem|chem|kasset|cassette|svart|sort|black|latr|\bwc', x, I): continue
-                    if NO.search(x) and not (k == 'power_supply' and re.search(r'\bmed (?:och|eller|og|/) ?(?:utan|uten|uden)|utan (?:och|eller) med|(?:med|m/|inkl\w*\.?|with|including) ?(?:el|strøm|straum|electric\w*)\b', x, I)): continue
+                    if no.search(x) and not (k == 'power_supply' and re.search(r'\bmed (?:och|eller|og|/) ?(?:utan|uten|uden)|utan (?:och|eller) med|(?:med|m/|inkl\w*\.?|with|including) ?(?:el|strøm|straum|electric\w*)\b', x, I)): continue
                     if HAVE.search(x) or k == 'power_supply' and VAN.search(x) or k in ('sanitary_dump_station', 'drinking_water') and VAN.search(x): got[k] = cut(x, m.start())
                     elif short and left > 0 and head: got[k] = cut(head.rstrip(' :') + ': ' + x) if head != row else cut(x)
     return {'has': got} if got else None
@@ -192,16 +213,18 @@ def selftest():
            ('DKK', 'Priser 2027\nPris pr. nat · Lavsæson · Højsæson\nVoksen\t95,00 kr.\t110,00 kr.\nBarn\t50 kr.\nPladsgebyr\t50,00 kr.\t80,00 kr.', [240, 300, 2027], 1), ('DKK', 'Autocamper 150 kr. pr. døgn', [150, 150, 0], 0), ('DKK', 'Pladsgebyr autocamper 80 kr. pr. nat', None, 0), ('DKK', 'Autocamper: 2 nætter 399 kr.', None, 0),
            ('EUR', 'Asuntoauto / vaunu paikka: 20,00 € /vrk (ei henkilömaksuja)', [20, 20, 0], 0), ('EUR', 'Caravan-paikka (perusmaksu) 20 € / vrk', None, 0), ('EUR', 'Matkailuauto 25,50 €/yö\nMökki 60 €/yö', [26, 26, 0], 0), ('EUR', 'Matkailuauto 25 €/vrk\nHenkilömaksu 5 €', None, 0)]
     got = lambda c, t: (lambda r: (r and r['pr'], r and r.get('two', 0) or 0, r and r['cu']))(price([t], d, c))
-    has = lambda t: sorted((facilities([t]) or {'has': {}})['has'])
+    has = lambda t, cur='SEK': sorted((facilities([t], cur) or {'has': {}})['has'])
     fac = [('Servicehus med dusch och toalett.', ['shower', 'toilets']), ('Vi har tyvärr inga toaletter.', []), ('Stuga med wc och dusch finns.', []), ('Campingplats med el 300 kr', ['power_supply']),
            ('Tömning av latrin finns vid servicehuset.', ['sanitary_dump_station']), ('Möjlighet att tömma toalettkassett och fylla på färskvatten.', ['drinking_water', 'sanitary_dump_station']),
            ('Vi har idag ingen toalett eller dusch att erbjuda.', []), ('Tömmning av bärbar toalett kostar 20 kr', ['sanitary_dump_station']), ('Närmaste toalett finns 500 m från platsen.', []), ('Tyvärr kan vi inte erbjuda tömning av toalettank.', []), ('Faciliteter\nToaletter\nDuschar', ['shower', 'toilets']), ('Stugor\nDusch\nToalett', []),
-           ('Alla platser med och utan el för husbil', ['power_supply']), ('Laddning av elbil finns med el från oss', []), ('Får man duscha? Finns toalett?', []), ('Servicebygg med dusj og toalett. Tømmestasjon for bobil.', ['sanitary_dump_station', 'shower', 'toilets']), ('Det er ikkje toalett her.', []), ('Tømmestasjon for gråvann til bobil', []), ('Bad og toilet i servicebygningen, strøm på alle pladser til autocamper', ['power_supply', 'shower', 'toilets']),
-           ('Alueella on suihkut, wc ja juomavesi sekä kemiallisen wc:n tyhjennys.', ['drinking_water', 'sanitary_dump_station', 'shower', 'toilets']), ('We have showers, toilets and a dump station.', ['sanitary_dump_station', 'shower', 'toilets'])]
-    bad = [(t, w, pr(t)) for t, w in cases if pr(t) != w] + [(t, w, has(t)) for t, w in fac if has(t) != w] + [(t, w, got(c, t)) for c, t, w, two in far if got(c, t) != (w, two, w and c)]
+           ('Alla platser med och utan el för husbil', ['power_supply']), ('Laddning av elbil finns med el från oss', []), ('Får man duscha? Finns toalett?', []),
+           ('We have showers, toilets and a dump station.', ['sanitary_dump_station', 'shower', 'toilets'])]
+    fas = [('NOK', 'Servicebygg med dusj og toalett. Tømmestasjon for bobil.', ['sanitary_dump_station', 'shower', 'toilets']), ('NOK', 'Det er ikkje toalett her.', []), ('NOK', 'Tømmestasjon for gråvann til bobil', []), ('NOK', 'Bad og toilet i servicebygningen, strøm på alle pladser til autocamper', ['power_supply', 'shower', 'toilets']),
+           ('NOK', 'Alueella on suihkut, wc ja juomavesi sekä kemiallisen wc:n tyhjennys.', ['drinking_water', 'sanitary_dump_station', 'shower', 'toilets'])]
+    bad = [(t, w, pr(t)) for t, w in cases if pr(t) != w] + [(t, w, has(t)) for t, w in fac if has(t) != w] + [(t, w, has(t, c)) for c, t, w in fas if has(t, c) != w] + [(t, w, got(c, t)) for c, t, w, two in far if got(c, t) != (w, two, w and c)]
     for b in bad: print('FAIL', b)
     assert not bad and pr('Priser 2026\nHusbil 250 kr/dygn', date(2027, 1, 9)) == [250, 250, 2026] and pr('Priser 2026\nHusbil 250 kr/dygn', date(2027, 6, 9)) is None
-    print('onsite selftest ok', len(cases) + len(far) + len(fac))
+    print('onsite selftest ok', len(cases) + len(far) + len(fac) + len(fas))
 
 
 if __name__ == '__main__': selftest()
