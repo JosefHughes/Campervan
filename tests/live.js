@@ -28,7 +28,7 @@ const get = async (path, type) => { try { const r = await fetch(new URL(path, BA
 
   // Photos wait for somebody to look at them (tools/look.py): two days is too long for the traveller who sent one.
   const pics = await get('api/photos', 'json'), ph = pics.ok ? JSON.parse(pics.text) : {};
-  check(pics.ok && !(ph.since < Date.now() - 2 * 864e5), `travellers' photos are looked at within two days (${pics.ok ? `${ph.wait} waiting: python3 tools/look.py look` : pics.status})`);
+  check(pics.ok && !(ph.since && ph.since < Date.now() - 2 * 864e5), `travellers' photos are looked at within two days (${pics.ok ? `${ph.wait} waiting: python3 tools/look.py look` : pics.status})`);
 
   // 2. A traveller on the sun coast finds somewhere to sleep tonight.
   const browser = await chromium.launch();
