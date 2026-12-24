@@ -1,8 +1,8 @@
 """Motorhome places that municipalities and tourist boards list on their own pages (tools/listed.json, read by hand; each
 position checked against the roads, harbours and car parks in Overture Maps). An entry is matched to the nearest place to
-sleep within `within` metres (150 unless it says otherwise), which gets the name, facilities and price it lacked; a place
-the map does not have is added (source 'list'). Both carry _list: {t date read, w who lists it, u its page, has: the tags
-that came from it, all: 1 or open: [first, last month]}. Safe to run again: it first takes back what it gave.
+sleep within `within` metres (150 unless it says otherwise), which gets the name, facilities and price it lacked (rename: 1
+also replaces a name that is not the local one); a place the map does not have is added (source 'list'). Both carry _list:
+{t date read, w who lists it, u its page, has: the tags that came from it, all: 1 or open: [first, last month]}. Safe to run again: it first takes back what it gave.
 Run after merge_osm.py and before near_names.py and clean_places.py."""
 import json, math, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +31,7 @@ def main():
         taken.add(id(r))
         while len(r) < 5: r.append({})
         g = r[4]
-        if not r[3]:
+        if r[3] != e['name'] and (not r[3] or e.get('rename')):
             r[3] = e['name']; named += 1
             for t in ('_near', '_at', '_way'): g.pop(t, None)
         has = [t for t in e['tags'] if t not in g and not (t == 'charge' and g.get('fee') == 'no')]
