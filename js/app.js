@@ -85,6 +85,7 @@ const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat
 const recentRs = (p, days = 365) => (COMM.reports.get(p.k) || []).filter(r => Date.now() - Date.parse(r.created_at) < days * 864e5);
 // Sources are lists of short pieces, each its own text node, so translations stay a handful of phrases.
 const byWho = rs => [`${rs.length} traveller${rs.length > 1 ? 's' : ''},`, agoD((Date.now() - Math.max(...rs.map(r => Date.parse(r.created_at)))) / 864e5)];
+const listTxt = l => ['Listed by', l.w + ',', MON[+l.t.slice(5, 7) - 1] + ' ' + l.t.slice(0, 4)]; // a municipality or tourist board (tools/listed.py)
 const edTxt = g => g._ed ? ['OpenStreetMap, edited', agoD((Date.now() - Date.parse(g._ed)) / 864e5)] : ['OpenStreetMap'];
 const youOn = r => ['You,', fmtDate(r.date)], newest = rs => rs.reduce((a, b) => Date.parse(b.created_at) > Date.parse(a.created_at) ? b : a);
 // Hike-in pitches, shelters and tent fields: no vehicles unless the map says vans or caravans are welcome.
@@ -104,6 +105,7 @@ function overnightInfo(p) {
   // Map data alone never says "allowed": a campsite or motorhome area is likely fine, but nobody has confirmed it.
   if (p.mine && (p.t === 'camp' || p.t === 'mh')) return ['yes', ['You added it']];
   if (g._reg) return ['likely', ['On the official register', `(${g._reg.w}),`, MON[+g._reg.t.slice(5, 7) - 1] + ' ' + g._reg.t.slice(0, 4)]]; // licensed, still not a pitch tonight
+  if (g._list) return ['likely', listTxt(g._list)];
   if (g._dir) return ['unknown', ['Only in a business directory, not yet confirmed']]; // no map, register or word saying camping
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
   const tw = townAt(p), by = tw && ['Local rule:', tw[0]];
@@ -175,8 +177,8 @@ function monthsIn(txt) {
   while ((m = re.exec(txt))) { const a = MS.indexOf(m[1].slice(0, 3).toLowerCase()) / 3, b = MS.indexOf(m[2].slice(0, 3).toLowerCase()) / 3; if (a % 1 || b % 1 || a < 0 || b < 0) continue; o = span(a, b, o || undefined); }
   return o;
 }
-// What the place's own website says about when it is open (tools/verify.py, tools/season.py): {open: [first, last month]}, {all: 1} or {shut: 'YYYY-MM'}.
-const saysOpen = g => [g._live, g._web].find(x => x && (x.open || x.shut || x.all)) || {};
+// What the place's own website says about when it is open (tools/verify.py, tools/season.py), or who lists it: {open: [first, last month]}, {all: 1} or {shut: 'YYYY-MM'}.
+const saysOpen = g => [g._live, g._web, g._list].find(x => x && (x.open || x.shut || x.all)) || {};
 function openMonths(p) {
   if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = saysOpen(g); let o = null;
   // Own website beats the map: its season months, shut until the month it reopens, or open all year

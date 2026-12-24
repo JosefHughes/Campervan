@@ -40,7 +40,7 @@ def verdict(r):
     n, g = r[3] or '', r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
     if CLOSED.search(n): return 'closed'
     if grouponly(r, g): return 'other'
-    if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_reg'): return ''   # mapped by a person, or on an official register
+    if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_reg') or g.get('_list'): return ''   # mapped by a person, on an official register or a tourist board's list
     w = host(g.get('website')); camp = bool(CAMPW.search(n) or CAMPW.search(w.split('/')[0]))
     if OFFICE.search(n.strip()) or re.search(r"picnic|piknik", n + ' ' + w, re.I): return 'other'
     if not camp and (OTHER.search(n) or OTHER.search(w.split('/')[0])): return 'other'

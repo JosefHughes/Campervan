@@ -395,6 +395,8 @@ StillI18n({
     "Only in a business directory, not yet confirmed": "Alleen in een bedrijvengids, nog niet bevestigd",
     "Official register and its own website agree,": "Officieel register en eigen website komen overeen,",
     "Winter opening: not known yet": "Winteropening: nog niet bekend", "Many campsites close for winter. Ask before you drive there.": "Veel campings sluiten in de winter. Vraag het na voor je erheen rijdt.", "may be closed in winter": "kan 's winters dicht zijn", "It may be closed for winter. Ask before you drive there.": "Hij kan voor de winter gesloten zijn. Vraag het na voor je erheen rijdt.",
+    "Is something wrong? Verify it.": "Klopt er iets niet? Controleer het.",
+    "Listed by": "Vermeld door",
     "On the official register": "In het officiële register",
     "Overnight likely, not confirmed yet": "Overnachten waarschijnlijk, nog niet bevestigd",
     "Local rule:": "Lokale regel:",

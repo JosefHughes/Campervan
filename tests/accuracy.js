@@ -17,7 +17,7 @@ const LMS = Object.values(C.LM), lmByTile = {}, lmGap = {};
 for (const L of LMS) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) (lmByTile[`${Math.floor(L.lat) + a}_${Math.floor(L.lon) + b}`] ??= []).push(L);
 // Shelters, cabins and a harbour toilet that were once offered as rest areas (issue #209).
 const OFF_ROAD = [[67.0213, 17.077], [67.0053, 17.2369], [58.9702, 18.3248], [60.7687, 15.9244], [59.4808, 12.5344], [60.4962, 15.1644], [59.1633, 17.8808]];
-const sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, dated: 0, reg: 0, web: 0, survey: 0, at: 0, rest: 0, pub: 0};
+const sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, dated: 0, reg: 0, web: 0, survey: 0, at: 0, rest: 0, pub: 0, list: 0};
 for (const f of fs.readdirSync(path.join(D, 't'))) {
   const [la, lo] = f.slice(0, -5).split('_').map(Number), lms = lmByTile[f.slice(0, -5)] || [];
   for (const r of JSON.parse(fs.readFileSync(path.join(D, 't', f)))) {
@@ -32,6 +32,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (!(p1 >= (cu === 'EUR' ? 8 : 80) && p1 <= top && (p2 === 0 || p2 >= p1 && p2 <= top) && (y === 0 || y > 2024)) || !!g._web?.pr !== !!g._web?.pq) fail(`${f}: ${name} website price ${g._web.pr}`);
     for (const [k, q] of Object.entries(g._web?.has || {})) if (g[k] !== 'yes' || !q || q.length > 145) fail(`${f}: ${name} ${k} from its website has no tag or no sentence`);
     if (g._reg && !(DATE.test(g._reg.t) && g._reg.t <= TODAY && g._reg.w && g._reg.s)) fail(`${f}: ${name} register match incomplete`);
+    if (g._list) { n.list++; if (!(DATE.test(g._list.t) && g._list.t <= TODAY && g._list.w && /^https:/.test(g._list.u) && (t === 'mh' || t === 'camp') && g._list.has.every(k => g[k]))) fail(`${f}: ${name} listing incomplete`); }
     if (g._n && !(g._n.length === 3 && g._n.every(m => m === 0 || m >= 10 && m <= 1000))) fail(`${f}: ${name} noise distances ${g._n}`);
     if (g._at) n.at++;
     if ((g._at || g._way) && (name || !g._near || !g._at || g._at === g._near || (g._way && !(t === 'rest' && /^[nesw]$/.test(g._way) && /^E?\d+$/.test(g._at))))) fail(`${f}: ${t} at ${lat},${lon} is told apart by ${g._near}, ${g._at}, ${g._way}`);
@@ -42,6 +43,8 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
   }
 }
 if (n.at < 750) fail(`only ${n.at} unnamed places say their road, lake or street (840 in December 2026): run python3 tools/near_names.py after a job that rebuilds places`);
+const listed = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/listed.json'))).places.length;
+if (n.list !== listed) fail(`${n.list} of ${listed} places in tools/listed.json are in the data: run python3 tools/listed.py, then python3 tools/clean_places.py`);
 if (n.pub < 4000) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,451 in December 2026): run python3 tools/rest_areas.py after a job that rebuilds places`);
 // Closed, non-camp, twin and repeat listings, and sleep.json/index.json in step with the tiles.
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/clean_places.py'), '--check']).toString().trim()); }
@@ -102,7 +105,7 @@ for (const [id, w] of Object.entries(C.WINTER || {})) {
 // ---- scorecard ----
 const pct = x => (100 * x / n.sleep).toFixed(1) + '%';
 const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)})`,
-  `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; own website read: ${n.web}`,
+  `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; listed by a municipality or tourist board: ${n.list}; own website read: ${n.web}`,
   ...execFileSync('python3', ['tools/verify.py', '--count']).toString().trim().split('\n'),
   `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, farthest from a mapped point: ${Object.entries(lmGap).sort((a, b) => b[1] - a[1])[0].map(x => x.toFixed ? x.toFixed(2) + ' km' : x).join(' ')}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];
 console.log(card.join('\n'));

@@ -8,14 +8,14 @@ const KIDTXT = {p: 'playground nearby', s: 'swimming nearby', ps: 'playground an
 const TIERCHIP = p => { const t = TIER[tierOf(p)[0]]; return `<span class="small" style="color:${t[1]};font-weight:600">${t[0].split(':')[0]}</span>`; };
 // Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey), or the official
 // register and the place's own website showing this season agree; Likely = the place's
-// own website within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
+// own website, a register or a tourist board's list within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
 function tierOf(p) {
   const yr = Date.now() - 365 * 864e5, g = p.g || {}, rs = [...(S.reports[p.k] || []).filter(r => !isTip(r)).map(r => r.t), ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r) && !flagged(r.id)).map(r => Date.parse(r.created_at))];
   const d = Math.max(0, ...rs, Date.parse(g.check_date || g['survey:date'] || '') || 0);
   if (d > yr) return ['verified', d];
   const lv = g._live || {}, lt = Date.parse(lv.t || '') || 0; // official register and its own website showing this season agree (tools/verify.py)
   if (lt > yr && !lv.gone && Date.now() - Date.parse(g._reg?.t || '') < 730 * 864e5 && (lv.all || lv.y >= new Date(lt - 90 * 864e5).getFullYear())) return ['verified', lt, 'official'];
-  const lk = Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0); // own website or official register
+  const lk = Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0, Date.parse(g._list?.t || '') || 0); // own website, official register or tourist board
   if (lk > yr) return ['likely', lk];
   return ['unchecked', 0];
 }
@@ -41,7 +41,7 @@ function feeInfo(p) {
   const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), [amountTxt(mine.amount)]];
   const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), [r.amount]]; }
   const g = p.g || {}, wb = g._web; if (wb?.pr) return ['paid', ['Its own website, checked', monTxt(wb.t)], [...webFee(wb), wb.two ? 'a night for two adults' : 'a night', wb.pr[2] && wb.pr[2] < new Date().getFullYear() ? `(${wb.pr[2]})` : ''], wb.pq];
-  if (g.fee === 'no') return ['free', edTxt(g)]; if (g.fee === 'yes' || g.charge) return ['paid', edTxt(g), [g.charge]];
+  const by = g._list?.has.includes('fee') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee === 'yes' || g.charge) return ['paid', by, [g.charge]];
   if (p.t === 'rest' && g._pub && !g.fee) return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }
@@ -95,7 +95,7 @@ function facts(g, stay) {
 // Is it open now? [answer, colour, source, quote, links] from its own website or the map; in winter a campsite that says nothing gets
 // a plain "not known" with the way to ask. Nothing to say: null.
 function openRow(p) {
-  const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w.t ? ['Its own website, checked', monTxt(w.t)] : edTxt(g);
+  const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w === g._list ? listTxt(w) : w.t ? ['Its own website, checked', monTxt(w.t)] : edTxt(g);
   if (s === null || o && !o.some(Boolean)) return null;
   const web = siteOf(g), tel = g.phone?.split(/[;,/]/)[0].trim(), ask = s === 1 ? '' : [tel && `<a class="tap" href="tel:${esc(tel.replace(/[^+\d]/g, ''))}" translate="no">${esc(tel)}</a>`, web && `<a class="tap" href="${esc(web)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
   if (s === -1) return ['Winter opening: not known yet', 'var(--gold)', ['Many campsites close for winter. Ask before you drive there.'], '', ask];
@@ -230,9 +230,9 @@ function openPoi(k) {
     <div class="wph" id="wph"></div><div id="wx"></div>
     <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>
     <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bed ? '' : '<button class="fold" id="pMove">Asked to move?</button>') + '<details class="fold" id="pTools"><summary>More for tonight</summary><button class="fold" id="pPark">Which way to park tonight</button><button class="fold" id="pLevel">Level the van</button><button class="fold" id="pStay">How long can we stay?</button><details class="fold" id="sky" style="display:none"></details></details>' : ''}
-    <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}
+    <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}${g._list ? `<p class="small"><span>Listed by</span> <a class="tap" href="${esc(g._list.u)}" target="_blank" rel="noopener" translate="no">${esc(g._list.w)}</a></p>` : ''}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
-    <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
+    <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : p.src === 'list' ? 'Is something wrong? Verify it.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
     <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small alt" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button><button class="btn small ghost" id="pNote">Write a note</button></div></div>
     <p class="small muted" style="margin:16px 0 0"><span>Emergency:</span> <b>112</b> <span>anywhere in Europe.</span></p>`);
   navSafe(p);

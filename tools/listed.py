@@ -1,0 +1,46 @@
+"""Motorhome places that municipalities and tourist boards list on their own pages (tools/listed.json, read by hand; each
+position checked against the roads, harbours and car parks in Overture Maps). An entry is matched to the nearest place to
+sleep within `within` metres (150 unless it says otherwise), which gets the name, facilities and price it lacked; a place
+the map does not have is added (source 'list'). Both carry _list: {t date read, w who lists it, u its page, has: the tags
+that came from it, all: 1 or open: [first, last month]}. Safe to run again: it first takes back what it gave.
+Run after merge_osm.py and before near_names.py and clean_places.py."""
+import json, math, os
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def main():
+    book = json.load(open(os.path.join(ROOT, 'tools/listed.json'))); tiles, before, had, added, named = {}, {}, {}, 0, 0
+    path = lambda la, lo: os.path.join(ROOT, 'data/t', f'{math.floor(la)}_{math.floor(lo)}.json')
+    for e in book['places']:
+        f = path(e['lat'], e['lon'])
+        if f not in tiles: before[f] = open(f).read(); tiles[f] = json.loads(before[f])
+    for f, rows in tiles.items():
+        for r in rows:
+            g = r[4] if len(r) > 4 and isinstance(r[4], dict) else {}; old = g.pop('_list', None)
+            if not old: continue
+            for k in old['has']: g.pop(k, None)
+            if r[5] == 'list': had[old['u']] = r   # keeps its view, noise and other worked out tags
+        tiles[f] = [r for r in rows if not (len(r) > 5 and r[5] == 'list')]
+    taken = set()
+    for e in book['places']:
+        rows = tiles[path(e['lat'], e['lon'])]; k = math.cos(math.radians(e['lat']))
+        far = lambda r: math.hypot((r[1] - e['lon']) * k, r[2] - e['lat']) * 111320
+        r = min((r for r in rows if r[0] in ('camp', 'mh') and id(r) not in taken), key=far, default=None)
+        if not r or far(r) > e.get('within', 150):
+            r = had.get(e['page']) or ['mh', 0, 0, '', {}, 'list', 35]; r[1:4] = e['lon'], e['lat'], e['name']; rows.append(r); added += 1
+        taken.add(id(r))
+        while len(r) < 5: r.append({})
+        g = r[4]
+        if not r[3]:
+            r[3] = e['name']; named += 1
+            for t in ('_near', '_at', '_way'): g.pop(t, None)
+        has = [t for t in e['tags'] if t not in g and not (t == 'charge' and g.get('fee') == 'no')]
+        g.update({t: e['tags'][t] for t in has})
+        g['_list'] = {'t': book['checked'], 'w': e['by'], 'u': e['page'], 'has': has, **{t: e[t] for t in ('all', 'open') if t in e}}
+    for f, rows in tiles.items():
+        new = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
+        if new != before[f]: open(f, 'w').write(new)
+    print(len(book['places']), 'listed places:', added, 'the map did not have,', len(taken) - added, 'matched,', named, 'given a name')
+
+
+if __name__ == '__main__': main()
