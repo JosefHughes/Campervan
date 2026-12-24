@@ -1,6 +1,6 @@
 """Read each campsite's and motorhome area's own website and note whether it says dogs are welcome, welcome
-on a lead, or not allowed, when it is open (tools/season.py) and, in Sweden so far, what a night costs and what is there
-(tools/onsite.py: "pr", "pq", "has"). Stores {"t": date, "dog": "yes"|"leashed"|"no",
+on a lead, or not allowed, when it is open (tools/season.py) and, in the countries of LANDS, what a night costs and what is there
+(tools/onsite.py: "pr", "pq", "cu", "two", "has"). Stores {"t": date, "dog": "yes"|"leashed"|"no",
 "q": the sentence it says it in, "all": 1 or "open": [first month, last month], "oq": the sentence} as tag "_web"
 on the spot in data/t, and what is there as the map's own tags where the map does not say, so the app can show "Its own website, checked <month>" with the quote.
 Polite: obeys robots.txt, one request at a time per site with a pause, at most CAP pages per site per run,
@@ -101,9 +101,14 @@ class Page(HTMLParser):
         if self.href: self.atext.append(d)
 
 
-def get(url):
+def get(url, tries=2):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html', 'Accept-Language': 'en,sv,de,fr,nl,da,no,fi'})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    try: r = urllib.request.urlopen(req, timeout=TIMEOUT)
+    except urllib.error.HTTPError: raise
+    except OSError:  # a slow or broken connection gets one more go
+        if tries < 2: raise
+        time.sleep(5); return get(url, 1)
+    with r:
         if 'html' not in (r.headers.get('Content-Type') or ''): return '', url
         b = r.read(MAXB); cs = r.headers.get_content_charset() or (re.search(rb'charset=["\']?([\w-]+)', b[:3000]) or [None, b'utf-8'])[1].decode()
         try: return b.decode(cs, 'replace'), r.geturl()
@@ -157,18 +162,24 @@ def outline(country):
     return lambda lon, lat: any(sum((a[1] > lat) != (b[1] > lat) and lon < (b[0] - a[0]) * (lat - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(r, r[1:] + r[:1])) % 2 for r in rings)
 
 
-def check_host(host, urls, names, today, onsite=()):
+# Where a night's price and what is there are read, by the language and the money tools/onsite.py knows.
+LANDS = {'Sweden': ('se', 'SEK'), 'Norway': ('no', 'NOK'), 'Denmark': ('dk', 'DKK'), 'Finland': ('fi', 'EUR')}
+
+
+def check_host(host, urls, names, today, onsite={}):
     """{url: what it says, {} when nothing, or None when the site could not be read}"""
     out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme
     rp = robots(host, scheme)
     if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, f'{scheme}://{host}/'): return {u: None for u in urls}
     deep = len(urls) <= 3  # a site with many spots is a directory: read only each spot's own page
+    down = 0  # addresses in a row that did not answer: after three the whole site is taken to be down
     for u in urls[:CAP]:
+        if down == 3: out[u] = None; continue
         if not rp.can_fetch(UA, u): out[u] = None; continue
         try:
-            body, final = get(u); time.sleep(PAUSE)
-        except Exception:
-            out[u] = None; continue
+            body, final = get(u); time.sleep(PAUSE); down = 0
+        except urllib.error.HTTPError: out[u] = None; down = 0; continue
+        except Exception: out[u] = None; down += 1; continue
         pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
         for v in pages(pg.links, final)[:MOST - 1] if deep else ():
             if not rp.can_fetch(UA, v): continue
@@ -181,11 +192,12 @@ def check_host(host, urls, names, today, onsite=()):
             out[u].update(season(txt, today) or {})
             # A town's or a chain's site has pages about much else: there only those that name the place count.
             own = texts if urllib.parse.urlsplit(u).path.strip('/') == '' else [x for x in texts if names_it(x, *names[u])]
-            if u in onsite: out[u].update({**(price(own, today) or {}), **(facilities(own) or {})})
+            if u in onsite: out[u].update({**(price(own, today, onsite[u]) or {}), **(facilities(own, onsite[u]) or {})})
     if len(urls) > 1:  # a chain's or a town's site: a sentence that stands on several of its pages, or on the only page read, is about no one place
-        n = Counter(v.get('oq') for v in out.values() if v is not None); lone = sum(n.values()) < 2
+        n = Counter(q for v in out.values() if v for q in (v.get('oq'), v.get('pq'))); lone = sum(v is not None for v in out.values()) < 2
         for v in out.values():
             if v and v.get('oq') and (lone or n[v['oq']] > 1): [v.pop(k, None) for k in ('open', 'all', 'oq')]
+            if v and v.get('pq') and n[v['pq']] > 1: [v.pop(k, None) for k in ('pr', 'pq', 'cu', 'two')]
     return out
 
 
@@ -193,7 +205,7 @@ OUT = os.environ.get('WEB_OUT', '/tmp/web_answers.json')
 
 
 def main(limit, box):
-    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); where = defaultdict(set); sweden, onsite = outline('Sweden'), set()
+    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); where = defaultdict(set); inside, onsite = {c: outline(c) for c in LANDS}, {}
     for f in files:
         la, lo = map(int, os.path.basename(f)[:-5].split('_'))
         if not (box[0] <= la < box[1] and box[2] <= lo < box[3]): continue
@@ -201,7 +213,8 @@ def main(limit, box):
             if r[0] in ('camp', 'mh') and isinstance(r[4], dict) and r[4].get('website'):
                 w = r[4]['website'].split(';')[0].strip(); w = w if re.match(r'https?://', w) else 'https://' + w
                 where[w].add(r[3])
-                if urllib.parse.urlsplit(w).netloc.endswith('.se') or sweden(r[1], r[2]): onsite.add(w)
+                c = next((c for c in LANDS if urllib.parse.urlsplit(w).netloc.endswith('.' + LANDS[c][0])), None) or next((c for c in LANDS if inside[c](r[1], r[2])), None)
+                if c: onsite[w] = LANDS[c][1]
     hosts = defaultdict(list)
     for u in list(where)[:limit]:
         h = urllib.parse.urlsplit(u).netloc.lower()

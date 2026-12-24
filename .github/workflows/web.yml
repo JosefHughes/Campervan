@@ -1,6 +1,6 @@
 name: Website check for seasons and dog rules
 # Reads each campsite's and motorhome area's own website twice a month and stores when it is open, what a night costs and
-# what is there (Sweden so far) and what it says about dogs, with the sentences it says it in. Polite crawler (tools/web_check.py). Free.
+# what is there (Nordic countries so far) and what it says about dogs, with the sentences it says it in. Polite crawler (tools/web_check.py). Free.
 on:
   schedule:
     - cron: '41 2 9,24 * *'
