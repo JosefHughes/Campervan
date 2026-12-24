@@ -47,7 +47,10 @@ async function openMove(k) {
   openSheet('<h2>Asked to move?</h2><p class="small muted" id="mLoad">Loading places…</p>');
   if (!k && !bed && !fix()) await new Promise(r => locate(r, r, true));
   const here0 = k && getPoi(k) || (bed && !(fix() && hav(me, bed) > 3) ? bed : here());
-  await Promise.all([loadAround(here0.lat, here0.lon, 1), bed && loadAround(bed.lat, bed.lon, 0), countriesReady.catch(() => {})]);
+  // On a weak signal one piece of the map can hang for ever: after 5 seconds the places already here answer.
+  const all = Promise.all([loadAround(here0.lat, here0.lon, 1), bed && loadAround(bed.lat, bed.lon, 0), countriesReady.catch(() => {})]);
+  await Promise.race([all, new Promise(r => setTimeout(r, 5000))]);
+  if (!waysOut(here0, k || bed?.key).length) await all;
   const p = getPoi(k || bed?.key), cc = countryAt(here0.lat, here0.lon); let list = waysOut(here0, p?.k);
   const min = await minutesTo(here0, list.map(x => x.p));
   if (min) list = list.map((x, i) => ({...x, min: min[i]})).filter(x => x.min != null).sort((a, b) => a.min + a.extra - b.min - b.extra);

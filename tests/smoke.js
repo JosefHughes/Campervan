@@ -510,6 +510,15 @@ console.log('Asked to move at night');
   await page.locator('#oNear').click(); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   await page.evaluate(() => need('move')); // as the service worker would have it, before the signal goes
   const k = await page.evaluate(() => { const k = document.querySelector('#pick .pk').dataset.k, p = getPoi(k); S.checkins.push({ id: 'kx', key: k, lat: p.lat, lon: p.lon, name: p.n || 'Spot', t: Date.now() - 3 * 36e5, date: today(), nights: 1, km: '', spend: '', stay: 'aire' }); save(); refresh(); closeSheet(); return k; });
+  // A piece of the map that hangs: the places already here answer, and the list is made whole when the rest arrives.
+  const stuck = await page.evaluate(() => { const at = bedNow(), id = [...tiles.keys()].find(t => t !== `${Math.floor(at.lat)}_${Math.floor(at.lon)}` && t.split('_').every((v, i) => Math.abs(v - Math.floor(i ? at.lon : at.lat)) <= 1)), get = window.fetch, free = new Promise(ok => { window.arrive = ok; }); tiles.delete(id); window.fetch = async (u, o) => { if (String(u).includes(`/t/${id}.json`)) await free; return get(u, o); }; openMove(); return id; });
+  const shows = sel => page.locator(sel).waitFor({ timeout: 9000 }).then(() => true, () => false);
+  check(stuck && await shows('#mPick'), 'asked to move: answers while a piece of the map hangs ' + stuck);
+  await page.evaluate(() => { closeSheet(); openTonight(); });
+  check(await shows('#tMove'), 'tonight: answers while a piece of the map hangs');
+  await page.evaluate(() => { $('tfil').dataset.old = 1; window.arrive(); });
+  check(await shows('#tfil:not([data-old])') && await page.evaluate(id => Array.isArray(tiles.get(id)), stuck), 'tonight: the list is made whole when the rest arrives');
+  await page.evaluate(() => closeSheet());
   await ctx.setOffline(true);
   await page.locator('#tonightBtn').click(); await page.locator('#tMove').click(); await page.locator('#mPick').waitFor({ timeout: 10000 }); await settled(page);
   const r = await page.evaluate(k => { const ks = [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))], ov = ks.map(x => overnightOf(getPoi(x))); return { n: ks.length, same: ks.includes(k), ov, low: $('mGo').getBoundingClientRect().bottom, nav: document.querySelector('nav').getBoundingClientRect().top }; }, k);
