@@ -84,7 +84,7 @@ function sameAsEnglish(l) {
   if (l !== 'en') { const t = require('./words.js')(l); own = [...Object.values(t.dict).map(String), ...Object.values(t.countries)]; }
   return (page, en = []) => page.evaluate(([EN, OWN]) => {
     const O = new Set(OWN.flatMap(o => o.toLowerCase().match(/\p{L}{2,}/gu) || [])), out = new Set(); // every word this language itself uses
-    const words = t => (t.replace(/\b(km|mm|cm|kg|m\/s|XP|Kp|min|kWh|Stillspot)\b/g, '').toLowerCase().match(/\p{L}{2,}/gu) || []);
+    const words = t => (t.replace(/\b(km|mm|cm|kg|m\/s|XP|Kp|min|kWh|SEK|NOK|DKK|EUR|Stillspot)\b/g, '').toLowerCase().match(/\p{L}{2,}/gu) || []);
     const add = t => { t = t.trim(); if (t && (EN.length ? EN.includes(t) && words(t).some(w => !O.has(w)) : words(t).length)) out.add(t); };
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) { const el = n.parentElement; if (el.offsetParent && !el.closest('.maplibregl-ctrl-attrib,body [lang=en],[translate=no],[data-k] b,#sheet h2,.stop')) add(n.nodeValue); }

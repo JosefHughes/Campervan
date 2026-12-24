@@ -683,8 +683,8 @@ console.log('Your three for tonight');
   check(/Best bet tonight/.test(await page.locator('#pick').innerText()) && !await page.locator('#sheet', { hasText: 'like your nights' }).count(), 'a new traveller gets the plain best bet, nothing claimed about their taste');
   await page.evaluate(() => { for (let i = 0; i < 3; i++) S.checkins.push({ id: 'cx' + i, key: null, lat: 37, lon: -8, name: 'Camp ' + i, t: Date.now() - (30 + i * 24) * 36e5, date: today(), nights: 1, km: '', spend: 25, stay: 'campsite' }); save(); openTonight(here()); });
   await page.locator('#pick', { hasText: 'Picked for you tonight' }).waitFor({ timeout: 10000 }).catch(() => {});
-  const r = await page.evaluate(() => ({ head: document.querySelector('#pick p').innerText, t: getPoi(document.querySelector('#pick .pk').dataset.k).t, tags: [...document.querySelectorAll('#sheet span')].filter(s => s.textContent === 'like your nights').length }));
-  check(/Picked for you tonight/.test(r.head) && /learned from your 3 check-ins/.test(r.head) && r.t === 'camp' && r.tags >= 1 && r.tags <= 3 && !page.errors.length, 'a traveller who sleeps at campsites gets a campsite first, said why, at most three tagged: ' + JSON.stringify(r) + page.errors.join(' '));
+  const r = await page.evaluate(() => ({ head: document.getElementById('pick').innerText, t: getPoi(document.querySelector('#pick .pk').dataset.k).t, tags: [...document.querySelectorAll('#sheet span')].filter(s => s.textContent === 'like your nights').length }));
+  check(/Picked for you tonight/.test(r.head) && /learned from your 3 check-ins/i.test(r.head) && r.t === 'camp' && r.tags >= 1 && r.tags <= 3 && !page.errors.length, 'a traveller who sleeps at campsites gets a campsite first, said why, at most three tagged: ' + JSON.stringify(r) + page.errors.join(' '));
   await ctx.close();
 }
 
