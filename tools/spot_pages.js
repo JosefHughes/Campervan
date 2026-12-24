@@ -68,7 +68,7 @@ const countryAt = (lat, lon) => {
 const comm = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data/community.json'))); } catch (e) { return {}; } })();
 const reports = new Map(); for (const r of comm.reports || []) (reports.get(r.spot_key) || reports.set(r.spot_key, []).get(r.spot_key)).push(r);
 global.window = {}; require('../js/content.js'); require('../js/rules.js'); const RULES = window.StillContent.RULES;
-const TOWNS = fs.existsSync(path.join(ROOT, 'data/towns.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'data/towns.json'))) : [], townAt = s => TOWNS.filter(t => hav(s, {lat: t[1], lon: t[2]}) <= t[3]).sort((a, b) => a[3] - b[3])[0];
+const TOWNS = fs.existsSync(path.join(ROOT, 'data/towns.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'data/towns.json'))) : [], townAt = s => TOWNS.filter(t => hav(s, {lat: t[1], lon: t[2]}) <= t[3] && (!t[8] || inRing(t[8], s.lon, s.lat))).sort((a, b) => a[3] - b[3])[0];
 const SV_RULES = {
   short: 'Övernatta där skyltarna tillåter. Allemansrätten gäller tält, inte fordon.',
   body: ['Allemansrätten låter dig vandra och tälta en natt eller två på avstånd från bostäder. Den gäller inte motorfordon.',
@@ -87,7 +87,7 @@ function status(s) {
   const yes = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length, g = s.g;
   const last = Math.max(0, ...rs.map(r => Date.parse(r.created_at)));
   const tentOnly = (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans), tw = townAt(s);
-  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : ['private', 'no', 'members'].includes(g.access) ? 'private' : s.t === 'camp' && tentOnly ? 'tent' : g.overnight === 'yes' ? 'yes' : g.amenity !== 'parking' ? 'likely' : tw && tw[4] !== 'cap' ? 'day' : 'unk';
+  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : ['private', 'no', 'members'].includes(g.access) ? 'private' : s.t === 'camp' && tentOnly ? 'tent' : g.overnight === 'yes' ? 'yes' : g.amenity !== 'parking' && (s.t === 'camp' || !(tw?.[8] && tw[4] === 'park')) ? 'likely' : tw && tw[4] !== 'cap' ? 'day' : 'unk';
   // Dogs: newest traveller answer, then the place's own website, then OpenStreetMap.
   const dr = rs.filter(r => ['yes', 'leashed', 'no'].includes(r.dog)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
   const dog = dr ? [dr.dog] : g._web?.dog ? [g._web.dog, g._web.q] : {yes: ['yes'], leashed: ['leashed'], no: ['no']}[g.dog] || null;
@@ -102,7 +102,7 @@ function status(s) {
   const ys = rs.filter(r => r.overnight === 'yes'), who = new Set(ys.map(r => r.device || r.author || r.id)).size;
   const src = who + ok2(g._reg?.t) + (Date.parse((lv.gone ? 0 : lv.t) || g._web?.t || '') > yr) + ok2(g.check_date || g['survey:date']), qs = ys.map(r => +r.quiet).filter(Boolean);
   const top = who && src >= 3 && !rs.some(r => r.overnight === 'no' && Date.now() - Date.parse(r.created_at) < 90 * 864e5) && !['day', 'tent', 'private'].includes(ov) && !(qs.length && qs.reduce((a, b) => a + b) / qs.length < 3) ? src : 0;
-  return {ov, dog, tw, last, survey, official, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes, tr, top};
+  return {ov, dog, tw: s.t === 'camp' && tw?.[4] !== 'park' ? null : tw, last, survey, official, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes, tr, top};
 }
 
 // Load every named sleep spot.
