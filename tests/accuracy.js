@@ -7,6 +7,7 @@ const ROOT = path.join(__dirname, '..'), D = path.join(ROOT, 'data');
 global.window = {}; require(path.join(ROOT, 'js/content.js')); require(path.join(ROOT, 'js/quests.js')); require(path.join(ROOT, 'js/rules.js'));
 const C = window.StillContent, errs = [], fail = (m) => errs.push(m);
 const hav = (a, b) => { const R = 6371, r = Math.PI / 180, x = (b.lat - a.lat) * r, y = (b.lon - a.lon) * r; return 2 * R * Math.asin(Math.sqrt(Math.sin(x / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(y / 2) ** 2)); };
+const inRing = (r, [x, y]) => r.reduce((c, [xi, yi], i) => { const [xj, yj] = r.at(i - 1); return (yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi ? !c : c; }, false);
 const TODAY = new Date(Date.now() + 864e5).toISOString().slice(0, 10), DATE = /^\d{4}-\d\d(-\d\d)?/;
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 
@@ -44,11 +45,12 @@ const towns = JSON.parse(fs.readFileSync(path.join(D, 'towns.json')));
 // A traveller reads the rule in their own language: every rule has a line in each data/towns.<lang>.json.
 const LANGS = ['sv', 'de', 'fr', 'nl', 'es', 'pt', 'it'], TW_TR = Object.fromEntries(LANGS.map(l => [l, JSON.parse(fs.readFileSync(path.join(ROOT, 'data', `towns.${l}.json`), 'utf8'))]));
 for (const t of towns) {
-  const [name, lat, lon, r, kind, rule, src, checked] = t;
-  if (t.length !== 8 || !name || !rule) fail(`towns.json: ${name} is incomplete`);
+  const [name, lat, lon, r, kind, rule, src, checked, border] = t;
+  if (t.length < 8 || t.length > 9 || !name || !rule) fail(`towns.json: ${name} is incomplete`);
   if (!['night', 'park', 'cap'].includes(kind)) fail(`towns.json: ${name} kind ${kind}`);
-  if (!(r > 0 && r <= 30) || !(lat > 34 && lat < 72 && lon > -25 && lon < 45)) fail(`towns.json: ${name} position or radius`);
+  if (!(r > 0 && (r <= 30 || border)) || !(lat > 34 && lat < 72 && lon > -25 && lon < 45)) fail(`towns.json: ${name} position or radius`);
   if (!/^https:\/\/[^/]+\.[a-z]{2,}\//.test(src || '')) fail(`towns.json: ${name} has no official https source`);
+  if (border && (border.length < 4 || !inRing(border, [lon, lat]) || border.some(([x, y]) => hav({lat, lon}, {lat: y, lon: x}) > r))) fail(`towns.json: ${name} border does not hold its town or passes its radius (python3 tools/town_borders.py)`);
   if (rule.length > 400) fail(`towns.json: ${name} rule over 400 characters (too long to read on a phone)`);
   for (const l of LANGS) if (!TW_TR[l][rule]) fail(`towns.json: ${name} rule has no ${l} translation in data/towns.${l}.json`);
   if (!DATE.test(checked || '') || checked > TODAY || Date.now() - Date.parse(checked) > 548 * 864e5) fail(`towns.json: ${name} checked ${checked} (must be within 18 months)`);

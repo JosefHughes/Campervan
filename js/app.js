@@ -106,20 +106,22 @@ function overnightInfo(p) {
   if (g._reg) return ['likely', ['On the official register', `(${g._reg.w}),`, MON[+g._reg.t.slice(5, 7) - 1] + ' ' + g._reg.t.slice(0, 4)]]; // licensed, still not a pitch tonight
   if (g._dir) return ['unknown', ['Only in a business directory, not yet confirmed']]; // no map, register or word saying camping
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
-  if (p.t === 'mh' && g.amenity !== 'parking') return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
-  // A plain car park inside a town or park that bans nights outside motorhome areas and campsites is day only.
-  const tw = townAt(p); if (tw && tw[4] !== 'cap') return ['day', ['Local rule:', tw[0]]];
+  const tw = townAt(p), by = tw && ['Local rule:', tw[0]];
+  if (p.t === 'mh' && g.amenity !== 'parking' && !(tw?.[8] && tw[4] === 'park')) return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
+  // Day only: any place inside the border of a national park that bans nights, and a plain car park in a town that does.
+  if (tw && tw[4] !== 'cap') return ['day', by];
   // A road rest area where the road authority's own rule allows a night (signs still win): likely, never "allowed".
   const rr = p.t === 'rest' && REST[p._cc ||= countryFeats.length && countryAt(p.lat, p.lon) || '']; if (rr) return ['likely', ['Rest area rule:', rr]];
-  return ['unknown', ['Not known yet']];
+  return ['unknown', by || ['Not known yet']];
 }
 // Rest areas: countries whose road authority (or national motoring club) says a night is fine unless signed. Checked 2026-12-20:
 // trafikverket.se/rastplatser ("högst 24 timmar"), naf.no ("rett til å parkere og overnatte på rasteplasser", usually one day).
 const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'NAF, usually up to one day unless signed'};
-// Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked].
+// Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked,
+// border]. Border: a municipality's or national park's own outline, [lon, lat] corners (tools/town_borders.py); without one the circle counts.
 // kind "night": no nights on streets outside motorhome areas; "park": none outside campsites; "cap": allowed with limits.
-let TOWNS = []; fetch('data/towns.json').then(r => r.json()).then(t => { TOWNS = t; }).catch(() => {});
-const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3]).sort((a, b) => a[3] - b[3])[0];
+let TOWNS = []; fetch('data/towns.json', {priority: 'low'}).then(r => r.json()).then(t => { TOWNS = t; }).catch(() => {});
+const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3] && (!t[8] || inRing(t[8], [p.lon, p.lat]))).sort((a, b) => a[3] - b[3])[0];
 const overnightOf = p => overnightInfo(p)[0];
 // A place's name as HTML: its own name, else "Campsite near Albufeira" (tag _near, nearest town), else "Unnamed campsite".
 // A place's type as its map glyph in a tinted tile, for lists.

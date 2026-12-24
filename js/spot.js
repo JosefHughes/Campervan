@@ -122,10 +122,12 @@ function stayTop(p) {
   return `<p class="small" style="margin:2px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>
     <ul class="stay">${answer(OVN[ov][0], OVN[ov][1], os)}${op ? answer(...op) : ''}${answer(fe === 'free' ? 'Free' : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq)}<li>${basics(p)}</li></ul>`;
 }
+// A town's rule is about its streets and car parks, so a campsite only shows one that covers a whole park.
+const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };
 // Below Navigate: who agrees, the local rule, dogs and noise. Unknowns invite whoever is there to answer, for bonus XP.
 function stayMore(p) {
-  const ov = overnightOf(p), [dg, ds, dq] = dogInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !feeInfo(p)[0], nz = noiseRow(p), tw = townAt(p), lv = p.g?._live;
-  return `${tierOf(p)[2] && lv.q && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a></p>` : ''}
+  const ov = overnightOf(p), [dg, ds, dq] = dogInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !feeInfo(p)[0], nz = noiseRow(p), tw = ruleFor(p), lv = p.g?._live;
+  return `${tierOf(p)[2] && lv.q && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a> <span class="muted">· ${monTxt(tw[7])}</span></p>` : ''}
     <ul class="stay">${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
 }
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.
@@ -155,7 +157,7 @@ function knockBox(p) {
 // Where you checked in to sleep in the last 14 hours, unless you were moved on from there.
 const bedNow = () => S.checkins.filter(c => Date.now() - c.t < 14 * 36e5 && !/^demo/.test(c.id) && c.told !== 'moved').at(-1);
 // A place that can take you tonight: not banned, private, closed, too small, moved on lately or only in a directory.
-const mayStay = p => !p.g?._dir && ['yes', 'likely'].includes(overnightOf(p)) && !(townAt(p)?.[4] === 'park' && p.t !== 'camp' && overnightOf(p) !== 'yes') && !noFit(p) && !closedNow(p) && !knocks(p).length;
+const mayStay = p => !p.g?._dir && ['yes', 'likely'].includes(overnightOf(p)) && !noFit(p) && !closedNow(p) && !knocks(p).length;
 const ownK = p => { if (knocks(p).length) return 20; const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
 // Without a night of your own, a place that is likely loud counts 10 km further away, one that may be 3 km.
 const nightK = p => ownK(p) || [0, 3, 10][noiseOf(p)?.lvl] || 0;
