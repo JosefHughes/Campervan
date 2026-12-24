@@ -17,8 +17,8 @@ run = lambda *a, **k: subprocess.run(a, check=True, capture_output=True, **k).st
 
 
 # ----- on the machine of whoever looks -----
-def dispatch(**inputs):
-    run('gh', 'api', '-X', 'POST', f'repos/{REPO}/actions/workflows/look.yml/dispatches', '--input', '-', input=json.dumps({'ref': 'main', 'inputs': inputs}).encode())
+def dispatch(workflow, **inputs):
+    run('gh', 'api', '-X', 'POST', f'repos/{REPO}/actions/workflows/{workflow}/dispatches', '--input', '-', input=json.dumps({'ref': 'main', 'inputs': inputs}).encode())
 
 
 def unlock(box, key, out):
@@ -38,7 +38,7 @@ def look():
         key = os.path.join(d, 'key')
         run('openssl', 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:3072', '-out', key)
         pub = base64.b64encode(run('openssl', 'pkey', '-in', key, '-pubout')).decode()
-        dispatch(key=pub)
+        dispatch('look.yml', key=pub)
         for _ in range(20):
             time.sleep(6)
             try:
@@ -59,10 +59,14 @@ def cloudflare(path, body=None):
     return json.load(urllib.request.urlopen(q, timeout=60))['result']
 
 
-def database():
+def database(name='stillspot', create=False):
     acc = cloudflare('')[0]['id']
-    db = next(d['uuid'] for d in cloudflare(f'/{acc}/d1/database?name=stillspot') if d['name'] == 'stillspot')
-    return lambda sql, *params: cloudflare(f'/{acc}/d1/database/{db}/query', {'sql': sql, 'params': params})[0]['results']
+    db = next((d['uuid'] for d in cloudflare(f'/{acc}/d1/database?name={name}') if d['name'] == name), None)
+    if not db and create:
+        db = cloudflare(f'/{acc}/d1/database', {'name': name, 'jurisdiction': 'eu'})['uuid']
+    if not db:
+        sys.exit(f'There is no database {name}')
+    return lambda sql, *params: cloudflare(f'/{acc}/d1/database/{db}/query', {'sql': sql, 'params': [str(p) for p in params]})[0]['results']
 
 
 def lock(rows, pub):
@@ -104,7 +108,7 @@ def selftest():
 if __name__ == '__main__':
     cmd, *rest = sys.argv[1:] or ['']
     if cmd == 'look': look()
-    elif cmd == 'say' and rest and all(re.fullmatch(RID + '=(yes|no)', x) for x in rest): dispatch(say=' '.join(rest))
+    elif cmd == 'say' and rest and all(re.fullmatch(RID + '=(yes|no)', x) for x in rest): dispatch('look.yml', say=' '.join(rest))
     elif cmd == '--selftest': selftest()
     elif cmd == 'workflow': mark(database(), os.environ['SAY']) if os.environ.get('SAY') else hand_over(database())
     else: sys.exit(__doc__)
