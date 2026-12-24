@@ -166,8 +166,13 @@ def iso(v):
     if not (1 <= int(mo) <= 12 and (d is None or 1 <= int(d) <= 31) and '1990' <= y): return None
     return f'{y}-{int(mo):02d}' + (f'-{int(d):02d}' if d else '')
 
+# A name that says tents only, and hours that shut a car park at night: "06:00-22:00", not a reception's hours (those places have a name, a website or a fee).
+TENTS = re.compile(r'telt(plads|plass|lägret)|tältplats|teltta-?(ilu)?(alue|paikka)|zeltmöglichkeit', re.I)
+SHUT = re.compile(r'(?:Mo-Su )?(0[5-9]):\d\d-(1[6-9]|2[0-3]):\d\d')
+
 def tidy(r):
-    """Fix fields any record can carry: unreadable check dates go, a web address used as the name moves to website."""
+    """Fix fields any record can carry: unreadable check dates go, a web address used as the name moves to website, and a
+    tent pitch or a car park closed at night never looks like a night for a van."""
     g = r[4] if len(r) > 4 and isinstance(r[4], dict) else None
     if g:
         for k in ('check_date', 'survey:date'):
@@ -175,6 +180,8 @@ def tidy(r):
                 v = iso(g[k])
                 if v and v <= TODAY: g[k] = v
                 else: del g[k]
+        if r[0] == 'camp' and TENTS.search(r[3] or g.get('_at') or ''): g['tents'] = 'only'
+        if r[0] == 'mh' and not r[3] and not g.get('website') and g.get('fee') != 'yes' and SHUT.fullmatch(g.get('opening_hours', '')): g['overnight'] = 'no'
     if re.match(r'https?://', r[3] or ''):
         if g is not None and not g.get('website'): g['website'] = r[3]
         r[3] = ''
