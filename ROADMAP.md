@@ -160,6 +160,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Prices, toilets and power filled in at the first places near the Swedish must-see places, read by hand from each place's own page or its tourist board, with source and month; a price from such a page also shows in the sleep list and counts in the price filter; the Sala silver mine's car park now says day parking only, as its own page does
 - [x] More of the same, second batch: Kullaberg, Kinnekulle, Kåseberga, Sala, Tiveden and Stora Sjöfallet among others; car parks that close at night and pitches for tents only are no longer offered as a night for a van
 - [x] Reviews of the place itself: 1 to 5 stars for the night, the date slept and a few words, first among what travellers say and in the sleep list; the writer can change or delete it, others can report it
+- [x] Photos of the place itself, with a review: added with no signal too, shrunk on the phone without position or time, and seen by others only after somebody has looked at them (tools/look.py); deleting the review deletes the photo
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

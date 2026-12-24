@@ -29,6 +29,20 @@ const report = dev => ({v: 1, k: 'r', d: {created_at: new Date().toISOString(), 
   codes = []; for (let i = 0; i < 61; i++) codes.push((await post(report('h' + i), '9.9.9.9')).status);
   check(codes.at(-1) === 429, 'one network is slowed down after 60 posts an hour');
 
+  console.log("Photos of a place");
+  const nodeCrypto = require('crypto'), rid = s => 'h' + nodeCrypto.createHash('sha256').update(s).digest('hex').slice(0, 16), jpg = require('fs').readFileSync(require('path').join(__dirname, '../icons/og.jpg')).toString('base64');
+  const send = (body, ip = '2.2.2.2') => fetch(BASE + '/api/photo', {method: 'POST', headers: {origin: BASE, 'content-type': 'application/json', 'cf-connecting-ip': ip}, body: JSON.stringify(body)}), see = s => fetch(BASE + '/api/photo/' + rid(s)).then(r => r.status);
+  const list = async () => (await fetch(BASE + '/api/photos')).json(), sql = q => require('child_process').execFileSync('npx', ['wrangler', 'd1', 'execute', 'stillspot', '--local', '--command', q], {stdio: 'ignore'});
+  const s1 = nodeCrypto.randomUUID(), s2 = nodeCrypto.randomUUID(), s3 = nodeCrypto.randomUUID(), who = rid('phone'), waited = (await list()).wait;
+  check((await send({id: s1, device: who, data: Buffer.from('<svg onload=alert(1)>').toString('base64')})).status === 400 && (await send({id: s1, device: who, data: jpg.slice(0, 40) + 'A'.repeat(4e5)})).status === 400 && (await send({id: rid(s1), device: who, data: jpg})).status === 400, 'only a small JPEG with the key of its own review is taken');
+  for (const s of [s1, s2, s3]) check((await send({id: s, device: s === s3 ? who : rid('other'), data: jpg})).ok, 'a photo is taken');
+  const l0 = await list(); check(l0.wait === waited + 3 && l0.since <= Date.now() && !l0.ok.includes(rid(s1)) && await see(s1) === 404, 'nobody sees it before it has been looked at');
+  sql(`UPDATE photos SET ok = 1 WHERE rid IN ('${rid(s1)}', '${rid(s3)}'); UPDATE photos SET ok = -1, data = '' WHERE rid = '${rid(s2)}'`);
+  const got = await fetch(BASE + '/api/photo/' + rid(s1)), l1 = await list();
+  check(got.headers.get('content-type') === 'image/jpeg' && Buffer.from(await got.arrayBuffer()).toString('base64') === jpg && l1.ok.includes(rid(s1)) && l1.no.includes(rid(s2)) && await see(s2) === 404, 'after that it is shown whole, and a refused one never');
+  await post({v: 1, k: 'x', d: {secret: s1}}, '3.3.3.3'); await post({v: 1, k: 'x', d: {secret: 'phone'}}, '3.3.3.3');
+  const l2 = await list(); check(!l2.ok.includes(rid(s1)) && !l2.ok.includes(rid(s3)) && l2.no.includes(rid(s2)), 'deleting the review, or everything a phone shared, deletes the photo at once');
+
   console.log('Link previews');
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '../data/t');
   let sp; for (const f of fs.readdirSync(dir)) { sp = JSON.parse(fs.readFileSync(path.join(dir, f))).find(p => p[0] === 'camp' && /^[\w ]{4,40}$/.test(p[3] || '')); if (sp) break; }

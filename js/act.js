@@ -1,9 +1,21 @@
 // Contributing screens, fetched on first use: verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback, sample trip.
 // Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
-const shrink = file => new Promise(res => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .74)); }; img.onerror = () => res(null); img.src = url; });
+const shrink = (file, q = .74) => new Promise(res => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q)); }; img.onerror = () => res(null); img.src = url; });
 
 // A place to sleep gets a review: stars for the night with the date slept, a few words, or both. Any other place gets a note.
 // Each post carries only the hash (rid) of a random id kept on this phone: sending the id back takes that one post away again.
+// Its photo waits on this phone (S.tips pic: 1 to send, 2 sent) and on our server until somebody has looked at it; nobody else sees it before.
+async function sendPics() {
+  const api = STILL_CONFIG.api, id = await window.StillSync?.me(); if (!api || !id || sendPics.on) return; sendPics.on = true;
+  try {
+    for (const t of S.tips.filter(x => x.pic === 1)) {
+      const d = await idb.get('pic_' + t.id); if (!d) continue; // written on another phone, which sends it
+      const r = await fetch(api + '/photo', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({id: t.id, device: id, data: d.split(',')[1]})}); if (!r.ok && r.status !== 400) break;
+      const x = S.tips.find(x => x.id === t.id); if (x) { x.pic = r.ok ? 2 : 0; save(); } else StillSync.takeBack(t.id); // deleted while it was being sent
+    }
+  } catch (e) {} finally { sendPics.on = false; }
+}
+addEventListener('online', sendPics);
 function writeNote(p, id) {
   const bed = C.TYPES[p.t]?.group === 'sleep', old = (S.tips || []).find(x => id ? x.id === id : bed && x.k === p.k && x.stars), min = addDays(today(), -730), last = sleptAt(p.k).at(-1)?.date;
   let stars = old?.stars || 0;
@@ -11,20 +23,25 @@ function writeNote(p, id) {
     ${bed ? `<label>How was the night?</label><div class="seg stars" id="nStars" role="group">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="${n} of 5">★</button>`).join('')}</div>
     <div id="nSlept"><label for="nDay">Night you slept here</label><input type="date" id="nDay" required min="${min}" max="${today()}" value="${old?.slept || (last >= min ? last : addDays(today(), -1))}"></div>` : ''}
     <label for="nTx">Your note</label><textarea id="nTx" rows="3" maxlength="500" placeholder="Barrier closes at 22. Flattest spots by the lake.">${esc(old?.note || '')}</textarea>
+    ${STILL_CONFIG.api ? '<label for="nPic">Photo of the place</label><input type="file" id="nPic" accept="image/*"><div id="nShot"></div><p class="small muted" style="margin:8px 0 0">We look at each photo before others see it. Show the place, not people or number plates.</p>' : ''}
     <p class="small muted" style="margin:8px 0 0"><span>Shared publicly with your traveller name and today's date, under an open licence. Don't include personal details.</span> <a class="tap" href="legal.html#share" target="_blank">How sharing works</a></p>
     <div class="row" style="margin-top:12px"><button class="btn" id="nOk">${old ? 'Save changes' : bed ? 'Share review' : 'Share note'}</button>${old ? '<button class="btn alt" id="nDel">Delete</button>' : ''}<button class="btn alt" id="nNo">Cancel</button></div>`);
   const paint = () => { $('nStars').querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.n <= stars); b.setAttribute('aria-pressed', +b.dataset.n === stars); }); $('nSlept').hidden = !stars; };
   if (bed) { paint(); $('nStars').onclick = e => { const n = +e.target.closest('button')?.dataset.n; if (n) { stars = n === stars ? 0 : n; paint(); } }; }
-  const takeBack = () => { if (!old) return; S.tips = S.tips.filter(x => x.id !== old.id); COMM.reports.set(p.k, (COMM.reports.get(p.k) || []).filter(r => r.rid !== old.rid)); window.StillSync?.takeBack(old.id); };
+  let pic = null; // the photo as it will be sent
+  const showPic = d => { pic = d; if (!$('nShot')) return; $('nShot').innerHTML = d ? `<img class="pic" src="${d}" alt="Photo of the place"><button class="btn small alt" type="button">Remove photo</button>` : ''; if (d) $('nShot').lastChild.onclick = () => { $('nPic').value = ''; showPic(null); $('nPic').focus(); }; };
+  if ($('nPic')) $('nPic').onchange = async e => { const f = e.target.files[0]; if (!f) return; let d = await shrink(f); if (d?.length > 4e5) d = await shrink(f, .4); if (d) showPic(d); else { e.target.value = ''; toast("This photo can't be opened"); } };
+  if (old?.pic) idb.get('pic_' + old.id).then(async d => d || shrink(await (await fetch(picUrl(old.rid))).blob())).then(d => d && !pic && showPic(d)).catch(() => {});
+  const takeBack = () => { if (!old) return; idb.del('pic_' + old.id); S.tips = S.tips.filter(x => x.id !== old.id); COMM.reports.set(p.k, (COMM.reports.get(p.k) || []).filter(r => r.rid !== old.rid)); window.StillSync?.takeBack(old.id); };
   $('nNo').onclick = closeModal;
   if (old) $('nDel').onclick = () => { takeBack(); save(); closeModal(); refresh(); openPoi(p.k); toast('Deleted<small>It leaves the shared map, usually within an hour.</small>'); };
   $('nOk').onclick = async e => {
     const note = $('nTx').value.trim().replace(/\s+\n/g, '\n'), nid = crypto.randomUUID(); if (!stars && note.length < 3) return toast(bed ? 'Give stars or write a few words first' : 'Write a few words first');
     if (stars && !$('nDay').reportValidity()) return;
-    const night = stars ? {stars, slept: $('nDay').value} : {}, before = ST; e.currentTarget.disabled = true;
-    const rid = await window.StillSync?.ridOf(nid); takeBack();
+    const night = {...(stars && {stars, slept: $('nDay').value}), ...(pic && {pic: 1})}, before = ST; e.currentTarget.disabled = true;
+    const rid = await window.StillSync?.ridOf(nid); if (pic) await idb.put('pic_' + nid, pic); takeBack();
     S.tips = [...(S.tips || []).slice(-300), {id: nid, rid, k: p.k, t: Date.now(), note, ...night}]; save(); closeModal();
-    posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: 'unsure', price: '', amount: '', quiet: 0, has: [], note, ...night, rid, author: S.profile?.name || 'Traveller', lvl: ST.level});
+    posted(); window.StillSync?.addReport({spot_key: p.k, lat: p.lat, lon: p.lon, overnight: 'unsure', price: '', amount: '', quiet: 0, has: [], note, stars: night.stars, slept: night.slept, rid, author: S.profile?.name || 'Traveller', lvl: ST.level}); sendPics();
     refresh(); if (old) toast('Saved'); else celebrate(before, ST, stars ? 'Review shared with other travellers' : 'Note shared with other travellers'); openPoi(p.k);
   };
 }

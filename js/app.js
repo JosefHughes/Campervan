@@ -704,6 +704,6 @@ async function boot(hot) {
   await mapUp;
   load('quests').catch(() => {});
   if (!soon && !(await openLink()) && !(await morningAfter()) && back) tonightOnOpen(); communityStats();
-  window.StillSync?.flush();
+  window.StillSync?.flush(); if (S.tips?.some(t => t.pic === 1)) need('act').then(ok => ok && sendPics());
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
