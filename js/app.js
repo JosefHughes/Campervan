@@ -123,10 +123,13 @@ const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'NAF, us
 let TOWNS = []; fetch('data/towns.json', {priority: 'low'}).then(r => r.json()).then(t => { TOWNS = t; }).catch(() => {});
 const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3] && (!t[8] || inRing(t[8], [p.lon, p.lat]))).sort((a, b) => a[3] - b[3])[0];
 const overnightOf = p => overnightInfo(p)[0];
-// A place's name as HTML: its own name, else "Campsite near Albufeira" (tag _near, nearest town), else "Unnamed campsite".
 // A place's type as its map glyph in a tinted tile, for lists.
 const typeIcon = t => { const T = C.TYPES[t] || C.TYPES.camp; return `<i class="ti" style="--c:${T.color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${T.icon || ''}"/></svg></i>`; };
-const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? `<span translate="no">${esc(p.n)}</span>` : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>` : esc('Unnamed ' + L.toLowerCase()); };
+// A place's name as HTML: its own name, else "Campsite near Albufeira" or, where tools/near_names.py knows more,
+// "Rest stop near Uppsala · E4 northbound" (tags _near, _at, _way), else "Unnamed campsite".
+const WAY = {n: 'northbound', e: 'eastbound', s: 'southbound', w: 'westbound'};
+const atHtml = g => !g._at ? '' : ' · ' + (/^\d/.test(g._at) ? `<span>Road ${g._at}</span>` : `<span translate="no">${esc(g._at)}</span>`) + (g._way ? ` <span>${WAY[g._way]}</span>` : '');
+const nameHtml = p => { const L = C.TYPES[p.t]?.label || 'Place'; return p.n ? `<span translate="no">${esc(p.n)}</span>` : p.g?._near ? `<span>${esc(L)} near</span> <span translate="no">${esc(p.g._near)}</span>${atHtml(p.g)}` : esc('Unnamed ' + L.toLowerCase()); };
 const NOGO = new Set(['day', 'tent', 'private']);
 // Top spot = cross-checked: 3+ independent sources agree a van can sleep here, one a traveller who stayed in the last
 // year, nobody said no in 90 days and stayers found it quiet. Sources: each traveller (device), you, the official

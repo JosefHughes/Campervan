@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - run: pip install pyarrow
+      - run: pip install pyarrow shapely
       - run: python3 tools/osm_dates.py
       - run: python3 tools/family.py
       - run: python3 tools/near_names.py

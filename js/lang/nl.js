@@ -461,6 +461,7 @@ StillI18n({
     "Motorhome parking near": "Camperparkeerplaats bij",
     "Unchecked": "Niet gecontroleerd",
     "Rest stop near": "Rustplaats bij",
+    "Road #": "Weg #", "northbound": "richting noorden", "eastbound": "richting oosten", "southbound": "richting zuiden", "westbound": "richting westen",
     "Sleep somewhere good tonight. Know if it is allowed before you park.": "Vannacht goed slapen. Weet of het mag voordat je parkeert.",
     "Beautiful places near here": "Mooie plekken in de buurt",
     "Worth a longer drive": "Een langere rit waard",
