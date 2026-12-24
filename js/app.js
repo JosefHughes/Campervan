@@ -217,18 +217,19 @@ function sparseAt(p) {
   return true;
 }
 function communityOk(k) { const rs = COMM.reports.get(k) || []; return rs.filter(r => r.overnight === 'yes' && Date.now() - Date.parse(r.created_at) < 90 * 864e5).length; }
+async function reportsIn(bx) {
+  for (const r of await window.StillSync?.reportsIn(bx) || []) { const a = COMM.reports.get(r.spot_key) || []; if (!a.some(x => x.created_at === r.created_at && x.author === r.author)) a.push(r); COMM.reports.set(r.spot_key, a); }
+}
 async function loadCommunity() {
   if (!window.StillSync?.on || !mapReady || map.getZoom() < 6.5) return;
   const b = map.getBounds(), id = [Math.floor(b.getSouth()), Math.floor(b.getWest()), Math.ceil(b.getNorth()), Math.ceil(b.getEast())].join(',');
   if (COMM.boxes.has(id)) return; COMM.boxes.add(id); setTimeout(() => COMM.boxes.delete(id), 5 * 60e3);
   const bx = {s: b.getSouth() - .2, n: b.getNorth() + .2, w: b.getWest() - .3, e: b.getEast() + .3};
-  const [rs, sp, pins] = await Promise.all([StillSync.reportsIn(bx), StillSync.spotsIn(bx), StillSync.pinsIn(bx)]);
-  for (const r of rs) { const a = COMM.reports.get(r.spot_key) || []; if (!a.some(x => x.created_at === r.created_at && x.author === r.author)) a.push(r); COMM.reports.set(r.spot_key, a); }
+  const [, sp, pins] = await Promise.all([reportsIn(bx), StillSync.spotsIn(bx), StillSync.pinsIn(bx)]);
   for (const x of sp) COMM.spots.set(x.key, {k: x.key, t: x.type, lat: x.lat, lon: x.lon, n: x.name || '', g: x.tags || {}, src: 'community', author: x.author, q: 0});
   const seen = new Set(COMM.pins.map(p => p.id)); for (const p of pins) if (!seen.has(p.id)) COMM.pins.push(p);
   refreshDetail(); refreshPins();
-  if (selKey && $('commBox')) $('commBox').innerHTML = communityBox(selKey);
-  if (selKey && $('notesBox') && getPoi(selKey)) $('notesBox').innerHTML = notesBox(getPoi(selKey));
+  if (selKey && $('notesBox')) paintSaid(selKey);
 }
 const getPoi = k => POI.get(k) || userPois().find(p => p.k === k);
 function countryAt(lat, lon) {
@@ -477,8 +478,8 @@ const closedIn = (w, m) => w[0] <= w[1] ? m >= w[0] && m <= w[1] : m >= w[0] || 
 
 
 
-sheet.addEventListener('click', e => { if (e.target.closest('#pNote') && getPoi(selKey)) { drill(selKey); writeNote(getPoi(selKey)); } });
-sheet.addEventListener('click', e => { const b = e.target.closest('[data-flag]'); if (!b) return; flag(b.dataset.flag); b.closest('span, p')?.remove(); refreshPins(); });
+sheet.addEventListener('click', e => { const b = e.target.closest('[data-note]'), p = b && getPoi(selKey); if (p) { drill(selKey); writeNote(p, b.dataset.note); } });
+sheet.addEventListener('click', e => { const b = e.target.closest('[data-flag]'); if (!b) return; flag(b.dataset.flag); (b.closest('.said') || b.closest('span, p'))?.remove(); refreshPins(); });
 // ----- help pins: travellers helping each other -----
 const livePins = () => COMM.pins.concat(S.pins || []).filter(p => Date.parse(p.expires_at) > Date.now() && !flagged(p.id));
 function refreshPins() { if (!mapReady || !map.getSource('pins')) return; map.getSource('pins').setData({type: 'FeatureCollection', features: livePins().map(p => ({type: 'Feature', properties: {id: p.id, kind: p.kind}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}))}); }

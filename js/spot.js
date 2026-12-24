@@ -143,6 +143,7 @@ function crossLine(p) {
   return `<p class="small" style="margin:4px 0 0">${isTop(p) ? '<b style="color:var(--gold)">★ <span>Top spot</span></b> · ' : ''}<span>${s.length} sources agree:</span> ${list.map(x => `<span>${esc(x)}</span>`).join(', ')}${isTop(p) ? '' : ' <span class="muted">· <span>A top spot needs 3, one of them a traveller who stayed.</span></span>'}</p>`;
 }
 // Your own nights at a spot. One you slept well at comes 5 km closer in every list, a noisy one 15 km further away.
+const ratedByMe = p => (S.tips || []).some(x => x.k === p.k && x.stars);
 const sleptAt = k => S.checkins.filter(c => c.key === k);
 // Vans moved on from here in the last 60 days, newest first, one per traveller: [{t, ko: who, kt: part of the day}].
 const KBY = {police: 'by the police or a ranger', owner: 'by the owner or a guard'}, KAT = {evening: 'in the evening', night: 'at night', morning: 'in the morning'};
@@ -188,7 +189,7 @@ function noiseRow(p) {
 const noiseTag = (p, best) => { const v = noiseOf(p); return !v ? '' : v.lvl === 2 ? (v.said ? 'noisy nights' : noiseAt(v.near[0]).replace('about ', '').toLowerCase()) : !v.lvl && best ? (v.said ? 'quiet nights' : 'likely quiet') : ''; };
 function sleptBox(p) {
   const cs = sleptAt(p.k), c = cs.at(-1), k = knocks(p).length ? 0 : ownK(p); if (!c) return '';
-  return `<div class="fresh"><i style="background:var(--gold)"></i><div><b><span>You slept here</span> <span>${fmtDate(c.date)}</span></b>${cs.length > 1 || k ? '<br>' : ''}${[cs.length > 1 ? cs.length + ' stays' : '', k > 0 ? 'Noisy night' : k ? 'Slept well' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}${c.note ? `<br><span class="muted" translate="no">"${esc(c.note.slice(0, 160))}"</span>` : ''}</div></div>`;
+  return `<div class="fresh"><i style="background:var(--gold)"></i><div><b><span>You slept here</span> <span>${fmtDate(c.date)}</span></b>${cs.length > 1 || k ? '<br>' : ''}${[cs.length > 1 ? cs.length + ' stays' : '', k > 0 ? 'Noisy night' : k ? 'Slept well' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}${c.note ? `<br><span class="muted" translate="no">"${esc(c.note.slice(0, 160))}"</span>` : ''}${ratedByMe(p) ? '' : '<p style="margin:0"><button class="link" style="padding-left:0" data-note>Write a review</button></p>'}</div></div>`;
 }
 function reportSummary(k) {
   const rs = S.reports[k]; if (!rs?.length) return '';
@@ -223,7 +224,7 @@ function openPoi(k) {
   const row = [...new Set((sheetStack.at(-1)?.nodes || []).flatMap(n => [...n.querySelectorAll?.('[data-k]') || []].map(b => b.dataset.k)))].filter(getPoi), at = row.indexOf(k), sn = isSleep && sightNear(p)?.[0];
   const fit = noFit(p) ? `<p style="margin:10px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : '', bed = bedNow()?.key === k;
   openSheet(`<h2 style="margin:0 0 2px">${nameHtml(p)}</h2>
-    <p class="muted small" style="margin:0"><span>${esc(T.label)}</span> · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}</p>
+    <p class="muted small" style="margin:0"><span>${esc(T.label)}</span> · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}<span id="pRated">${ratedLine(p)}</span></p>
     ${isSleep ? stayTop(p) + knockBox(p) : ''}${fit}
     <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
     <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
@@ -231,12 +232,12 @@ function openPoi(k) {
     <div class="facts">${facts(g, isSleep) || (isSleep ? '' : '<span class="muted">No details yet. Be the first to verify it.</span>')}</div>${saidBox(g._web)}
     ${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`)}</button>` : ''}
     <div class="wph" id="wph"></div><div id="wx"></div>
-    <div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="notesBox">${notesBox(p)}</div><div id="ownBox"></div>
+    <div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div>
     <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bed ? '' : '<button class="fold" id="pMove">Asked to move?</button>') + '<details class="fold" id="pTools"><summary>More for tonight</summary><button class="fold" id="pPark">Which way to park tonight</button><button class="fold" id="pLevel">Level the van</button><button class="fold" id="pStay">How long can we stay?</button><details class="fold" id="sky" style="display:none"></details></details>' : ''}
     <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${site ? `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>` : ''}${g.phone ? ` · ${esc(g.phone)}` : ''}${g.opening_hours ? ` · Open ${esc(g.opening_hours)}` : ''}</p>` : ''}${scoreBox(p)}${g._list ? `<p class="small"><span>Listed by</span> <a class="tap" href="${esc(g._list.u)}" target="_blank" rel="noopener" translate="no">${esc(g._list.w)}</a></p>` : ''}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : p.src === 'list' ? 'Is something wrong? Verify it.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
-    <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small alt" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button><button class="btn small ghost" id="pNote">Write a note</button></div></div>
+    <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small alt" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button><button class="btn small ghost" id="pNote" data-note>${!isSleep ? 'Write a note' : ratedByMe(p) ? 'Change your review' : 'Write a review'}</button></div></div>
     <p class="small muted" style="margin:16px 0 0"><span>Emergency:</span> <b>112</b> <span>anywhere in Europe.</span></p>`);
   navSafe(p);
   if (row.length > 1 && at >= 0) {
@@ -320,14 +321,25 @@ function communityBox(k) {
   const meas = tl != null || db != null ? `<br><span>Measured by phone:</span> ${measured(tl, db)}` : '';
   return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${meas}</div></div>`;
 }
-// Written traveller notes, newest first and dated, so an old note reads as old. Notes from checks and notes on their own.
-function notesBox(p) {
-  const mine = (S.tips || []).filter(x => x.k === p.k), dev = window.StillSync?.device;
-  const ns = [...mine.map(x => ({note: x.note, by: 'You', t: x.t})), ...(COMM.reports.get(p.k) || []).filter(r => r.note && !flagged(r.id) && !(dev && r.device === dev && mine.some(x => x.note === r.note)))
-    .map(r => ({note: r.note, by: r.author || 'Traveller', t: Date.parse(r.created_at) || 0, id: r.id}))].sort((a, b) => b.t - a.t);
-  const li = n => `<p class="small" style="margin:10px 0 0"><span style="white-space:pre-wrap">${esc(n.note)}</span><br><small class="muted"><span>${agoD((Date.now() - n.t) / 864e5)}</span> · <span>${esc(n.by)}</span>${n.id ? ` · <button class="linkbtn" data-flag="${esc(n.id)}">Report</button>` : ''}</small></p>`;
-  return ns.length ? `<h3 style="margin:22px 0 0">Traveller notes (${ns.length})</h3>${ns.slice(0, 3).map(li).join('')}${ns.length > 3 ? `<details class="fold"><summary>Show all notes</summary>${ns.slice(3, 50).map(li).join('')}</details>` : ''}` : '';
+// What travellers wrote about a place: reviews of a night (one per traveller, the latest night first), then notes, newest first.
+function saidOf(p) {
+  const own = (S.tips || []).filter(x => x.k === p.k), rs = COMM.reports.get(p.k) || []; if (!own.length && !rs.length) return own;
+  const dev = window.StillSync?.device || 'me', seen = new Set();
+  return [...own.map(x => ({...x, by: 'You', dev, own: x.id})), ...rs.filter(r => (r.note || r.stars) && !flagged(r.id) && !own.some(x => x.rid ? x.rid === r.rid : r.device === dev && x.note === r.note)).map(r => ({...r, by: r.author || 'Traveller', t: Date.parse(r.created_at) || 0, dev: r.device || r.id}))]
+    .sort((a, b) => !!b.stars - !!a.stars || (b.slept || '').localeCompare(a.slept || '') || b.t - a.t).filter(x => !x.stars || !seen.has(x.dev) && seen.add(x.dev));
 }
+// The average of the reviews and how many there are: "4.5 ★ (3)"; nothing where nobody has written one.
+const ratingOf = p => { const v = saidOf(p).filter(x => x.stars); return v.length ? [(v.reduce((a, x) => a + x.stars, 0) / v.length).toFixed(1), v.length] : null; };
+const rateTag = p => { const r = ratingOf(p); return r ? `<span role="img" aria-label="Reviews: ${r[0]} of 5 (${r[1]})" class="rated">${r[0]} ★ (${r[1]})</span>` : ''; };
+function notesBox(p) {
+  const ns = saidOf(p), r = ratingOf(p);
+  const li = n => `<div class="said">${n.stars ? `<p><span class="rated" role="img" aria-label="${n.stars} of 5">${'★'.repeat(n.stars) + '☆'.repeat(5 - n.stars)}</span> <small class="muted"><span>Slept here</span> <span>${fmtDate(n.slept)}</span></small></p>` : ''}${n.note ? `<p style="white-space:pre-wrap">${esc(n.note)}</p>` : ''}
+    <p class="muted"><span>${agoD((Date.now() - n.t) / 864e5)}</span> · <span>${esc(n.by)}</span>${n.own ? ` · <button class="linkbtn" data-note="${esc(n.own)}">Change or delete</button>` : n.id ? ` · <button class="linkbtn" data-flag="${esc(n.id)}">Report</button>` : ''}</p></div>`;
+  return ns.length ? `<h3 style="margin:22px 0 0">What travellers say</h3>${r ? `<p style="margin:4px 0 0"><b class="rated">${r[0]} ★</b> · <span>${r[1]} review${r[1] > 1 ? 's' : ''}</span></p>` : ''}${ns.slice(0, 3).map(li).join('')}${ns.length > 3 ? `<details class="fold"><summary>Show all</summary>${ns.slice(3, 50).map(li).join('')}</details>` : ''}` : '';
+}
+// Other travellers' posts can arrive after the page is open.
+function paintSaid(k) { const p = getPoi(k); if (!p) return; $('commBox').innerHTML = communityBox(k); $('notesBox').innerHTML = notesBox(p); $('pRated').innerHTML = ratedLine(p); }
+const ratedLine = p => { const t = rateTag(p); return t && ' · ' + t; };
 
 // Owners add their own details for free. They show only after the owner's website links to the spot
 // (checked weekly by tools/community.py), and never change the ranking.
