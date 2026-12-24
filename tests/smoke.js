@@ -280,10 +280,10 @@ for (const [name, device] of Object.entries(PHONES)) {
   const named = await page.evaluate(() => [['', {_near: 'Uppsala', _at: '70', _way: 's'}], ['', {_near: 'Umeå', _at: 'E4'}], ['', {_near: 'Särna', _at: 'Drevsjön'}], ['', {}], ['Tönnebro', {_near: 'Gävle'}]]
     .map(([n, g]) => { const e = document.createElement('p'); e.innerHTML = nameHtml({t: 'rest', n, g}); return e.textContent; }).join(' | '));
   check(named === 'Rest stop near Uppsala · Road 70 southbound | Rest stop near Umeå · E4 | Rest stop near Särna · Drevsjön | Unnamed rest stop | Tönnebro', 'a place without a name says where it is: ' + named);
-  // Free nights: a Swedish rastplats is likely OK by Trafikverket's 24 h rule and free; the same rest area in Spain stays unknown.
-  const rest = await page.evaluate(async () => { await countriesReady; const se = {k: 'r1', t: 'rest', lat: 59.3, lon: 18.1, g: {_wc: 60}}, es = {k: 'r2', t: 'rest', lat: 40.4, lon: -3.5, g: {}};
-    return [overnightInfo(se)[0], overnightInfo(se)[1].join(' '), feeInfo(se)[0], overnightOf(es)].join('|'); });
-  check(rest === 'likely|Rest area rule: Trafikverket, up to 24 h unless signed|free|unknown', 'a Swedish rest area is likely OK by the official rule and free, a Spanish one stays unknown: ' + rest);
+  // Free nights: a Swedish rastplats on a state road is likely OK by Trafikverket's 24 h rule and free; one on a path or a town street, and the same rest area in Spain stays unknown.
+  const rest = await page.evaluate(async () => { await countriesReady; const se = {k: 'r1', t: 'rest', lat: 59.3, lon: 18.1, g: {_wc: 60, _pub: 1}}, off = {k: 'r3', t: 'rest', lat: 59.3, lon: 18.1, g: {}}, es = {k: 'r2', t: 'rest', lat: 40.4, lon: -3.5, g: {_pub: 1}};
+    return [overnightInfo(se)[0], overnightInfo(se)[1].join(' '), feeInfo(se)[0], overnightOf(off), feeInfo(off)[0] || '-', overnightOf(es)].join('|'); });
+  check(rest === 'likely|Rest area rule: Trafikverket, up to 24 h unless signed|free|unknown|-|unknown', 'a Swedish rest area on a state road is likely OK by the official rule and free, others stay unknown: ' + rest);
   // Swedish municipalities' and national parks' own rules: a night ban makes a car park day only, a ban on camping is told but never read as a
   // ban on sleeping, a park's ban also covers its motorhome bays, and no rule crosses its border or shows on a campsite.
   const own = await page.evaluate(() => { const at = (t, lat, lon, amenity) => { const p = {k: 't' + lat, t, lat, lon, g: amenity ? {amenity} : {}}, [ov, by] = overnightInfo(p); return [ov, by.at(-1), ruleFor(p)?.[0] || '-'].join('/'); };

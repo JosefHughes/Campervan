@@ -15,7 +15,9 @@ const YES = new Set(['yes', 'designated', 'customers', 'public']);
 // Landmarks by the tiles around them, so the tile loop can find each one's nearest mapped traveller point.
 const LMS = Object.values(C.LM), lmByTile = {}, lmGap = {};
 for (const L of LMS) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) (lmByTile[`${Math.floor(L.lat) + a}_${Math.floor(L.lon) + b}`] ??= []).push(L);
-const sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, dated: 0, reg: 0, web: 0, survey: 0, at: 0};
+// Shelters, cabins and a harbour toilet that were once offered as rest areas (issue #209).
+const OFF_ROAD = [[67.0213, 17.077], [67.0053, 17.2369], [58.9702, 18.3248], [60.7687, 15.9244], [59.4808, 12.5344], [60.4962, 15.1644], [59.1633, 17.8808]];
+const sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, dated: 0, reg: 0, web: 0, survey: 0, at: 0, rest: 0, pub: 0};
 for (const f of fs.readdirSync(path.join(D, 't'))) {
   const [la, lo] = f.slice(0, -5).split('_').map(Number), lms = lmByTile[f.slice(0, -5)] || [];
   for (const r of JSON.parse(fs.readFileSync(path.join(D, 't', f)))) {
@@ -33,12 +35,14 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (g._n && !(g._n.length === 3 && g._n.every(m => m === 0 || m >= 10 && m <= 1000))) fail(`${f}: ${name} noise distances ${g._n}`);
     if (g._at) n.at++;
     if ((g._at || g._way) && (name || !g._near || !g._at || g._at === g._near || (g._way && !(t === 'rest' && /^[nesw]$/.test(g._way) && /^E?\d+$/.test(g._at))))) fail(`${f}: ${t} at ${lat},${lon} is told apart by ${g._near}, ${g._at}, ${g._way}`);
+    if (t === 'rest') { n.rest++; if (g._pub) n.pub++; if (OFF_ROAD.some(([y, x]) => hav({lat: y, lon: x}, {lat, lon}) < .1)) fail(`${f}: ${name || t} at ${lat},${lon} is a shelter or toilet no van can use`); }
     if (t !== 'camp' && t !== 'mh') continue;
     n.sleep++; n[src === 'ov' ? 'ov' : 'osm']++; if (g._dir) n.dir++; if (g._ed) n.dated++; if (g._reg) n.reg++; if (g._web) n.web++; if (g.check_date || g['survey:date']) n.survey++;
     sleep.push({t, lon, lat, g});
   }
 }
 if (n.at < 750) fail(`only ${n.at} unnamed places say their road, lake or street (840 in December 2026): run python3 tools/near_names.py after a job that rebuilds places`);
+if (n.pub < 4000) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,451 in December 2026): run python3 tools/rest_areas.py after a job that rebuilds places`);
 // Closed, non-camp, twin and repeat listings, and sleep.json/index.json in step with the tiles.
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/clean_places.py'), '--check']).toString().trim()); }
 catch (e) { fail('tools/clean_places.py --check: ' + (e.stdout || e.message).toString().trim() + '\n  Run python3 tools/clean_places.py and commit data/.'); }

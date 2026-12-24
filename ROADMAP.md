@@ -154,6 +154,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] What a night costs and what is there, from campsites' own websites in Sweden, Norway, Denmark and Finland, with the sentence and the date (tools/onsite.py), and a price filter in the list
 - [x] A name to find every Swedish place by: 922 had none and "Rest stop near Leksand" stood several times in one list; now a rest area says its road and, on a divided road, which direction reaches it, and other places the lake, street or hamlet they are at; 33% without a name of any kind to under 1% (tools/near_names.py)
 - [x] A place answers on its first screen, before any scrolling: may I stay, is it open, what does it cost, toilets, water, power and emptying, then Navigate. A tap on an answer shows where it comes from; parking direction, levelling and how long the van lasts are in one closed row, More for tonight
+- [x] A rest area only promises a night when it lies on a main public road, where the road authority's 24 hour rule applies: 417 of 572 in Sweden do. Shelters on paths are gone, the others say not known yet (tools/rest_areas.py)
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
