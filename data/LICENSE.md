@@ -10,4 +10,7 @@ The `_reg` tag on some places holds a register number and category from official
 Turismo de Andalucía (OpenRTA, © Junta de Andalucía, CC BY 4.0), the campings list of the Comunitat Valenciana
 (© Generalitat Valenciana, CC BY 4.0) and Registo Nacional de Turismo (© Turismo de Portugal, via dados.gov.pt).
 
+The `_list` tag names the municipality or tourist board whose own page lists a motorhome place, with the page and the
+day we read it (`tools/listed.json`): facts only, a name, a position and what is there.
+
 `countries.json` is Natural Earth (public domain) via world-atlas. Traveller checks are in `open/` (ODbL 1.0).

@@ -395,6 +395,8 @@ StillI18n({
     "Only in a business directory, not yet confirmed": "Seulement dans un annuaire d'entreprises, pas encore confirmé",
     "Official register and its own website agree,": "Le registre officiel et son propre site concordent,",
     "Winter opening: not known yet": "Ouverture en hiver : pas encore connue", "Many campsites close for winter. Ask before you drive there.": "Beaucoup de campings ferment l'hiver. Renseigne-toi avant d'y aller.", "may be closed in winter": "peut-être fermé en hiver", "It may be closed for winter. Ask before you drive there.": "Il est peut-être fermé pour l'hiver. Renseigne-toi avant d'y aller.",
+    "Is something wrong? Verify it.": "Une erreur ? Vérifie-la.",
+    "Listed by": "Répertorié par",
     "On the official register": "Au registre officiel",
     "Overnight likely, not confirmed yet": "Nuit probablement possible, pas encore confirmé",
     "Local rule:": "Règle locale :",

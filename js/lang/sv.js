@@ -433,6 +433,8 @@ StillI18n({
     "Only in a business directory, not yet confirmed": "Bara i en företagskatalog, inte bekräftad än",
     "Official register and its own website agree,": "Officiellt register och dess egen webbplats stämmer överens,",
     "Winter opening: not known yet": "Vinteröppet: inte känt än", "Many campsites close for winter. Ask before you drive there.": "Många campingar stänger för vintern. Fråga innan du kör dit.", "may be closed in winter": "kan vara stängt på vintern", "It may be closed for winter. Ask before you drive there.": "Det kan vara stängt för vintern. Fråga innan du kör dit.",
+    "Is something wrong? Verify it.": "Stämmer något inte? Kontrollera det.",
+    "Listed by": "Listad av",
     "On the official register": "I det officiella registret",
     "Overnight likely, not confirmed yet": "Övernattning trolig, inte bekräftad än",
     "Local rule:": "Lokal regel:",

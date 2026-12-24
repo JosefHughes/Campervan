@@ -270,6 +270,10 @@ for (const [name, device] of Object.entries(PHONES)) {
   }
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
   check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
+  // A motorhome place on a municipality's or tourist board's own page: likely, also where the map only knows a car park, with the lister, price and season it gave.
+  const list = await page.evaluate(() => { const p = {k: 'x8', t: 'mh', lat: 57, lon: 17, g: {amenity: 'parking', fee: 'yes', charge: '150 SEK', _list: {t: new Date().toISOString().slice(0, 10), w: 'Ölands Turistcenter', u: 'https://x.se/', has: ['fee', 'charge'], open: [4, 9]}}};
+    return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0], feeInfo(p)[1][0], feeInfo(p)[2][0], openIn(p, 0), openIn(p, 6)].join('|'); });
+  check(/^likely\|Listed by Ölands Turistcenter, \w+ \d{4}\|likely\|Listed by\|150 SEK\|0\|1$/.test(list), 'a place a tourist board lists is Likely, with the list named, its price and its season: ' + list);
   // Will it be quiet: a railway or motorway close by is loud, a main road only may be, nothing about is likely quiet, unmeasured says
   // nothing; travellers who stayed know better than the map, and a loud place counts as further away.
   const loud = await page.evaluate(() => { const at = (n, q) => { const p = {k: 'n1', t: 'mh', lat: 59, lon: 18, g: n ? {_n: n} : {}}; if (q) COMM.reports.set('n1', [{device: 'a', id: 'a', overnight: 'yes', quiet: q, created_at: new Date().toISOString()}]);

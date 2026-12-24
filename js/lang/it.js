@@ -851,6 +851,8 @@ StillI18n({
     "# season XP, tier # of #. Every # XP this season unlocks a tier.": "# XP della stagione, livello # di #. Ogni # XP in questa stagione sblocca un livello.",
     "Official register and its own website agree,": "Il registro ufficiale e il suo sito concordano,",
     "Winter opening: not known yet": "Apertura invernale: non ancora nota", "Many campsites close for winter. Ask before you drive there.": "Molti campeggi chiudono d'inverno. Chiedi prima di andarci.", "may be closed in winter": "forse chiuso in inverno", "It may be closed for winter. Ask before you drive there.": "Potrebbe essere chiuso per l'inverno. Chiedi prima di andarci.",
+    "Is something wrong? Verify it.": "Qualcosa non va? Verificalo.",
+    "Listed by": "Segnalato da",
     "On the official register": "Nel registro ufficiale",
     "# sources agree:": "# fonti concordano:",
     "# source so far:": "# fonte finora:",

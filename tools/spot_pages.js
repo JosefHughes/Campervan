@@ -87,17 +87,17 @@ function status(s) {
   const yes = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length, g = s.g;
   const last = Math.max(0, ...rs.map(r => Date.parse(r.created_at)));
   const tentOnly = (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans), tw = townAt(s);
-  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : ['private', 'no', 'members'].includes(g.access) ? 'private' : s.t === 'camp' && tentOnly ? 'tent' : g.overnight === 'yes' ? 'yes' : g.amenity !== 'parking' && (s.t === 'camp' || !(tw?.[8] && tw[4] === 'park')) ? 'likely' : tw && tw[4] !== 'cap' ? 'day' : 'unk';
+  const ov = no > yes ? 'day' : yes ? 'yes' : g.overnight === 'no' || g.maxstay === '0' ? 'day' : ['private', 'no', 'members'].includes(g.access) ? 'private' : s.t === 'camp' && tentOnly ? 'tent' : g.overnight === 'yes' ? 'yes' : g._list ? 'likely' : g.amenity !== 'parking' && (s.t === 'camp' || !(tw?.[8] && tw[4] === 'park')) ? 'likely' : tw && tw[4] !== 'cap' ? 'day' : 'unk';
   // Dogs: newest traveller answer, then the place's own website, then OpenStreetMap.
   const dr = rs.filter(r => ['yes', 'leashed', 'no'].includes(r.dog)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
   const dog = dr ? [dr.dog] : g._web?.dog ? [g._web.dog, g._web.q] : {yes: ['yes'], leashed: ['leashed'], no: ['no']}[g.dog] || null;
   const survey = Date.parse(g.check_date || g['survey:date'] || '') || 0, ok2 = d => Date.now() - Date.parse(d || '') < 730 * 864e5;
   // Truth tier, as in the app (js/spot.js tierOf): Verified = a traveller check or an OSM survey within 12 months;
-  // Likely = its own website or an official register read within 12 months; Unchecked = map data only.
+  // Likely = its own website or an official register or tourist board's list read within 12 months; Unchecked = map data only.
   const yr = Date.now() - 365 * 864e5, lv = g._live || {}, lt = Date.parse(lv.t || '') || 0;
   // ...or the official register and its own website showing this season agree (tools/verify.py)
   const official = lt > yr && !lv.gone && ok2(g._reg?.t) && (lv.all || lv.y >= new Date(lt - 90 * 864e5).getFullYear()) ? lt : 0;
-  const tr = Math.max(last, survey, official) > yr ? 'verified' : Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0) > yr ? 'likely' : 'unchecked';
+  const tr = Math.max(last, survey, official) > yr ? 'verified' : Math.max(Date.parse(g._web?.t || '') || 0, Date.parse(g._reg?.t || '') || 0, Date.parse(g._list?.t || '') || 0) > yr ? 'likely' : 'unchecked';
   // Top spot, as in the app (js/app.js crossOf/isTop): 3+ agreeing sources, one a traveller who stayed, no "no" in 90 days, quiet.
   const ys = rs.filter(r => r.overnight === 'yes'), who = new Set(ys.map(r => r.device || r.author || r.id)).size;
   const src = who + ok2(g._reg?.t) + (Date.parse((lv.gone ? 0 : lv.t) || g._web?.t || '') > yr) + ok2(g.check_date || g['survey:date']), qs = ys.map(r => +r.quiet).filter(Boolean);
