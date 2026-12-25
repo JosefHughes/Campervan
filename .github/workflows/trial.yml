@@ -1,0 +1,14 @@
+name: Trial of the price reader (temporary)
+on:
+  push:
+    branches: [claude/project-thread-n696cx]
+    paths: [tools/trial.py]
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix: {shard: [0, 1, 2, 3]}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/trial.py ${{ matrix.shard }} 4
