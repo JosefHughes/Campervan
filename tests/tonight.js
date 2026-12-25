@@ -47,6 +47,12 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     return [...o.flat(), P.some(p => /Kröngården/.test(p.n) && closedNow(p) && overnightOf(p) === 'likely'), P.some(p => /Celox|Naturbyn/.test(p.n))];
   });
   check(skule.join() === 'true,true,true,true,true,false', 'Skuleberget offers FriluftsByn and Gällstasjön in July and January, Kröngården takes vans in summer, and a haulage firm and a cabin village are no campsite: ' + skule);
+  // The free night with toilets at Naturum Tåkern, which the map lacked, comes first by the lake all year; Naven by Läckö closed for good.
+  const lake = await page.evaluate(async () => {
+    const o = []; for (const m of [6, 0]) { Date.prototype.getMonth = () => m; await openTonight({ lat: 58.3326, lon: 14.822 }); const p = getPoi(document.querySelector('#pick .pk').dataset.k); o.push(p.n, p.g.toilets, p.g.fee); }
+    await loadAround(58.6961, 13.111, 1); return [...o, [...POI.values()].some(p => /^Naven/.test(p.n))];
+  });
+  check(lake.join() === 'Naturum Tåkern,yes,no,Naturum Tåkern,yes,no,false', 'Tåkern offers its free night with toilets first, summer and winter, and Naven is gone: ' + lake);
   const seasons = await page.evaluate(async () => {
     Date.prototype.getMonth = () => 0; for (const at of [[63.1721, 14.5403], [58.588, 11.2797], [57.2941, 13.8621], [60.4822, 18.0692], [55.6902, 13.0599], [59.4381, 17.9918], [64.9493, 21.2369], [58.1735, 16.8522]]) await loadAround(...at, 1); const P = [...POI.values()], row = n => openRow(P.find(p => p.n === n));
     return [row('Frösö Camping')[0], row('Fjällbacka Camping')[0], row('Fjällbacka Camping')[2].join(' '), row('Ängskärs HavsCamping')[0], row('Lomma Camping')[0], row('Byske Camping')[0], row('Byske Ställplats')[0], ...[/^Ågård.*Lantgårdscamping/i, /^Rösjöbaden/, /^KustCamp Ekön/].map(n => P.filter(p => n.test(p.n)).length)].join('; ');
