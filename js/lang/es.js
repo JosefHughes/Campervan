@@ -4,6 +4,8 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra": "Andorra", "Albania": "Albania", "Austria": "Austria", "Bosnia and Herz.": "Bosnia y Herzegovina", "Belgium": "Bélgica", "Bulgaria": "Bulgaria", "Switzerland": "Suiza", "Cyprus": "Chipre", "Czechia": "Chequia", "Germany": "Alemania", "Denmark": "Dinamarca", "Estonia": "Estonia", "Spain": "España", "Finland": "Finlandia", "France": "Francia", "United Kingdom": "Reino Unido", "Greece": "Grecia", "Croatia": "Croacia", "Hungary": "Hungría", "Ireland": "Irlanda", "Iceland": "Islandia", "Italy": "Italia", "Lithuania": "Lituania", "Luxembourg": "Luxemburgo", "Latvia": "Letonia", "Moldova": "Moldavia", "Montenegro": "Montenegro", "Macedonia": "Macedonia del Norte", "Malta": "Malta", "Netherlands": "Países Bajos", "Norway": "Noruega", "Poland": "Polonia", "Portugal": "Portugal", "Romania": "Rumanía", "Serbia": "Serbia", "Russia": "Rusia", "Sweden": "Suecia", "Slovenia": "Eslovenia", "Slovakia": "Eslovaquia", "San Marino": "San Marino", "Turkey": "Turquía", "Ukraine": "Ucrania", "Morocco": "Marruecos", "Algeria": "Argelia", "Tunisia": "Túnez", "Belarus": "Bielorrusia"},
   dict: {
+    "Check your connection and try again.": "Comprueba tu conexión e inténtalo de nuevo.",
+    "Could not open this screen": "No se pudo abrir esta pantalla",
     "Before you set off": "Antes de salir",
     "You slept here": "Dormiste aquí",
     "you slept here": "dormiste aquí",
