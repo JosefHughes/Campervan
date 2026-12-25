@@ -430,6 +430,7 @@ StillI18n({
     "Campsite on the map": "Camping på kartan",
     "Only in a business directory, not yet confirmed": "Bara i en företagskatalog, inte bekräftad än",
     "Official register and its own website agree,": "Officiellt register och dess egen webbplats stämmer överens,",
+    "Its website no longer works. Check that the place is still open before you drive there.": "Webbplatsen fungerar inte längre. Kontrollera att platsen fortfarande finns kvar innan du kör dit.",
     "Winter opening: not known yet": "Vinteröppet: inte känt än", "Many campsites close for winter. Ask before you drive there.": "Många campingar stänger för vintern. Fråga innan du kör dit.", "may be closed in winter": "kan vara stängt på vintern", "It may be closed for winter. Ask before you drive there.": "Det kan vara stängt för vintern. Fråga innan du kör dit.",
     "Is something wrong? Verify it.": "Stämmer något inte? Kontrollera det.",
     "Listed by": "Listad av",

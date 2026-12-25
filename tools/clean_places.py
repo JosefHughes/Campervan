@@ -29,6 +29,9 @@ HUT = re.compile(r'^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|rastst
 # A company's or association's office, not one of its sites ('Haulfryn Group', 'SCR Svensk Camping'), or a yearly event's camp.
 # EcoAdventure guides from Säfsen; its listing sat at the Fulufjället entrance, where staying the night is forbidden.
 OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic|^ecoadventure\.se$", re.I)
+# Listings looked up by hand and found wrong, by name and latitude: a copy of Näsets Camping (Idre) by Furudal and of Kronocamping
+# (Lidköping) in Göteborg, two that are no campsite, and Brålanda, whose own website says it has closed.
+WRONG = {('Näsets Camping Idre', 61.2), ('Kronocamping', 57.6), ('QVC Recommend', 56.7), ('Dalabadets Tennisbanor', 55.4), ('Brålandabadet', 58.6)}
 # Websites that are not one place's own: associations, guides, booking and social sites.
 GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|campcation\.com|campio\.no|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
 YES = {'yes', 'designated', 'customers', 'public'}
@@ -47,7 +50,7 @@ def host(web): return (web or '').lower().split('//')[-1].removeprefix('www.')
 def verdict(r):
     """'closed', 'other' (not a place to stay), 'unconfirmed' (directory listing with nothing that says camping) or ''."""
     n, g = r[3] or '', r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
-    if CLOSED.search(n): return 'closed'
+    if CLOSED.search(n) or (n, round(r[2], 1)) in WRONG: return 'closed'
     if grouponly(r, g): return 'other'
     if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_reg') or g.get('_list'): return ''   # mapped by a person, on an official register or a tourist board's list
     w = host(g.get('website')); camp = bool(CAMPW.search(n) or CAMPW.search(w.split('/')[0]))

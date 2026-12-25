@@ -392,6 +392,7 @@ StillI18n({
     "Campsite on the map": "Camping sur la carte",
     "Only in a business directory, not yet confirmed": "Seulement dans un annuaire d'entreprises, pas encore confirmé",
     "Official register and its own website agree,": "Le registre officiel et son propre site concordent,",
+    "Its website no longer works. Check that the place is still open before you drive there.": "Son site web ne fonctionne plus. Vérifie que le lieu est toujours ouvert avant d'y aller.",
     "Winter opening: not known yet": "Ouverture en hiver : pas encore connue", "Many campsites close for winter. Ask before you drive there.": "Beaucoup de campings ferment l'hiver. Renseigne-toi avant d'y aller.", "may be closed in winter": "peut-être fermé en hiver", "It may be closed for winter. Ask before you drive there.": "Il est peut-être fermé pour l'hiver. Renseigne-toi avant d'y aller.",
     "Is something wrong? Verify it.": "Une erreur ? Vérifie-la.",
     "Listed by": "Répertorié par",

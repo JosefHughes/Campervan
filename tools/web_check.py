@@ -215,7 +215,9 @@ def check_host(host, urls, names, today, onsite={}):
                 if e.code not in (404, 410) or not rp.can_fetch(UA, front): raise
                 time.sleep(PAUSE); moved = True
                 if urllib.parse.urlsplit(u).path.strip('/') == '' and not home: front = f'https://{host.removeprefix("www.") if host.startswith("www.") else "www." + host}/'
-                home = home or get(front); body, final = home
+                try: home = home or get(front)
+                except OSError: raise e
+                body, final = home
             time.sleep(PAUSE); down = 0
         except urllib.error.HTTPError as e: out[u] = {'gone': 1} if moved and e.code in (404, 410) else None; down = 0; continue
         except Exception: out[u] = None; down += 1; continue
