@@ -53,6 +53,13 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     await loadAround(58.6961, 13.111, 1); return [...o, [...POI.values()].some(p => /^Naven/.test(p.n))];
   });
   check(lake.join() === 'Naturum Tåkern,yes,no,Naturum Tåkern,yes,no,false', 'Tåkern offers its free night with toilets first, summer and winter, and Naven is gone: ' + lake);
+  // Golf clubs, each from its own page: Mariestad's price is the one without a round of golf, Öland's pitches are for its golfers only and never offered,
+  // Båstad's club says it has none, and Östersund's old car park by the lake is gone.
+  const golf = await page.evaluate(async () => {
+    for (const at of [[58.7016, 13.7556], [57.14, 16.9652], [56.4299, 12.79], [63.1743, 14.6306]]) await loadAround(...at, 1); const P = [...POI.values()], of = n => P.find(p => p.n === n), ol = of('Ölands GK');
+    return [feeInfo(of('Mariestads golfklubb'))[2][0], overnightOf(ol), mayStay(ol), P.some(p => p.n === 'Båstad Golfklubb'), P.filter(p => p.t === 'mh' && hav(p, { lat: 63.1743, lon: 14.6306 }) < .2).length];
+  });
+  check(golf.join() === '450 SEK,private,false,false,0', 'golf clubs answer from their own pages, and nobody is sent to pitches that are not there: ' + golf);
   const seasons = await page.evaluate(async () => {
     Date.prototype.getMonth = () => 0; for (const at of [[63.1721, 14.5403], [58.588, 11.2797], [57.2941, 13.8621], [60.4822, 18.0692], [55.6902, 13.0599], [59.4381, 17.9918], [64.9493, 21.2369], [58.1735, 16.8522]]) await loadAround(...at, 1); const P = [...POI.values()], row = n => openRow(P.find(p => p.n === n));
     return [row('Frösö Camping')[0], row('Fjällbacka Camping')[0], row('Fjällbacka Camping')[2].join(' '), row('Ängskärs HavsCamping')[0], row('Lomma Camping')[0], row('Byske Camping')[0], row('Byske Ställplats')[0], ...[/^Ågård.*Lantgårdscamping/i, /^Rösjöbaden/, /^KustCamp Ekön/].map(n => P.filter(p => n.test(p.n)).length)].join('; ');
