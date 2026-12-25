@@ -45,7 +45,7 @@ window.StillWx = (() => {
       wind_speed_10m_max: col(x => x.wind), wind_gusts_10m_max: col(x => x.gust), sunshine_duration: col(x => x.sun), sunrise: rs.map(r => r[0]), sunset: rs.map(r => r[1])};
   }
   // One request per point: the Worker and the browser cache each for 30 minutes.
-  const met = pts => Promise.all(pts.map(p => fetch(`${cfg.api}/wx?lat=${(+p.lat).toFixed(2)}&lon=${(+p.lon).toFixed(2)}`).then(r => r.ok ? r.json() : null).catch(() => null)));
+  const met = pts => Promise.all(pts.map(p => fetch(`${cfg.api}/wx?lat=${(+p.lat).toFixed(2)}&lon=${(+p.lon).toFixed(2)}`, {signal: AbortSignal.timeout(8000)}).then(r => r.ok ? r.json() : null).catch(() => null)));
   async function daily(pts, days = 7) {
     if (cfg.api) return (await met(pts)).map((o, i) => toDaily(o, pts[i].lat, pts[i].lon, days));
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => (+p.lat).toFixed(2)).join(',')}&longitude=${pts.map(p => (+p.lon).toFixed(2)).join(',')}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunshine_duration,sunrise,sunset&wind_speed_unit=ms&timezone=auto&forecast_days=${Math.min(16, days)}`;

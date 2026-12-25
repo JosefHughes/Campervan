@@ -52,6 +52,10 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     return [row('Frösö Camping')[0], row('Fjällbacka Camping')[0], row('Fjällbacka Camping')[2].join(' '), row('Ängskärs HavsCamping')[0], row('Lomma Camping')[0], ...[/^Ågård.*Lantgårdscamping/i, /^Rösjöbaden/].map(n => P.filter(p => n.test(p.n)).length)].join('; ');
   });
   check(/^Open all year; Likely closed in January. Usually open April to September; Listed by SCR Svensk Camping, December 2026; Open all year; Likely closed in January. Usually open April to September; 1; 1$/.test(seasons), 'a campsite says when it is open and who says so, and Ågård and Rösjöbaden are listed once: ' + seasons);
+  // A forecast that never arrives (one bar of signal) ends after 8 s: the screen says so and still answers.
+  await ctx.route(u => u.pathname === '/api/wx', () => {}); page.evaluate(() => { openPark({ lat: 68.35, lon: 18.83 }); });
+  const park = await page.waitForSelector('#pkWay', { timeout: 12000 }).then(() => page.textContent('#sheet'), () => 'still loading');
+  check(/No wind forecast right now/.test(park), 'with no answer from the weather service, which way to park still opens: ' + park.slice(0, 60));
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
   // One campsite never takes two of the first three places at a Swedish sight: no two within 600 m with the same website.
