@@ -30,7 +30,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Fly over your trip**: one tap on a planned trip's map and it plays as a film: the camera follows the road over the real hills, each place opens in its photo at the hour and in the light the day will have, and every night is shown (`js/fly.js`).
 - **Your trip as a video**: one tap makes an upright film for Instagram, TikTok or the family, on the phone itself: your own title, the road drawing itself, one shot per place over the real hills seen from space, and the Stillspot mark in a corner. It never shows a night's place or the road nearest your start (`js/reel.js`).
 - **A guide for the road**: on a planned trip the phone says out loud what is coming up, in time to turn off: stops and why, sights you pass, a new country's night rule, the last drinking water, dusk and tonight's place. No signal needed (`js/ride.js`).
-- **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions**, seasons, badges and a customisable van.
+- **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions** and badges.
 - Works offline for places you've browsed, and one tap keeps the map, places and nights within 60 km, or along a whole trip, on the phone (`js/keep.js`). Installs as an app (PWA).
 
 - **Community map**: verifications, added spots and help pins are shared with every traveller, with no sign-up.

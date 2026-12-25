@@ -292,14 +292,13 @@ function confetti() {
 function celebrate(before, after, line, name) { // name: line is a place's own name, never translated
   const sm = `<small${name ? ' translate="no"' : ''}>${esc(line)}</small>`;
   if (S.settings.easy) { toast('Saved' + sm); return; }
-  toast(`+${fmt(after.xp - before.xp)} XP · +${fmt(after.coins - before.coins)} coins${sm}`);
+  toast(`+${fmt(after.xp - before.xp)} XP${sm}`);
   let big = false;
   if (after.level > before.level) { toast(`<span>Level ${after.level}</span>: <span>${esc(after.title)}</span>`, 'lv'); big = true; }
   for (const b of after.badges) if (!before.badges.includes(b)) { const B = BADGES.find(x => x.id === b); toast(`<span>Badge unlocked:</span> <span>${esc(B.name)}</span><small>${esc(B.desc)}</small>`); big = true; }
-  after.quests.forEach((x, i) => { if (x.done && !before.quests[i].done) { toast(`<span>Quest complete:</span> <span>${esc(x.q.name)}</span><small>+${x.q.xp} XP, +${x.q.coins} coins</small>`, 'lv'); big = true; } });
-  if (after.missionsDone > before.missionsDone) toast('Weekly mission complete<small>+150 XP, +80 coins</small>');
+  after.quests.forEach((x, i) => { if (x.done && !before.quests[i].done) { toast(`<span>Quest complete:</span> <span>${esc(x.q.name)}</span><small>+${x.q.xp} XP</small>`, 'lv'); big = true; } });
+  if (after.missionsDone > before.missionsDone) toast('Weekly mission complete<small>+150 XP</small>');
   if (after.countries.size > before.countries.size) toast(`<span>New country:</span> <span>${esc([...after.countries].find(c => !before.countries.has(c)))}</span>`);
-  if (after.tier > before.tier) toast(`Season tier ${after.tier} reached`);
   if (big) confetti();
 }
 // Reports of other travellers' posts.

@@ -125,7 +125,7 @@ async function screens(page) {
     ['check in, more details', async () => { await checkin(); await page.locator('#fsave').waitFor({ timeout: 15000 }); await page.locator('#fmore').evaluate(d => { d.open = true; d.scrollIntoView(); }); await page.waitForTimeout(300); }],
   ];
   const me = async () => { await page.locator('#nav [data-v=me]').click(); await page.locator('#meMenu').waitFor(); };
-  for (const v of ['quests', 'garage']) list.push([`Me: ${v}`, async () => { await me(); await page.locator(`#meOut [data-view=${v}]`).click(); await page.waitForTimeout(800); }]);
+  for (const v of ['quests']) list.push([`Me: ${v}`, async () => { await me(); await page.locator(`#meOut [data-view=${v}]`).click(); await page.waitForTimeout(800); }]);
   await me();
   // Every fold on Me (badges, overnight rules, backup...), opened and scrolled into view one at a time.
   for (let i = 0, n = await page.locator('#meOut details').count(); i < n; i++)

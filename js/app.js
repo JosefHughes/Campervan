@@ -2,7 +2,6 @@
 const C = window.StillContent, $ = id => document.getElementById(id), API = window.STILL_CONFIG?.api || '';
 const WX_CREDIT = API ? 'MET Norway' : 'Open-Meteo'; // forecasts come through our Worker when there is one (js/wx.js), else Open-Meteo
 const KEY = 'stillspot.v2';
-const COS = Object.fromEntries(C.COSMETICS.map(c => [c.id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -15,7 +14,6 @@ const R = 6371, rad = Math.PI / 180;
 const hav = (a, b) => { const dLa = (b.lat - a.lat) * rad, dLo = (b.lon - a.lon) * rad; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const road = (a, b) => Math.round(hav(a, b) * 1.3);
 const kmTxt = km => km < 1 ? Math.round(km * 1000) + ' m' : km < 10 ? km.toFixed(1) + ' km' : fmt(km) + ' km';
-const tileOf = (la, lo) => Math.floor(la * 2) + ':' + Math.floor(lo * 2);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -30,7 +28,7 @@ const ICON = {
 // ================= state =================
 // Money in the traveller's own currency: [symbol, fuel per litre]
 const LOCAL_CUR = (l => /^(sv|nb|nn|no|da)\b|-(se|no|dk)$/.test(l) ? ['kr', 20] : /-gb$/.test(l) ? ['£', 1.5] : /-ch$/.test(l) ? ['CHF', 1.9] : ['€', 1.7])((navigator.language || '').toLowerCase());
-const fresh = () => ({v:3, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur: LOCAL_CUR[0], l100:10, fuel: LOCAL_CUR[1], easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
+const fresh = () => ({v:3, profile:null, checkins:[], reports:{}, added:[], favs:[], settings:{cur: LOCAL_CUR[0], l100:10, fuel: LOCAL_CUR[1], easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[]});
 let S = fresh(), draft = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.StillAccount?.saved(); };
 function loadState(hot) {
@@ -42,7 +40,7 @@ function loadState(hot) {
 // A saved, synced or restored journey on top of today's defaults.
 function loadStateFrom(o) {
   const st = Object.assign(fresh(), o);
-  for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]);
+  for (const k of ['settings', 'filters']) st[k] = Object.assign(fresh()[k], st[k]);
   return st;
 }
 
@@ -249,14 +247,6 @@ const fbbox = f => { let a = 180, b = 90, c = -180, d = -90; const walk = x => {
 const xpFor = l => Math.round(150 * (l - 1) ** 1.75);
 const levelOf = xp => { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; };
 const titleOf = l => { let t = C.levels[0][1]; for (const [n, s] of C.levels) if (l >= n) t = s; return t; };
-function seasonOf(dateStr) {
-  const [y, m] = dateStr.split('-').map(Number);
-  const q = m === 12 || m <= 2 ? 0 : m <= 5 ? 1 : m <= 8 ? 2 : 3;
-  const names = ['Frostline', 'Bloom Run', 'Midnight Sun', 'Harvest Roads'];
-  const sy = m === 12 ? y : y - (q === 0 ? 1 : 0);
-  return {name: names[q], start: [sy + '-12-01', y + '-03-01', y + '-06-01', y + '-09-01'][q], end: [(sy + 1) + '-02-29', y + '-05-31', y + '-08-31', y + '-11-30'][q]};
-}
-const TIER_XP = 300;
 const weekStart = d => { const [y, m, dd] = d.split('-').map(Number); const x = new Date(y, m - 1, dd); const wd = (x.getDay() + 6) % 7; return ymd(new Date(y, m - 1, dd - wd)); };
 const MISSIONS = [
   {id:'verify3', t:'Verify 3 spots', n:3, f: w => w.verifies},
@@ -291,8 +281,8 @@ const BADGES = [
 
 function derive() {
   const cs = [...S.checkins].sort((a, b) => a.date.localeCompare(b.date) || (a.t || 0) - (b.t || 0));
-  const st = {count: cs.length, countries: new Set(), tiles: new Set(), km: 0, nights: 0, wild: 0, spend: 0, notes: 0, photos: 0, maxLat: -90, per: [], byId: {}, ordered: cs, verifies: 0, adds: S.added.length, contrib: []};
-  let xp = 0, coins = 0, prev = null;
+  const st = {count: cs.length, countries: new Set(), km: 0, nights: 0, wild: 0, spend: 0, notes: 0, photos: 0, maxLat: -90, per: [], byId: {}, ordered: cs, verifies: 0, adds: S.added.length, contrib: []};
+  let xp = 0;
   const week = {}; const W = d => week[weekStart(d)] ||= {verifies: 0, adds: 0, nights: 0};
   for (const c of cs) {
     if (!c.cc && countryFeats.length) c.cc = countryAt(c.lat, c.lon);
@@ -300,9 +290,6 @@ function derive() {
     add(40, 'Check-in');
     const newCountry = c.cc && !st.countries.has(c.cc);
     if (newCountry) { add(250, 'New country'); st.countries.add(c.cc); }
-    let nt = 0; const addT = (la, lo) => { const k = tileOf(la, lo); if (!st.tiles.has(k)) { st.tiles.add(k); nt++; } };
-    if (prev) { const d = hav(prev, c); if (d < 1500) { const n = Math.ceil(d / 20); for (let i = 1; i < n; i++) addT(prev.lat + (c.lat - prev.lat) * i / n, prev.lon + (c.lon - prev.lon) * i / n); } }
-    addT(c.lat, c.lon); add(nt * 15, nt + ' new tile' + (nt > 1 ? 's' : ''));
     const km = +c.km || 0; st.km += km; add(Math.min(60, Math.round(km / 10)), 'Distance');
     const n = +c.nights || 0; st.nights += n; add(n * 15, 'Nights'); W(c.date).nights += n;
     if (c.stay === 'wild') { st.wild += n; add(n * 25, 'Free night'); }
@@ -311,16 +298,16 @@ function derive() {
     if (c.photo) { st.photos++; add(15, 'Photo'); }
     st.maxLat = Math.max(st.maxLat, c.lat);
     const gained = parts.reduce((s, p) => s + p[1], 0);
-    xp += gained; coins += Math.round(gained / 3);
-    const e = {c, parts, gained, newTiles: nt}; st.per.push(e); st.byId[c.id] = e; prev = c;
+    xp += gained;
+    const e = {c, parts, gained}; st.per.push(e); st.byId[c.id] = e;
   }
   // contributions
-  for (const k in S.reports) { let lastT = -1e15; for (const r of S.reports[k]) { const fresh30 = r.t - lastT > 30 * 864e5; const g = fresh30 ? (r.sparse ? 120 : 60) + (r.gap ? 30 : 0) : 5; xp += g; coins += Math.round(g / 2); if (fresh30) { st.verifies++; W(r.date).verifies++; } st.contrib.push({t: r.t, k, g, kind: 'verify'}); lastT = r.t; } }
-  const tipAt = {}; for (const x of S.tips || []) { if (x.t - (tipAt[x.k] ?? -1e15) <= 30 * 864e5) continue; tipAt[x.k] = x.t; xp += 10; coins += 5; st.contrib.push({t: x.t, k: x.k, g: 10, kind: 'note'}); }
-  for (const a of S.added) { xp += 120; coins += 60; W(a.date || today()).adds++; st.contrib.push({t: a.tm, k: a.k, g: 120, kind: 'add'}); }
+  for (const k in S.reports) { let lastT = -1e15; for (const r of S.reports[k]) { const fresh30 = r.t - lastT > 30 * 864e5; const g = fresh30 ? (r.sparse ? 120 : 60) + (r.gap ? 30 : 0) : 5; xp += g; if (fresh30) { st.verifies++; W(r.date).verifies++; } st.contrib.push({t: r.t, k, g, kind: 'verify'}); lastT = r.t; } }
+  const tipAt = {}; for (const x of S.tips || []) { if (x.t - (tipAt[x.k] ?? -1e15) <= 30 * 864e5) continue; tipAt[x.k] = x.t; xp += 10; st.contrib.push({t: x.t, k: x.k, g: 10, kind: 'note'}); }
+  for (const a of S.added) { xp += 120; W(a.date || today()).adds++; st.contrib.push({t: a.tm, k: a.k, g: 120, kind: 'add'}); }
   // weekly missions
   st.week = week; st.missionsDone = 0; st.thisWeek = week[weekStart(today())] || {verifies: 0, adds: 0, nights: 0};
-  for (const w in week) for (const m of MISSIONS) if (m.f(week[w]) >= m.n) { st.missionsDone++; xp += 150; coins += 80; }
+  for (const w in week) for (const m of MISSIONS) if (m.f(week[w]) >= m.n) { st.missionsDone++; xp += 150; }
   // streaks
   const days = new Set(); for (const c of cs) { const n = Math.max(1, +c.nights || 0); for (let i = 0; i < n; i++) days.add(addDays(c.date, i)); }
   let best = 0, run = 0, last = null; for (const d of [...days].sort()) { run = last && addDays(last, 1) === d ? run + 1 : 1; best = Math.max(best, run); last = d; }
@@ -331,18 +318,11 @@ function derive() {
   st.ntr = C.QUESTS.filter(q => q.id.startsWith('ntr')).flatMap(q => q.ids).filter(id => st.lmSeen.has(id)).length;
   st.quests = C.QUESTS.map(q => { const got = q.ids.filter(id => st.lmSeen.has(id)); return {q, got, done: got.length >= q.need}; });
   st.questsDone = st.quests.filter(x => x.done).length;
-  for (const x of st.quests) if (x.done) { xp += x.q.xp; coins += x.q.coins; }
-  // season
-  const se = seasonOf(today()); st.season = se;
-  st.seasonXp = st.per.filter(e => e.c.date >= se.start && e.c.date <= se.end).reduce((s, e) => s + e.gained, 0) + st.contrib.filter(x => { const d = ymd(new Date(x.t)); return d >= se.start && d <= se.end; }).reduce((s, x) => s + x.g, 0);
-  st.tier = Math.min(C.SEASON_TIERS.length, Math.floor(st.seasonXp / TIER_XP));
-  for (let i = 0; i < st.tier; i++) if (typeof C.SEASON_TIERS[i] === 'number') coins += C.SEASON_TIERS[i];
+  for (const x of st.quests) if (x.done) xp += x.q.xp;
   // badges
-  coins += 100 * (COMM.convoy || 0) + (S.ref && st.verifies + st.adds > 0 ? 100 : 0);
   st.badges = BADGES.filter(b => b.test(st)).map(b => b.id);
-  xp += st.badges.length * 100; coins += st.badges.length * 50;
-  const spent = S.unlocked.reduce((s, id) => s + (COS[id]?.price || 0), 0);
-  st.xp = xp; st.coins = coins - spent; st.level = levelOf(xp); st.title = titleOf(st.level);
+  xp += st.badges.length * 100;
+  st.xp = xp; st.level = levelOf(xp); st.title = titleOf(st.level);
   st.last = cs.at(-1) || null;
   return st;
 }
@@ -521,7 +501,6 @@ function openTrip(raw) { return need('trip').then(ok => ok && openTrip(raw)); }
 function openRoute(...a) { return need('trip').then(ok => ok && openRoute(...a)); }
 function renderQuests() { return need('play').then(ok => ok && renderQuests()); }
 function renderJournal() { return need('play').then(ok => ok && renderJournal()); }
-function renderGarage() { return need('play').then(ok => ok && renderGarage()); }
 function renderMe() { return need('play').then(ok => ok && renderMe()); }
 function openLandmark(id) { return need('play').then(ok => ok && openLandmark(id)); }
 // Tonight screens (js/tonight.js): sleep spots near you, sky tonight.
@@ -576,18 +555,18 @@ function onboarding(edit) {
 
 // ================= navigation =================
 let view = 'map', panned = false;
-const VIEWS = ['map', 'quests', 'journal', 'garage', 'me'], GAME = ['quests', 'garage'];
+const VIEWS = ['map', 'quests', 'journal', 'me'], GAME = ['quests'];
 function setView(v) {
   if (!VIEWS.includes(v)) v = 'map'; view = v;
   VIEWS.forEach(k => $('v-' + k).classList.toggle('on', k === v));
-  const tab = GAME.includes(v) ? 'me' : v; // quests and the van live under Me
+  const tab = GAME.includes(v) ? 'me' : v; // quests live under Me
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
-  // Native feel: a tab is one step from the map, so Back returns to the map, not out of the app; quests and van sit past Me.
+  // Native feel: a tab is one step from the map, so Back returns to the map, not out of the app; quests sit past Me.
   const from = location.hash.slice(1) || 'map';
   if (from !== v) { if (v !== 'map' && (from === 'map' || from === 'me' && GAME.includes(v) && history.state?.tab)) history.pushState({tab: (history.state?.tab || 0) + 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
   renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
 }
-function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
+function renderView() { ({quests: renderQuests, journal: renderJournal, me: renderMe}[view] || (() => {}))(); }
 function renderAll() { renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
 // Map shows the map: a trip left open over it closes, after the way back so its own Back entry goes too.
 $('nav').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) openTab(v); };

@@ -45,8 +45,8 @@ const CLOSE = ['any', ['==', ['get', 'grp'], 'sleep'], ['>=', ['zoom'], 10]];
 async function startMap() {
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
-  // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer.
-  const winterView = [10, 11, 0, 1, 2].includes(new Date().getMonth());
+  // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer and always for a Nordic phone.
+  const winterView = S.settings.cur !== 'kr' && [10, 11, 0, 1, 2].includes(new Date().getMonth());
   // The map opens where it will stay, and takes a tap for a place at once: on weak signal its tiles can take many seconds to load.
   const [zoom, ...center] = flyPend ? [flyPend[2] ?? 11, flyPend[0], flyPend[1]] : ST.last ? [8, ST.last.lon, ST.last.lat] : winterView ? [5, -3.5, 38.6] : [3.6, 15, 62.5];
   map = new maplibregl.Map({container: 'map', style, center, zoom, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});

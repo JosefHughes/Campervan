@@ -1,4 +1,4 @@
-// Game and profile screens, fetched on first use: quests, journal, van garage, Me.
+// Game and profile screens, fetched on first use: quests, journal, Me.
 // Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
 
 // ================= quests =================
@@ -37,17 +37,17 @@ const QB = {
 const qNear = q => Math.min(...q.ids.map(id => hav(here(), C.LM[id]))); // quest lines closest to the traveller come first
 // Quests and the van sit one step past Me: Back (on screen or the phone's) returns there.
 const BACK_ME = `<button class="back" data-me>${ICON.back}Back</button>`;
-for (const id of ['questsOut', 'garageOut']) $(id).addEventListener('click', e => { if (e.target.closest('[data-me]')) history.state?.tab > 1 ? history.back() : setView('me'); });
+$('questsOut').addEventListener('click', e => { if (e.target.closest('[data-me]')) history.state?.tab > 1 ? history.back() : setView('me'); });
 function renderQuests() {
   const w = ST.thisWeek;
   $('questsOut').innerHTML = `${BACK_ME}<div class="sectionhead"><div><h2>Quests</h2><p class="muted" style="margin:4px 0 0">Weekly missions keep the map fresh. Quest lines take you to the best places on the road, nearest first.</p></div></div>
   ${sunMission() ? `<div style="margin-bottom:22px">${sunMission()}</div>` : ''}<h3 style="margin:0 0 10px">This week's missions</h3>
-  <div class="card missions">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)), done = v >= m.n; return `<div><i class="ring" style="--p:${v / m.n * 100}%" aria-hidden="true">${done ? ICON.check : ''}</i><span><b>${esc(m.t)}</b><small>+150 XP, +80 coins</small></span><span class="tag">${done ? 'Done' : v + '/' + m.n}</span></div>`; }).join('')}</div>
+  <div class="card missions">${MISSIONS.map(m => { const v = Math.min(m.n, m.f(w)), done = v >= m.n; return `<div><i class="ring" style="--p:${v / m.n * 100}%" aria-hidden="true">${done ? ICON.check : ''}</i><span><b>${esc(m.t)}</b><small>+150 XP</small></span><span class="tag">${done ? 'Done' : v + '/' + m.n}</span></div>`; }).join('')}</div>
   <h3 style="margin:28px 0 10px">Quest lines · ${ST.questsDone} of ${C.QUESTS.length} complete</h3>
   <div class="cards">${[...ST.quests].sort((a, b) => qNear(a.q) - qNear(b.q)).map(({q, got, done}) => { const ids = [...q.ids].sort((a, b) => !!C.PH?.[b] - !!C.PH?.[a] || hav(here(), C.LM[a]) - hav(here(), C.LM[b])), top = C.PH?.[ids[0]] && C.LM[ids[0]];
     return `<section class="card quest" style="--q:${q.color}">${top ? `<figure class="shot"><img src="data/photos/${top.id}.webp" alt="" decoding="async" loading="lazy"><figcaption class="cap"><b>${esc(q.name)}</b></figcaption></figure>` : `<h3>${esc(q.name)}</h3>`}
     <div class="qbar"><i style="width:${Math.min(100, got.length / q.need * 100)}%"></i></div>
-    <p class="small" style="margin:0;display:flex;justify-content:space-between;gap:10px"><b>${done ? 'Complete' : `${Math.min(got.length, q.need)}/${q.need}`}</b><span class="muted"><span>+${q.xp} XP</span> · <span>${q.coins} coins</span></span></p>
+    <p class="small" style="margin:0;display:flex;justify-content:space-between;gap:10px"><b>${done ? 'Complete' : `${Math.min(got.length, q.need)}/${q.need}`}</b><span class="muted"><span>+${q.xp} XP</span></span></p>
     <p class="small muted" style="margin:8px 0 0"><span>${esc(QB[q.id])}</span> <span>Sleep within 15 km of any ${q.need} of ${q.ids.length}.</span></p>
     <div class="stops">${q.ids.map(id => `<button class="stop ${ST.lmSeen.has(id) ? 'done' : been(id) ? 'been' : ''}" data-lm="${id}">${esc(shortName(C.LM[id]))}</button>`).join('')}</div></section>`; }).join('')}</div>${credits(ST.quests.flatMap(({q}) => q.ids))}`;
   if (!C.PH) C.photos?.then(() => view === 'quests' && renderQuests());
@@ -87,52 +87,17 @@ $('journalOut').addEventListener('click', e => {
   if (b.dataset.del) confirmBox(`Delete the check-in at ${esc(c.name)}?`, 'The XP it earned goes with it.', 'Delete', () => { S.checkins = S.checkins.filter(x => x !== c); if (c.photo) idb.del(c.photo); save(); refresh(); renderAll(); });
 });
 
-// ================= garage =================
-let slot = 'paint';
-function vanSVG(eq) {
-  const P = COS[eq.paint] || COS['p-sand'], body = P.hex2 ? 'url(#vp)' : P.hex, roof = eq.roof, gear = eq.gear, wh = eq.wheels, dc = eq.decal;
-  const wheel = cx => `<g><circle cx="${cx}" cy="172" r="${wh === 'w-at' ? 29 : 26}" fill="#1d1f22"/>${wh === 'w-at' ? Array.from({length: 12}, (_, i) => `<rect x="${cx - 2}" y="141" width="4" height="7" fill="#1d1f22" transform="rotate(${i * 30} ${cx} 172)"/>`).join('') : ''}<circle cx="${cx}" cy="172" r="13" fill="${wh === 'w-gold' ? '#e8c060' : '#b9c0c6'}"/><circle cx="${cx}" cy="172" r="4" fill="#1d1f22"/></g>`;
-  const decal = {'d-stripes': '<g><rect x="42" y="128" width="300" height="6" fill="#ff5d3a"/><rect x="42" y="136" width="304" height="6" fill="#ffd166"/><rect x="42" y="144" width="308" height="6" fill="#2ec4b6"/></g>', 'd-mtn': '<path d="M60 150 L95 112 L118 134 L148 98 L190 150 Z" fill="#0b2228" opacity=".55"/><path d="M148 98 L158 110 L140 110 Z" fill="#fff" opacity=".8"/>', 'd-waves': '<path d="M44 140 q15 -14 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V152 H44 Z" fill="#2b7bb9" opacity=".8"/>', 'd-aurora': '<path d="M50 130 C100 95 150 150 200 110 S300 120 330 100 L330 118 C300 138 250 130 200 128 S100 150 50 146 Z" fill="url(#au)" opacity=".85"/>'}[dc] || '';
-  const roofs = {'r-box': '<rect x="120" y="50" width="140" height="24" rx="12" fill="#2a2d31"/>', 'r-solar': '<g fill="#1f3d7a" stroke="#9cb4e8" stroke-width="1.5"><path d="M78 70 L84 60 H170 L164 70 Z"/><path d="M180 70 L186 60 H272 L266 70 Z"/></g>', 'r-poptop': '<path d="M62 74 L92 34 H282 L292 74 Z" fill="#f6efe2" stroke="#0b2228" stroke-width="2"/><rect x="130" y="44" width="50" height="18" rx="4" fill="#23414a"/>', 'r-tent': '<rect x="88" y="42" width="180" height="32" rx="8" fill="#6e7d45"/><path d="M96 58 H260" stroke="#e9d3a8" stroke-width="2" stroke-dasharray="5 4"/>'}[roof] || '';
-  const hi = ['r-box', 'r-poptop', 'r-tent'].includes(roof), gy = hi ? (roof === 'r-poptop' ? 26 : 36) : 60;
-  const gears = {'g-surf': `<ellipse cx="190" cy="${gy}" rx="120" ry="7" fill="#ffd166" stroke="#0b2228" stroke-width="2"/><path d="M80 ${gy} H300" stroke="#ff5d3a" stroke-width="2"/>`, 'g-kayak': `<path d="M70 ${gy} Q190 ${gy - 18} 315 ${gy} Q190 ${gy + 12} 70 ${gy} Z" fill="#ff5d3a" stroke="#0b2228" stroke-width="2"/><ellipse cx="190" cy="${gy - 3}" rx="20" ry="4" fill="#0b2228"/>`, 'g-bikes': '<g fill="none" stroke="#0b2228" stroke-width="3"><circle cx="18" cy="128" r="15"/><circle cx="12" cy="134" r="15" opacity=".6"/><path d="M18 128 L30 104 H44 M30 104 L40 128"/></g>', 'g-ladder': '<g stroke="#2a2d31" stroke-width="3"><path d="M34 76 V160 M44 76 V160"/><path d="M34 90 H44 M34 106 H44 M34 122 H44 M34 138 H44"/></g><rect x="10" y="132" width="20" height="28" rx="3" fill="#c0392b"/>'}[gear] || '';
-  return `<svg viewBox="0 0 400 210" role="img" aria-label="Your van"><defs><linearGradient id="vp" x1="0" x2="1"><stop offset="0" stop-color="${P.hex}"/><stop offset="1" stop-color="${P.hex2 || P.hex}"/></linearGradient><linearGradient id="au" x1="0" x2="1"><stop offset="0" stop-color="#7cffcb"/><stop offset=".5" stop-color="#5aa9ff"/><stop offset="1" stop-color="#d58cff"/></linearGradient></defs>
-  <ellipse cx="200" cy="198" rx="190" ry="9" fill="#00000040"/>${roofs}${gears}
-  <path d="M40 170 V94 Q40 72 62 72 H292 Q306 72 316 84 L354 128 Q362 136 362 150 V170 Z" fill="${body}" stroke="#0b2228" stroke-width="3"/>${decal}
-  <path d="M40 152 H362 V170 H40 Z" fill="#0b2228" opacity=".18"/><path d="M302 88 L342 132 H302 Z" fill="#23414a" stroke="#0b2228" stroke-width="2"/>
-  <rect x="64" y="88" width="72" height="34" rx="7" fill="#23414a"/><rect x="152" y="88" width="94" height="34" rx="7" fill="#23414a"/>
-  <path d="M70 94 L86 94 L74 112 Z" fill="#ffffff30"/><path d="M160 94 L182 94 L166 116 Z" fill="#ffffff30"/><path d="M258 80 V166 M290 80 V166" stroke="#0b2228" stroke-width="2" opacity=".45"/>
-  <rect x="350" y="140" width="14" height="8" rx="3" fill="#ffd166"/><rect x="36" y="128" width="8" height="12" rx="2" fill="#ff5d3a"/>${wheel(105)}${wheel(300)}</svg>`;
-}
-const SLOTS = [['paint', 'Paint'], ['roof', 'Roof'], ['gear', 'Gear'], ['wheels', 'Wheels'], ['decal', 'Decals']];
-function renderGarage() {
-  const items = C.COSMETICS.filter(c => c.slot === slot);
-  $('garageOut').innerHTML = `${BACK_ME}<div class="sectionhead"><div><h2>${esc(S.profile?.van || 'Your van')}</h2><p class="muted" style="margin:4px 0 0">Coins come from nights on the road, verifying spots and quests.</p></div><span class="chip" style="font-size:16px">${fmt(ST.coins)} coins</span></div>
-  <div class="garage"><div class="stage"><svg viewBox="0 0 400 120" style="position:absolute;left:0;right:0;bottom:0;width:100%" aria-hidden="true"><circle cx="300" cy="40" r="28" fill="#ffe3a3"/><path d="M0 120 L60 60 L110 95 L170 40 L240 100 L300 70 L400 115 V120 Z" fill="#5a2f5e"/><path d="M0 120 L80 90 L140 110 L220 80 L300 104 L400 92 V120 Z" fill="#3e2147"/></svg><div style="position:relative;width:100%">${vanSVG(S.equipped)}</div></div>
-  <div><div class="slots" role="tablist">${SLOTS.map(([k, l]) => `<button role="tab" aria-selected="${k === slot}" class="${k === slot ? 'on' : ''}" data-slot="${k}">${l}</button>`).join('')}</div>
-  <div class="items">${items.map(c => { const own = S.unlocked.includes(c.id) || (c.season && ST.tier >= c.season), eq = S.equipped[c.slot] === c.id, lockedLv = !own && ST.level < c.lvl, sl = c.season && ST.tier < c.season;
-    const sub = eq ? 'Equipped' : own ? 'Tap to equip' : sl ? `Season tier ${c.season}` : lockedLv ? `Level ${c.lvl}` : `${fmt(c.price)} coins`;
-    return `<button class="item ${eq ? 'eq' : ''}" data-item="${c.id}">${c.hex ? `<div class="sw" style="background:${c.hex2 ? `linear-gradient(90deg,${c.hex},${c.hex2})` : c.hex}"></div>` : ''}<b>${esc(c.name)}</b><small>${(!own && (lockedLv || sl)) ? ICON.lock + ' ' : ''}${sub}</small></button>`; }).join('')}</div></div></div>`;
-}
-$('garageOut').addEventListener('click', e => {
-  const s = e.target.closest('[data-slot]'); if (s) { slot = s.dataset.slot; renderGarage(); return; }
-  const b = e.target.closest('[data-item]'); if (!b) return; const c = COS[b.dataset.item];
-  const own = S.unlocked.includes(c.id) || (c.season && ST.tier >= c.season);
-  if (own) { S.equipped[c.slot] = c.id; save(); renderGarage(); return; }
-  if (c.season) return toast(`Reach season tier ${c.season} to unlock`);
-  if (ST.level < c.lvl) return toast(`Reach level ${c.lvl} to unlock`);
-  if (ST.coins < c.price) return toast(`You need ${fmt(c.price - ST.coins)} more coins`);
-  S.unlocked.push(c.id); S.equipped[c.slot] = c.id; save(); refresh(); renderGarage(); toast(`Unlocked ${esc(c.name)}`);
-});
 // ================= me =================
 const badgeSVG = (b, got) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L42 13 V35 L24 45 L6 35 V13 Z" fill="hsl(${b.hue} 70% ${got ? 60 : 40}%)" stroke="#0b2228" stroke-width="2.5"/><path d="M24 13 L27 21 L35 21 L29 26 L31 34 L24 29 L17 34 L19 26 L13 21 L21 21 Z" fill="#fff" opacity=".9"/></svg>`;
 const meOpen = new Set(); // parts of Me the traveller has unfolded, kept over a redraw
 // One line icon per row of Me.
-const MI = {quests: 'M6 21V4M6 5h11l-2.5 3.5L17 12H6', van: 'M3 17V8a2 2 0 0 1 2-2h10l5 5.5V17h-2M8 17h7M3 17h1M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM13 6v5h6.5', meRules: 'M12 3l8 3v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6zM9 12l2.2 2.200L15.5 10', meBadges: 'M12 14.500a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8.5 13.500L7 21l5-2.500L17 21l-1.5-7.5', 
+const MI = {quests: 'M6 21V4M6 5h11l-2.5 3.5L17 12H6', meRules: 'M12 3l8 3v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6zM9 12l2.2 2.200L15.5 10', meBadges: 'M12 14.500a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8.5 13.500L7 21l5-2.500L17 21l-1.5-7.5', 
   meAcc: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.500c1-4 4-5.5 7.5-5.500s6.5 1.5 7.5 5.5', meSet: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', meOff: 'M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14', 
   meInv: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20.500c1-4 3.5-5.5 7-5.5 1.5 0 3 .3 4 1M18.5 14v6M15.5 17h6', meTest: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', meFb: 'M4 5h16v11H10l-4 4v-4H4z', mePriv: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'};
+// One field to choose a country, yours first.
+const countries = (id, all, mine) => `<label for="${id}">Country</label><select id="${id}">${all.map(c => `<option ${c === mine ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
 function renderMe() {
-  const s = S.settings, se = ST.season;
+  const s = S.settings;
   const favs = S.favs.map(getPoi).filter(Boolean), at = here(), cc = countryAt(at.lat, at.lon); // your country's rules first
   // Impact first: what your checks did for others, then the way in for a new traveller. Levels stay one quiet line.
   const n = ST.verifies, impact = COMM.helped ? `<b>${COMM.helped} traveller${COMM.helped > 1 ? 's' : ''} followed your checks</b><span>They used and checked spots after you did.</span>`
@@ -147,15 +112,12 @@ function renderMe() {
   const lv = xpFor(ST.level), fav = p => `<li><button data-fav="${esc(p.k)}">${typeIcon(p.t)}<span><b>${nameHtml(p)}</b><small>${esc(C.TYPES[p.t].label)}</small></span><span class="km">${kmTxt(hav(here(), p))}</span></button></li>`;
   $('meOut').innerHTML = `<div class="hero me"><div class="row"><h1 translate="no">${esc(S.profile?.name || 'Traveller')}</h1><button class="btn small dark" id="editProf">Edit profile</button></div><p class="xpb">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p><span class="bar xpb"><i style="width:${(ST.xp - lv) / (xpFor(ST.level + 1) - lv) * 100}%"></i></span></div>
   ${nums.length ? `<div class="nums">${nums.map(([b, one, l]) => `<div class="stat"><b>${fmt(b)}</b><span>${b === 1 ? one : l}</span></div>`).join('')}</div>` : ''}
-  <div class="acts4 me4"><button data-places>${ICON.pin}<span>My places</span></button><button class="game" data-view="quests">${ico(MI.quests)}<span>Quests</span></button><button class="game" data-view="garage">${ico(MI.van)}<span>The Van</span></button></div>
+  <div class="acts4 me4"><button data-places>${ICON.pin}<span>My places</span></button><button class="game" data-view="quests">${ico(MI.quests)}<span>Quests</span></button></div>
   <div class="impact">${impact}</div>
   ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Stillspot</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
   ${favs.length ? `<h3 id="meFav">Saved places</h3><ul class="list">${favs.slice(0, 3).map(fav).join('')}</ul>${favs.length > 3 ? `<details class="fold more"><summary>All ${favs.length} saved places</summary><ul class="list">${favs.slice(3).map(fav).join('')}</ul></details>` : ''}` : ''}
-  <div class="folds" id="meMenu">${part('meRules', 'Overnight rules', `${Object.keys(C.RULES).sort((a, b) => (b === cc) - (a === cc)).map(c => ruleBox(c)).join('')}`)}
-  ${part('meBadges', `<span>Badges and season</span> <span class="muted">${ST.badges.length}/${BADGES.length}</span>`, `<h3 style="margin:14px 0 4px">Season: <span>${esc(se.name)}</span></h3><p class="small muted" style="margin:0 0 10px"><span>${fmtDate(se.start)}</span> – <span>${fmtDate(se.end)}</span>. <span>${fmt(ST.seasonXp)} season XP, tier ${ST.tier} of ${C.SEASON_TIERS.length}. Every ${TIER_XP} XP this season unlocks a tier.</span></p>
-  <div class="season" tabindex="0" aria-label="Season tiers">${C.SEASON_TIERS.map((r, i) => `<div class="tier ${ST.tier > i ? 'got' : ''}"><b>${i + 1}</b>${typeof r === 'number' ? r + ' coins' : esc(COS[r].name.replace(' (season)', ''))}</div>`).join('')}</div>
-  <h3 style="margin:18px 0 10px">Badges · ${ST.badges.length} of ${BADGES.length}</h3>
-  <div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>`, 'game')}
+  <div class="folds" id="meMenu">${part('meRules', 'Overnight rules', `${countries('ruleCc', Object.keys(C.RULES), cc)}<div id="ruleOut"></div>`)}
+  ${part('meBadges', `Badges <span class="muted">${ST.badges.length}/${BADGES.length}</span>`, `<div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>`, 'game')}
   <h3>This phone</h3>
   ${part('meAcc', AC?.on ? `<span>Your account<small>${AC.signedIn ? 'Your journey is safe.' : 'Keep your trips if you lose your phone'}</small></span>` : 'Backup', (AC?.on ? accountCard() + '<h3>Backup</h3>' : '') + backup)}
   ${part('meSet', 'Settings', `<div class="grid2"><div><label for="sCur">Currency</label><select id="sCur">${['kr', '€', '£', '$', 'CHF'].map(c => `<option ${c === s.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
@@ -169,7 +131,7 @@ function renderMe() {
   <p class="small muted" style="margin:4px 0 8px">Places with a lower height or length limit are left out of your sleep list.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>`)}
   ${part('meOff', 'Offline', `<p class="small muted" style="margin:0 0 12px">Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, keep the area around you, or plan a trip and tap Take the map with you.</p><div id="kept"></div>${canKeep() && navigator.onLine ? '<button class="btn" id="offNear" style="margin-bottom:12px">The map around you</button>' : ''}
-  <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p>`)}
+  ${countries('offCc', ['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'], cc)}<button class="btn small alt" id="offGo">Save</button><p class="small" id="offOut"></p>`)}
   <h3>Stillspot</h3>
   <button class="fold" id="inv"><i class="mi">${ico(MI.meInv)}</i>Invite a friend</button>
   ${window.STILL_CONFIG?.androidTestLive ? `<details class="fold" id="meTest"><summary><i class="mi">${ico(MI.meTest)}</i>Help Stillspot reach Google Play</summary><p class="small muted" style="margin-top:0" id="atWhy">Google lets a new app into the Play Store only after at least 12 people have tested it for 14 days.</p>${/Android/.test(navigator.userAgent) && !/src=android/.test(location.search) && !document.referrer.startsWith('android-app://') ? `<p class="small muted">Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.</p><div class="row"><a class="btn alt" id="atJoin" href="${esc(window.STILL_CONFIG.androidTest)}" target="_blank" rel="noopener">1. Join the test group</a><a class="btn alt" id="atPlay" href="https://play.google.com/apps/testing/app.stillspot" target="_blank" rel="noopener">2. Install from Google Play</a></div>` : ''}
@@ -193,7 +155,8 @@ function renderMe() {
   $('sStats').onchange = () => window.StillMetrics?.optOut(!$('sStats').checked);
   $('inv').onclick = async () => { const txt = `Join me on Stillspot, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
   if ($('atShare')) $('atShare').onclick = async () => { const url = window.STILL_CONFIG.home + 'test.html', text = $('meTest').querySelector('summary').textContent + '. ' + $('atWhy').textContent; try { if (navigator.share) await navigator.share({text, url}); else { await navigator.clipboard.writeText(text + '\n' + url); toast('Link copied'); } } catch (e) {} };
-  $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
+  $('offGo').onclick = () => saveOffline($('offCc').value);
+  const rule = () => { $('ruleOut').innerHTML = ruleBox($('ruleCc').value); $('ruleOut').firstChild.open = true; }; $('ruleCc').onchange = rule; rule();
   if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
   $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
   const restore = txt => { try { const o = JSON.parse(txt); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); route = null; save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Stillspot backup'); } };
@@ -205,7 +168,7 @@ function renderMe() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Backup saved'); renderMe();
   };
   wireAccount();
-  $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins, verifications, coins and unlocks on this device.', 'Reset', () => { keptMaps().then(ms => ms.forEach(m => dropMap(m.id))); S = fresh(); save(); refresh(); renderAll(); onboarding(); });
+  $('bReset').onclick = () => confirmBox('Reset everything?', 'This deletes all check-ins and verifications on this device.', 'Reset', () => { keptMaps().then(ms => ms.forEach(m => dropMap(m.id))); S = fresh(); save(); refresh(); renderAll(); onboarding(); });
 }
 async function saveOffline(cc) {
   const f = countryFeats.find(x => x.properties.name === cc); if (!f) return;

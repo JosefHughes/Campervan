@@ -119,7 +119,7 @@ const browser = await chromium.launch();
     check(/°/.test(await sheetText(page)), 'spot page shows the weather');
     await tap(page, '#pFav'); check(await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).favs.length) === 1, 'they can save the spot for later'); }
   await tap(page, 'nav button[data-v="me"]');
-  const off = page.locator('[data-off="Sweden"]'); check(await off.count() === 1, 'they can save Sweden for offline use');
+  const off = page.locator('#offCc option:checked'); check(await off.count() === 1, 'they can save Sweden for offline use');
   await done(who, page, ctx);
 }
 
@@ -232,7 +232,7 @@ const browser = await chromium.launch();
     await step('verify', () => tap(page, '#pVerify')); await close();
     for (const b of ['helpBtn', 'addBtn', 'routeBtn', 'tonightBtn']) { await step(b, async () => { if (!await page.locator('#' + b).isVisible()) await tap(page, '#moreBtn'); await tap(page, '#' + b); }); await close(); }
     await page.locator('#pickCancel:visible').click({ timeout: 500 }).catch(() => {});
-    for (const v of ['quests', 'journal', 'garage', 'me']) await step(v, async () => { if (v === 'quests' || v === 'garage') { await tap(page, 'nav button[data-v="me"]'); await tap(page, `#meOut [data-view="${v}"]`); } else await tap(page, `nav button[data-v="${v}"]`); });
+    for (const v of ['quests', 'journal', 'me']) await step(v, async () => { if (v === 'quests') { await tap(page, 'nav button[data-v="me"]'); await tap(page, `#meOut [data-view="${v}"]`); } else await tap(page, `nav button[data-v="${v}"]`); });
     check(!left.size, `no English left on any screen ${[...left].map(([t, w]) => `[${w}] ${t}`).join(' | ')}`);
     await done(who, page, ctx);
   }

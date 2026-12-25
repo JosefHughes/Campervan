@@ -165,7 +165,7 @@ Object.assign(window.StillContent, (() => {
     aeroskobing: [2, 6, 'ct'],
   };
   const LM = Object.fromEntries(L.map(([id,name,lat,lon]) => [id,{id,name,lat,lon}]));
-  const Q = (id,name,need,ids,color) => ({id,name,need,ids,color,xp:300+need*80,coins:120+need*30});
+  const Q = (id,name,need,ids,color) => ({id,name,need,ids,color,xp:300+need*80});
   const QUESTS = [
     Q('ntr-north','Tourist Routes: Arctic Norway',3,['varanger','havoysund','senja','andoya','lofoten','helgeland'],'#5aa9ff'),
     Q('ntr-fjord','Tourist Routes: Fjord Norway',3,['atlantic','trollstigen','strynefjell','sognefjell','aurland','gaular'],'#ff5d3a'),

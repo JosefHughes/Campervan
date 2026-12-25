@@ -112,8 +112,8 @@ for (const [name, device] of Object.entries(PHONES)) {
     check(/What travellers say/.test(box) && !/★/.test(box) && /Flat spots by the lake/.test(box) && /today · You/.test(box) && st[0].length === 1 && sent?.d.overnight === 'unsure' && !sent.d.stars && !page.errors.length, 'a note shows dated on the spot and waits to be sent');
     check(!/Checked today/.test(await page.locator('#sheet').innerText()), 'a note on its own does not mark the spot as freshly checked');
   }
-  for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
-    if (['quests', 'garage'].includes(v)) { await page.locator('nav button[data-v=me]').click(); await page.locator(`#meOut [data-view=${v}]`).click(); } // quests and the van live under Me
+  for (const v of ['quests', 'journal', 'me', 'map']) {
+    if (v === 'quests') { await page.locator('nav button[data-v=me]').click(); await page.locator(`#meOut [data-view=${v}]`).click(); } // quests and the van live under Me
     else await page.locator(`nav button[data-v=${v}]`).click();
     if (v !== 'map') await page.locator(`#${v}Out > *`).first().waitFor({ timeout: 5000 }).catch(() => {});
     if (v === 'quests') check(/1\/300/.test(await page.locator('#sunm').innerText().catch(() => '')), 'sun coast shared mission shows the live count');
@@ -222,8 +222,8 @@ for (const [name, device] of Object.entries(PHONES)) {
   const meOn = await page.locator('nav button.on').innerText();
   await page.locator('#questsOut [data-me]').click(); await page.waitForTimeout(400);
   const backMe = await page.locator('#v-me.on').count() === 1;
-  await page.locator('#meOut [data-view=garage]').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
-  check(meOn.trim() === 'Me' && backMe && await page.locator('#v-me.on').count() === 1, 'Quests and Van open from Me, keep Me lit, and Back (on screen or the phone) returns to Me');
+  await page.locator('#meOut [data-view=quests]').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
+  check(meOn.trim() === 'Me' && backMe && await page.locator('#v-me.on').count() === 1, 'Quests opens from Me, keeps Me lit, and Back (on screen or the phone) returns to Me');
   await page.locator('nav button[data-v=map]').click(); await page.waitForTimeout(400);
   check(await page.locator('#v-map.on').count() === 1 && /#map$|\/$/.test(page.url()), 'Map in the bottom bar returns to the map after going Me > Quests > Me');
   await page.locator('[data-close]').first().click().catch(() => {});
