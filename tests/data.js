@@ -152,6 +152,21 @@ rows = json.load(sys.stdin); d = repeats(rows); print(json.dumps([sorted(d), row
 ])}));
 ok(JSON.stringify(rep[0]) === '[1,8]', `only the repeated campsite and the far copy are dropped, got ${JSON.stringify(rep[0])}`);
 ok(rep[1][4]._reg?.id === 'AL-1' && !rep[1][4]._view, 'the kept campsite takes the register match, not the terrain view');
+// One campsite entered as campsite and motorhome place, or twice by a directory, shows once with the facts of both; a motorhome place beside
+// a campsite, two of a town's motorhome places, numbered sisters, a namesake with its own website and a tents-only field stay.
+const one = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import clean
+keep = clean(json.load(sys.stdin))[0]; print(json.dumps([keep, clean(json.loads(json.dumps(keep)))[1]]))`], {input: JSON.stringify([
+  ['camp', 17.01, 58.72, 'Viks Bad & Camping', {website: 'https://vik.se/', toilets: 'yes'}, 'osm', 20],
+  ['mh', 17.004, 58.7204, 'Viks Havsbad & Camping', {website: 'https://www.vik.se', power_supply: 'yes', shower: 'no', access: 'customers', _ed: '2024-04-01'}, 'osmx', 30],
+  ['camp', 13.01, 57.01, 'Sjöbo Camping', {website: 'https://sjobo.se', _view: {s: 1}}, 'ov', 20], ['mh', 13.012, 57.012, 'Sjöbo', {charge: '200 SEK', _view: {s: 9}}, 'osmx', 30],
+  ['camp', 14.01, 57.01, 'Bonneval Camping', {}, 'ov', 20], ['mh', 14.012, 57.012, 'Aire de camping-car de Bonneval', {}, 'osmx', 30],
+  ['mh', 15.01, 57.01, 'Ställplats Vadstena', {}, 'ov', 20], ['mh', 15.012, 57.012, 'Vadstena ParkStop', {}, 'osmx', 30],
+  ['camp', 16.01, 57.01, 'Floreal Camping 1', {}, 'ov', 20], ['mh', 16.012, 57.012, 'Floreal Camping 2', {}, 'osmx', 30],
+  ['camp', 17.01, 57.01, 'Peel Camping', {website: 'https://peelfc.com'}, 'ov', 20], ['camp', 17.012, 57.012, 'Peel Campsite', {website: 'https://peelcampsite.com'}, 'ov', 30],
+  ['camp', 18.01, 57.01, 'Ekö Camping', {tents: 'only'}, 'osm', 20], ['mh', 18.012, 57.012, 'Ekö', {}, 'osmx', 30]])}).toString());
+ok(one[1] === 0 && one[0].map(r => r[3]).join() === 'Viks Bad & Camping,Sjöbo Camping,Bonneval Camping,Aire de camping-car de Bonneval,Ställplats Vadstena,Vadstena ParkStop,Floreal Camping 1,Floreal Camping 2,Peel Camping,Peel Campsite,Ekö Camping,Ekö', 'one campsite shows once, neighbours stay: ' + one[0].map(r => r[3]).join());
+ok(JSON.stringify(one[0][0][4]) === JSON.stringify({website: 'https://vik.se/', toilets: 'yes', power_supply: 'yes', _ed: '2024-04-01'}), 'it has the facts of both, not a "no" about one part: ' + JSON.stringify(one[0][0]));
+ok(one[0][1].slice(0, 3).join() === 'camp,13.012,57.012' && one[0][1][4].charge && one[0][1][4]._view.s === 9, 'at the mapped position, with the view from there: ' + JSON.stringify(one[0][1]));
 // Shared posts (tools/community.py): a review keeps its stars and night, a made-up one loses them, and its own key takes back that one only.
 const crypto = require('crypto'), hash = x => 'h' + crypto.createHash('sha256').update(x).digest('hex').slice(0, 16), ymd = d => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 const rev = (n, d) => ({id: 'p' + n, event: 'message', message: JSON.stringify({v: 1, k: d.secret ? 'x' : 'r', d: {spot_key: 'camp:-8.6400:37.1000', lat: 37.1, lon: -8.64, overnight: 'unsure', created_at: new Date().toISOString(), device: 'h' + n, ...d}})});

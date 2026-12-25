@@ -6,7 +6,8 @@
 - anything named as closed, on any source ('Lothe Camping - Closed');
 - group-only camps on any source (scouts, guides, German youth tent sites), unless mapped as open to vans;
 - sleep spots listed twice: Overture repeats ('Camping La Garrofa' at 1 and 4 km), OpenStreetMap twins (a campsite
-  mapped as an area and as a point inside it), and Overture copies at a wrong address, however far away.
+  mapped as an area and as a point inside it), Overture copies at a wrong address, however far away, and one campsite
+  under two names or as campsite and motorhome place at once, a few hundred metres apart (onesite()).
 Takes back the "own website" check where the page read is not the place's own (a chain's or an association's front page).
 Overture entries with a website but nothing that says camping are kept and tagged _dir (half were campsites): the app says
 "only in a business directory" instead of "overnight likely" (_dir 1). A campsite on the map with no name, or one that says
@@ -37,6 +38,7 @@ OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park
 WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2), ('Kronocamping', 57.6), ('QVC Recommend', 56.7), ('Dalabadets Tennisbanor', 55.4), ('Brålandabadet', 58.6), ('Farmor Emmas', 56.5), ('Trillevallens Husvagnscamping', 63.3),
     ('Nordex Energy Sverige Ab Maevaara Wind Farm', 66.9), ('Hyr Taktält I Varberg', 57.1), ('Taktältarna', 57.7),   # a wind farm and two firms that let roof tents
     ('Ywca-ymca Camp Sparreviken', 58.2), ('Ingemans camping (only during SRF)', 56.1), ('Glenns Camping SRF', 56.1), ('Abandoned Campsite', 63.3),   # for groups, open during one festival, abandoned
+    ('Rydsnäs Camping', 57.8),   # the map says it seems to have closed down; the harbour's pitches 370 m away are open
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
 UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 56.1), ('Börjessongården stugby', 56.2), ('Snärjeskogen', 56.2), ('Ant City', 57.0),
@@ -165,11 +167,7 @@ def repeats(rows):
         if len(ix) != 2: continue
         i, j = sorted(ix, key=lambda i: _src(rows[i]) != 'ov'); r, o = rows[i], rows[j]
         if _src(r) == 'ov' and _src(o) == 'osm' and r[0] == o[0] and '_reg' not in r[4] and math.hypot((r[1] - o[1]) * 111 * math.cos(math.radians(r[2])), (r[2] - o[2]) * 111) < 5:
-            drop.add(i); o[3] = o[3] or r[3]; web = r[4].get('_web')
-            if web and '_web' not in o[4]:
-                o[4]['_web'] = {**web, **({'has': {t: q for t, q in web['has'].items() if t not in o[4]}} if 'has' in web else {})}   # the map's own word stays
-            for t, v in r[4].items():
-                if t not in ('_view', '_scenic', '_kid', '_n', '_wc', '_dir', '_list'): o[4].setdefault(t, v)
+            drop.add(i); take(o, r)
     # An Overture listing without a website, named by a long word that only one other place has ('Bergeforsparken Stugby och
     # Camping,' in Göteborg, 600 km from Bergeforsparkens Camping): the other one, mapped or with a website, is the real one.
     # Short or well-used words prove nothing far away: there is more than one Westerhoeve.
@@ -185,9 +183,97 @@ def repeats(rows):
             if _src(r) == 'ov' and not _web(r) and not r[4].get('_reg') and (_src(o) != 'ov' or _web(o)) and _id(r[3]) == _id(o[3]) == {w} and (km < 60 or len(w) > 12):
                 drop.add(i); break
     return drop
-KIND = set('camping campingplatz stugby minicamping vildmarkscamp stellplatz wohnmobilstellplatz ställplats limited gmbh und och'.split())
+KIND = set('camping campingplatz stugby minicamping vildmarkscamp stellplatz wohnmobilstellplatz ställplats husbilsparkering limited gmbh und och'.split())
 def _id(n): return {w.rstrip('s') for w in _words(n) - KIND}
 def _words(n): return {w for w in re.split(r"[\s\-'’,.()/]+", (n or '').lower()) if len(w) > 2 and w not in GENERIC}
+
+# One campsite the rule in onesite() can't see, read by hand on 25 December 2026: the place kept, then the other entry (latitude, longitude).
+SAME = [(65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
+    (64.7614, 20.9753, 64.7613, 20.9804),   # Vidden, a part of Skellefteå Camping
+    (64.0019, 20.8960, 64.0024, 20.8922),   # Storsand, Ratan
+    (62.9157, 15.1911, 62.9144, 15.1880),   # Mid Sweden 365
+    (62.3900, 21.2318, 62.3939, 21.2342),   # Mariestrand, Kaskinen
+    (61.4723, 23.7345, 61.4720, 23.7388),   # Härmälä, Tampere
+    (60.8961, 22.3459, 60.8958, 22.3535),   # Valasranta
+    (60.7662, 15.4633, 60.7698, 15.4603),   # Bjursås, its upper field
+    (59.3611, 12.2778, 59.3587, 12.2817),   # Sandaholm
+    (59.5109, 12.3670, 59.5170, 12.3629),   # Lenungshammar, the one campsite in Glaskogen
+    (59.2293, 17.8861, 59.2308, 17.8845),   # Flottsbro
+    (58.7165, 13.8201, 58.7188, 13.8198),   # Yttre hamnen, Mariestad
+    (58.0258, 14.4574, 58.0273, 14.4607),   # Gränna Camping
+    (57.9977, 16.7061, 57.9999, 16.7122),   # Lilla Kalvö
+    (57.9530, 19.2436, 57.9527, 19.2466),   # Sudersand's caravan field
+    (57.4041, 18.1713, 57.4042, 18.1709),   # Björkhaga
+    (57.2523, 16.4846, 57.2517, 16.4921),   # Gunnarsö
+    (57.0858, 14.8109, 57.0898, 14.8156),   # Tolg
+    (56.9949, 14.8211, 56.9944, 14.8182),   # Ekna
+    (56.7935, 16.5660, 56.7915, 16.5663), (56.7935, 16.5660, 56.7916, 16.5609), (56.7935, 16.5660, 56.7902, 16.5604),   # Ekerum, its fields
+    (56.6542, 9.9754, 56.6539, 9.9846),   # Mariager's harbour
+    (56.2688, 16.3966, 56.2667, 16.3968),   # Grönhögen's harbour: Öland's tourist board lists one
+    (56.0034, 13.8907, 56.0059, 13.8966),   # Naturglamping
+    (56.0032, 14.7368, 56.0051, 14.7391),   # Nogersund's harbour
+    (56.0032, 12.7298, 56.0003, 12.7349),   # Råå Vallar
+    (55.8437, 9.4972, 55.8425, 9.5019),   # Blåbærgården
+    (55.5937, 12.9320, 55.5960, 12.9327)]   # Lagunen, Malmö
+# Words for a motorhome place: one beside a campsite of the same name is often a cheaper place of its own ('Aire de camping-car de Bonneval').
+PITCH = re.compile(r"st[äe]ll?pl|mobil|womo|husbil|motorhome(?! club)|camper|camping-?cars?\b|autocar|\baires?\b|[áa]rea|sosta|quick|park(ing|pl|ering|stop)|parcheggio|matkailua|service|stop\b|overnight", re.I)
+CLUBS = {'and', 'club', 'holiday', 'holidays', 'leisure', 'static', 'touring', 'campground', 'camp', 'campeggio', 'kemping', 'kemp', 'the', 'ltd', 'swecamp'}
+def telling(n): return {w.rstrip('s') for w in re.split(r"[\W_]+", re.sub(r"['’`´]", '', (n or '').lower())) if (len(w) > 2 or w.isdigit()) and not PITCH.search(w)} - GENERIC - KIND - CLUBS
+def closed_to_vans(r):
+    g = r[4]
+    return g.get('tents') == 'only' or g.get('backcountry') == 'yes' or g.get('caravans') == 'no' or '_foot' in g or g.get('access') in ('private', 'no', 'members')
+def metres(r, o): return math.hypot((r[1] - o[1]) * 111320 * math.cos(math.radians(r[2])), (r[2] - o[2]) * 111320)
+def take(o, r):
+    """The kept place o takes over what it lacked from r, but never a restriction or a "no" that may be about one part only."""
+    g, x = o[4], r[4]
+    if r[3] and not o[3]:
+        o[3] = r[3]
+        for t in ('_near', '_at', '_way'): g.pop(t, None)   # words that told unnamed places apart
+    web = x.get('_web') or {}; adopt = web and '_web' not in g; has = web.get('has', {})
+    if adopt: g['_web'] = {**web, **({'has': {t: q for t, q in has.items() if t not in g}} if has else {})}   # the map's own word stays
+    for t, v in x.items():
+        if t in g or t in ('_view', '_scenic', '_kid', '_n', '_wc', '_near', '_at', '_way', '_dir', '_list', '_foot', '_cut', '_web', 'tents', 'backcountry', 'access', 'overnight', 'description', 'capacity') or v == 'no': continue
+        if t in has and not adopt or t == 'charge' and g.get('fee') == 'no': continue
+        g[t] = v
+    if x.get('_ed', '') > g.get('_ed', ''): g['_ed'] = x['_ed']
+def onesite(rows, drop):
+    """Drops one campsite's second entry within 600 m: the same telling words in both names, or the same own page and a telling word
+    in common. Two places drawn by mappers as the same type stay (wild clearings share names), and so do a motorhome place beside a
+    campsite, numbered sisters, places with different websites, and a place for vans beside one that is not."""
+    cell, pairs = {}, []; at = lambda x, y: (math.floor(x * 50), math.floor(y * 100))
+    for i, r in enumerate(rows):
+        if r[0] in ('camp', 'mh') and i not in drop and len(r) > 5 and isinstance(r[4], dict) and verdict(r) not in ('other', 'closed') and not (_src(r) == 'ov' and junk(r[3])): cell.setdefault(at(r[1], r[2]), []).append(i)
+    near = lambda x, y: (j for a in (-1, 0, 1) for b in (-1, 0, 1) for j in cell.get((at(x, y)[0] + a, at(x, y)[1] + b), ()))
+    for c, ix in cell.items():
+        for i in ix:
+            r = rows[i]; a = telling(r[3])
+            if not a: continue
+            for j in near(r[1], r[2]):
+                o = rows[j]
+                if j <= i or not (b := telling(o[3])) & a or metres(r, o) > 600: continue
+                h, k = _web(r).split('/')[0], _web(o).split('/')[0]; page = _web(r) and _web(r) == _web(o) and not GUIDES.search(h)
+                if not (page or a == b and not (h and k and h != k)) or r[0] == o[0] and 'ov' not in (_src(r), _src(o)): continue
+                van = [bool(PITCH.search(x[3])) for x in (r, o)]; own = [bool(PITCH.search(x[3] + ' ' + _web(x))) for x in (r, o)]
+                if van[0] != van[1] or not page and (van[0] or own[0] != own[1]): continue   # a town can have two motorhome places, both named after it
+                if {w for w in a ^ b if re.fullmatch(r'\d+|i+|iv|vi*', w)} or closed_to_vans(r) != closed_to_vans(o): continue
+                pairs.append((metres(r, o), i, j))
+    order = lambda i: ('_list' not in rows[i][4], ('osm', 'reg', 'ov', 'list', 'osmx').index(_src(rows[i])), rows[i][0] != 'camp', -len(rows[i][4]), i)
+    todo = [sorted(p[1:], key=order) for p in sorted(pairs)]
+    for y, x, v, u in SAME:
+        k, d = (min((j for j in near(b, a) if metres(rows[j], (0, b, a)) < 60), key=lambda j: metres(rows[j], (0, b, a)), default=None) for a, b in ((y, x), (v, u)))
+        if k is not None and d is not None and k != d: todo.append([k, d])
+    for i, j in todo:
+        o, r = rows[i], rows[j]
+        if i in drop or j in drop or '_list' in r[4]: continue
+        drop.add(j); a, b = telling(o[3]), telling(r[3])
+        o[0] = 'mh' if o[0] == r[0] == 'mh' or 'mh' in (o[0], r[0]) and PITCH.search(o[3]) and PITCH.search(r[3]) else 'camp'
+        if len(o) > 6 and len(r) > 6: o[6] = max(o[6], r[6])
+        if _src(o) == 'ov' and _src(r) in ('osm', 'osmx') and a and b and (a <= b or b <= a) and [math.floor(v) for v in o[1:3]] == [math.floor(v) for v in r[1:3]]:
+            o[1:3] = r[1:3]; o[5] = 'osm'   # a directory's address is rough: the mapped position, and what was worked out for it, count
+            for t in ('_view', '_n', '_wc'):
+                o[4].pop(t, None)
+                if t in r[4]: o[4][t] = r[4][t]
+        take(o, r)
 
 TODAY = __import__('datetime').date.today().isoformat()
 def iso(v):
@@ -274,7 +360,7 @@ def notown(rows):
 def clean(rows):
     """Clean rows in place, one tile or all of them (a copy can sit in another tile): returns (kept rows, number dropped)."""
     for r in rows: tidy(r)
-    drop = repeats(rows) | twins(rows); keep = []
+    drop = repeats(rows) | twins(rows); onesite(rows, drop); keep = []
     for i, r in enumerate(rows):
         if r[0] == 'rest' and HUT.search(f"{r[3]}|{r[4].get('operator', '') if len(r) > 4 else ''}"): drop.add(i)
         if r[0] in ('camp', 'mh') and i not in drop:
@@ -289,7 +375,8 @@ def clean(rows):
             if len(r) > 4 and isinstance(r[4], dict): r[4].pop('_cut', None)
             if cut: r[4]['_cut'] = cut
     notown(keep)
-    return keep, len(drop)
+    if drop: keep, n = clean(keep); return keep, n + len(drop)   # with one copy gone, another can turn out to be a copy too
+    return keep, 0
 
 if __name__ == '__main__':
     import sys
