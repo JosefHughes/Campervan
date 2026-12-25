@@ -396,7 +396,7 @@ StillI18n({
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, slapen in een geparkeerd busje mag tenzij anders aangegeven",
     "NAF, usually up to one day unless signed": "NAF, meestal tot één dag tenzij anders aangegeven",
     "toilets": "toiletten",
-    "Public toilet # m away": "Openbaar toilet op # m",
+    "Toilet # m away": "Toilet op # m",
     "Rate this place:": "Beoordeel deze plek:",
     "Silver": "Zilver",
     "Bronze": "Brons",
