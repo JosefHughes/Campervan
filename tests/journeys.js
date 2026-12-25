@@ -117,9 +117,10 @@ await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (co
   await close();
   // Issue #210: a best bet near a sight keeps its name, facts and Navigate on the first screen, also when it was learned from your nights, and the photo's distance is from the place.
   await journey('best bet near a sight', async () => {
+    let stay = ''; // the nights to learn from are of the best bet's own kind, whichever place new data puts first
     for (const nights of [0, 3]) {
-      const r = await page.evaluate(async n => { const was = S.checkins; S.checkins = [...was, ...Array.from({ length: n }, (_, i) => ({ id: 'n' + i, t: Date.now() - (i + 2) * 864e5, stay: 'aire' }))]; await openTonight({ lat: 63.18, lon: 14.64 }); S.checkins = was;
-        const p = getPoi(document.querySelector('#pick .pk').dataset.k); return { km: kmTxt(hav(p, sightNear(p)[0])), said: document.querySelector('#pick .cap small:last-child').textContent, learned: !!document.querySelector('#pick p.muted'), top: sheet.scrollTop }; }, nights);
+      const r = await page.evaluate(async ([n, stay]) => { const was = S.checkins; S.checkins = [...was, ...Array.from({ length: n }, (_, i) => ({ id: 'n' + i, t: Date.now() - (i + 2) * 864e5, stay }))]; await openTonight({ lat: 63.18, lon: 14.64 }); S.checkins = was;
+        const p = getPoi(document.querySelector('#pick .pk').dataset.k); return { stay: p.t === 'camp' ? 'campsite' : 'aire', km: kmTxt(hav(p, sightNear(p)[0])), said: document.querySelector('#pick .cap small:last-child').textContent, learned: !!document.querySelector('#pick p.muted'), top: sheet.scrollTop }; }, [nights, stay]); stay = r.stay;
       await must(r.said.includes(r.km) && (l !== 'en' || r.said === r.km + ' from this place') && r.learned === !!nights && !r.top, 'the photo does not say how far the sight is from the place: ' + JSON.stringify(r));
       await must(reachable(page, '#pick .pk'), 'the best bet is not on the first screen'); await must(reachable(page, '#pick a'), 'Navigate on the best bet is not on the first screen');
     }
