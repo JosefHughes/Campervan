@@ -416,7 +416,8 @@
 {"name": "Yxningens Camping", "lat": 58.2819, "lon": 16.4633, "by": "SCR Svensk Camping", "page": "https://camping.se/en/camping/2636/Yxningens-Camping", "within": 30, "open": [4, 9], "tags": {"toilets": "yes", "shower": "yes", "sanitary_dump_station": "yes", "power_supply": "yes"}},
 {"name": "Hanatorps Camping", "lat": 57.474, "lon": 12.7042, "by": "SCR Svensk Camping", "page": "https://camping.se/en/camping/2906/Hanatorps-Camping", "within": 30, "open": [4, 9], "tags": {"website": "https://www.hanatorp.se/", "toilets": "yes", "shower": "yes", "sanitary_dump_station": "yes", "power_supply": "yes"}},
 {"name": "Alholmens Camping and Stugby", "lat": 56.1532, "lon": 14.6737, "by": "SCR Svensk Camping", "page": "https://camping.se/en/camping/2779/Alholmens-Camping-Stugby", "within": 30, "open": [1, 11], "tags": {"toilets": "yes", "shower": "yes", "sanitary_dump_station": "yes", "power_supply": "yes"}},
-{"name": "Tivedstorp", "lat": 58.7589, "lon": 14.5985, "by": "tivedstorp.se", "page": "https://www.tivedstorp.se/talt-husbil-campervan/", "own": 1, "within": 30, "wrong": ["website"], "tags": {"website": "https://www.tivedstorp.se/", "toilets": "yes", "power_supply": "yes"}}
+{"name": "Tivedstorp", "lat": 58.7589, "lon": 14.5985, "by": "tivedstorp.se", "page": "https://www.tivedstorp.se/talt-husbil-campervan/", "own": 1, "within": 30, "wrong": ["website"], "tags": {"website": "https://www.tivedstorp.se/", "toilets": "yes", "power_supply": "yes"}},
+{"name": "Mellannäsudden", "lat": 58.7093, "lon": 14.5561, "by": "Ösjönäs", "page": "https://osjonas.se/wp-content/uploads/2019/02/faktablad-mellannasrundan.pdf", "own": 1, "within": 30, "tags": {"tents": "only"}}
 ],
 "silent": {"t": "2026-12-25", "at": [
 [55.3917, 14.1099, "https://www.solans.se/stallplatser/"],
