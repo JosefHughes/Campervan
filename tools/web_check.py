@@ -193,6 +193,16 @@ def outline(country):
     return lambda lon, lat: any(sum((a[1] > lat) != (b[1] > lat) and lon < (b[0] - a[0]) * (lat - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(r, r[1:] + r[:1])) % 2 for r in rings)
 
 
+# "First Camp Glyttinge – Linköping är öppen året om" on the page of Vadstena: a chain's page that talks of a sister site.
+SISTER = re.compile(r'[^.!?\n\t]*\bFirst Camp ([A-ZÅÄÖÆØ][^.!?,\n\t]*)[^.!?\n\t]*[.!?]?')
+
+
+def own_words(text, about):
+    """The text without sentences that name a First Camp other than this one (about: its name and its address)."""
+    ours = fold(about)
+    return SISTER.sub(lambda m: m[0] if any(w in ours for w in re.findall(r'[a-z]{4,}', fold(m[1])[:40]) if w not in GENERIC) else '', text)
+
+
 # Where a night's price and what is there are read, by the language and the money tools/onsite.py knows.
 LANDS = {'Sweden': ('se', 'SEK'), 'Norway': ('no', 'NOK'), 'Denmark': ('dk', 'DKK'), 'Finland': ('fi', 'EUR')}
 
@@ -228,6 +238,7 @@ def check_host(host, urls, names, today, onsite={}):
             try:
                 b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
             except Exception: pass
+        texts = [own_words(x, ' '.join([*names[u], u, final])) for x in texts]
         txt = '\n'.join(texts); a, q = verdict(txt) if deep or not moved else (None, ''); out[u] = {**({'dog': a, 'q': quote(q)} if a else {}), **({'site': final} if moved else {})}
         # A season only from a page about this one place that names it.
         if (deep or not moved) and len(names[u]) == 1 and names_it(txt, *names[u]):
@@ -320,6 +331,8 @@ def selftest():
     nameless, robots = lambda h: h == 'c.se', lambda h, s: type('R', (), {'can_fetch': lambda *a: True})()
     ask = lambda u: check_host(u.split('/')[2], [u], {u: {'Rörbäcks Camping'}}, date(2026, 12, 25))[u]
     assert its_site('Meny Håveruds Camping', 'Håverud Camping', 'hif.se') and its_site('Hem', 'E4ans Camping', 'e4anscamping.com') and not its_site('Kommunens camping', 'Boda Camping', 'emmaboda.se')
+    hear = lambda t, about: own_words(t, about).strip()
+    assert hear('First Camp Glyttinge – Linköping är öppen året om.', 'Vätterviksbadet firstcamp.se/vadstena-vattern') == '' and hear('First Camp Åhus – Kristianstad har öppet året om.', 'First Camp Ahus') and hear('Hos First Camp är hundar välkomna.', 'Sunne')
     got = [ask(u) for u in ('https://a.se/', 'https://a.se/old', 'https://b.se/', 'https://c.se/', 'https://d.se/old', 'https://f.se/', 'https://e.se/')]
     get, nameless, robots, PAUSE = real
     assert got == [{}, {'site': 'https://a.se/'}, {'gone': 1}, {'gone': 1}, {'gone': 1}, {'gone': 1}, None], got
