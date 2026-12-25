@@ -107,7 +107,7 @@ function overnightInfo(p) {
   if (p.mine && (p.t === 'camp' || p.t === 'mh')) return ['yes', ['You added it']];
   if (g._reg) return ['likely', ['On the official register', `(${g._reg.w}),`, MON[+g._reg.t.slice(5, 7) - 1] + ' ' + g._reg.t.slice(0, 4)]]; // licensed, still not a pitch tonight
   if (g._list) return ['likely', listTxt(g._list)];
-  if (g._dir) return ['unknown', ['Only in a business directory, not yet confirmed']]; // no map, register or word saying camping
+  if (g._dir) return ['unknown', [g._dir > 1 ? 'On the map as a campsite, but nothing says vans can stay' : 'Only in a business directory, not yet confirmed']]; // tools/clean_places.py
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
   const tw = townAt(p), by = tw && ['Local rule:', tw[0]];
   if (p.t === 'mh' && g.amenity !== 'parking' && !(tw?.[8] && tw[4] === 'park')) return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
@@ -367,7 +367,7 @@ function toast(html, cls = '') { const t = document.createElement('div'); t.clas
 // ================= map =================
 let map = null, mapReady = false, hasGlyphs = false, fogOn = false, pickMode = null, me = null, selKey = null;
 const fogCv = $('fog'), fctx = fogCv.getContext('2d');
-// MapLibre (1 MB, and its 70 KB stylesheet) and our layers (js/map.js) are asked for only now, side by side, so on a slow first visit they never crowd out the welcome or the phrase table.
+// MapLibre (1 MB, stylesheet 70 KB) and our layers (js/map.js) load only now, side by side, so they never crowd out the welcome or the phrases.
 // Its stylesheet goes before ours, so our overrides of its controls still win.
 const mlCss = () => document.querySelector('link[href="vendor/maplibre-gl.css"]') || new Promise(r => document.querySelector('link[href="css/app.css"]').before(Object.assign(document.createElement('link'), {rel: 'stylesheet', href: 'vendor/maplibre-gl.css', onload: r, onerror: r})));
 const initMap = () => Promise.all([window.maplibregl || new Promise(r => document.head.append(Object.assign(document.createElement('script'), {src: 'vendor/maplibre-gl.js', onload: r}))), mlCss(), load('icons'), load('map')]).then(() => startMap());
@@ -613,7 +613,7 @@ function setView(v) {
 }
 function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
 function renderAll() { renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
-// Map shows the map itself: a trip left open over it closes (Trip opens it again), after the way back so its own Back entry goes too.
+// Map shows the map: a trip left open over it closes, after the way back so its own Back entry goes too.
 $('nav').onclick = e => {
   const v = e.target.closest('button')?.dataset.v; if (!v) return;
   const bare = () => { if (v === 'map' && sheet.classList.contains('trip')) closeSheet(); };

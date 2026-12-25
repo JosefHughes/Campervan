@@ -428,6 +428,7 @@ StillI18n({
     "Likely": "Trolig",
     "Unchecked: map data only": "Okontrollerad: bara kartdata",
     "Campsite on the map": "Camping på kartan",
+    "On the map as a campsite, but nothing says vans can stay": "Camping på kartan, men inget säger att husbilar får stå här",
     "Only in a business directory, not yet confirmed": "Bara i en företagskatalog, inte bekräftad än",
     "Official register and its own website agree,": "Officiellt register och dess egen webbplats stämmer överens,",
     "Its website no longer works. Check that the place is still open before you drive there.": "Webbplatsen fungerar inte längre. Kontrollera att platsen fortfarande finns kvar innan du kör dit.",

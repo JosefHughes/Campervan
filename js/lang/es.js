@@ -696,6 +696,7 @@ StillI18n({
     "Likely": "Probable",
     "Unchecked: map data only": "Sin comprobar: solo datos del mapa",
     "Campsite on the map": "Camping en el mapa",
+    "On the map as a campsite, but nothing says vans can stay": "En el mapa como camping, pero nada dice que se admitan autocaravanas",
     "Only in a business directory, not yet confirmed": "Solo en un directorio de empresas, sin confirmar",
     "Overnight likely, not confirmed yet": "Pernocta probable, aún sin confirmar",
     "Local rule:": "Norma local:",
