@@ -66,8 +66,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each part is the start of a "size language text" pattern, about 250 screens. Pixel 5 runs every language, so it is split by language and text size. The tablet draws the most, so it is split by text size.
-        part: ['320px', 'iPhone SE', 'Pixel 5 [a-h]. 100%', 'Pixel 5 [i-z]. 100%', 'Pixel 5 [a-h]. 200%', 'Pixel 5 [i-z]. 200%', 'big phone', 'tablet .* 100%', 'tablet .* 200%']
+        # Each part is the start of a "size language text" pattern, about 220 screens. Pixel 5 runs every language, so it is split by language and text size; the rest by text size. The language ranges cover a to z, so a new language is never left out.
+        part: ['320px .* 100%', '320px .* 200%', 'iPhone SE .* 100%', 'iPhone SE .* 200%', 'big phone .* 100%', 'big phone .* 200%', 'tablet .* 100%', 'tablet .* 200%',
+          'Pixel 5 ([a-d].|e[a-n]) 100%', 'Pixel 5 (e[o-z]|[f-h].) 100%', 'Pixel 5 [i-n]. 100%', 'Pixel 5 [o-z]. 100%', 'Pixel 5 ([a-d].|e[a-n]) 200%', 'Pixel 5 (e[o-z]|[f-h].) 200%', 'Pixel 5 [i-n]. 200%', 'Pixel 5 [o-z]. 200%']
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/browser
