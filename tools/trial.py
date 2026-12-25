@@ -18,20 +18,12 @@ def pack(o):
     with lock:
         i = os.urandom(4).hex(); n = range(0, len(s), 30000)
         for k in n: print('@@', i, k // 30000, len(n), s[k:k + 30000], flush=True)
-def run(h, us):
-    rp = W.robots(h, U.urlsplit(us[0]).scheme); deep = len(us) <= 3; down = 0
-    for u in us[:30]:
-        o = {'u': u, 'names': sorted(where[u]), 'n': len(us), 'pages': []}
-        if down == 3 or not rp.can_fetch(W.UA, u): o['err'] = 'down' if down == 3 else 'robots'; pack(o); continue
-        try: body, final = W.get(u); time.sleep(1); down = 0
-        except Exception as e: o['err'] = repr(e)[:200]; down += not isinstance(e, urllib.error.HTTPError); pack(o); continue
-        pg = W.Page(); pg.feed(body); o['final'] = final; o['size'] = len(body); o['pages'].append([final, ''.join(pg.out)]); o['links'] = [(a, t.strip()[:80]) for a, t in pg.links if a][:150]
-        todo = W.pages(pg.links, final)[:W.MOST - 1] if deep else []
-        for v in todo:
-            if not rp.can_fetch(W.UA, v): continue
-            try:
-                b2, f2 = W.get(v); p2 = W.Page(); p2.feed(b2); o['pages'].append([v, ''.join(p2.out)]); o['links'] += [(a, t.strip()[:80]) for a, t in p2.links if a and W.KINDS[0].search(a + ' ' + t)][:25]; time.sleep(1)
-            except Exception as e: o['pages'].append([v, '', repr(e)[:100]])
-        for p in o['pages']: p[1] = '\n'.join(x for x in (y.strip(' \r') for y in p[1].split('\n')) if x.strip())[:60000]
-        pack(o)
-with cf.ThreadPoolExecutor(40) as ex: list(ex.map(lambda kv: run(*kv), hosts.items()))
+onsite = {}
+for us in hosts.values():
+    for u in us: onsite[u] = next((c for t, c in W.LANDS.values() if U.urlsplit(u).netloc.endswith('.' + t)), 'SEK')
+from datetime import date
+def run(kv):
+    try: r = W.check_host(kv[0], kv[1], where, date.today(), onsite)
+    except Exception as e: print('host failed', kv[0], repr(e)[:100], flush=True); return
+    pack(r)
+with cf.ThreadPoolExecutor(40) as ex: list(ex.map(run, hosts.items()))

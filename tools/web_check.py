@@ -6,7 +6,7 @@ on the spot in data/t, and what is there as the map's own tags where the map doe
 Polite: obeys robots.txt, one request at a time per site with a pause, at most CAP pages per site per run,
 skips booking platforms and other spot apps (their listings are not ours to read). Standard library only.
 Usage: python3 tools/web_check.py [max_urls] [--box=lat1,lat2,lon1,lon2]   |   python3 tools/web_check.py --selftest"""
-import json, glob, os, re, sys, time, html, urllib.request, urllib.parse, urllib.robotparser, concurrent.futures as cf
+import json, glob, gzip, io, os, re, sys, time, html, urllib.request, urllib.parse, urllib.robotparser, concurrent.futures as cf
 from html.parser import HTMLParser
 from collections import Counter, defaultdict
 from datetime import date
@@ -101,7 +101,12 @@ class Page(HTMLParser):
         if self.href: self.atext.append(d)
 
 
+WALL = re.compile(r'<title>\s*(?:One moment, please|Just a moment|Attention Required|Access denied)', re.I)
+
+
 def get(url, tries=2):
+    u = urllib.parse.urlsplit(url.strip())
+    url = urllib.parse.urlunsplit(u._replace(netloc=u.netloc.encode('idna').decode(), path=urllib.parse.quote(u.path, safe="%/:=&~+!$,;'@()*"), query=urllib.parse.quote(u.query, safe="%/:=&?~+!$,;'@()*[]"), fragment=''))  # "härnas.se/om oss"
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html', 'Accept-Language': 'en,sv,de,fr,nl,da,no,fi'})
     try: r = urllib.request.urlopen(req, timeout=TIMEOUT)
     except urllib.error.HTTPError: raise
@@ -110,9 +115,13 @@ def get(url, tries=2):
         time.sleep(5); return get(url, 1)
     with r:
         if 'html' not in (r.headers.get('Content-Type') or ''): return '', url
-        b = r.read(MAXB); cs = r.headers.get_content_charset() or (re.search(rb'charset=["\']?([\w-]+)', b[:3000]) or [None, b'utf-8'])[1].decode()
-        try: return b.decode(cs, 'replace'), r.geturl()
-        except LookupError: return b.decode('utf-8', 'replace'), r.geturl()
+        b = r.read(MAXB)
+        if b[:2] == b'\x1f\x8b': b = gzip.GzipFile(fileobj=io.BytesIO(b)).read(MAXB * 4) if len(b) < MAXB else b''  # packed, though we did not ask for it
+        cs = r.headers.get_content_charset() or (re.search(rb'charset=["\']?([\w-]+)', b[:3000]) or [None, b'utf-8'])[1].decode()
+        try: t = b.decode(cs, 'replace')
+        except LookupError: t = b.decode('utf-8', 'replace')
+        if WALL.search(t[:3000]): raise OSError('asks for a person')  # not the site's own words: unread, so what we knew stays
+        return t, r.geturl()
 
 
 def robots(host, scheme):
@@ -177,7 +186,11 @@ def check_host(host, urls, names, today, onsite={}):
         if down == 3: out[u] = None; continue
         if not rp.can_fetch(UA, u): out[u] = None; continue
         try:
-            body, final = get(u); time.sleep(PAUSE); down = 0
+            try: body, final = get(u)
+            except urllib.error.HTTPError as e:  # the page is gone: the site's front page may still tell
+                if e.code not in (404, 410) or not deep or urllib.parse.urlsplit(u).path.strip('/') == '' or not rp.can_fetch(UA, f'{scheme}://{host}/'): raise
+                time.sleep(PAUSE); body, final = get(f'{scheme}://{host}/')
+            time.sleep(PAUSE); down = 0
         except urllib.error.HTTPError: out[u] = None; down = 0; continue
         except Exception: out[u] = None; down += 1; continue
         pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
