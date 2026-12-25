@@ -41,6 +41,13 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   check(at.join() === 'tent: Listed by,tent: No road on the map leads here,Glaskogen Nature Reserve,Storforsen camping', 'tents only at Abisko and Abiskojaure, a rule for Glaskogen, the campsite at Storforsen: ' + at.join(' | '));
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
+  // One campsite never takes two of the first three places at a Swedish sight: no two within 600 m with the same website.
+  const twice = await page.evaluate(async () => {
+    const o = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], sights = Object.values(C.LM).filter(L => countryAt(L.lat, L.lon) === 'Sweden');
+    for (const m of [0, 6]) { Date.prototype.getMonth = () => m; for (const L of sights) { await openTonight({ lat: L.lat, lon: L.lon }); const f = [...new Set([...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => b.dataset.k))].slice(0, 3).map(getPoi); f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) o.push(`${L.name}: ${p.n} and ${q.n}`); })); } }
+    Date.prototype.getMonth = () => 0; return sights.length > 30 ? o : ['only ' + sights.length + ' sights'];
+  });
+  check(!twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (twice.join('; ') || 'yes'));
   // Mountain roads shut for the winter: at seven sights in January the best bet lies on none of them, and what lies on them ranks below every open place
   // and says so with its source; in July the same places are offered. A traveller's check from autumn does not open the road.
   const SHUT = { Stekenjokk: [65.0905, 14.4587], Strynefjell: [61.9493, 7.3212], Sognefjellet: [61.5651, 7.9979], Valdresflye: [61.3897, 8.8116], Aurlandsfjellet: [61.0076, 7.3312], Kjerag: [59.0453, 6.6502], Trollstigen: [62.454, 7.6645] };
