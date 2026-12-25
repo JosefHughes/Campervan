@@ -48,6 +48,7 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Naturbyn', 59.3), ('Parboäng Naturturism', 56.3), ('Grankullavik Fritidsby Öland', 57.3), ('Strandbacka', 57.5), ('Klarälvsbyn', 60.7), ('Mogrensvik  cabins in Sweden  Ferienhäuser im Schweden', 59.1), ('Vantalängan', 55.7),   # cabins only; two lean-tos on a walking trail
     ('Tyllsnäs Udde AB', 60.5), ('Solviken', 57.8), ('Arnemarksgården', 65.5), ('Lottagården, Revinge', 55.7),   # pitches for whole groups only, two church camps, a volunteer corps' own house
     ('Klacken Kopparberg AB', 59.9), ('Fenix Park', 56.0), ('Vivinova', 57.7), ('Smedsjön', 59.7), ('Natur Center', 59.8), ('Bredsandsterassen', 59.6),   # bankrupt since 2022, a riding centre, three whose address is dead and nobody lists, the terrace at Bredsand Camping
+    ('KustCamp Ekön', 58.2), ('Pajala Camping', 67.2), ('Malexander Camping', 58.3),   # closed down, not opening this season, and the campsite in Malexander shown 30 km away in Mjölby
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
 UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 56.1), ('Börjessongården stugby', 56.2), ('Snärjeskogen', 56.2), ('Ant City', 57.0),

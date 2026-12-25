@@ -10,6 +10,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] Open tonight or not at 20 more Swedish campsites, and three that a van would have driven to for nothing are gone: KustCamp Ekön has closed down, Pajala does not open this season, Malexander stood 30 km from where it is (tools/listed.json, WRONG in tools/clean_places.py)
 - [x] Open tonight or not at 71 more Swedish campsites, from Skåne to Norrbotten: the opening dates the campsite association SCR Svensk Camping prints for each, with its name as the source; where its page contradicts itself the answer stays unknown (tools/listed.json)
 - [x] Open tonight or not at 47 more Swedish campsites: the season read on their own pages or in the register of SCR Svensk Camping, the Swedish campsite association, near the must-sees first (tools/listed.json)
 - [x] Swedish places only a business directory knew, read by hand on their own, their town's or their tourist board's pages: those that take vans now say so with the source, the haulage firm, riding schools, scout camps and cabin villages are gone, 5 of 117 are still unknown (tools/listed.json, WRONG in tools/clean_places.py)
