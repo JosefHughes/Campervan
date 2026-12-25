@@ -354,7 +354,7 @@ StillI18n({
     "Dogs allowed on a lead": "Honden aangelijnd toegestaan",
     "No dogs": "Geen honden",
     "Dogs: not known yet": "Honden: nog onbekend",
-    "Price: not known yet": "Prijs: nog onbekend",
+    "Price: not known yet": "Prijs: nog onbekend", "Price: shown when you book": "Prijs: te zien bij het boeken",
     "Paid:": "Betaald:",
     "# traveller,": "# reiziger,",
     "# travellers,": "# reizigers,",
