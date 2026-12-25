@@ -364,6 +364,7 @@ StillI18n({
     "step-free": "stegfritt",
     "verified by you": "kontrollerad av dig",
     "likely closed now": "troligen stängt nu",
+    "Road closed for winter, usually until @": "Vägen är vinterstängd, oftast till @", "road closed for winter": "vägen är vinterstängd", "Usual dates. They move with the snow.": "Vanliga datum. De ändras med snön.",
     "open all year": "öppet året runt",
     "# recent OK": "# färska OK",
     "checked today": "kontrollerad i dag",
