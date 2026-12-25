@@ -229,7 +229,9 @@ SAME = [(65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
     (56.0032, 14.7368, 56.0051, 14.7391),   # Nogersund's harbour
     (56.0032, 12.7298, 56.0003, 12.7349),   # Råå Vallar
     (55.8437, 9.4972, 55.8425, 9.5019),   # Blåbærgården
-    (55.5937, 12.9320, 55.5960, 12.9327)]   # Lagunen, Malmö
+    (55.5937, 12.9320, 55.5960, 12.9327),   # Lagunen, Malmö
+    (59.4381, 17.9918, 59.4366, 17.9717),   # Rösjöbaden, Sollentuna
+    (61.2483, 17.1959, 61.2573, 17.1640)]   # Stenö, Söderhamn
 # Words for a motorhome place: one beside a campsite of the same name is often a cheaper place of its own ('Aire de camping-car de Bonneval').
 PITCH = re.compile(r"st[äe]ll?pl|mobil|womo|husbil|motorhome(?! club)|camper|camping-?cars?\b|autocar|\baires?\b|[áa]rea|sosta|quick|park(ing|pl|ering|stop)|parcheggio|matkailua|service|stop\b|overnight", re.I)
 CLUBS = {'and', 'club', 'holiday', 'holidays', 'leisure', 'static', 'touring', 'campground', 'camp', 'campeggio', 'kemping', 'kemp', 'the', 'ltd', 'swecamp'}

@@ -48,10 +48,10 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   });
   check(skule.join() === 'true,true,true,true,true,false', 'Skuleberget offers FriluftsByn and Gällstasjön in July and January, Kröngården takes vans in summer, and a haulage firm and a cabin village are no campsite: ' + skule);
   const seasons = await page.evaluate(async () => {
-    Date.prototype.getMonth = () => 0; for (const at of [[63.1721, 14.5403], [58.588, 11.2797], [57.2941, 13.8621]]) await loadAround(...at, 1); const P = [...POI.values()], row = n => openRow(P.find(p => p.n === n));
-    return [row('Frösö Camping')[0], row('Fjällbacka Camping')[0], row('Fjällbacka Camping')[2].join(' '), P.filter(p => /^Ågård.*Lantgårdscamping/i.test(p.n)).length].join('; ');
+    Date.prototype.getMonth = () => 0; for (const at of [[63.1721, 14.5403], [58.588, 11.2797], [57.2941, 13.8621], [60.4822, 18.0692], [55.6902, 13.0599], [59.4381, 17.9918]]) await loadAround(...at, 1); const P = [...POI.values()], row = n => openRow(P.find(p => p.n === n));
+    return [row('Frösö Camping')[0], row('Fjällbacka Camping')[0], row('Fjällbacka Camping')[2].join(' '), row('Ängskärs HavsCamping')[0], row('Lomma Camping')[0], ...[/^Ågård.*Lantgårdscamping/i, /^Rösjöbaden/].map(n => P.filter(p => n.test(p.n)).length)].join('; ');
   });
-  check(/^Open all year; Likely closed in January. Usually open April to September; Listed by SCR Svensk Camping, December 2026; 1$/.test(seasons), 'a campsite says when it is open and who says so, and Ågård is listed once: ' + seasons);
+  check(/^Open all year; Likely closed in January. Usually open April to September; Listed by SCR Svensk Camping, December 2026; Open all year; Likely closed in January. Usually open April to September; 1; 1$/.test(seasons), 'a campsite says when it is open and who says so, and Ågård and Rösjöbaden are listed once: ' + seasons);
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
   // One campsite never takes two of the first three places at a Swedish sight: no two within 600 m with the same website.
