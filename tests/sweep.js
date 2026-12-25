@@ -32,7 +32,7 @@ async function screens(page) {
   };
   const setOff = async () => { await tripDays(); await page.locator('#rwhen button').click({ timeout: 15000 }); await page.locator('#gwAt').waitFor({ timeout: 15000 }); };
   const tooLowTrip = async () => {
-    await tripDays(); await page.locator('#rlow button').waitFor({ timeout: 15000 });
+    await tripDays(); await page.waitForFunction(() => route.low, null, { timeout: 15000 });
     await page.evaluate(async () => { const c = route.drive.coords, i = Math.floor(c.length * .1), [a, o] = c[i], [a2, o2] = c[i + 1], lat = (o + o2) / 2, lon = (a + a2) / 2, cell = await limCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`), at = { lat, lon, b: (Math.atan2((a2 - a) * Math.cos(o * rad), o2 - o) / rad + 360) % 180 }; cell.set(limSq(lat, lon), [{ ...at, kind: 'high', max: 2.6 }, { ...at, kind: 'wide', max: 2 }]); route.low = null; await paintLow(route); });
   };
   // Tonight's best bet with a limit too low for the van on the road there.
