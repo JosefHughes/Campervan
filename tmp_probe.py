@@ -2,7 +2,7 @@ import sys, json, re, time, urllib.parse as P, concurrent.futures as cf
 from datetime import date
 sys.path.insert(0, 'tools')
 import web_check as W
-from season import NAME, ALL, OPEN, D, CAMP, names_it
+from season import season, NAME, ALL, OPEN, D, CAMP, names_it
 HIT = re.compile(r'stäng|säsong|öppet|öppettid|öppen|öppna|året (?:runt|om)|vinter|open|closed|season|winter|all year', re.I)
 TIME = re.compile(rf'\b(?:{NAME})\b|{D}|året|\byear\b|vinter|winter|säsongen är|stängt för', re.I)
 MORE = re.compile(r'öppet|öppettid|oppettid|opening|säsong|sasong|season|kontakt|contact|hitta|vinter|winter|välkommen|start|camping', re.I)
