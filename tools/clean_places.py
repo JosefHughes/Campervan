@@ -205,6 +205,8 @@ SAME = [(65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
     (64.7614, 20.9753, 64.7613, 20.9804),   # Vidden, a part of Skellefteå Camping
     (64.0019, 20.8960, 64.0024, 20.8922),   # Storsand, Ratan
     (62.9157, 15.1911, 62.9144, 15.1880),   # Mid Sweden 365
+    (64.6333, 16.3791, 64.6240, 16.6619), (58.8961, 13.2330, 59.3313, 12.7694),   # Malgovik and Ekenäs, each also pinned in the wrong place
+    (56.1102, 13.9126, 56.1041, 13.9167),   # Vinslövs Camping and the café in town that checks its guests in
     (62.3900, 21.2318, 62.3939, 21.2342),   # Mariestrand, Kaskinen
     (61.4723, 23.7345, 61.4720, 23.7388),   # Härmälä, Tampere
     (60.8961, 22.3459, 60.8958, 22.3535),   # Valasranta
