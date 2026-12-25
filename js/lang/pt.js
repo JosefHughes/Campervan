@@ -590,7 +590,7 @@ StillI18n({
     "step-free": "sem degraus",
     "verified by you": "verificado por ti",
     "likely closed now": "provavelmente fechado agora",
-    "Road closed for winter, usually until @": "Estrada fechada no inverno, normalmente até @", "road closed for winter": "estrada fechada no inverno", "Usual dates. They move with the snow.": "Datas habituais. Mudam com a neve.",
+    "Closed until @": "Fechado até @", "Road closed for winter, usually until @": "Estrada fechada no inverno, normalmente até @", "road closed for winter": "estrada fechada no inverno", "Usual dates. They move with the snow.": "Datas habituais. Mudam com a neve.",
     "open all year": "aberto todo o ano",
     "# recent OK": "# OK recente",
     "checked today": "verificado hoje",
