@@ -166,6 +166,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Photos of the place itself, with a review: added with no signal too, shrunk on the phone without position or time, and seen by others only after somebody has looked at them (tools/look.py); deleting the review deletes the photo
 - [x] The area around you without signal, no trip needed: one tap in the sleep list keeps the map, places and nights within 60 km on the phone (streets around you and at the 100 nearest nights, every road in the area); Me, Offline lists and removes areas, and a phone short of room is told before anything is fetched (js/keep.js)
 - [x] An unnamed campsite on the map no longer promises a night when nothing says vans can stay: mostly clearings by trails and lakes, 1 in 7 of all campsites; where the mapper wrote that it is for tents, it is no longer offered (bare() in tools/clean_places.py)
+- [x] The same goes for 2,091 campsites with a name that is no sign of one: river banks, lean-tos, bivouacs, refugee camps in Syria and Iraq, and 26 in Sweden looked up by hand; 17 other Swedish places got their price, facilities or phone from their own page, their town or their tourist board, and 10 wrong ones are off the map
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
