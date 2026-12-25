@@ -88,8 +88,8 @@ await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (co
   });
   await close();
   await journey('check in', async () => {
-    await page.locator('#moreBtn').click(); await page.waitForTimeout(400); await must(reachable(page, '#checkBtn'), 'Check in button is not on screen');
-    await page.locator('#checkBtn').click();
+    await page.locator('nav [data-v=journal]').click(); await page.waitForTimeout(400); await must(reachable(page, '#jNew'), 'Check in button is not on screen');
+    await page.locator('#jNew').click();
     await page.locator('#fsave:enabled').waitFor({ timeout: 15000 });
     await must(reachable(page, '#fsave'), 'Check in (second tap) is not on screen without scrolling');
     await page.locator('#fsave').click(); await page.waitForTimeout(600);

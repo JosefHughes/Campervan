@@ -2,7 +2,6 @@
 const C = window.StillContent, $ = id => document.getElementById(id), API = window.STILL_CONFIG?.api || '';
 const WX_CREDIT = API ? 'MET Norway' : 'Open-Meteo'; // forecasts come through our Worker when there is one (js/wx.js), else Open-Meteo
 const KEY = 'stillspot.v2';
-const COS = Object.fromEntries(C.COSMETICS.map(c => [c.id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -15,7 +14,6 @@ const R = 6371, rad = Math.PI / 180;
 const hav = (a, b) => { const dLa = (b.lat - a.lat) * rad, dLo = (b.lon - a.lon) * rad; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const road = (a, b) => Math.round(hav(a, b) * 1.3);
 const kmTxt = km => km < 1 ? Math.round(km * 1000) + ' m' : km < 10 ? km.toFixed(1) + ' km' : fmt(km) + ' km';
-const tileOf = (la, lo) => Math.floor(la * 2) + ':' + Math.floor(lo * 2);
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -28,9 +26,9 @@ const ICON = {
 };
 
 // ================= state =================
-// Money in the traveller's own currency: [symbol, daily budget, fuel per litre]
-const LOCAL_CUR = (l => /^(sv|nb|nn|no|da)\b|-(se|no|dk)$/.test(l) ? ['kr', 400, 20] : /-gb$/.test(l) ? ['£', 35, 1.5] : /-ch$/.test(l) ? ['CHF', 45, 1.9] : ['€', 40, 1.7])((navigator.language || '').toLowerCase());
-const fresh = () => ({v:3, profile:null, checkins:[], reports:{}, added:[], favs:[], unlocked:['p-sand','r-none','g-none','w-std','d-none'], equipped:{paint:'p-sand', roof:'r-none', gear:'g-none', wheels:'w-std', decal:'d-none'}, settings:{cur: LOCAL_CUR[0], budget: LOCAL_CUR[1], l100:10, fuel: LOCAL_CUR[2], sound:true, easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{top:false, sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[], sample:false});
+// Money in the traveller's own currency: [symbol, fuel per litre]
+const LOCAL_CUR = (l => /^(sv|nb|nn|no|da)\b|-(se|no|dk)$/.test(l) ? ['kr', 20] : /-gb$/.test(l) ? ['£', 1.5] : /-ch$/.test(l) ? ['CHF', 1.9] : ['€', 1.7])((navigator.language || '').toLowerCase());
+const fresh = () => ({v:3, profile:null, checkins:[], reports:{}, added:[], favs:[], settings:{cur: LOCAL_CUR[0], l100:10, fuel: LOCAL_CUR[1], easy:false, vLen:0, vHt:0, lang:'auto'}, filters:{sleep:true, water:true, wc:false, fuel:false, view:false, extra:false}, pins:[], tips:[]});
 let S = fresh(), draft = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} window.StillAccount?.saved(); };
 function loadState(hot) {
@@ -42,9 +40,7 @@ function loadState(hot) {
 // A saved, synced or restored journey on top of today's defaults.
 function loadStateFrom(o) {
   const st = Object.assign(fresh(), o);
-  for (const k of ['settings', 'equipped', 'filters']) st[k] = Object.assign(fresh()[k], st[k]);
-  // v3: Top spots now means cross-checked (few so far); a filter left on from the old score rule would empty the map.
-  if (!(st.v >= 3)) { st.filters.top = false; st.v = 3; }
+  for (const k of ['settings', 'filters']) st[k] = Object.assign(fresh()[k], st[k]);
   return st;
 }
 
@@ -154,7 +150,7 @@ const viewVotes = p => [p.g || {}, ...(S.reports[p.k] || []), ...recentRs(p, 109
 const viewS = p => { const v = viewVotes(p); return v.length ? v.reduce((a, x) => a + VIEWW[x], 0) / v.length : p.g?._view?.s || 0; };
 // Freshness: when anyone last confirmed this place (you, the community, or an OSM survey date).
 // A note on its own is not a check: it must not make a spot look freshly checked.
-const isTip = r => r.overnight === 'unsure' && !r.dog && !r.price && !r.quiet && !r.has?.length && r.sig == null && r.tilt == null && r.db == null;
+const isTip = r => r.overnight === 'unsure' && !r.dog && !r.price && !r.quiet && !r.has?.length && r.sig == null;
 function lastCheck(p) {
   const ts = [(S.reports[p.k] || []).at(-1)?.t || 0, ...(COMM.reports.get(p.k) || []).filter(r => !isTip(r)).map(r => Date.parse(r.created_at) || 0)];
   const d = Date.parse((p.g || {}).check_date || (p.g || {})['survey:date'] || ''); if (d) ts.push(d);
@@ -251,14 +247,6 @@ const fbbox = f => { let a = 180, b = 90, c = -180, d = -90; const walk = x => {
 const xpFor = l => Math.round(150 * (l - 1) ** 1.75);
 const levelOf = xp => { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; };
 const titleOf = l => { let t = C.levels[0][1]; for (const [n, s] of C.levels) if (l >= n) t = s; return t; };
-function seasonOf(dateStr) {
-  const [y, m] = dateStr.split('-').map(Number);
-  const q = m === 12 || m <= 2 ? 0 : m <= 5 ? 1 : m <= 8 ? 2 : 3;
-  const names = ['Frostline', 'Bloom Run', 'Midnight Sun', 'Harvest Roads'];
-  const sy = m === 12 ? y : y - (q === 0 ? 1 : 0);
-  return {name: names[q], start: [sy + '-12-01', y + '-03-01', y + '-06-01', y + '-09-01'][q], end: [(sy + 1) + '-02-29', y + '-05-31', y + '-08-31', y + '-11-30'][q]};
-}
-const TIER_XP = 300;
 const weekStart = d => { const [y, m, dd] = d.split('-').map(Number); const x = new Date(y, m - 1, dd); const wd = (x.getDay() + 6) % 7; return ymd(new Date(y, m - 1, dd - wd)); };
 const MISSIONS = [
   {id:'verify3', t:'Verify 3 spots', n:3, f: w => w.verifies},
@@ -280,8 +268,6 @@ const BADGES = [
   ['n30','Month on Wheels','Spend 30 nights on the road', s => s.nights >= 30],
   ['n100','Full-Timer','Spend 100 nights on the road', s => s.nights >= 100],
   ['wild10','Wild Sleeper','Sleep at free or wild spots 10 nights', s => s.wild >= 10],
-  ['tiles25','Cartographer','Discover 25 map tiles', s => s.tiles.size >= 25],
-  ['tiles100','Fog Slayer','Discover 100 map tiles', s => s.tiles.size >= 100],
   ['streak7','Week on the Road','Travel 7 days in a row', s => s.bestStreak >= 7],
   ['arctic','Arctic Circle','Sleep north of 66.5°', s => s.maxLat >= 66.56],
   ['nordkapp','Top of Europe','Sleep north of 71°', s => s.maxLat >= 71],
@@ -290,14 +276,13 @@ const BADGES = [
   ['quest4','Questmaster','Complete 4 quests', s => s.questsDone >= 4],
   ['story10','Storyteller','Write 10 journal notes', s => s.notes >= 10],
   ['photo5','Shutterbug','Add 5 photos', s => s.photos >= 5],
-  ['thrifty','Thrifty Nomad','Average under budget over 7+ days', s => s.budgetDays >= 7 && s.spend / s.budgetDays <= S.settings.budget],
   ['mission5','Mission Runner','Finish 5 weekly missions', s => s.missionsDone >= 5],
 ].map(([id, name, desc, test], i) => ({id, name, desc, test, hue: (i * 47) % 360}));
 
 function derive() {
   const cs = [...S.checkins].sort((a, b) => a.date.localeCompare(b.date) || (a.t || 0) - (b.t || 0));
-  const st = {count: cs.length, countries: new Set(), tiles: new Set(), km: 0, nights: 0, wild: 0, spend: 0, budgetDays: 0, notes: 0, photos: 0, maxLat: -90, per: [], byId: {}, ordered: cs, verifies: 0, adds: S.added.length, contrib: []};
-  let xp = 0, coins = 0, prev = null;
+  const st = {count: cs.length, countries: new Set(), km: 0, nights: 0, wild: 0, spend: 0, notes: 0, photos: 0, maxLat: -90, per: [], byId: {}, ordered: cs, verifies: 0, adds: S.added.length, contrib: []};
+  let xp = 0;
   const week = {}; const W = d => week[weekStart(d)] ||= {verifies: 0, adds: 0, nights: 0};
   for (const c of cs) {
     if (!c.cc && countryFeats.length) c.cc = countryAt(c.lat, c.lon);
@@ -305,27 +290,24 @@ function derive() {
     add(40, 'Check-in');
     const newCountry = c.cc && !st.countries.has(c.cc);
     if (newCountry) { add(250, 'New country'); st.countries.add(c.cc); }
-    let nt = 0; const addT = (la, lo) => { const k = tileOf(la, lo); if (!st.tiles.has(k)) { st.tiles.add(k); nt++; } };
-    if (prev) { const d = hav(prev, c); if (d < 1500) { const n = Math.ceil(d / 20); for (let i = 1; i < n; i++) addT(prev.lat + (c.lat - prev.lat) * i / n, prev.lon + (c.lon - prev.lon) * i / n); } }
-    addT(c.lat, c.lon); add(nt * 15, nt + ' new tile' + (nt > 1 ? 's' : ''));
     const km = +c.km || 0; st.km += km; add(Math.min(60, Math.round(km / 10)), 'Distance');
     const n = +c.nights || 0; st.nights += n; add(n * 15, 'Nights'); W(c.date).nights += n;
     if (c.stay === 'wild') { st.wild += n; add(n * 25, 'Free night'); }
-    if (c.spend !== '' && c.spend != null) { st.spend += +c.spend || 0; st.budgetDays += Math.max(1, n); }
+    if (c.spend !== '' && c.spend != null) { st.spend += +c.spend || 0; }
     if ((c.note || '').trim().length >= 20) { st.notes++; add(10, 'Story'); }
     if (c.photo) { st.photos++; add(15, 'Photo'); }
     st.maxLat = Math.max(st.maxLat, c.lat);
     const gained = parts.reduce((s, p) => s + p[1], 0);
-    xp += gained; coins += Math.round(gained / 3);
-    const e = {c, parts, gained, newTiles: nt}; st.per.push(e); st.byId[c.id] = e; prev = c;
+    xp += gained;
+    const e = {c, parts, gained}; st.per.push(e); st.byId[c.id] = e;
   }
   // contributions
-  for (const k in S.reports) { let lastT = -1e15; for (const r of S.reports[k]) { const fresh30 = r.t - lastT > 30 * 864e5; const g = fresh30 ? (r.sparse ? 120 : 60) + (r.gap ? 30 : 0) : 5; xp += g; coins += Math.round(g / 2); if (fresh30) { st.verifies++; W(r.date).verifies++; } st.contrib.push({t: r.t, k, g, kind: 'verify'}); lastT = r.t; } }
-  const tipAt = {}; for (const x of S.tips || []) { if (x.t - (tipAt[x.k] ?? -1e15) <= 30 * 864e5) continue; tipAt[x.k] = x.t; xp += 10; coins += 5; st.contrib.push({t: x.t, k: x.k, g: 10, kind: 'note'}); }
-  for (const a of S.added) { xp += 120; coins += 60; W(a.date || today()).adds++; st.contrib.push({t: a.tm, k: a.k, g: 120, kind: 'add'}); }
+  for (const k in S.reports) { let lastT = -1e15; for (const r of S.reports[k]) { const fresh30 = r.t - lastT > 30 * 864e5; const g = fresh30 ? (r.sparse ? 120 : 60) + (r.gap ? 30 : 0) : 5; xp += g; if (fresh30) { st.verifies++; W(r.date).verifies++; } st.contrib.push({t: r.t, k, g, kind: 'verify'}); lastT = r.t; } }
+  const tipAt = {}; for (const x of S.tips || []) { if (x.t - (tipAt[x.k] ?? -1e15) <= 30 * 864e5) continue; tipAt[x.k] = x.t; xp += 10; st.contrib.push({t: x.t, k: x.k, g: 10, kind: 'note'}); }
+  for (const a of S.added) { xp += 120; W(a.date || today()).adds++; st.contrib.push({t: a.tm, k: a.k, g: 120, kind: 'add'}); }
   // weekly missions
   st.week = week; st.missionsDone = 0; st.thisWeek = week[weekStart(today())] || {verifies: 0, adds: 0, nights: 0};
-  for (const w in week) for (const m of MISSIONS) if (m.f(week[w]) >= m.n) { st.missionsDone++; xp += 150; coins += 80; }
+  for (const w in week) for (const m of MISSIONS) if (m.f(week[w]) >= m.n) { st.missionsDone++; xp += 150; }
   // streaks
   const days = new Set(); for (const c of cs) { const n = Math.max(1, +c.nights || 0); for (let i = 0; i < n; i++) days.add(addDays(c.date, i)); }
   let best = 0, run = 0, last = null; for (const d of [...days].sort()) { run = last && addDays(last, 1) === d ? run + 1 : 1; best = Math.max(best, run); last = d; }
@@ -336,18 +318,11 @@ function derive() {
   st.ntr = C.QUESTS.filter(q => q.id.startsWith('ntr')).flatMap(q => q.ids).filter(id => st.lmSeen.has(id)).length;
   st.quests = C.QUESTS.map(q => { const got = q.ids.filter(id => st.lmSeen.has(id)); return {q, got, done: got.length >= q.need}; });
   st.questsDone = st.quests.filter(x => x.done).length;
-  for (const x of st.quests) if (x.done) { xp += x.q.xp; coins += x.q.coins; }
-  // season
-  const se = seasonOf(today()); st.season = se;
-  st.seasonXp = st.per.filter(e => e.c.date >= se.start && e.c.date <= se.end).reduce((s, e) => s + e.gained, 0) + st.contrib.filter(x => { const d = ymd(new Date(x.t)); return d >= se.start && d <= se.end; }).reduce((s, x) => s + x.g, 0);
-  st.tier = Math.min(C.SEASON_TIERS.length, Math.floor(st.seasonXp / TIER_XP));
-  for (let i = 0; i < st.tier; i++) if (typeof C.SEASON_TIERS[i] === 'number') coins += C.SEASON_TIERS[i];
+  for (const x of st.quests) if (x.done) xp += x.q.xp;
   // badges
-  coins += 100 * (COMM.convoy || 0) + (S.ref && st.verifies + st.adds > 0 ? 100 : 0);
   st.badges = BADGES.filter(b => b.test(st)).map(b => b.id);
-  xp += st.badges.length * 100; coins += st.badges.length * 50;
-  const spent = S.unlocked.reduce((s, id) => s + (COS[id]?.price || 0), 0);
-  st.xp = xp; st.coins = coins - spent; st.level = levelOf(xp); st.title = titleOf(st.level);
+  xp += st.badges.length * 100;
+  st.xp = xp; st.level = levelOf(xp); st.title = titleOf(st.level);
   st.last = cs.at(-1) || null;
   return st;
 }
@@ -361,8 +336,7 @@ const refresh = () => (ST = derive());
 function toast(html, cls = '') { const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = html; $('toasts').appendChild(t); setTimeout(() => t.remove(), 4200); }
 
 // ================= map =================
-let map = null, mapReady = false, hasGlyphs = false, fogOn = false, pickMode = null, me = null, selKey = null;
-const fogCv = $('fog'), fctx = fogCv.getContext('2d');
+let map = null, mapReady = false, hasGlyphs = false, pickMode = null, me = null, selKey = null;
 // MapLibre (1 MB, stylesheet 70 KB) and our layers (js/map.js) load only now, side by side, so they never crowd out the welcome or the phrases.
 // Its stylesheet goes before ours, so our overrides of its controls still win.
 const mlCss = () => document.querySelector('link[href="vendor/maplibre-gl.css"]') || new Promise(r => document.querySelector('link[href="css/app.css"]').before(Object.assign(document.createElement('link'), {rel: 'stylesheet', href: 'vendor/maplibre-gl.css', onload: r, onerror: r})));
@@ -389,19 +363,18 @@ function onMoveEnd() {
   if (z >= 7.5) { const b = map.getBounds(); const la0 = Math.floor(b.getSouth()), la1 = Math.floor(b.getNorth()), lo0 = Math.floor(b.getWest()), lo1 = Math.floor(b.getEast()); if ((la1 - la0 + 1) * (lo1 - lo0 + 1) <= 16) { const jobs = []; for (let a = la0; a <= la1; a++) for (let o = lo0; o <= lo1; o++) jobs.push(loadTile(a, o)); Promise.all(jobs).then(r => { if (r.some(Boolean)) refreshDetail(); }); } }
 }
 let overviewData = [];
-// data/ov.json (tools/overview.py) to [type, lon, lat, 0, view]
-const unpackOv = ({t, a, o, g}) => { let la = 0, lo = 0; g = new Set(g); return a.map((d, i) => [{m: 'mh', r: 'rest'}[t[i]] || 'camp', (lo += o[i]) / 1e3, (la += d) / 1e3, 0, +g.has(i)]); };
-// Top spots need live traveller checks, which the zoomed-out overview lacks: they appear once zoomed in.
+// data/ov.json (tools/overview.py) to [type, lon, lat]
+const unpackOv = ({t, a, o}) => { let la = 0, lo = 0; return a.map((d, i) => [{m: 'mh', r: 'rest'}[t[i]] || 'camp', (lo += o[i]) / 1e3, (la += d) / 1e3]); };
 function refreshOverview() {
   if (!mapReady) return;
   const on = S.filters.sleep;
-  map.getSource('overview').setData({type: 'FeatureCollection', features: on ? overviewData.filter(x => !S.filters.top && (!S.filters.gem || x[4])).map(([t, lon, lat]) => ({type: 'Feature', properties: {t}, geometry: {type: 'Point', coordinates: [lon, lat]}})) : []});
+  map.getSource('overview').setData({type: 'FeatureCollection', features: on ? overviewData.map(([t, lon, lat]) => ({type: 'Feature', properties: {t}, geometry: {type: 'Point', coordinates: [lon, lat]}})) : []});
 }
 function refreshDetail() {
   if (!mapReady) return;
   const on = g => S.filters[g];
   const feats = [];
-  const push = p => { const grp = C.TYPES[p.t]?.group || 'extra'; if (!on(grp) && !p.mine) return; const top = grp === 'sleep' && isTop(p); if (S.filters.top && grp === 'sleep' && !top && !p.mine) return; const gem = grp === 'sleep' && viewS(p) >= GEM; if (S.filters.gem && grp === 'sleep' && !gem && !p.mine) return; feats.push({type: 'Feature', properties: {k: p.k, t: p.t, grp, n: p.n || '', ver: !!S.reports[p.k] || COMM.reports.has(p.k), top, gem, off: closedNow(p) || grp === 'sleep' && NOGO.has(overnightOf(p))}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}); };
+  const push = p => { const grp = C.TYPES[p.t]?.group || 'extra'; if (!on(grp) && !p.mine) return; const top = grp === 'sleep' && isTop(p); const gem = grp === 'sleep' && viewS(p) >= GEM; feats.push({type: 'Feature', properties: {k: p.k, t: p.t, grp, n: p.n || '', ver: !!S.reports[p.k] || COMM.reports.has(p.k), top, gem, off: closedNow(p) || grp === 'sleep' && NOGO.has(overnightOf(p))}, geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}); };
   for (const p of POI.values()) push(p);
   userPois().forEach(push);
   map.getSource('detail').setData({type: 'FeatureCollection', features: feats});
@@ -418,7 +391,7 @@ function setSel(lon, lat) { if (mapReady) map.getSource('sel').setData({type: 'F
 // The morning after a check-in at a known spot, ask how it was: one tap helps the next van.
 const lastNight = k => S.checkins.filter(x => x.key && (!k || x.key === k) && Date.now() - x.t > 6 * 36e5 && Date.now() - x.t < 40 * 36e5).at(-1);
 const morningDue = () => { const c = lastNight(); return c && !(S.reports[c.key] || []).some(r => r.t > c.t + (r.ko ? 0 : 6 * 36e5)) && !(S.nudged || []).includes(c.id) ? c : null; };
-// Links with a query (?s= ?at= ?meet= ?trip= ?go= ?ref= ?src= ?partner=) are handled by js/link.js.
+// Links with a query (?s= ?at= ?trip= ?go= ?ref= ?src= ?partner=) are handled by js/link.js.
 function openLink() { return location.search.length > 1 ? need('link').then(ok => ok && openLink()) : Promise.resolve(); }
 // Founding Roamer (first 1,000 devices to post) and Convoy (friends who joined through your invite link).
 async function communityStats(afterPost) {
@@ -438,7 +411,6 @@ const spotLink = p => location.origin + location.pathname + '?s=' + p.t + ',' + 
 // Asked before the map has loaded (tonight's answer comes first), the map opens there instead.
 let flyPend = null;
 function flyTo(lon, lat, z) { if (!map) { flyPend = [lon, lat, z]; return; } if (!mapReady) return map.jumpTo({center: [lon, lat], zoom: z ?? 11}); map.flyTo({center: [lon, lat], zoom: z ?? Math.max(map.getZoom(), 11), duration: reduced() ? 0 : 900, essential: true}); }
-function drawFog() { if (fogOn) need('play').then(ok => ok && drawFog()); } // explorer view (fog of war) draws in js/play.js
 let pickUndo = null; // where Cancel returns to
 function startPick(label, fn, undo) { pickMode = fn; pickUndo = undo; $('pickHint').firstChild.textContent = label + ' '; $('pickHint').style.display = 'block'; sheet.classList.remove('on'); }
 function endPick() { pickMode = null; $('pickHint').style.display = 'none'; }
@@ -463,8 +435,7 @@ sheet.addEventListener('scroll', barred, {passive: true});
 // k: the spot a form opens from, so Back or saving returns to it
 function drill(k = null) { if (sheet.classList.contains('on')) { sheetStack.push({nodes: [...sheet.childNodes], top: sheet.scrollTop, k, trip: sheet.classList.contains('trip')}); syncLayers(); } }
 function sheetBack() { const s = sheetStack.pop(); if (!s) return closeSheet(); if (s.redo) { sheetStack.length = 0; syncLayers(); return s.redo(); } sheet.replaceChildren(...s.nodes); sheet.classList.toggle('trip', s.trip); selKey = s.k; if (s.k) draft = null; const p = s.k && getPoi(s.k); setSel(p?.lon, p?.lat); requestAnimationFrame(() => { sheet.scrollTop = s.top; }); syncLayers(); }
-function closeSheet() { sheetStack.length = 0; sheet.classList.remove('on'); draft = null; selKey = null; setSel(); if (mapReady && map.getSource('sun') && !sunKeep) map.getSource('sun').setData({type: 'FeatureCollection', features: []}); }
-let sunKeep = false;
+function closeSheet() { sheetStack.length = 0; sheet.classList.remove('on'); draft = null; selKey = null; setSel(); }
 sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); else if (e.target.closest('[data-back]')) sheetBack(); });
 
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
@@ -511,27 +482,25 @@ function newDraft(c) {
 
 // ================= map filters =================
 function renderFilters() {
-  $('filters').innerHTML = `<button data-g="top" aria-pressed="${!!S.filters.top}"><i style="background:#ffd166"></i>Top spots only</button><button data-g="gem" aria-pressed="${!!S.filters.gem}"><i style="background:#ff8a5b"></i>Great views only</button>` + C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
-  const usual = fresh().filters; $('moreBtn').classList.toggle('on', Object.keys(S.filters).some(k => !!S.filters[k] !== !!usual[k])); // a dot says the map is filtered
+  $('filters').innerHTML = C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
+  const usual = fresh().filters; $('moreBtn').classList.toggle('on', C.GROUPS.some(([k]) => !!S.filters[k] !== !!usual[k])); // a dot says the map is filtered
 }
-$('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); refreshDetail(); if (/^(sleep|top|gem)$/.test(b.dataset.g)) refreshOverview(); if (b.dataset.g === 'top' && S.filters.top) need('tonight').then(ok => ok && topToast()); };
+$('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); refreshDetail(); if (b.dataset.g === 'sleep') refreshOverview(); };
 
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {meet: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep', 'under', 'trip', 'tonight', 'act', 'move'], trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep', 'under'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep'], move: ['spot', 'rules', 'quests', 'icons', 'act', 'been'], lights: ['wx', 'spot', 'rules', 'quests', 'icons', 'act', 'been', 'tonight', 'move'], park: ['wx', 'spot', 'rules', 'quests', 'icons', 'been'], level: ['spot', 'rules', 'quests', 'icons', 'been', 'under'], stay: ['wx', 'spot', 'rules', 'quests', 'icons', 'act', 'been', 'move'], ride: ['trip'], fly: ['trip', 'ride'], reel: ['trip', 'ride', 'fly'], fill: ['trip', 'stay', 'ride'], low: ['trip', 'stay', 'ride'], leave: ['trip', 'stay', 'ride', 'park'], under: ['spot', 'rules', 'quests', 'icons', 'been']};
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep', 'under'], tonight: ['wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep'], move: ['spot', 'rules', 'quests', 'icons', 'act', 'been'], ride: ['trip'], fly: ['trip', 'ride'], reel: ['trip', 'ride', 'fly'], fill: ['trip', 'kit', 'ride'], low: ['trip', 'kit', 'ride'], leave: ['trip', 'kit', 'ride'], under: ['spot', 'rules', 'quests', 'icons', 'been']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => window.StillWords).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
 function shareTrip() { return need('trip').then(ok => ok && shareTrip()); }
 function tripCard() { return need('trip').then(ok => ok && tripCard()); }
 function openTrip(raw) { return need('trip').then(ok => ok && openTrip(raw)); }
-function openSun() { return need('trip').then(ok => ok && openSun()); }
 function openRoute(...a) { return need('trip').then(ok => ok && openRoute(...a)); }
 function renderQuests() { return need('play').then(ok => ok && renderQuests()); }
 function renderJournal() { return need('play').then(ok => ok && renderJournal()); }
-function renderGarage() { return need('play').then(ok => ok && renderGarage()); }
 function renderMe() { return need('play').then(ok => ok && renderMe()); }
 function openLandmark(id) { return need('play').then(ok => ok && openLandmark(id)); }
 // Tonight screens (js/tonight.js): sleep spots near you, sky tonight.
@@ -540,27 +509,20 @@ function openTonight(at) { return need('tonight').then(ok => ok && openTonight(a
 function tonightOnOpen() { return S.profile && need('tonight').then(ok => ok && tonightOnOpen()); }
 // Asked to move at night (js/move.js): the nearest places to go to, and a warning for the next van.
 function openMove(k) { return need('move').then(ok => ok && openMove(k)); }
-function openStay(p) { return need('stay').then(ok => ok && openStay(p)); }
-function openLevel(p) { return need('level').then(ok => ok && openLevel(p)); }
-function openPark(p) { return need('park').then(ok => ok && openPark(p)); }
-function openMeet(b) { return need('meet').then(ok => ok && openMeet(b)); }
-function openLights(at) { return need('lights').then(ok => ok && openLights(at)); }
 function sky(lat, lon) { return need('tonight').then(ok => ok && sky(lat, lon)); }
-// Contributing screens (js/act.js): verify, checks, notes, add spot, check-in, help pins, owner, feedback, sample trip.
+// Contributing screens (js/act.js): verify, checks, notes, add spot, check-in, help pins, owner, feedback.
 function openVerify(...a) { return need('act').then(ok => ok && openVerify(...a)); }
 function quickReport(...a) { return need('act').then(ok => ok && quickReport(...a)); }
 function writeNote(...a) { return need('act').then(ok => ok && writeNote(...a)); }
 function startAdd() { return need('act').then(ok => ok && startAdd()); }
 function morningAsk(...a) { return need('act').then(ok => ok && morningAsk(...a)); }
 function morningAfter() { return morningDue() && need('act').then(ok => ok && morningAfter()); }
-function beep(n) { need('act').then(ok => ok && beep(n)); }
 function flag(id) { need('act').then(ok => ok && flag(id)); }
 function openCheckin(...a) { return need('act').then(ok => ok && openCheckin(...a)); }
 function openHelp() { return need('act').then(ok => ok && openHelp()); }
 function openPin(...a) { return need('act').then(ok => ok && openPin(...a)); }
 function ownerForm(...a) { return need('act').then(ok => ok && ownerForm(...a)); }
 function feedback(...a) { return need('act').then(ok => ok && feedback(...a)); }
-function loadSample() { return need('act').then(ok => ok && loadSample()); }
 
 // ================= me =================
 let installEvt = null;
@@ -583,43 +545,40 @@ function onboarding(edit) {
     <div class="row" style="margin-top:16px"><button class="btn" id="oGo">Save</button></div>`
     : `<button class="btn wide" id="oTrip">Plan a trip from here</button>
     <button class="btn alt wide" id="oNear">${ICON.pin}Find sleep spots near me</button>
-    <p class="small muted" style="margin:12px 0 0"><b>Can I sleep here?</b> Every place says yes, no or unsure, with where that comes from and when.</p>
-    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:12px"><input type="checkbox" id="oEasy" style="width:22px;height:22px" ${S.settings.easy ? 'checked' : ''}> Large text, no game</label>
-    <div class="row" style="margin-top:10px"><button class="btn alt" id="oGo">Just browse the map</button><button class="btn ghost" id="oDemo">See a sample trip</button></div>
+    <button class="btn ghost wide" id="oGo">Just browse the map</button>
     <p class="small muted">Free, no sign-up. Your name, van and trips stay on this phone until you share a check. <a href="legal.html" target="_blank">Privacy and terms</a></p><p class="small muted" translate="no" style="margin:6px 0 0">Reine, Lofoten © <a class="tap" href="https://commons.wikimedia.org/wiki/File:Moskenes_Reinebringen_lub_2025-07-21_img09_Aussicht.jpg" target="_blank" rel="noopener">Lukas Beck, CC BY 4.0</a></p>`}`);
-  const take = () => { S.profile = {name: $('oName')?.value.trim() || p.name || 'Traveller', van: $('oVan')?.value.trim() || p.van || 'The Van', created: S.profile?.created || today()}; if ($('oEasy')) { S.settings.easy = $('oEasy').checked; applyEasy(); } };
+  const take = () => { S.profile = {name: $('oName')?.value.trim() || p.name || 'Traveller', van: $('oVan')?.value.trim() || p.van || 'The Van', created: S.profile?.created || today()}; };
   $('oGo').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); };
   if ($('oNear')) $('oNear').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight()); };
   if ($('oTrip')) $('oTrip').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); const go = () => $('routeBtn').click(); locate(m => { flyTo(m.lon, m.lat, 8); go(); }, go); };
-  if ($('oDemo')) $('oDemo').onclick = () => { take(); closeModal(); loadSample(); };
 }
 
 // ================= navigation =================
 let view = 'map', panned = false;
-const VIEWS = ['map', 'quests', 'journal', 'garage', 'me'], GAME = ['quests', 'garage'];
+const VIEWS = ['map', 'quests', 'journal', 'me'], GAME = ['quests'];
 function setView(v) {
   if (!VIEWS.includes(v)) v = 'map'; view = v;
   VIEWS.forEach(k => $('v-' + k).classList.toggle('on', k === v));
-  const tab = GAME.includes(v) ? 'me' : v; // quests and the van live under Me
+  const tab = GAME.includes(v) ? 'me' : v; // quests live under Me
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
-  // Native feel: a tab is one step from the map, so Back returns to the map, not out of the app; quests and van sit past Me.
+  // Native feel: a tab is one step from the map, so Back returns to the map, not out of the app; quests sit past Me.
   const from = location.hash.slice(1) || 'map';
   if (from !== v) { if (v !== 'map' && (from === 'map' || from === 'me' && GAME.includes(v) && history.state?.tab)) history.pushState({tab: (history.state?.tab || 0) + 1}, '', '#' + v); else history.replaceState(history.state, '', '#' + v); }
   renderView(); if (v === 'map' && map) requestAnimationFrame(() => map.resize());
 }
-function renderView() { ({quests: renderQuests, journal: renderJournal, garage: renderGarage, me: renderMe}[view] || (() => {}))(); }
+function renderView() { ({quests: renderQuests, journal: renderJournal, me: renderMe}[view] || (() => {}))(); }
 function renderAll() { renderView(); refreshRoute(); refreshDetail(); if (mapReady) map.triggerRepaint(); }
 // Map shows the map: a trip left open over it closes, after the way back so its own Back entry goes too.
-$('nav').onclick = e => {
-  const v = e.target.closest('button')?.dataset.v; if (!v) return;
+$('nav').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) openTab(v); };
+function openTab(v) {
+  if (skipPop) return addEventListener('popstate', () => openTab(v), {once: true}); // the map menu it closed is still stepping back
   const bare = () => { if (v === 'map' && sheet.classList.contains('trip')) closeSheet(); };
   if (v === 'map' && view !== 'map' && history.state?.tab) { addEventListener('hashchange', bare, {once: true}); history.go(-history.state.tab); } else { setView(v); bare(); }
-};
+}
 // Starting something new from the map buttons or the bottom bar clears the way back through earlier sheets.
 for (const el of [document.querySelector('.tools'), document.querySelector('.bottom')]) el.addEventListener('click', () => { if (sheetStack.length) { sheetStack.length = 0; syncLayers(); } }, true);
 $('q').addEventListener('focus', () => need('search'), {once: true});
 addEventListener('hashchange', () => setView(location.hash.slice(1)));
-$('checkBtn').onclick = () => { draft = null; openCheckin(); };
 // Until the map is moved, "near here" means near the traveller, not the map's default view.
 $('tonightBtn').onclick = () => here() === me || panned ? openTonight() : locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight());
 $('addBtn').onclick = startAdd;
@@ -634,9 +593,7 @@ $('routeBtn').onclick = () => {
   if (view !== 'map' && history.state?.tab) { addEventListener('popstate', () => setTimeout(go, 60), {once: true}); history.go(-history.state.tab); } else go();
 };
 $('helpBtn').onclick = openHelp;
-$('sunBtn').onclick = openSun; $('auroraBtn').onclick = () => openLights(); $('meetBtn').onclick = () => openMeet();
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
-$('fogBtn').onclick = () => need('play').then(ok => ok && toggleFog());
 // ----- phone feel: Android back and swipe down close the top layer, like a native app -----
 // Each open layer (sheet, modal, More, map pick, search results) gets a history entry: Back closes it, never the app.
 let layers = 0, skipPop = false;

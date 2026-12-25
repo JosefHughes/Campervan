@@ -63,25 +63,25 @@ for (const [name, device] of Object.entries(PHONES)) {
   const [seen, pickOn] = await page.evaluate(() => { const nav = document.querySelector('nav').getBoundingClientRect().top, pk = document.getElementById('pick'); return [new Set([...document.querySelectorAll('#sheet [data-k]')].filter(b => b.getBoundingClientRect().bottom <= nav).map(b => b.dataset.k)).size, !!pk && pk.getBoundingClientRect().bottom <= nav]; });
   const chipRows = await page.evaluate(() => new Set([...document.querySelectorAll('#tfil button')].map(b => Math.round(b.getBoundingClientRect().top))).size);
   check(pickOn && seen >= (device.viewport.height >= 800 ? 3 : 1) && chipRows === 1 && await overflow(page) <= 0, `sleep list shows the best bet and ${seen} places without scrolling, filters on ${chipRows} row`);
-  await page.locator('#tfil [data-f=acc]').click();
-  await page.waitForTimeout(300);
-  check(await page.locator('#tfil [data-f=acc][aria-pressed=true]').count() === 1 && !page.errors.length, 'step-free filter works: ' + await page.locator('#sheet .list li').count() + ' rows');
-  await page.locator('#tfil [data-f=acc]').click();
-  await page.waitForTimeout(300);
-  for (const f of ['kids', 'sig']) { await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); }
-  // Trust: the Verified chip keeps only places checked in the last 12 months; with none here it says so and offers every place.
+  check((await page.locator('#tfil button').allInnerTexts()).join() === 'Quiet,Free,Toilets,Power,More', 'four filters, the rest behind More');
+  for (const f of ['free', 'power']) { await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); }
+  // The rest is behind More, and answers to words in the search field; a filter that is on shows in the row, and leaves it when turned off.
+  const ask = async f => { await page.evaluate(f => { tf.has(f) ? tf.delete(f) : tf.add(f); openTonight(here()); }, f); await page.waitForTimeout(400); };
+  for (const f of ['acc', 'kids', 'sig']) { await ask(f); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works when asked for`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(!await page.locator(`#tfil [data-f=${f}]`).count(), `${f} leaves the row again`); }
+  await page.locator('#tfil [data-f=more]').click(); await page.waitForTimeout(200); check(await page.locator('#tfil button').count() > 12 && !await page.locator('#tfil [data-f=more]').count(), 'More shows every filter'); await page.evaluate(() => { tmore = false; openTonight(here()); }); await page.waitForTimeout(400);
+  // Trust: the Verified filter keeps only places checked in the last 12 months; with none here it says so and offers every place.
   const vk = await page.locator('#sheet [data-k]').nth(1).getAttribute('data-k');
   await page.evaluate(k => { S.reports[k] = [{ t: Date.now(), date: today(), overnight: 'yes' }]; }, vk);
-  await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300);
+  await ask('ver');
   const vrows = await page.evaluate(() => [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))].map(k => tierOf(getPoi(k))[0]));
   check(vrows.length >= 1 && vrows.every(t => t === 'verified') && (await page.locator('#sheet').innerText()).includes(`${vrows.length} of them verified`) && !page.errors.length, `Verified filter keeps only verified places and the count says how many (${vrows.length})`);
   await page.evaluate(k => { delete S.reports[k]; window.realTier = tierOf; tierOf = () => ['unchecked', 0]; }, vk); // as if nothing near here were checked
-  await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300); await page.locator('#tfil [data-f=ver]').click(); await page.waitForTimeout(300);
+  await ask('ver'); await ask('ver');
   check(/No place here is verified yet/.test(await page.locator('#sheet .list').innerText()) && await page.locator('#relax [data-f=all]').count() === 1, 'no verified place here: the list says so and offers every place');
   await page.locator('#relax [data-f=all]').click(); await page.waitForTimeout(300); await page.evaluate(() => { tierOf = realTier; });
   check(await page.locator('#tfil button.on').count() === 0 && await page.locator('#sheet [data-k]').count() > 1, 'All places turns the Verified filter off');
-  // Wake-up views (tools/views.py): the Great view chip keeps only spots whose view scores 50+, best view first.
-  await page.locator('#tfil [data-f=view]').click(); await page.waitForTimeout(300);
+  // Wake-up views (tools/views.py): the Great view filter keeps only spots whose view scores 50+, best view first.
+  await ask('view');
   const vs = await page.evaluate(() => [...document.querySelectorAll('#sheet [data-k]')].map(b => viewS(getPoi(b.dataset.k))));
   // Flat Stockholm has none within 80 km, so the list says which filter to turn off instead.
   check(vs.every(v => v >= GEM) && !page.errors.length && (vs.length ? /hidden gem|view|sea|sunset|sunrise/.test(await page.locator('#sheet .list').innerText()) : await page.locator('#relax [data-f=view]').count() === 1), `Great view filter keeps only great views (${vs.length} here) or offers to turn it off`);
@@ -112,8 +112,8 @@ for (const [name, device] of Object.entries(PHONES)) {
     check(/What travellers say/.test(box) && !/★/.test(box) && /Flat spots by the lake/.test(box) && /today · You/.test(box) && st[0].length === 1 && sent?.d.overnight === 'unsure' && !sent.d.stars && !page.errors.length, 'a note shows dated on the spot and waits to be sent');
     check(!/Checked today/.test(await page.locator('#sheet').innerText()), 'a note on its own does not mark the spot as freshly checked');
   }
-  for (const v of ['quests', 'journal', 'garage', 'me', 'map']) {
-    if (['quests', 'garage'].includes(v)) { await page.locator('nav button[data-v=me]').click(); await page.locator(`#meOut [data-view=${v}]`).click(); } // quests and the van live under Me
+  for (const v of ['quests', 'journal', 'me', 'map']) {
+    if (v === 'quests') { await page.locator('nav button[data-v=me]').click(); await page.locator(`#meOut [data-view=${v}]`).click(); } // quests and the van live under Me
     else await page.locator(`nav button[data-v=${v}]`).click();
     if (v !== 'map') await page.locator(`#${v}Out > *`).first().waitFor({ timeout: 5000 }).catch(() => {});
     if (v === 'quests') check(/1\/300/.test(await page.locator('#sunm').innerText().catch(() => '')), 'sun coast shared mission shows the live count');
@@ -222,21 +222,14 @@ for (const [name, device] of Object.entries(PHONES)) {
   const meOn = await page.locator('nav button.on').innerText();
   await page.locator('#questsOut [data-me]').click(); await page.waitForTimeout(400);
   const backMe = await page.locator('#v-me.on').count() === 1;
-  await page.locator('#meOut [data-view=garage]').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
-  check(meOn.trim() === 'Me' && backMe && await page.locator('#v-me.on').count() === 1, 'Quests and Van open from Me, keep Me lit, and Back (on screen or the phone) returns to Me');
+  await page.locator('#meOut [data-view=quests]').click(); await page.waitForTimeout(300); await page.goBack(); await page.waitForTimeout(400);
+  check(meOn.trim() === 'Me' && backMe && await page.locator('#v-me.on').count() === 1, 'Quests opens from Me, keeps Me lit, and Back (on screen or the phone) returns to Me');
   await page.locator('nav button[data-v=map]').click(); await page.waitForTimeout(400);
   check(await page.locator('#v-map.on').count() === 1 && /#map$|\/$/.test(page.url()), 'Map in the bottom bar returns to the map after going Me > Quests > Me');
   await page.locator('[data-close]').first().click().catch(() => {});
   await page.waitForTimeout(300);
   const covered = await page.evaluate(() => ['tonightBtn', 'gpsBtn', 'moreBtn'].filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return !document.getElementById(id).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
   check(covered.length === 0, 'main map buttons are not covered by anything ' + covered.join(', '));
-  if (name === 'Pixel 5') { // explorer view (fog of war) loads with the game screens and darkens the map
-    await page.locator('#moreBtn').click(); await page.locator('#fogBtn').click(); // the explorer view sits in the More menu
-    await page.waitForFunction(() => { const c = document.getElementById('fog'), d = c.width && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d && d[3] > 0; }, null, { timeout: 5000 }).then(() => check(true, 'explorer view draws fog over the map'), () => check(false, 'explorer view draws fog over the map'));
-    await page.locator('#moreBtn').click(); await page.locator('#fogBtn').click(); // the explorer view sits in the More menu
-    await page.waitForTimeout(200);
-    check(await page.evaluate(() => { const c = document.getElementById('fog'); return c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 0; }), 'explorer view clears again when switched off');
-  }
   const ovn = await page.evaluate(() => [overnightOf({k: 'x1', t: 'mh', g: {amenity: 'parking', motorhome: 'yes'}}), overnightOf({k: 'x2', t: 'mh', g: {amenity: 'parking', overnight: 'yes'}}), overnightOf({k: 'x3', t: 'mh', g: {}}), overnightOf({k: 'x4', t: 'camp', g: {backcountry: 'yes'}})].join());
   check(ovn === 'unknown,yes,likely,tent', 'a car park open to motorhomes is not promised, map data alone is only likely: ' + ovn);
   // Open in December? Its own website first, then the map; a northern campsite that says nothing is asked about, never promised.
@@ -263,16 +256,14 @@ for (const [name, device] of Object.entries(PHONES)) {
     const cases = [['c1', {_reg: {t: y}, _web: {t: y}}, [r('a')]], ['c2', {_reg: {t: y}, _web: {t: y}}, []], ['c3', {}, [r('a'), r('b'), r('c')]], ['c4', {_reg: {t: y}}, [r('a'), r('b'), r('c', 'no')]], ['c5', {}, [r('a', 'yes', 2), r('b', 'yes', 2), r('c', 'yes', 2)]], ['c6', {}, [r('a'), r('a'), r('a')]]];
     const out = cases.map(([k, g, rs]) => { COMM.reports.set(k, rs); const v = isTop({k, t: 'camp', g}) ? 1 : 0; COMM.reports.delete(k); return v; }); return out.join(); });
   check(top === '1,0,1,0,0,0', `top spots need three agreeing sources incl. a traveller (got ${top})`);
-  // Trust: an unchecked place is never scored "better than N% of spots"; the map's facts are labelled as map data, and
-  // a Top spots filter left on from the old score rule (which would now empty the map) is turned off once.
-  const honest = await page.evaluate(() => [scoreBox({k: 'x6', t: 'camp', q: 97, g: {toilets: 'yes', shower: 'yes', drinking_water: 'yes', website: 'x'}}), scoreBox({k: 'x7', t: 'camp', q: 90, g: {}}), loadStateFrom({v: 2, filters: {top: true}}).filters.top, loadStateFrom({v: 3, filters: {top: true}}).filters.top].join('|'));
-  check(/^<p[^>]*><b>From the map:<\/b> <span>good facilities<\/span>, <span>website or phone listed<\/span><\/p>\|\|false\|true$/.test(honest) && !/better than|score/i.test(await page.locator('#sheet').innerText()), 'no spot is scored against others, map facts are labelled, an old Top spots filter is reset once: ' + honest);
+  // Trust: an unchecked place is never scored "better than N% of spots"; the map's facts are labelled as map data.
+  const honest = await page.evaluate(() => [scoreBox({k: 'x6', t: 'camp', q: 97, g: {toilets: 'yes', shower: 'yes', drinking_water: 'yes', website: 'x'}}), scoreBox({k: 'x7', t: 'camp', q: 90, g: {}})].join('|'));
+  check(/^<p[^>]*><b>From the map:<\/b> <span>good facilities<\/span>, <span>website or phone listed<\/span><\/p>\|$/.test(honest) && !/better than|score/i.test(await page.locator('#sheet').innerText()), 'no spot is scored against others, map facts are labelled: ' + honest);
   if (name === 'Pixel 5') {
-    await page.locator('#moreBtn').click(); await page.locator('#filters [data-g=top]').click(); await page.waitForTimeout(500);
-    check(await page.locator('#moreBtn.on').count() === 1, 'a dot on the button says the map is filtered');
-    const tt = await page.locator('#toasts').innerText();
-    check(/No top spot here yet/.test(tt) && !/85|15%/.test(tt), 'the Top spots chip says honestly that no place here is cross-checked yet');
-    await page.locator('#filters [data-g=top]').click(); await page.locator('#dialX').click(); await page.waitForTimeout(400);
+    await page.locator('#moreBtn').click(); check(await page.locator('#filters button').count() === 6 && await page.locator('#dial > button, #dial .tools button').count() <= 3, 'the map menu: six kinds of place, two tools');
+    await page.locator('#filters button').first().click(); await page.waitForTimeout(300); check(await page.locator('#moreBtn.on').count() === 1, 'a dot on the button says the map is filtered');
+    await page.locator('#filters button').first().click(); await page.locator('#dialX').click(); await page.waitForTimeout(400);
+    await page.locator('#moreBtn').click(); await page.locator('nav [data-v=journal]').click(); await page.waitForTimeout(500); check(await page.locator('#v-journal.on').count() === 1 && !await page.locator('#dial.open').count(), 'a tab tapped with the menu open opens at once'); await page.locator('nav [data-v=map]').click(); await page.waitForTimeout(400);
   }
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
   check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
@@ -425,10 +416,9 @@ console.log('Simple mode and Swedish');
   check(await page.evaluate(() => document.documentElement.lang) === 'sv', 'Swedish phone gets the Swedish interface');
   const sight = await page.evaluate(async () => { await need('quests'); await need('spot'); await need('play'); for (let i = 0; i < 50 && !C.WHY.sagres; i++) await new Promise(r => setTimeout(r, 100)); openLandmark('sagres'); await new Promise(r => setTimeout(r, 100)); const t = sheet.innerText, why = sheet.querySelector('.why')?.innerText; closeSheet(); return {t, why}; });
   check(sight.why?.startsWith('Solnedgång') && !/\b(away|the|and|within|Part of)\b/i.test(sight.t), 'a sight says why it is worth stopping, with no English left over: ' + sight.t.replace(/\s+/g, ' '));
-  await page.locator('#oEasy').check();
-  await page.locator('#oGo').click();
+  await page.locator('#oGo').click(); await page.locator('nav button[data-v=me]').click(); await page.locator('#meSet summary').click(); await page.locator('#sEasy').check();
   await page.waitForTimeout(500);
-  check(await page.evaluate(() => document.documentElement.classList.contains('easy')), 'simple mode turns on from the welcome screen');
+  check(await page.evaluate(() => document.documentElement.classList.contains('easy')), 'simple mode turns on in Settings');
   for (const v of ['me', 'map']) { await page.locator(`nav button[data-v=${v}]`).click(); check(await overflow(page) <= 0, `big text fits at 320 px on ${v}`); }
   await page.locator('nav button[data-v=me]').click();
   check(await page.locator('#meOut .xpb').first().isHidden() && await page.locator('#meOut .game').evaluateAll(es => es.every(e => !e.offsetParent)), 'simple mode hides levels, badges, season, quests and the van on Me');
@@ -466,7 +456,7 @@ console.log('Me: impact first, every part one tap away');
   check(await top('#meCheck') < vh - 140 && await top('#meMenu') < vh - 140, 'a new traveller sees how their first check helps, and every part of Me, without scrolling');
   check(!(await page.locator('#meOut .stat').count()) && !(await page.locator('#meBadges').evaluate(e => e.open)), 'no wall of zero stats, badges fold away until opened');
   check(/Portugal/.test(await page.locator('#meOut .rules summary').first().textContent()), 'in the Algarve the Portuguese overnight rules come first');
-  const folds = await page.locator('#meMenu > details[open]').count(); await page.locator('#meBak summary').first().click();
+  const folds = await page.locator('#meMenu > details[open]').count(); await page.locator('#meAcc summary').first().click();
   check(!folds && await page.locator('#bFile').isVisible(), 'Me opens as a short list, and Backup unfolds where it stands');
   await page.locator('#meCheck').click();
   await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 }).catch(() => {});
@@ -479,7 +469,7 @@ for (const [name, locale, android] of [['iPhone SE', 'en-GB', false], ['Small An
   const { ctx, page } = await open(browser, PHONES[name], { locale });
   await page.addInitScript(() => { navigator.share = d => { window.shared = d; return Promise.resolve(); }; });
   await page.reload(); await page.locator('#oGo').click();
-  await page.locator('nav button[data-v=me]').click(); await page.locator('#meInv').waitFor();
+  await page.locator('nav button[data-v=me]').click(); await page.locator('#inv').waitFor();
   check(await page.locator('#meTest').count() === 0, `${name}: nobody is invited while the test is not open`);
   await page.evaluate(() => { STILL_CONFIG.androidTestLive = true; renderMe(); }); await page.locator('#meTest summary').click();
   check(await page.locator('#atJoin').count() === (android ? 1 : 0), `${name}: Join the test group only on an Android phone`);
@@ -542,68 +532,17 @@ console.log('Asked to move at night');
   await ctx.close();
 }
 
-console.log('Chase the northern lights');
+console.log('The northern lights, one line on a place\'s page');
 {
-  // Abisko on a January evening, cloudy all night; west of 18.2° E it clears from 19 to 01 UTC. The answer lies there, and is up before the clouds return.
-  const now = Date.parse('2027-01-10T16:20:00Z'), h0 = Math.floor(now / 36e5) * 36e5; let kp = 3, sky = lon => h => lon < 18.2 && h >= 3 && h < 9 ? 15 : 95;
-  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 68.35, longitude: 18.83 } });
-  await ctx.clock.setFixedTime(new Date(now));
-  await ctx.route(/\/api\/wx\?/, r => { const c = sky(+new URL(r.request().url()).searchParams.get('lon')), t = Array.from({ length: 58 }, (_, h) => h), all = v => t.map(() => v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0: h0, t, T: all(-9), c: t.map(c), w: all(3), g: all(4), p: all(0) }) }); });
-  await ctx.route(/swpc\.noaa/, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(Array.from({ length: 24 }, (_, i) => ({ time_tag: new Date((Math.floor(now / 108e5) + i) * 108e5).toISOString().slice(0, 19), kp }))) }));
-  await page.reload(); await page.locator('#oGo').click();
-  await page.evaluate(() => { me = { lat: 68.35, lon: 18.83, t: Date.now() }; });
-  const chase1 = async () => { await page.locator('#moreBtn').click(); await page.locator('#auroraBtn').click(); await page.locator('#cNight').waitFor({ timeout: 15000 }); await settled(page); return page.locator('#sheet').innerText(); };
-  const said = await chase1(), at = await page.evaluate(() => { const p = getPoi(document.querySelector('#cPick .pk').dataset.k); return { lon: p.lon, may: mayStay(p), km: hav(here(), p), go: $('cGo').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top }; });
-  check(/Best chance of northern lights/.test(said) && /Here it stays cloudy/.test(said) && at.lon < 18.2 && at.may && at.km <= 150 && at.go && await overflow(page) <= 0, 'the lights: the nearest clear sky with a place to stay, Navigate on screen ' + JSON.stringify(at));
-  const spell = await page.evaluate(() => { const x = chaseRank(chase, nightStart(here())).list[0], h = t => new Date(t).toISOString().slice(11, 16); return [x.go.a, x.go.b, x.go.top].map(h).join(); });
-  check(spell === '19:00,01:00,22:00', 'it says when the sky clears and when to look up: ' + spell);
-  // Kp 3 stays in the north: near Stockholm's latitude the same screen promises stars, not lights. A gap in the clouds shorter than two hours is no reason to drive.
-  const rules = await page.evaluate(() => { const hs = (...c) => c.map((c, i) => ({ t: 1.8e12 + i * 36e5, c, a: 0 })); return [auroraAt(59.3, 3), auroraAt(60.5, 3), auroraAt(68, 3), auroraAt(59.3, 5), auroraAt(70, null), clearSpell(hs(90, 10, 90, 90), 18), clearSpell(hs(90, 10, 10, 90), 18)?.n, clearSpell(hs(10, 10, 90, 10, 10, 10), 18, 1.8e12 + 36e5)?.n].join(); });
-  check(rules === '0,1,2,2,0,,2,3', 'the lights are promised only as far south as their strength reaches ' + rules);
-  // Clouds everywhere tonight, clear tomorrow: it says stay, and one tap shows tomorrow.
-  sky = () => h => h > 26 ? 10 : 95; await page.evaluate(() => { chase = null; closeSheet(); }); const grey = await chase1();
-  check(/No clear sky worth driving to/.test(grey) && await page.locator('#cPick').count() === 0, 'clouds everywhere: it says a drive is not worth it');
-  await page.locator('#cNext').click(); await page.locator('#cPick').waitFor({ timeout: 10000 });
-  check(/No need to drive for it/.test(await page.locator('#sheet').innerText()) && !page.errors.length, 'tomorrow is clear here too, so it says there is no need to drive ' + page.errors.join(' '));
-  // With no signal, what was fetched a moment ago still answers.
-  await page.evaluate(() => closeSheet()); await ctx.setOffline(true); await page.evaluate(() => { chase.at -= 2 * 36e5; });
-  check(/Tonight/.test(await chase1()) && await page.locator('#cNone').count() === 1, 'the answer stays with no signal');
+  const { ctx, page } = await open(browser, PHONES['iPhone SE']);
+  // At dawn it speaks of the night to come, not of the hour of dark left before sunrise; clouds, a weak forecast or the south say nothing.
+  const said = await page.evaluate(async () => { await need('tonight'); const h0 = Math.floor(Date.now() / 36e5) * 36e5, all = f => Array.from({ length: 30 }, (_, i) => f(i)), H = StillWx.hourly, out = [];
+    for (const [lat, kp, c] of [[68, 3, 10], [59.3, 5, 10], [59.3, 3, 10], [68, 3, 95], [37, 9, 10]]) { kpP = Promise.resolve(all(i => ({ t: h0 + (i - 2) * 108e5, kp }))); StillWx.hourly = async () => ({ time: all(i => new Date(h0 + i * 36e5).toISOString().slice(0, 13) + ':00'), cloud_cover: all(() => c), is_day: all(i => +(i >= 1 && i < 10)) }); out.push((await sky(lat, 18)).replace(/<[^>]+>/g, '')); }
+    StillWx.hourly = H; return out; });
+  check(/^Aurora likely overhead/.test(said[0]) && /likely|possible/.test(said[1]) && said.slice(2).every(x => !x) && !page.errors.length, 'shown only when they may show under a clear sky ' + JSON.stringify(said) + page.errors.join(' '));
   await ctx.close();
 }
 
-console.log('Meet another van');
-{
-  // Stockholm sends a link, Gothenburg opens it as a newcomer: places on the middle of the road, fair to both, and one goes back as a message.
-  const api = ctx => Promise.all([
-    ctx.route(/\/api\/route\//, r => { const [a, b] = r.request().url().split('/').pop().split(';').map(p => p.split(',').map(Number)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ distance: 47e4, duration: 17e3, geometry: { coordinates: Array.from({ length: 400 }, (_, i) => a.map((x, k) => x + (b[k] - x) * i / 399)) } }] }) }); }),
-    ctx.route(/\/api\/table\//, r => { const [a, ...ps] = r.request().url().split('/').pop().split(';').map(p => p.split(',').map(Number)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ code: 'Ok', durations: [[0, ...ps.map(p => Math.hypot((p[0] - a[0]) * 57, (p[1] - a[1]) * 111) * 60)]] }) }); }),
-    ctx.addInitScript(() => { navigator.share = async d => { window.shared = d.text; }; }),
-  ]);
-  const one = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 59.32931, longitude: 18.06863 } }); await api(one.ctx); await one.page.reload();
-  await one.page.locator('#oGo').click(); await one.page.locator('#moreBtn').click(); await one.page.locator('#meetBtn').click(); await one.page.locator('#mtAsk').click();
-  const link = (await one.page.evaluate(() => shared)).split('\n').at(-1);
-  check(/\?meet=59\.33,18\.07$/.test(link) && !one.page.errors.length, 'the link says where the van is to about 1 km, no closer: ' + link + one.page.errors.join(' '));
-  await one.ctx.close();
-  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 57.7089, longitude: 11.9746 } }); await api(ctx);
-  await page.goto(link); await page.locator('#mtMe').waitFor({ timeout: 15000 });
-  check(await page.locator('#modal.on').count() === 0 && await page.evaluate(() => !me && !location.search), 'a friend without the app lands on the question, and their location waits for a tap');
-  await page.locator('#mtMe').click(); await page.locator('#mtPick').waitFor({ timeout: 15000 }); await settled(page);
-  const at = () => page.evaluate(() => { const ps = [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))].map(getPoi), d = ps.map(p => [hav(mt.a, p), hav(mt.b, p)].map(Math.round)); return { n: ps.length, d, may: ps.every(mayStay), low: $('mtSend').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top }; });
-  const r = await at();
-  check(r.n >= 3 && r.n <= 4 && r.may && r.low && r.d.every(([a, b]) => Math.max(a, b) < 280) && Math.abs(r.d[0][0] - r.d[0][1]) < 60 && await overflow(page) <= 0, 'places halfway where a night is allowed or likely, Send on screen ' + JSON.stringify(r));
-  await page.locator('#mtSend').click(); const msg = await page.evaluate(() => shared);
-  check(/Shall we meet here/.test(msg) && /Your drive: \d h/.test(msg) && /\?s=\w+,/.test(msg), 'the place goes back with both drives ' + JSON.stringify(msg));
-  // Two vans in nearby towns meet between them, not at one end; without signal the line and its km answer.
-  await page.evaluate(() => { mt = { a: { lat: 59.33, lon: 18.06, name: 'A' }, b: { lat: 59.86, lon: 17.64, name: 'B' } }; paintMeet(); }); await page.locator('#mtPick').waitFor({ timeout: 15000 }); const near = await at();
-  check(near.may && Math.max(...near.d[0]) < 55, 'two towns an hour apart: not at one end ' + JSON.stringify(near.d));
-  await ctx.setOffline(true); await page.evaluate(() => paintMeet()); await page.locator('#mtPick').waitFor({ timeout: 15000 });
-  check(/goes by distance/.test(await page.locator('#sheet').innerText()) && !page.errors.length, 'no signal: it goes by distance and says so ' + page.errors.join(' '));
-  await page.locator('#mtPick .pk').click(); await page.locator('#pShare').waitFor({ timeout: 10000 }); await page.locator('#sheet [data-back]').click();
-  check(await page.locator('#mtPick').count() === 1, 'Back from the place returns to the places between you');
-  await ctx.close();
-}
-
-console.log('Which way to park tonight');
 // A review of a night: written with no signal, sent later, seen by the next traveller in the list and on the page, changed, deleted for everyone.
 {
   console.log('Reviews');
@@ -658,93 +597,6 @@ console.log('Which way to park tonight');
   for (const t of [a, b, c, d, e, f]) { check(!t.page.errors.length && await overflow(t.page) <= 0, 'no script errors or sideways scrolling ' + t.page.errors.join(' | ')); await t.ctx.close(); }
 }
 
-{
-  // A January evening on the Algarve: the wind and the clouds are set per case, the sun is the real one (it rises near 118°, in the south-east).
-  const now = Date.parse('2027-01-10T18:20:00Z'), h0 = Math.floor(now / 36e5) * 36e5; let wind = { d: 270, g: 18 }, cloud = 10, old = false;
-  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 37.1, longitude: -8.2 } });
-  await ctx.clock.setFixedTime(new Date(now));
-  await ctx.route(/\/api\/wx\?/, r => { const t = Array.from({ length: 58 }, (_, h) => h), all = v => t.map(() => v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0: h0, t, T: all(9), c: all(cloud), w: all(wind.g / 2), g: all(wind.g), ...(!old && { d: all(wind.d) }), p: all(0) }) }); });
-  await page.reload(); await page.locator('#oGo').click();
-  await page.evaluate(() => { me = { lat: 37.1, lon: -8.2, t: Date.now() }; });
-  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.locator('#pTools > summary').click(); await page.locator('#pPark').click(); await page.locator('#pkWay').waitFor({ timeout: 15000 }); await settled(page);
-  const read = () => page.evaluate(() => ({ way: $('pkWay').innerText, say: $('sheet').innerText, h: +$('pkTurn').lastElementChild.getAttribute('transform').match(/\d+/)[0] }));
-  const again = async () => { await page.evaluate(() => { closeSheet(); return openPark({ lat: 37.1, lon: -8.2 }); }); return read(); }, off = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
-  const gale = await read();
-  check(gale.way === 'Nose to the west' && off(gale.h, 270) <= 25 && /Wind from the west, gusts up to 18 m\/s/.test(gale.say) && /It meets the nose/.test(gale.say) && await overflow(page) <= 0, 'a strong wind settles it: nose into the wind ' + gale.h);
-  check(await page.locator('#pkLive').evaluate(b => b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'the answer, the drawing and the compass button fit on a small phone without scrolling');
-  // Hardly any wind: the door (right side) looks to the morning sun, and the shade is the other way round; the choice is kept.
-  wind = { d: 270, g: 3 }; const calm = await again(), sunAz = await page.evaluate(() => StillWx.sunAt(Date.parse('2027-01-11T08:55:00Z'), 37.1, -8.2)[1]);
-  check(off(sunAz, 127) < 4 && off(calm.h + 90, sunAz) <= 5 && /Hardly any wind/.test(calm.say) && /0[78]:\d\d · First sun on the door side/.test(calm.say), `calm: the door faces the first sun (${calm.h}°, sun ${sunAz.toFixed(0)}°)`);
-  await page.locator('#pkSun [data-v=shade]').click(); const shade = await read();
-  await page.locator('#pkSun [data-v=sun]').click(); await page.locator('#pkDoor [data-v=l]').click(); const left = await read();
-  check(off(shade.h, calm.h) === 180 && off(left.h, calm.h) === 180 && await page.evaluate(() => JSON.parse(localStorage.getItem('stillspot.v2')).settings.door) === 'l', 'shade, or a door on the left, turns the van round and is remembered');
-  await page.locator('#pkDoor [data-v=r]').click();
-  // A light wind onto that door moves it out of the wind; hills in the way delay the sun; the hills or the winter can take it all.
-  wind = { d: 120, g: 9 }; const lee = await again(); check(/It meets the nose|sheltered side|from behind/.test(lee.say) && !/blows on the door/.test(lee.say), 'a wind onto the door turns the door away from it ' + lee.h);
-  const suns = await page.evaluate(() => { const e = parkNight()[1], wall = h => ({ lat: 37.1, lon: -8.2, g: { _view: { h: VB64[8 + 2 * h].repeat(36), w: 'AAAAAA', p: 0, o: 0 } } }); return [parkSun(wall(0), e).late < 10, parkSun(wall(10), e).late, parkSun({ lat: 70, lon: 25 }, e).none, parkSun({ lat: 70, lon: 25 }, Date.parse('2027-06-20T08:00:00Z')).t]; });
-  check(suns[0] && suns[1] > 45 && suns[1] < 90 && /does not rise/.test(suns[2]) && suns[3] === null, 'hills delay the sun, polar night has none, midnight sun has no first hour ' + JSON.stringify(suns));
-  // A wind that turns is said, and north-west to north-east averages to north, not south.
-  const turn = await page.evaluate(() => { const [a] = parkNight(), w = ds => parkWind(ds.map((d, i) => ({ t: a + i * 36e5, g: 8, d })), parkNight()); return [w([330, 350, 10, 30]), w([90, 90, 270, 260])].map(x => [Math.round(x.from) % 360, x.turns]); });
-  check(turn[0].join() === '0,false' && turn[1][1], 'the night\'s wind is averaged round the compass ' + JSON.stringify(turn));
-  // The compass turns the drawing until the phone points where the nose should. Readings keep coming, as from a real sensor: asking for the sensor takes a moment.
-  wind = { d: 270, g: 18 }; const west = await again(), point = async deg => { await page.evaluate(async deg => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; for (let i = 0; i < 5 || i < 100 && !$('pkGo').dataset.say; i++) { dispatchEvent(new DeviceOrientationEvent(ev, { alpha: (360 - deg) % 360, beta: 0, gamma: 0, absolute: true })); await new Promise(r => setTimeout(r, 20)); } }, (deg + 360) % 360); return page.locator('#pkGo').innerText(); };
-  await page.locator('#pkLive').click(); const outside = await page.locator('#pkGo').innerText();
-  const says = [await point(west.h - 90), await point(west.h + 40), await point(west.h)];
-  check(/Stand outside/.test(outside) && says.join('|') === 'Turn right 90°|Turn left 40°|This way: park with the nose here.', 'the phone points the way: ' + says.join(', '));
-  // Forecasts kept from before the wind's direction was sent, and no signal at all: the sun still answers.
-  old = true; const was = await again(); await ctx.setOffline(true); const none = await again();
-  check([was, none].every(x => /No wind forecast right now/.test(x.say) && /First sun/.test(x.say)) && !page.errors.length, 'with no wind forecast or no signal the sun still answers ' + page.errors.join(' '));
-  await ctx.close();
-}
-
-console.log('How long can we stay');
-{
-  // A January afternoon on the Algarve; the cloud and the temperature are set per case, the sun is the real one.
-  const now = Date.parse('2027-01-10T16:00:00Z'); let cloud = 0, T = 12, down = false;
-  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 37.1, longitude: -8.2 } });
-  await ctx.clock.setFixedTime(new Date(now));
-  await ctx.route(/\/api\/wx\?/, r => { if (down) return r.fulfill({ status: 502, body: '' }); const t = Array.from({ length: 86 }, (_, i) => i < 60 ? i : 60 + (i - 60) * 6), all = v => t.map(() => v); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ t0: now, t, T: all(T), c: all(cloud), w: all(2), g: all(4), d: all(270), p: all(0) }) }); });
-  await page.reload(); await page.locator('#oGo').click();
-  await page.evaluate(() => { me = { lat: 37.1, lon: -8.2, t: Date.now() }; });
-  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.locator('#pTools > summary').click(); await page.locator('#pStay').click();
-  await page.locator('#stVan [data-v=camper]').click(); await page.locator('#stSay').waitFor({ timeout: 15000 }); await settled(page);
-  check(/^(Good for|A week|Not for)/.test(await page.locator('#stSay').innerText()) && await overflow(page) <= 0, 'from a spot, one tap on your kind of van gives the answer: ' + await page.locator('#stSay').innerText());
-  // Two people, 100 l of water at 17 l a day each: dry on the third day. The battery lives off the sun, so a grey week empties it first.
-  const again = async (at = { lat: 37.1, lon: -8.2 }) => { await page.evaluate(at => { closeSheet(); return openStay(at); }, at); return page.evaluate(() => ({ say: $('stSay').innerText, all: $('sheet').innerText })); };
-  const plan = (kit = {}, g = {}, lv = {}) => page.evaluate(async ([kit, g, lv]) => { const hs = await StillWx.wind(37.1, -8.2), p = { lat: 37.1, lon: -8.2, g }; return Object.fromEntries(stayPlan(p, { ...S.settings.kit, ...kit }, lv, hs).map(x => [x.r, { days: x.end === Infinity ? 99 : (x.end - Date.now()) / 864e5, at: x.at, unknown: x.unknown, lv: x.lv[0], last: x.lv.at(-1) }])); }, [kit, g, lv]);
-  await page.evaluate(() => { S.settings.kit = { v: 'camper', n: 2, wet: 'mid', watt: 'mid', ...VANS.camper[1] }; });
-  const clear = await plan({ pv: 400 }); cloud = 100; const grey = await plan({ pv: 400 }), none = await plan({ pv: 0 }), wall = await (cloud = 0, plan({ pv: 400 }, { _view: { h: await page.evaluate(() => VB64[8 + 2 * 25].repeat(36)), w: 'AAAAAA', p: 0, o: 0 } }));
-  check(clear.water.days > 2.4 && clear.water.days < 3.4 && clear.wc.days > 2.5 && clear.wc.days < 4, `two people: water ${clear.water.days.toFixed(1)} days, toilet ${clear.wc.days.toFixed(1)}`);
-  check(clear.power.days === 99 && grey.power.days < 4 && none.power.days < 2 && none.power.days < grey.power.days && wall.power.days < clear.power.days, `sun keeps the battery going, cloud, hills or no panels do not: ${clear.power.days} ${grey.power.days.toFixed(1)} ${none.power.days.toFixed(1)} ${wall.power.days.toFixed(1)}`);
-  // Heating at -5 takes 2 to 4 kg of gas a day, 11 kg is gone in under a week; at 12 degrees it lasts. A diesel heater leaves the gas alone.
-  T = -5; const frost = await plan(), diesel = await plan({ heat: 'diesel' }); T = 18; const mild = await plan();
-  check(11 / frost.gas.days > 2 && 11 / frost.gas.days < 4 && mild.gas.days === 99 && diesel.gas.days === 99, `frost burns ${(11 / frost.gas.days).toFixed(1)} kg of gas a day`);
-  T = -5; const cold = await again(); check(/Down to -5°/.test(cold.all) && /use propane/.test(cold.all) && /To stay longer/.test(cold.all) && (await page.locator('#stGo').count() === 1 || /None on our map/.test(cold.all)), 'frost is warned about, and the nearest place to fill up is one tap away');
-  const at = await plan({}, { drinking_water: 'yes', power_supply: 'yes', sanitary_dump_station: 'yes' }); check(at.water.at && at.power.at && at.wc.at && at.power.days === 99, 'what the place has never runs out');
-  // The level you set is kept and counted down by itself: a day later there is less.
-  T = 12; await again(); await page.locator('#st-water summary').click(); await page.locator('#stL-water [data-v="0.75"]').click();
-  check(await page.locator('#st-water').evaluate(d => d.open) && await page.evaluate(() => document.activeElement?.dataset.v) === '0.75', 'setting a level keeps its row open and the focus on it');
-  await ctx.clock.setFixedTime(new Date(now + 24 * 36e5)); const later = await page.evaluate(() => stayPlan({ lat: 37.1, lon: -8.2 }, S.settings.kit, JSON.parse(localStorage.getItem('stillspot.v2')).settings.level, null).find(x => x.r === 'water').lv[0]);
-  check(Math.abs(later - .41) < .02, 'a day later the water is down by itself: ' + later.toFixed(2)); await ctx.clock.setFixedTime(new Date(now));
-  // Going easy on the water is offered when it buys nights, and does what it says.
-  await page.evaluate(() => { S.settings.level = {}; S.settings.kit = { ...S.settings.kit, pv: 400, wc: 0, wet: 'high' }; }); const showers = await again(), more = +(await page.locator('#stEasy').innerText()).match(/\d+|one/)[0].replace('one', 1);
-  await page.locator('#stEasy').click(); const eased = await page.locator('#stSay').innerText(), nOf = s => /week/.test(s) ? 7 : /Not/.test(s) ? 0 : +(s.match(/\d+/) || [1])[0];
-  check(nOf(eased) - nOf(showers.say) === more && more > 0, `${showers.say} with showers, ${eased} without (+${more})`);
-  // Nights are mornings reached, also when asked after midnight.
-  check((await page.evaluate(() => { const d = (day, h) => +new Date(2027, 0, day, h); return [nightsTo(d(11, 7), d(10, 20)), nightsTo(d(11, 9), d(10, 20)), nightsTo(d(11, 9), d(11, 2)), nightsTo(d(12, 9), d(11, 6)), nightsTo(Infinity)]; })).join() === '0,1,1,1,7', 'a night counts once its morning is reached');
-  // A campsite asked about in the morning: the stay starts in the evening. Unknown power is asked for, with both answers; a known no is no.
-  await page.evaluate(() => { S.settings.kit = { v: 'camper', n: 2, wet: 'mid', watt: 'mid', ...VANS.camper[1] }; }); T = 2; cloud = 100;
-  const at8 = new Date(await page.evaluate(() => new Date(2027, 0, 10, 8).getTime())); await ctx.clock.setFixedTime(at8);
-  const camp = g => again({ t: 'camp', lat: 37.1, lon: -8.2, g: { drinking_water: 'yes', sanitary_dump_station: 'yes', ...g } }), unk = await camp({}), yes = await camp({ power_supply: 'yes' }), no = await camp({ power_supply: 'no' });
-  check(unk.say === yes.say && !/Not for/.test(unk.say) && /if the campsite has power\. Ask when you arrive/.test(unk.all) && /Without: Good for one night/.test(unk.all) && !/if the campsite/.test(yes.all + no.all) && no.say === 'Good for one night' && /six this evening/.test(unk.all), `campsite in the morning: power unknown ${unk.say}, yes ${yes.say}, no ${no.say}`);
-  const slept = await page.evaluate(() => { const p = { k: 'x', lat: 37.1, lon: -8.2 }, h = t => new Date(t).getHours(), day = arrival(p, p), eve = arrival(p, p, +new Date(2027, 0, 10, 21)); S.checkins.push({ id: 'b', key: 'x', t: Date.now() - 36e5, date: today(), nights: 1 }); const here = arrival(p, p); S.checkins.pop(); return [h(day), h(eve), h(here)]; });
-  check(slept.join() === '18,21,8', 'counted from six in the evening, from now in the evening or when you already sleep here ' + slept); await ctx.clock.setFixedTime(new Date(now)); T = 12;
-  // Without a forecast the sun still answers for the battery, and the gas is not guessed.
-  await page.evaluate(() => { S.settings.kit = { v: 'camper', n: 2, wet: 'mid', watt: 'mid', ...VANS.camper[1] }; }); down = true; const off = await again();
-  check(/No forecast right now/.test(off.all) && /Needs the forecast/.test(off.all) && /Good for/.test(off.say) && !page.errors.length, 'with no forecast it answers with what it knows ' + page.errors.join(' '));
-  await ctx.close();
-}
-
 console.log('Your three for tonight');
 {
   // After 3 check-ins the sleep list learns the kind of night a traveller picks, and the first three say so.
@@ -784,8 +636,6 @@ console.log('Offline');
   const online = await plan();
   check(/Road route by OSRM/.test(online) && await page.locator('#rkept').count() === 1 && await page.evaluate(() => Array.isArray(tiles.get('36_-8'))), 'planning a trip keeps the places within 15 km of the road, including the next area over, and says so');
   await ctx.unroute(/\/api\/route\//);
-  // At dawn the sky box describes tonight, not the hour of dark left before sunrise (a December morning in Faro said "Light night").
-  check(await page.evaluate(async () => { const h0 = Math.floor(Date.now() / 36e5) * 36e5, time = [], cloud_cover = [], is_day = []; for (let i = 0; i < 30; i++) { time.push(new Date(h0 + i * 36e5).toISOString().slice(0, 13) + ':00'); cloud_cover.push(10); is_day.push(+(i >= 1 && i < 10)); } const o = StillWx.hourly; StillWx.hourly = async () => ({ time, cloud_cover, is_day }); try { return /Clear night/.test(await sky(37, -8)); } finally { StillWx.hourly = o; } }), 'at dawn the sky box describes tonight, not the hour before sunrise');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1000);
   await ctx.setOffline(true);
@@ -913,46 +763,6 @@ console.log('Offline');
   await ctx.close();
 }
 
-console.log('Level the van');
-{
-  const { ctx, page } = await open(browser, PHONES['iPhone SE'], { geolocation: { latitude: 37.09, longitude: -8.25 } });
-  // A sensor that keeps talking, as a real one does: front-to-back and side-to-side degrees and the turn, set per case. Tones are counted.
-  await page.addInitScript(() => { window.tilt = null; window.tones = []; setInterval(() => window.tilt && dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: tilt[0], gamma: tilt[1], alpha: tilt[2] || 0 })), 50); const st = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (t) { tones.push(this.frequency.value); return st.call(this, t); }; });
-  await page.reload(); await page.locator('#oGo').click();
-  await page.evaluate(() => { me = { lat: 37.09, lon: -8.25, t: Date.now() }; });
-  await page.locator('#tonightBtn').click(); await page.locator('#pick .pk').click(); await page.evaluate(() => { const p = getPoi(selKey); me = { lat: p.lat, lon: p.lon, t: Date.now() }; }); await page.locator('#pTools > summary').click(); await page.locator('#pLevel').click(); await page.locator('#lvGo').waitFor({ timeout: 15000 });
-  const lies = (...t) => page.evaluate(t => { window.tilt = t; }, t), says = re => page.waitForFunction(re => new RegExp(re).test(document.getElementById('lvSay').innerText), re, { timeout: 8000 }).then(() => true, () => false), body = () => page.locator('#sheet').innerText();
-  // Every way the ground can fall, for a van 6 m long and 2.05 m wide; the turn that leaves the least to lift; the pair under way is kept.
-  const plan = await page.evaluate(() => { const t = d => Math.tan(d * rad), f = (r, u, h) => { const p = levelPlan(t(r), t(u), h); return [p.ok ? 'ok' : p.first.k + p.first.cm, p.then.cm, p.turn && `${p.turn.to}${p.turn.by}${p.turn.k}${p.turn.cm}`, p.over, p.steep].join(); }; return [f(2, 0), f(-2, 0), f(0, 2), f(0, -2), f(.5, .5), f(-1, 3), f(5, 0), f(1, 1.5, 'left'), f(-1, 0, 'left')]; });
-  check(plan.join('|') === 'left6,0,false,false,false|right6,0,false,false,false|rear13,0,left90left6,false,false|front13,0,right90left6,false,false|ok,3,false,false,false|rear19,3,right70right10,false,false|left15,0,false,false,true|left3,9,false,false,false|right3,0,false,true,false', 'the wheels, the lift and the turn for every slope ' + plan.join('|'));
-  await page.locator('#lvGo').click(); await lies(0, 3);
-  check(await says('Raise the right wheels 9 cm') && await page.locator('.whl.up').count() === 2 && /3\.0° slope/.test(await body()) && await overflow(page) <= 0, 'the phone on the floor names the wheels and the height');
-  await settled(page); check(await page.locator('#lvGo').evaluate(b => b.innerText === 'Beep while I drive up' && b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'the answer, the drawing and the beep button fit on a small phone without scrolling');
-  await page.locator('#lvShare button').waitFor({ timeout: 8000 }); const ask = await page.locator('#lvShare').innerText();
-  // Driving up: beeps come faster, one long tone at the top, a word when it is too high.
-  const rate = async g => { await lies(0, g); await page.waitForTimeout(2500); await page.evaluate(() => { tones.length = 0; }); await page.waitForTimeout(1500); return page.evaluate(() => tones.length); };
-  await page.locator('#lvGo').click(); const far = await rate(3), close = await rate(.8); await page.evaluate(() => { tones.length = 0; }); await lies(0, 0);
-  const level = await says('The van is level'); await page.waitForTimeout(1200); const top = await page.evaluate(() => tones.filter(f => f === 880).length + '/' + (tones.at(-1) === 880));
-  await lies(0, -1.5); const high = await says('Too high: come down 5 cm');
-  check(far >= 1 && close > far + 2 && level && top === '1/true' && high, `beeps speed up, then one long tone, and too high is said (${far}, ${close}, ${top}, ${high})`);
-  await lies(2, 0); check(await says('Raise the rear wheels 13 cm') && await page.locator('#lvGo').innerText() === 'Stop beeping', 'with the sides done it goes on to the other pair');
-  await page.locator('#lvGo').click(); await lies(70, 0); check(await says('Lay the phone flat'), 'a phone picked up is not read');
-  // The ground as it was before the ramps goes to the next traveller, only from someone who is there.
-  await page.locator('#lvShare button').click();
-  const sent = await page.evaluate(() => [localStorage.getItem('stillspot.outbox'), ...Object.values(localStorage)].filter(Boolean).join('').match(/tilt\W+([\d.]+)/)?.[1]);
-  check(ask === 'Tell others: 3° slope here' && sent === '3' && /Thank you/.test(await page.locator('#lvShare').innerText()), 'the slope of the place is shared as it was before the ramps ' + ask + ' ' + sent);
-  // A phone that leans 1.2° by itself on ground that slopes 2°: two measurements half a turn apart take its own tilt out.
-  await lies(0, 3.2, 90); await says('Raise the right wheels 10 cm'); await page.locator('#lvMore summary').click(); await page.locator('#lvCalGo').click(); await page.getByText('Second measurement').waitFor({ timeout: 8000 });
-  await page.locator('#lvCalGo').click(); await page.getByText('That did not match').waitFor({ timeout: 8000 }); const same = await page.evaluate(() => localStorage.getItem('stillspot.level'));
-  await page.locator('#lvCalGo').click(); await page.getByText('Second measurement').waitFor({ timeout: 8000 }); await lies(0, -.8, 270); await page.locator('#lvCalGo').click(); await page.getByText('Exact now').waitFor({ timeout: 8000 }); await lies(0, 3.2, 90);
-  check(same === null && await says('Raise the right wheels 6 cm'), 'turning the phone half round takes out its own tilt, and a phone not turned is refused');
-  const gone = await page.evaluate(async () => { await openPark({ lat: 37.1, lon: -8.2 }); const n = tones.length; await new Promise(r => setTimeout(r, 1500)); return tones.length === n; });
-  // No sensor: said within seconds, with a way to try again.
-  await lies(); await page.evaluate(() => { window.tilt = null; return openLevel(); }); await page.locator('#lvGo').click();
-  check(gone && await says('No tilt readings') && await page.locator('#lvGo').innerText() === 'Try again' && !page.errors.length, 'no sensor is said, and nothing sounds once the screen is closed ' + page.errors.join(' '));
-  await ctx.close();
-}
-
 // The flight over a planned trip: the plan's own days, places and hours, over hills when they answer and a flat map when not.
 { console.log('Fly over your trip');
   const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [62.47, 6.15] }), tiles = [], hav = (a, b) => Math.hypot((a[0] - b[0]) * 52, (a[1] - b[1]) * 111); let hills = true;
@@ -1001,7 +811,7 @@ console.log('Level the van');
   const plan = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); route = { ...newTrip(), n: 10, start: '2027-06-10', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, ...opts }; openRoute(); await planDays(route, 'new'); await need('fill'); await paintFill(route); }, opts || {});
   // Replays the trip without the planner's own sums: use per day from the kit, back to full at every stop.
   const replay = () => page.evaluate(async () => { while (!route.fill) await new Promise(ok => setTimeout(ok, 50)); const F = route.fill, k = vanKit(), low = {}, days = rideDays(route);
-    for (const [r, day, room] of [['water', k.n * STAY.wet[k.wet], k.water], ['wc', k.n * STAY.wc, k.wc]]) { let at = 0; low[r] = 1; for (const x of [...F.stops.filter(x => x[r]), { d: F.n - 1, u: .7 }]) { const pos = x.d + x.u; low[r] = Math.min(low[r], 1 - (pos - at) * day / room); at = pos; } }
+    for (const [r, day, room] of [['water', k.n * WET[k.wet], k.water], ['wc', k.n * 3, k.wc]]) { let at = 0; low[r] = 1; for (const x of [...F.stops.filter(x => x[r]), { d: F.n - 1, u: .7 }]) { const pos = x.d + x.u; low[r] = Math.min(low[r], 1 - (pos - at) * day / room); at = pos; } }
     return { low, n: F.stops.length, out: F.out, off: Math.max(...F.stops.filter(x => !x.night).map(x => Math.min(...(days[x.d].km < 5 ? [days[x.d].night, days[x.d - 1]?.night].filter(Boolean) : days[x.d].pts).map(p => hav(p, x.p))))), keys: F.stops.filter(x => !x.night).map(x => x.p.k), days: F.stops.filter(x => !x.night).map(x => x.d) }; });
   await plan(); const two = await replay();
   check(two.n >= 3 && two.low.water > 0 && two.low.wc > 0 && two.off < 15 && !Object.keys(two.out).length, 'ten days for two: every stop comes before a tank runs out, close to the road ' + JSON.stringify([two.n, two.low, two.off]));
@@ -1034,7 +844,7 @@ console.log('Level the van');
   await page.reload(); await page.locator('#modal #oGo').click();
   // Straight north for about 300 km: a west wind comes from the left.
   await ctx.route(/\/api\/route\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { coordinates: Array.from({ length: 271 }, (_, i) => [13.5, 56 + i / 100]) }, distance: 300000, duration: 9000 }] }) }));
-  const ask = async (s = {}, van = 'camper') => { sky = s; return page.evaluate(async van => { closeSheet(); await need('trip'); S.settings.kit = { ...(await need('stay'), vanKit()), v: van }; route = { ...newTrip(), kind: 'ab', start: '2027-03-11', from: { name: 'A', lat: 56, lon: 13.5 }, to: { name: 'B', lat: 58.7, lon: 13.5 } }; openRoute(); await planRoute(route); await need('leave'); const day = leaveDays(route)[0]; if (!day) return null; const P = await leaveOf(route, day); return { best: P.best.t, meets: P.best.met.map(x => x.kind), miss: P.miss, gale: P.gale, known: P.known, nine: (P.opts.find(o => o.t === 9) || {}).met?.map(x => [x.kind, x.from, Math.round(x.x), Math.round(x.a * 2) / 2]), n: leaveDays(route).length }; }, van); };
+  const ask = async (s = {}, van = 'camper') => { sky = s; return page.evaluate(async van => { closeSheet(); await need('trip'); S.settings.kit = { ...(await need('kit'), vanKit()), v: van }; route = { ...newTrip(), kind: 'ab', start: '2027-03-11', from: { name: 'A', lat: 56, lon: 13.5 }, to: { name: 'B', lat: 58.7, lon: 13.5 } }; openRoute(); await planRoute(route); await need('leave'); const day = leaveDays(route)[0]; if (!day) return null; const P = await leaveOf(route, day); return { best: P.best.t, meets: P.best.met.map(x => x.kind), miss: P.miss, gale: P.gale, known: P.known, nine: (P.opts.find(o => o.t === 9) || {}).met?.map(x => [x.kind, x.from, Math.round(x.x), Math.round(x.a * 2) / 2]), n: leaveDays(route).length }; }, van); };
   const calm = await ask(); check(calm.best === 9 && !calm.meets.length && !calm.miss.length && calm.known, 'a calm grey day: nine o\'clock, nothing to avoid ' + JSON.stringify(calm));
   // Gusts of 19 m/s from the west until noon UTC: leave after them; the same gusts straight ahead are no side wind.
   const g = h => h >= 5 && h < 12 ? 19 : 6, west = await ask({ g }), ahead = await ask({ g, d: () => 0 });
@@ -1069,7 +879,7 @@ console.log('Level the van');
     route.low = null; await paintLow(route); return route.low.all.length; }, list);
   const trip = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); route = { ...newTrip(), n: 4, start: '2027-06-10', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, ...opts }; openRoute(); await (route.kind === 'days' ? planDays(route, 'new') : planRoute(route)); await need('low'); }, opts || {});
   const row = page.locator('#rlow button'), says = t => row.filter({ hasText: t }).waitFor({ timeout: 15000 }).then(() => true, () => false);
-  await trip(); check(await says('No limit in your way that we know of') && /2.8 m high, 2.05 m wide, 6 m long, 3.5 t/.test(await row.innerText()), 'a trip with nothing too low says so, and for which height: ' + await row.innerText());
+  await trip(); await page.waitForFunction(() => route.low); check(await row.count() === 0, 'a trip with nothing too low says nothing');
   const n = await put([[.1, 2.7], [.12, 2.5, 90], [.14, 2.5, 0, 60], [.16, 3.4]]);
   check(n === 2 && await says('one place') && /Height limit 2.7 m, \d+ km into the day/.test(await page.locator('[data-low="0"]').innerText()), 'only the low limit on the road itself counts, not one on a road across it or beside it ' + n);
   await page.locator('#rride').click(); await page.locator('#rdList button').first().waitFor({ timeout: 15000 }); check(/Height limit 2.7 m/.test(await page.locator('#rdList').innerText()), 'the guide for the road warns of it'); await page.locator('#sheet .back:visible').first().click();
@@ -1088,7 +898,7 @@ console.log('Level the van');
   await page.evaluate(async () => { const kept = JSON.parse(JSON.stringify(S.trips[0])); closeSheet(); route = null; S.trips = [kept]; openRoute(); }); check(await says('goes around'), 'opened again, the trip still goes around it');
   await row.click(); await page.locator('[data-undo]').click(); check(await says('one place'), 'Undo takes the straight road again');
   // A trip from A to B does the same.
-  await trip({ kind: 'ab', to: { name: 'Malmö', lat: 55.6, lon: 13.0 } }); await row.waitFor({ timeout: 15000 }); await put([[.5, 2.4]]); await row.click(); await page.locator('[data-find]').first().click(); await page.locator('[data-take]').first().click({ timeout: 15000 });
+  await trip({ kind: 'ab', to: { name: 'Malmö', lat: 55.6, lon: 13.0 } }); await page.waitForFunction(() => route.low, null, { timeout: 15000 }); await put([[.5, 2.4]]); await row.click(); await page.locator('[data-find]').first().click(); await page.locator('[data-take]').first().click({ timeout: 15000 });
   check(await says('goes around') && await page.evaluate(() => [...sheet.querySelectorAll('[data-go]')].some(a => /waypoints/.test(a.href))) && !page.errors.length, 'a trip from A to B goes around it too ' + page.errors.join(' | '));
   await ctx.close();
 }

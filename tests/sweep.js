@@ -21,8 +21,7 @@ const want = (size, l, text) => (!ONLY || new RegExp(ONLY).test(`${size} ${l} ${
 
 // Screens a traveller can reach, each opened from the map. Every nav tab and every More menu item is found from the page itself.
 async function screens(page) {
-  const levelling = async () => { await page.evaluate(async () => { window.lean ||= setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 3, gamma: 4.5, alpha: 0 })), 50); await openLevel({ k: 'camp:-8.2500:37.0900', lat: 37.09, lon: -8.25 }); me = { lat: 37.09, lon: -8.25, t: Date.now() }; }); await page.locator('#lvGo').click({ timeout: 15000 }); await page.locator('#lvShare button').waitFor({ timeout: 15000 }); await page.waitForTimeout(300); };
-  const halfwayTo = async () => { await page.evaluate(async () => { await need('meet'); mt = { a: { lat: 59.33, lon: 18.06, name: 'Stockholm' }, b: { lat: 57.71, lon: 11.97, name: 'Göteborg' } }; paintMeet(); }); await page.locator('#mtPick').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); };
+  const checkin = async () => { await page.locator('#nav [data-v=journal]').click(); await page.locator('#jNew').click(); };
   const more = async () => { if (!await page.locator('#dial.open').count()) await page.locator('#moreBtn').click(); await page.waitForTimeout(400); };
   // A trip planned by an earlier screen opens as it was, so these start a new one.
   const planner = async () => { await page.locator('#routeBtn').click(); await page.locator('#rnew:visible, .way:visible').first().waitFor(); if (await page.locator('#rnew').count()) await page.locator('#rnew').click(); await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.waitForFunction(() => route?.from); };
@@ -33,7 +32,7 @@ async function screens(page) {
   };
   const setOff = async () => { await tripDays(); await page.locator('#rwhen button').click({ timeout: 15000 }); await page.locator('#gwAt').waitFor({ timeout: 15000 }); };
   const tooLowTrip = async () => {
-    await tripDays(); await page.locator('#rlow button').waitFor({ timeout: 15000 });
+    await tripDays(); await page.waitForFunction(() => route.low, null, { timeout: 15000 });
     await page.evaluate(async () => { const c = route.drive.coords, i = Math.floor(c.length * .1), [a, o] = c[i], [a2, o2] = c[i + 1], lat = (o + o2) / 2, lon = (a + a2) / 2, cell = await limCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`), at = { lat, lon, b: (Math.atan2((a2 - a) * Math.cos(o * rad), o2 - o) / rad + 360) % 180 }; cell.set(limSq(lat, lon), [{ ...at, kind: 'high', max: 2.6 }, { ...at, kind: 'wide', max: 2 }]); route.low = null; await paintLow(route); });
   };
   // Tonight's best bet with a limit too low for the van on the road there.
@@ -45,13 +44,13 @@ async function screens(page) {
     ['tonight list', () => page.locator('#tonightBtn').click().then(() => page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }))],
     ['spot page', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); }],
     ['check a spot', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').click(); await page.locator('#vSave').waitFor(); }],
-    ['check in', () => more().then(() => page.locator('#checkBtn').click()).then(() => page.locator('#fsave').waitFor({ timeout: 15000 }))],
+    ['check in', () => checkin().then(() => page.locator('#fsave').waitFor({ timeout: 15000 }))],
     ['search', async () => { await page.fill('#q', 'Montpellier'); await page.locator('#qres button').first().waitFor({ timeout: 15000 }); }],
     ['More menu', more],
     // Second-level screens and the parts of long screens below the fold: the checks only look at what is on screen.
     ['spot page, folds open', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); await page.waitForTimeout(500); await page.evaluate(() => { document.querySelectorAll('.folds details, .stay details').forEach(d => { d.open = true; }); document.querySelector('.folds').scrollIntoView(); }); await page.waitForTimeout(300); }],
     ['spot page, lower part', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
-    ['Show an officer', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pCop').click({ timeout: 10000 }); await page.waitForTimeout(500); }],
+    ['Show an officer', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#sheet details.rules summary').click(); await page.locator('#pCop').click({ timeout: 10000 }); await page.waitForTimeout(500); }],
     ['choose a place', async () => { await page.locator('#routeBtn').click(); await page.locator('[data-place=to]').click(); await page.locator('#rquick').waitFor(); }],
     ['trip form, more choices', async () => { await planner(); await page.locator('#rmore summary').click(); await page.locator('#rmore').evaluate(e => e.scrollIntoView()); await page.waitForTimeout(300); }],
     ['trip plan', async () => {
@@ -121,33 +120,12 @@ async function screens(page) {
     ['asked to move, lower part', async () => { await slept(3); await page.evaluate(() => openMove()); await page.locator('#mPick').waitFor({ timeout: 15000 }); await page.locator('#mWarn').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
     ['who asked you to move', async () => { const k = await slept(10); await page.evaluate(k => morningAsk(k), k); await page.locator('[data-night=moved]').click(); await page.locator('#kWhen').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
     ['a spot a van was moved on from', async () => { const k = await slept(3); await page.evaluate(async k => { await need('move'); knock(getPoi(k), 'police', 'night'); await openPoi(k); }, k); await page.locator('#pKnock').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
-    // Parts that only show once something arrives or is unfolded: sky tonight on a spot, the check-in extras.
-    ['sky tonight', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pTools > summary').click(); await page.locator('#sky[style*=block]').waitFor({ timeout: 10000 }); await page.locator('#sky summary').click(); await page.locator('#sky').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
-    // Meet another van: before the other van is known, a friend's link before the location is, the places halfway and the list under them.
-    ['meet another van', async () => { await more(); await page.locator('#meetBtn').click(); await page.locator('#mtAsk').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
-    ['a link to meet', async () => { await page.evaluate(() => { me = null; return openMeet({ lat: 57.71, lon: 11.97 }); }); await page.locator('#mtMe').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
-    ['where is the other van', async () => { await page.evaluate(() => { me = null; return openMeet({ lat: 57.71, lon: 11.97 }); }); await page.locator('[data-van=b]').click(); await page.locator('#rq').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
-    ['places halfway', async () => { await halfwayTo(); }],
-    ['places halfway, lower part', async () => { await halfwayTo(); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
-    // Chase the lights: stars near Faro from a spot's sky, the northern lights near Abisko from the map.
-    ['clear sky near a spot', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pTools > summary').click(); await page.locator('#sky[style*=block]').waitFor({ timeout: 10000 }); if (!await page.locator('#pChase').count()) return; await page.locator('#sky summary').click(); await page.locator('#pChase').click(); await page.locator('#cNight').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
-    ['northern lights', async () => { await page.evaluate(() => openLights({ lat: 68.35, lon: 18.83 })); await page.locator('#cNight').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
-    ['northern lights, lower part', async () => { await page.evaluate(() => openLights({ lat: 68.35, lon: 18.83 })); await page.locator('#cNight').waitFor({ timeout: 15000 }); await page.locator('#sheet .list, #cNight').last().evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
-    // How long can we stay: the first question, the answer, and the van's tanks and power lower down.
-    ['how long can we stay, first time', async () => { await page.evaluate(() => { delete S.settings.kit; return openStay({ lat: 37.09, lon: -8.25 }); }); await page.locator('#stVan').waitFor(); await page.waitForTimeout(600); }],
-    ['how long can we stay', async () => { await page.evaluate(() => openStay({ t: 'camp', lat: 37.09, lon: -8.25 })); if (await page.locator('#stVan').count()) await page.locator('#stVan [data-v=camper]').click(); await page.locator('#st-power summary').click({ timeout: 15000 }); await page.waitForTimeout(600); }],
-    ['how long can we stay, your van', async () => { await page.evaluate(() => openStay({ lat: 37.09, lon: -8.25 })); if (await page.locator('#stVan').count()) await page.locator('#stVan [data-v=camper]').click(); await page.locator('#stKit summary').click({ timeout: 15000 }); await page.locator('#stLi').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
-    // Which way to park, from a spot and lower down with its choices, and the compass talking.
-    ['which way to park', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pTools > summary').click(); await page.locator('#pPark').click(); await page.locator('#pkWay').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
-    ['which way to park, lower part', async () => { await page.evaluate(() => openPark({ lat: 68.35, lon: 18.83 })); await page.locator('#pkWay').waitFor({ timeout: 15000 }); await page.locator('#pkLive').click(); await page.locator('#pkDoor').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }],
-    // Level the van: before, on a slope that needs both pairs and a turn, and lower down.
-    ['level the van, before', async () => { await page.evaluate(() => openLevel({ lat: 37.09, lon: -8.25 })); await page.locator('#lvGo').waitFor({ timeout: 15000 }); await page.waitForTimeout(600); }],
-    ['level the van', async () => { await levelling(); }],
-    ['level the van, lower part', async () => { await levelling(); await page.locator('#lvMore summary').click(); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
-    ['check in, more details', async () => { await more(); await page.locator('#checkBtn').click(); await page.locator('#fsave').waitFor({ timeout: 15000 }); await page.locator('#fmore').evaluate(d => { d.open = true; d.scrollIntoView(); }); await page.waitForTimeout(300); }],
+    // Parts that only show once something arrives or is unfolded: the northern lights on a spot, the check-in extras.
+    ['northern lights on a spot', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#sky').waitFor({ state: 'attached' }); await page.waitForTimeout(400); await page.evaluate(() => { $('sky').innerHTML = '<b style="color:#7cf2a0">Aurora possible low on the northern horizon</b> · <span>Dark 19:00–06:00</span>'; $('sky').scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(300); }],
+    ['check in, more details', async () => { await checkin(); await page.locator('#fsave').waitFor({ timeout: 15000 }); await page.locator('#fmore').evaluate(d => { d.open = true; d.scrollIntoView(); }); await page.waitForTimeout(300); }],
   ];
   const me = async () => { await page.locator('#nav [data-v=me]').click(); await page.locator('#meMenu').waitFor(); };
-  for (const v of ['quests', 'garage']) list.push([`Me: ${v}`, async () => { await me(); await page.locator(`#meOut [data-view=${v}]`).click(); await page.waitForTimeout(800); }]);
+  for (const v of ['quests']) list.push([`Me: ${v}`, async () => { await me(); await page.locator(`#meOut [data-view=${v}]`).click(); await page.waitForTimeout(800); }]);
   await me();
   // Every fold on Me (badges, overnight rules, backup...), opened and scrolled into view one at a time.
   for (let i = 0, n = await page.locator('#meOut details').count(); i < n; i++)

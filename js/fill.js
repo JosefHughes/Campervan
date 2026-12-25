@@ -24,7 +24,7 @@ async function fillPlaces(st, day, before, mon) {
 // The whole trip: {stops: [{d: day, u: share of that day's use, p, water, wc, night, late}], out: {r: day it runs out with no place before}, lines: {r: [[day, share left]]}}.
 async function fillPlan(st, kit, levels) {
   const days = rideDays(st), n = days.length, t0 = Date.parse((st.start || today()) + 'T08:00'), mon = new Date(t0).getMonth(), stops = [], out = {}, lines = {}, state = {}, found = new Map(), told = {};
-  const all = ['water', 'wc'].filter(r => roomOf[r](kit) > 0), room = r => roomOf[r](kit), use = r => USE[r](kit, {day: true}) * 16, last = d => d === n - 1 ? FILL.driven : 1;
+  const all = ['water', 'wc'].filter(r => kit[r] > 0), room = r => kit[r], use = r => useOf(r, kit), last = d => d === n - 1 ? FILL.driven : 1;
   const nights = days.map((x, d) => d < n - 1 && x.night ? serves(x.night) : {}), here = (r, d) => nights[d][r] && !nights[d].tap;
   const places = async d => { if (!found.has(d)) found.set(d, await fillPlaces(st, days[d], days[d - 1], mon)); return found.get(d); };
   // Full when you set off, unless you said how full it is: on the trip, or in the two days before it.
@@ -102,7 +102,7 @@ function openFill(st) {
       ${Object.keys(F.out).length ? '<p class="small warn" style="margin:12px 0 0">We know of no place in time on this road. Go easy on it, or ask at a campsite or filling station.</p>' : ''}
       ${F.stops.length ? `<ul class="list" id="flList" style="margin-top:14px">${F.stops.map(x => fillRow(x, `<span>Day ${x.d + 1 + past}</span> · `, x.night ? '' : `<button data-no="${esc(x.p.k)}" aria-label="Find another place">${ico('M4 9h13l-3.5-3.5M20 15H7l3.5 3.5')}</button>`)).join('')}</ul>` : ''}
       ${cold ? '<p class="pkl"><i style="background:#6db7ff"></i><span>Outdoor taps in the north are often turned off in winter. Fill up where you can, such as at a campsite.</span></p>' : ''}
-      <div class="folds">${kitFold(kit, keep.includes('stKit'), ['wc', 'water'])}</div><p class="small muted" style="margin:14px 0 0">An estimate from typical use. Places are from OpenStreetMap and travellers.</p>`);
+      <div class="folds">${kitFold(kit, keep.includes('stKit'))}</div><p class="small muted" style="margin:14px 0 0">An estimate from typical use. Places are from OpenStreetMap and travellers.</p>`);
     sheet.scrollTop = top; goPlace(sheet);
     const again = async sel => { const ids = [...sheet.querySelectorAll('details[open]')].map(d => d.id), y = sheet.scrollTop; save(); const mark = $('flSay'); await paintFill(st); if (mark?.isConnected) { draw(ids, y); sheet.querySelector(sel)?.focus({preventScroll: true}); } };
     bindKit(kit, sel => { S.settings.kit = kit; again(sel); }); for (const r in F.lines) bindLevel('flL-' + r, r, lv, again);

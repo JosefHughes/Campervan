@@ -1,4 +1,4 @@
-// Contributing screens, fetched on first use: verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback, sample trip.
+// Contributing screens, fetched on first use: verify, quick checks, notes, add a spot, check-in, help pins, owner details, feedback.
 // Shares the top-level names of js/app.js (classic scripts, one global scope); its functions replace the stubs there.
 const shrink = (file, q = .74) => new Promise(res => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q)); }; img.onerror = () => res(null); img.src = url; });
 
@@ -132,36 +132,21 @@ function openVerify(k, focus) {
     <label>The view when you wake up?</label><div class="seg" data-q="view"><button data-v="wow">Amazing</button><button data-v="nice">Nice</button><button data-v="none">Nothing special</button></div>` : `<label>Is it working and open?</label><div class="seg" data-q="overnight"><button data-v="yes">Yes</button><button data-v="no">No</button><button data-v="unsure">Not sure</button></div>`}
     ${T.group === 'sleep' ? '' : '<details class="fold" id="vMore"><summary>What is here?</summary>'}<label>What is here?</label><div class="seg" data-q="has" data-multi="1">${HAS.map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
     ${T.group === 'sleep' ? `<label>Mobile signal here?</label><div class="seg" data-q="sig"><button data-v="0">None</button><button data-v="1">Weak</button><button data-v="2">Good, can stream</button></div>
-    <input id="vOp" maxlength="20" placeholder="Network, e.g. Telia, Telenor, Elisa (optional)" style="margin-top:8px" list="ops"><datalist id="ops">${['Telia', 'Tele2', 'Telenor', 'Tre', 'Ice', 'Elisa', 'DNA', 'TDC', 'Vodafone', 'Orange', 'O2', 'Movistar', 'MEO', 'NOS', 'Digi', 'Yoigo', 'Bouygues', 'SFR', 'Starlink'].map(o => `<option>${o}</option>`).join('')}</datalist>` : ''}
-    ${T.group === 'sleep' ? `<label>Measure it with your phone <span class="muted">(optional)</span></label><div class="row"><button class="btn small alt" id="mLvl">Phone flat, top to the front: level</button><button class="btn small alt" id="mDb">Listen 4 s: noise</button></div><p class="small muted" id="mOut" style="margin:6px 0 0"></p>` : ''}</details>
+    <input id="vOp" maxlength="20" placeholder="Network, e.g. Telia, Telenor, Elisa (optional)" style="margin-top:8px" list="ops"><datalist id="ops">${['Telia', 'Tele2', 'Telenor', 'Tre', 'Ice', 'Elisa', 'DNA', 'TDC', 'Vodafone', 'Orange', 'O2', 'Movistar', 'MEO', 'NOS', 'Digi', 'Yoigo', 'Bouygues', 'SFR', 'Starlink'].map(o => `<option>${o}</option>`).join('')}</datalist>` : ''}</details>
     <label for="vNote">Anything others should know?</label><textarea id="vNote" rows="2" maxlength="300" placeholder="Gate closes at 22, flat spots by the lake"></textarea><p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
     <div class="row stick"><button class="btn" id="vSave">Send verification</button></div>`);
   sheet.querySelectorAll('.seg[data-q]').forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = sg.dataset.q; if (sg.dataset.multi) { b.classList.toggle('on'); v.has = [...sg.querySelectorAll('.on')].map(x => x.dataset.v); } else { sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); v[q] = q === 'quiet' ? +b.dataset.v : b.dataset.v; } });
   sheet.querySelector('[data-q=price]')?.addEventListener('click', () => { $('vAmt').hidden = v.price !== 'paid'; });
   if (focus) $('vMore').open = true, sheet.querySelector(`[data-q=${focus}]`)?.scrollIntoView({block: 'center'});
-  const mShow = () => { $('mOut').innerHTML = measured(v.tilt, v.db); };
-  if ($('mLvl')) $('mLvl').onclick = async () => { $('mOut').textContent = 'Hold still…'; try { await need('level'); v.tilt = await measureLevel(); mShow(); } catch (e) { $('mOut').textContent = e.message; } };
-  if ($('mDb')) $('mDb').onclick = async () => { $('mOut').textContent = 'Listening… nothing is recorded or sent, only the level.'; try { v.db = await measureNoise(); mShow(); } catch (e) { $('mOut').textContent = 'Microphone not available'; } };
   $('vSave').onclick = () => {
     if (!v.overnight) return toast('Answer the first question, even with "Not sure"');
     const before = ST; v.amount = $('vAmt')?.value ? $('vAmt').value + ' ' + curAt(p) : ''; v.op = ($('vOp')?.value || '').trim().slice(0, 20); v.note = $('vNote').value.trim().slice(0, 300);
     const gap = (unk.overnight && /^(yes|no)$/.test(v.overnight)) || (unk.dog && v.dog) || (unk.price && v.price);
     if (v.overnight === 'no' || v.quiet) countNight(k, v.overnight === 'no' ? 'moved' : v.quiet < 3 ? 'noisy' : 'well');
     (S.reports[k] ||= []).push({...v, t: Date.now(), date: today(), sparse: sparseAt(p), ...(gap && {gap: 1})}); save();
-    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.dog && {dog: v.dog}), ...(v.view && {view: v.view}), ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), ...(v.tilt != null && {tilt: v.tilt}), ...(v.db != null && {db: v.db}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); refreshDetail();
+    posted(); window.StillSync?.addReport({spot_key: k, lat: p.lat, lon: p.lon, overnight: v.overnight, price: v.price || '', amount: String(v.amount || '').slice(0, 19), quiet: v.quiet || 0, has: v.has, note: v.note, ...(v.dog && {dog: v.dog}), ...(v.view && {view: v.view}), ...(v.sig != null && v.sig !== '' && {sig: +v.sig}), ...(v.op && {op: v.op}), author: S.profile?.name || 'Traveller', lvl: ST.level}); refresh(); refreshDetail();
     celebrate(before, ST, 'Thanks for keeping the map fresh'); openPoi(k);
   };
-}
-
-// ----- measured, not guessed: the phone as a sound meter (as a spirit level: js/level.js) -----
-async function measureNoise() {
-  const st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
-  const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), buf = new Float32Array(2048), lv = [];
-  ac.createMediaStreamSource(st).connect(an);
-  await new Promise(r => { const id = setInterval(() => { an.getFloatTimeDomainData(buf); lv.push(Math.sqrt(buf.reduce((a, x) => a + x * x, 0) / buf.length)); if (lv.length >= 40) { clearInterval(id); r(); } }, 100); });
-  st.getTracks().forEach(t => t.stop()); ac.close();
-  lv.sort((a, b) => a - b); // median ignores a single slammed door
-  return Math.max(20, Math.min(100, Math.round(20 * Math.log10(lv[20] || 1e-6) + 100))); // rough dB(A), uncalibrated
 }
 
 // ----- add spot -----
@@ -174,7 +159,7 @@ function startAdd() {
       <label for="aN">Name</label><input id="aN" maxlength="60" placeholder="Lakeside gravel parking"><p class="small muted" style="margin:8px 0 0">Shared publicly with your traveller name, under an open licence. Don't include personal details. <a href="legal.html#share" target="_blank">How sharing works</a></p>
       <label>Details</label><div class="seg" id="aH">${['Amazing view', 'Free', 'Water', 'Toilets', 'Dump', 'Bins', 'Quiet', 'Flat'].map(h => `<button data-v="${h}">${h}</button>`).join('')}</div>
       <label for="aNote">Notes</label><textarea id="aNote" rows="2" maxlength="300"></textarea>
-      <div class="row" style="margin-top:14px"><button class="btn" id="aSave">Add spot</button><button class="btn alt" data-close>Cancel</button></div>`);
+      <div class="row" style="margin-top:14px"><button class="btn" id="aSave">Add spot</button></div>`);
     $('aT').onclick = e => { const b = e.target.closest('button'); if (!b) return; t = b.dataset.v; $('aT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
     $('aH').onclick = e => { const b = e.target.closest('button'); if (b) b.classList.toggle('on'); };
     $('aSave').onclick = () => {
@@ -223,7 +208,7 @@ function openCheckin(c) {
     <label>Where did you sleep?</label><div class="seg" id="fstay">${STAYS.map(([k, l]) => `<button type="button" data-k="${k}" class="${d.stay === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <label for="fnote">Journal note</label><textarea id="fnote" rows="3" placeholder="What happened today?">${esc(d.note)}</textarea>
     <label for="fphoto">Photo</label><input type="file" id="fphoto" accept="image/*">${d.photo ? '<p class="small muted" style="margin:4px 0">Photo attached</p>' : ''}</details>
-    <div class="row stick"><button class="btn" id="fsave" ${L ? '' : 'disabled'}>${d.editId ? 'Save changes' : 'Check in'}</button><button class="btn alt" data-close>Cancel</button></div>`);
+    <div class="row stick"><button class="btn" id="fsave" ${L ? '' : 'disabled'}>${d.editId ? 'Save changes' : 'Check in'}</button></div>`);
   const sync = () => { for (const k of ['date', 'nights', 'km', 'spend', 'note']) { const el = $('f' + k); if (el) d[k] = el.value; } if ($('cname') && d.loc) d.loc.label = $('cname').value.trim(); };
   sheet.querySelectorAll('input,textarea').forEach(el => el.addEventListener('input', sync));
   $('fstay').onclick = e => { const b = e.target.closest('button'); if (!b) return; d.stay = b.dataset.k; d.stayPicked = true; $('fstay').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
@@ -297,19 +282,6 @@ function feedback(where) {
   };
 }
 
-function loadSample() {
-  const route = ['smogen', 'jaeren', 'ryfylke', 'hardanger', 'vidda', 'aurland', 'sognefjell', 'strynefjell', 'trollstigen', 'atlantic', 'helgeland', 'lofoten', 'andoya', 'senja', 'abisko', 'jukkas', 'rovaniemi'];
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const nights = route.map((_, i) => i === route.length - 1 ? 1 : 1 + Math.floor(rnd() * 2));
-  let date = addDays(today(), -nights.reduce((a, b) => a + b, 0) + 1), prev = null;
-  const notes = {jaeren: 'Long sandy beach and wind that never stops. Parked behind the dunes.', trollstigen: 'Eleven hairpins in fog. Waterfall right next to the road.', atlantic: 'Waves crashing over the rocks at the Storseisundet bridge.', lofoten: 'Midnight light gone for the season but the peaks are unreal.', abisko: 'Northern lights at 23:00 from the parking. Minus 14.'};
-  const stays = ['wild', 'aire', 'campsite', 'wild', 'wild'];
-  S.checkins = route.map((id, i) => { const L = C.LM[id], lat = L.lat + .02, lon = L.lon + .02; const r = {id: 'demo' + i, t: i, key: null, lat, lon, name: 'Near ' + L.name, cc: countryAt(lat, lon), date, nights: nights[i], km: prev ? road(prev, {lat, lon}) : 0, spend: Math.round(150 + rnd() * 350) * nights[i], stay: stays[Math.floor(rnd() * stays.length)], note: notes[id] || '', photo: null}; prev = {lat, lon}; date = addDays(date, nights[i]); return r; });
-  S.sample = true; save(); refresh(); renderAll();
-  if (mapReady) { fogOn = true; $('fogBtn').classList.add('on'); map.flyTo({center: [16, 64], zoom: 4.2, duration: reduced() ? 0 : 1200}); }
-  toast('Sample trip loaded<small>Fog of war is on. Clear it any time in Me > Reset, or open the Journal.</small>');
-}
-
 // ----- rewards after a contribution: toasts, level-ups, confetti -----
 function confetti() {
   if (reduced()) return;
@@ -320,17 +292,14 @@ function confetti() {
 function celebrate(before, after, line, name) { // name: line is a place's own name, never translated
   const sm = `<small${name ? ' translate="no"' : ''}>${esc(line)}</small>`;
   if (S.settings.easy) { toast('Saved' + sm); return; }
-  toast(`+${fmt(after.xp - before.xp)} XP · +${fmt(after.coins - before.coins)} coins${sm}`);
+  toast(`+${fmt(after.xp - before.xp)} XP${sm}`);
   let big = false;
   if (after.level > before.level) { toast(`<span>Level ${after.level}</span>: <span>${esc(after.title)}</span>`, 'lv'); big = true; }
   for (const b of after.badges) if (!before.badges.includes(b)) { const B = BADGES.find(x => x.id === b); toast(`<span>Badge unlocked:</span> <span>${esc(B.name)}</span><small>${esc(B.desc)}</small>`); big = true; }
-  after.quests.forEach((x, i) => { if (x.done && !before.quests[i].done) { toast(`<span>Quest complete:</span> <span>${esc(x.q.name)}</span><small>+${x.q.xp} XP, +${x.q.coins} coins</small>`, 'lv'); big = true; } });
-  if (after.missionsDone > before.missionsDone) toast('Weekly mission complete<small>+150 XP, +80 coins</small>');
+  after.quests.forEach((x, i) => { if (x.done && !before.quests[i].done) { toast(`<span>Quest complete:</span> <span>${esc(x.q.name)}</span><small>+${x.q.xp} XP</small>`, 'lv'); big = true; } });
+  if (after.missionsDone > before.missionsDone) toast('Weekly mission complete<small>+150 XP</small>');
   if (after.countries.size > before.countries.size) toast(`<span>New country:</span> <span>${esc([...after.countries].find(c => !before.countries.has(c)))}</span>`);
-  if (after.tier > before.tier) toast(`Season tier ${after.tier} reached`);
-  beep(big ? [523, 659, 784, 1047] : [660, 880]); if (big) confetti();
+  if (big) confetti();
 }
-// Reward sounds and reports of other travellers' posts.
-let actx = null;
-function beep(notes) { if (!S.settings.sound) return; try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); notes.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.16, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .3); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + .32); }); } catch (e) {} }
+// Reports of other travellers' posts.
 function flag(id) { if (!id || flagged(id)) return; S.flags = [...(S.flags || []).slice(-200), id]; save(); window.StillSync?.addFlag({target: id}); toast('Reported<small>Hidden for you. Posts reported by several travellers are removed for everyone.</small>'); }

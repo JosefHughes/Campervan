@@ -22,7 +22,6 @@ function tierOf(p) {
 const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
 const DOG = {yes: ['Dogs allowed', 'var(--good)'], leashed: ['Dogs allowed on a lead', 'var(--good)'], no: ['No dogs', 'var(--bad)']};
 const dogNorm = v => ({yes: 'yes', permissive: 'yes', unleashed: 'yes', designated: 'yes', leashed: 'leashed', no: 'no'})[v];
-const dbWord = db => db < 35 ? 'very quiet' : db < 45 ? 'quiet' : db < 55 ? 'some noise' : 'noisy';
 const monTxt = d => MON[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
 // [answer or '', source, quote from the website]
 function dogInfo(p) {
@@ -135,11 +134,11 @@ function stayTop(p) {
 }
 // A town's rule is about its streets and car parks, so a campsite only shows one that covers a whole park.
 const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };
-// Below Navigate: who agrees, the local rule, dogs and noise. Unknowns invite whoever is there to answer, for bonus XP.
+// Below Navigate: who agrees, the local rule, dogs and noise.
 function stayMore(p) {
-  const ov = overnightOf(p), [dg, ds, dq] = dogInfo(p), gap = ov === 'unknown' || ov === 'likely' || !dg || !feeInfo(p)[0], nz = noiseRow(p), tw = ruleFor(p), lv = p.g?._live;
+  const [dg, ds, dq] = dogInfo(p), nz = noiseRow(p), tw = ruleFor(p), lv = p.g?._live;
   return `${tierOf(p)[2] && lv.q && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a> <span class="muted">· ${monTxt(tw[7])}</span></p>` : ''}
-    <ul class="stay">${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>${gap ? '<p class="small" style="margin:4px 0 0"><button class="link" id="pGap">Been here? Fill in what is missing</button> <span style="color:var(--gold)">+30 XP bonus</span></p>' : ''}`;
+    <ul class="stay">${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>`;
 }
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.
 let TWTR = {}; if (window.StillLang?.lang !== 'en') fetch(`data/towns.${StillLang.lang}.json`).then(r => r.json()).then(o => { TWTR = o; for (const e of document.querySelectorAll('[data-tw]')) if (o[e.textContent]) { e.textContent = o[e.textContent]; e.removeAttribute('lang'); } }).catch(() => {});
@@ -167,7 +166,7 @@ function knockBox(p) {
   return `<div class="fresh" id="pKnock"><i style="background:var(--bad)"></i><div><b><span>Moved on here</span> <span>${agoD((Date.now() - k.t) / 864e5)}</span></b>${more.length ? '<br>' + more.map(x => `<span>${x}</span>`).join(' · ') : ''}</div></div>`;
 }
 // Where you checked in to sleep in the last 14 hours, unless you were moved on from there.
-const bedNow = () => S.checkins.filter(c => Date.now() - c.t < 14 * 36e5 && !/^demo/.test(c.id) && c.told !== 'moved').at(-1);
+const bedNow = () => S.checkins.filter(c => Date.now() - c.t < 14 * 36e5 && c.told !== 'moved').at(-1);
 // A place that can take you tonight: not banned, private, closed, too small, moved on lately or only in a directory.
 const mayStay = p => !p.g?._dir && ['yes', 'likely'].includes(overnightOf(p)) && !noFit(p) && !closedNow(p) && !knocks(p).length;
 const ownK = p => { if (knocks(p).length) return 20; const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
@@ -239,12 +238,12 @@ function openPoi(k) {
     ${bed ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : ''}${sleptBox(p)}${isSleep ? stayMore(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}
     <div class="facts">${facts(g, isSleep) || (isSleep ? '' : '<span class="muted">No details yet. Be the first to verify it.</span>')}</div>${saidBox(g._web)}${g._gone ? '<p class="small" style="margin:8px 0 0">Its website no longer works. Check that the place is still open before you drive there.</p>' : ''}
     ${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`)}</button>` : ''}
-    <div id="wx"></div><div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div><div class="wph" id="wph"></div>
-    <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc) + (C.OFFICER?.[cc] ? '<button class="fold" id="pCop">Show an officer</button>' : '') + (bed ? '' : '<button class="fold" id="pMove">Asked to move?</button>') + '<details class="fold" id="pTools"><summary>More for tonight</summary><button class="fold" id="pPark">Which way to park tonight</button><button class="fold" id="pLevel">Level the van</button><button class="fold" id="pStay">How long can we stay?</button><details class="fold" id="sky" style="display:none"></details></details>' : ''}
+    <div id="wx"></div><p class="small" id="sky"></p><div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div><div class="wph" id="wph"></div>
+    <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc, C.OFFICER?.[cc] ? '<button class="btn small alt" id="pCop">Show an officer</button>' : '') : ''}
     <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${[site && `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>`, esc(g.phone || ''), g.opening_hours && `Open ${esc(g.opening_hours)}`].filter(Boolean).join(' · ')}</p>` : ''}${scoreBox(p)}${g._list ? `<p class="small"><span>Listed by</span> <a class="tap" href="${esc(g._list.u)}" target="_blank" rel="noopener" translate="no">${esc(g._list.w)}</a></p>` : ''}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : p.src === 'list' ? 'Is something wrong? Verify it.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
-    <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small alt" data-quick="no">${isSleep ? 'No overnight or closed' : 'Closed or broken'}</button><button class="btn small ghost" id="pNote" data-note>${!isSleep ? 'Write a note' : ratedByMe(p) ? 'Change your review' : 'Write a review'}</button></div></div>
+    <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small ghost" id="pNote" data-note>${!isSleep ? 'Write a note' : ratedByMe(p) ? 'Change your review' : 'Write a review'}</button></div></div>
     <p class="small muted" style="margin:16px 0 0"><span>Emergency:</span> <b>112</b> <span>anywhere in Europe.</span></p>`);
   navSafe(p); fillPics();
   if (row.length > 1 && at >= 0) {
@@ -253,12 +252,8 @@ function openPoi(k) {
   }
   if ($('pSight')) $('pSight').onclick = () => { flyTo(sn.lon, sn.lat, 9); drill(k); openLandmark(sn.id); };
   $('pTrip').onclick = () => tripTo(sheet.querySelector('h2').textContent, p, k);
-  if ($('pGap')) $('pGap').onclick = () => { drill(k); openVerify(k); };
   $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${freshOf(p)[0].toLowerCase()} on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
   if ($('pCop')) $('pCop').onclick = () => { drill(k); officerSheet(cc, p); };
-  if ($('pPark')) $('pPark').onclick = () => { drill(k); openPark(p); };
-  if ($('pLevel')) $('pLevel').onclick = () => { drill(k); openLevel(p); };
-  if ($('pStay')) $('pStay').onclick = () => { drill(k); openStay(p); };
   if ($('pMove')) $('pMove').onclick = () => { drill(k); openMove(k); };
   if ($('pOwn')) $('pOwn').onclick = () => { drill(k); ownerForm(p); };
   window.StillSync?.owner(k).then(o => { if (o && selKey === k && $('ownBox')) $('ownBox').innerHTML = ownerBox(o); });
@@ -268,7 +263,7 @@ function openPoi(k) {
   if (T.group === 'sleep' || T.group === 'view') commonsPhotos(p).then(ph => { const el = $('wph'); if (el && selKey === k && ph.length) el.innerHTML = ph.map(x => `<a href="${esc(x.page)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="Photo near this spot" loading="lazy"><small>${esc(x.by)} · ${esc(x.lic)}</small></a>`).join('') + '<p class="small muted">Photos taken near here, from Wikimedia Commons. They may not show the spot itself.</p>'; });
   sheet.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickReport(p, b.dataset.quick));
   weather(p.lat, p.lon).then(w => { const el = $('wx'); if (!w || !el || selKey !== k) return; el.innerHTML = w; });
-  if (isSleep) sky(p.lat, p.lon).then(w => { const el = $('sky'); if (!w || !el || selKey !== k) return; el.style.display = 'block'; el.innerHTML = w; if ($('pChase')) $('pChase').onclick = () => { drill(k); openLights({lat: p.lat, lon: p.lon}); }; });
+  if (isSleep) sky(p.lat, p.lon).then(w => { const el = $('sky'); if (!w || !el || selKey !== k) return; el.innerHTML = w; });
   $('pFav').onclick = () => { S.favs = fav ? S.favs.filter(x => x !== k) : [...S.favs, k]; save(); openPoi(k); };
 }
 // ----- wake-up view: the skyline around a sleep spot, from terrain (tools/views.py, tag _view), then travellers' ratings -----
@@ -318,15 +313,12 @@ function scoreBox(p) {
   if (siteOf(g) || g.phone) why.push('website or phone listed');
   return why.length ? `<p class="small" style="margin:8px 0 0"><b>From the map:</b> ${why.map(w => `<span>${esc(w)}</span>`).join(', ')}</p>` : '';
 }
-const measured = (tilt, db) => [tilt != null && `<span>${tilt < 1 ? 'level ground' : tilt.toFixed(1) + '° slope'}</span>`, db != null && `${db} dB, <span>${dbWord(db)}</span>`].filter(Boolean).join(' · ');
 function communityBox(k) {
   const rs = (COMM.reports.get(k) || []).filter(r => !flagged(r.id) && !isTip(r)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); if (!rs.length) return '';
   const days = Math.max(0, Math.round((Date.now() - Date.parse(rs[0].created_at)) / 864e5)), ok = rs.filter(r => r.overnight === 'yes').length, no = rs.filter(r => r.overnight === 'no').length;
   const sigs = rs.filter(r => r.sig != null).slice(0, 5), SIG = ['no signal', 'weak signal', 'good signal'];
   const sig = sigs.length ? `<br>${[...new Map(sigs.map(r => [r.op || '', r])).values()].map(r => (r.op ? esc(r.op) + ': ' : '') + SIG[r.sig]).join(', ')}` : '';
-  const med = f => { const xs = rs.map(r => r[f]).filter(x => x != null).sort((a, b) => a - b); return xs.length ? xs[xs.length >> 1] : null; }, tl = med('tilt'), db = med('db');
-  const meas = tl != null || db != null ? `<br><span>Measured by phone:</span> ${measured(tl, db)}` : '';
-  return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}${meas}</div></div>`;
+  return `<div class="fresh"><i style="background:${no > ok ? 'var(--bad)' : 'var(--good)'}"></i><div><b>Checked by ${rs.length} traveller${rs.length > 1 ? 's' : ''}, last ${days ? days + ' day' + (days > 1 ? 's' : '') + ' ago' : 'today'}</b><br>${ok} said overnight OK${no ? `, ${no} said no` : ''}${sig}</div></div>`;
 }
 // What travellers wrote about a place: reviews of a night (one per traveller, the latest night first), then notes, newest first.
 function saidOf(p) {

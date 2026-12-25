@@ -45,8 +45,8 @@ const CLOSE = ['any', ['==', ['get', 'grp'], 'sleep'], ['>=', ['zoom'], 10]];
 async function startMap() {
   const style = await pickStyle();
   hasGlyphs = !!style.glyphs;
-  // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer.
-  const winterView = [10, 11, 0, 1, 2].includes(new Date().getMonth());
+  // Before we know where you are, open where van travellers are this season: the Iberian sun coast in winter, the Nordics in summer and always for a Nordic phone.
+  const winterView = S.settings.cur !== 'kr' && [10, 11, 0, 1, 2].includes(new Date().getMonth());
   // The map opens where it will stay, and takes a tap for a place at once: on weak signal its tiles can take many seconds to load.
   const [zoom, ...center] = flyPend ? [flyPend[2] ?? 11, flyPend[0], flyPend[1]] : ST.last ? [8, ST.last.lon, ST.last.lat] : winterView ? [5, -3.5, 38.6] : [3.6, 15, 62.5];
   map = new maplibregl.Map({container: 'map', style, center, zoom, maxZoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false});
@@ -63,11 +63,9 @@ async function startMap() {
     map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('lm', {type: 'geojson', data: lmGeo()});
     map.addSource('me', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-    map.addSource('sun', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('pins', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('plan', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('sel', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-    map.addLayer({id: 'sun', type: 'circle', source: 'sun', paint: {'circle-color': ['interpolate', ['linear'], ['get', 'h'], 0, '#5b6770', 3, '#a7a27a', 6, '#f2c14e', 9, '#ffb000'], 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 3, 14, 6, 60, 8, 200], 'circle-opacity': .45, 'circle-blur': .6}});
     map.addLayer({id: 'plan-line', type: 'line', source: 'plan', paint: {'line-color': '#3aa0ff', 'line-width': 5, 'line-opacity': .8}, layout: {'line-cap': 'round', 'line-join': 'round'}});
     map.addLayer({id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': '#ff5d3a', 'line-width': 3, 'line-opacity': .85}, layout: {'line-cap': 'round', 'line-join': 'round'}});
     map.addLayer({id: 'cluster-halo', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-opacity': .22, 'circle-radius': ['step', ['get', 'point_count'], 19, 20, 24, 100, 30, 500, 37]}});
@@ -86,7 +84,6 @@ async function startMap() {
     map.addLayer({id: 'me', type: 'circle', source: 'me', paint: {'circle-color': '#1a8cff', 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
     for (const l of ['poi-icons', 'pois', 'ov-pts', 'clusters', 'lm', 'checkins', 'pins']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
     map.on('moveend', onMoveEnd);
-    map.on('render', () => drawFog()); // late-bound: js/play.js replaces drawFog
     refreshOverview(); refreshDetail(); refreshRoute(); refreshPins();
     onMoveEnd();
   });
