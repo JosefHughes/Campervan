@@ -1,0 +1,13 @@
+name: Trial of dead website links (temporary)
+on:
+  push:
+    branches: [claude/project-thread-nw5u4s]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/trial.py
