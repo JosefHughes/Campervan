@@ -292,7 +292,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   // Swedish municipalities' and national parks' own rules: a night ban makes a car park day only, a ban on camping is told but never read as a
   // ban on sleeping, a park's ban also covers its motorhome bays, and no rule crosses its border or shows on a campsite.
   const own = await page.evaluate(() => { const at = (t, lat, lon, amenity) => { const p = {k: 't' + lat, t, lat, lon, g: amenity ? {amenity} : {}}, [ov, by] = overnightInfo(p); return [ov, by.at(-1), ruleFor(p)?.[0] || '-'].join('/'); };
-    return [at('mh', 58.7162, 14.5941), at('mh', 56.2, 12.558, 'parking'), at('mh', 62.93, 17.78, 'parking'), at('camp', 62.93, 17.78), at('mh', 62.39, 17.31, 'parking'), at('mh', 36.8167, -2.1494)].join(' | '); });
+    return [at('mh', 58.7162, 14.5941), at('mh', 56.2, 12.558, 'parking'), at('mh', 62.93, 17.78, 'parking'), at('camp', 62.93, 17.78), at('mh', 62.487, 17.326, 'parking'), at('mh', 36.8167, -2.1494)].join(' | '); });
   check(own === 'day/Tiveden National Park/Tiveden National Park | day/Höganäs/Höganäs | unknown/Kramfors/Kramfors | likely/Campsite on the map/- | unknown/Not known yet/- | likely/Motorhome area on the map/Cabo de Gata-Níjar Natural Park', 'local rules answer inside their own border only: ' + own);
   // The road authority's 24 h rule stands against a town's ban on camping, not against one that names rest areas, nor against a park's.
   const both = await page.evaluate(() => [[56.7215, 12.9049], [55.557, 14.35], [58.7162, 14.5941]].map(([lat, lon]) => { const p = {k: 'b' + lat, t: 'rest', lat, lon, g: {_pub: 1}}; return [overnightOf(p), ruleFor(p)?.[0]].join('/'); }).join(' | '));

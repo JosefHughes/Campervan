@@ -4,7 +4,9 @@ paths, and the road authority's 24 hour rule only covers rest areas and signed p
   car park within 60 m, and nothing on the map about vans or an authority.
 - One on a main public road gets _pub = 1; only those may say "Overnight likely" with the authority's rule (REST in
   js/app.js) and "free". In Sweden that is an E road, national road or numbered county road (Trafikverket runs those),
-  within 150 m, or 300 m when it is called rastplats, or Trafikverket as operator. Elsewhere a trunk, primary or
+  within 150 m, or 300 m when it is called rastplats, or Trafikverket as operator. A bare pocket at the edge of the
+  road (no name, no facility, 15 m or less from its middle) does not count: Trafikverket means those for a short stop, and
+  its 24 hours cover rest areas and signed parking. Elsewhere a trunk, primary or
   secondary road within 150 m. All others say "Not known yet".
 Roads and car parks from Overture Maps (OSM-derived, ODbL). Run after tools/merge_osm.py and before tools/clean_places.py.
 Usage: python3 tools/rest_areas.py [release] | --selftest. Needs pyarrow and shapely, about five minutes."""
@@ -23,7 +25,8 @@ def judge(g, name, swedish, road, main, state, park, track=999):
     numbered Swedish state road, car park and track."""
     named, run = re.search(r'rastplats', name or '', re.I), re.search(r'trafikverket|statens vegvesen', g.get('operator') or '', re.I)
     reach = road <= 50 or main <= (150 if track <= 30 else 100) or park <= 60 or bool(run) or 'yes' in (g.get('motorhome'), g.get('caravans'))
-    return reach, reach and (bool(run) or road <= 50 and (state <= (300 if named else 150) if swedish else main <= 150))
+    pocket = state <= 15 and not name and not any(g.get(k) not in (None, 'no') for k in ('toilets', 'drinking_water', 'capacity', 'maxstay', 'website', '_wc', '_list'))
+    return reach, reach and (bool(run) or road <= 50 and (state <= (300 if named else 150) and not pocket if swedish else main <= 150))
 
 
 def nearest(spots, theme, cols, flt):
@@ -45,6 +48,8 @@ def selftest():
     far = 999
     assert judge({}, 'Kurajaure rastskydd', True, far, far, far, far) == (False, False)
     assert judge({}, '', True, 8, 40, 40, far) == (True, True)                          # a lay-by on the E45
+    assert judge({'toilets': 'no'}, '', True, 8, 8, 8, far) == (True, False)            # a pocket at the edge of the E4
+    assert judge({'_wc': 20}, '', True, 8, 8, 8, far) == judge({}, 'Byske', True, 8, 8, 8, far) == (True, True)
     assert judge({}, '', True, 8, 40, far, 20) == (True, False)                         # a town's own street
     assert judge({}, 'Rastplats Ödeshög', True, 3, 171, 274, 70) == (True, True)
     assert judge({}, '', False, 5, 30, far, far) == (True, True) and judge({}, '', False, 5, far, far, far) == (True, False)
