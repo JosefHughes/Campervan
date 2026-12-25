@@ -43,9 +43,10 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   const skule = await page.evaluate(async () => {
     const at = { lat: 63.0645, lon: 18.3375 }, o = [];
     for (const m of [6, 0]) { Date.prototype.getMonth = () => m; await openTonight(at); o.push(['FriluftsByn', 'Ställplats Gällstasjön'].map(n => [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => getPoi(b.dataset.k)).some(p => p.n === n && mayStay(p)))); }
-    Date.prototype.getMonth = () => 0; await loadAround(57.6758, 12.2473, 1); return [...o.flat(), [...POI.values()].some(p => /Celox/.test(p.n))];
+    Date.prototype.getMonth = () => 0; await loadAround(57.6758, 12.2473, 1); await loadAround(57.7191, 15.8347, 1); await loadAround(59.2609, 12.6109, 1); const P = [...POI.values()];
+    return [...o.flat(), P.some(p => /Kröngården/.test(p.n) && closedNow(p) && overnightOf(p) === 'likely'), P.some(p => /Celox|Naturbyn/.test(p.n))];
   });
-  check(skule.join() === 'true,true,true,true,false', 'Skuleberget offers FriluftsByn and Gällstasjön in July and January, and a haulage firm is no campsite: ' + skule);
+  check(skule.join() === 'true,true,true,true,true,false', 'Skuleberget offers FriluftsByn and Gällstasjön in July and January, Kröngården takes vans in summer, and a haulage firm and a cabin village are no campsite: ' + skule);
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
   // One campsite never takes two of the first three places at a Swedish sight: no two within 600 m with the same website.
