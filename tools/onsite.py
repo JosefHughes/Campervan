@@ -48,7 +48,18 @@ FROM = re.compile(r'(?:från|frånpris:?|fra|frå|alkaen|alk\.?|fr\.|\bfrom|\bab
 
 
 # What comes with the price, or on top of it, is not what the price is for: "inkl. el och dusch", "El tillkommer med 50 kr", "+ el 50 kr".
-WITH = re.compile(r"(?:\S+ )?(?:member|medlem)\w*:? ?(?:sek|kr)? ?\d+ ?(?:kr|sek|:-)?|\(?\b(?:inkl|incl|sis)\w*\b\.?:?(?:(?!\S+ (?:member|medlem))[^\d\t]|\d+ ?(?:pers|hlö|henk|vux|voks|aikui|adult|people|barn|børn|laps|child|guest|gäst))*|\b(?:el|ström|strøm|straum|sähkö|electricity)\w* (?:kommer i tillegg|tillkommer|kostar|extra)[^.;]*|(?:\+|plus|tillägg|exkl\w*\.?) ?(?:för )?(?:el|ström|electricity)\w*\W{0,3}\d+ ?(?:kr|sek|:-)?|\+ ?\d+ ?(?:kr|sek|:-)? ?/ ?pers\w*|\(?(?:ei|no) (?:lisä|additional |extra |erillisiä )?(?:henkilö|person )\w*\)?", I)
+WITH = re.compile(r"(?:\S+ )?(?:member|medlem)\w*:? ?(?:sek|kr)? ?\d+ ?(?:kr|sek|:-)?|\(?\b(?:inkl\w*|ink|incl\w*|sis\w*)\b\.?:?(?:(?!\S+ (?:member|medlem))[^\d\t]|\d+ ?(?:pers|hlö|henk|vux|voks|aikui|adult|people|barn|børn|laps|child|guest|gäst))*|\b(?:el|ström|strøm|straum|sähkö|electricity)\w* (?:kommer i tillegg|tillkommer|kostar|extra)[^.;]*|(?:\+|plus|tillägg|exkl\w*\.?) ?(?:för )?(?:el|ström|electricity)\w*\W{0,3}\d+ ?(?:kr|sek|:-)?|\+ ?\d+ ?(?:kr|sek|:-)? ?/ ?pers\w*|\(?(?:ei|no) (?:lisä|additional |extra |erillisiä )?(?:henkilö|person )\w*\)?", I)
+
+# The same on Swedish pages, in words seen there: "Medlem 400:-", a week's price beside the night's, "10 kWh ingår", "utan förtält", the golfers' price, a season given in week numbers.
+WITH_SE = re.compile(r"\b\d+ ?kwh[^.;\d]*ingår[^.;\d]*|(?:utan|exkl\w*\.?|without) (?:förtält|awning)|[,/]?\s*(?:eller |or )?(?:per vecka:? ?\d[\d ]*(?:kr|sek|:-)?|\d[\d ]*(?:kr|sek|:-) ?(?:/ ?vecka|per vecka|för 7 nätter))|"
+                     r"^vi erbjuder [^\d]* för (?=\d)|\b\d+ ?kr\S* (?:per natt |per dygn )?(?:för|om) [^.&;\d]*(?:greenfee[- ]?(?:avgift)?|spelar golf[^.&;\d)]*)|\bför icke[- ]golfa.*$|(?:\bvecka |\bv\.? ?)\d{1,2}\b(?! \d{3} ?(?:kr|sek|:-))(?: ?[-–,&] ?\d{1,2}\b(?! ?(?:kr|sek|:-)))*", I)
+TENT_SE = re.compile(TENT.pattern + r'|manstält|\bcykel', I)
+RIG_SE = re.compile(RIG.pattern.replace(r'|\bbil\b', ''), I)  # "Tält med bil" is a tent
+NOT_MEMBER = re.compile(r'\b(?:ej|icke|inte|non|not)[- ]?(?:medlem\w*|members?)', I)
+# "Med el 250 kr/dygn": only a pitch is sold with or without power, unless the part of the page is about tents or cabins.
+PLUG = re.compile(r'\b(?:med|utan|inkl\w*\.?|exkl\w*\.?|with|without|incl\w*\.?|excl\w*\.?|mit|ohne) (?:el\b|ström\b|electricity|strom\b)', I)
+CAMP = re.compile(r'\bcamping (?:med|utan|inkl\w*|exkl\w*) el\b|^\W*(?:priser?\W+)?camping(?:priser)?\W*(?:20\d\d|per natt|per dygn|pris)|^\W*(?:priser? camping|campingpriser)\W*(?:20\d\d)?\W*$|^\W*camping\W+\d{3}\b|\bkort(?:ti)?ds?plats|electricity for vehicle', I)
+THERE = re.compile(r'\bfinns\b|\bingår\b|tillgång|available|included', I)
 
 
 def lines(text):
@@ -115,37 +126,48 @@ def price(pages, today, cur='SEK'):
 
 
 def direct(pages, today, cur):
-    cabin, tent, other = (CABIN, TENT, OTHER) if cur == 'SEK' else (FAR_CABIN, FAR_TENT, FAR_OTHER)
+    cabin, tent, other, rig = (CABIN, TENT_SE, OTHER, RIG_SE) if cur == 'SEK' else (FAR_CABIN, FAR_TENT, FAR_OTHER, RIG)
     per = 10 if cur == 'EUR' else 1  # a krona is about a tenth of a euro
-    found = {}  # year: [(amount, "from", quote)]
+    found, se = {}, cur == 'SEK'  # year: [(amount, "from", quote)]
     for text in pages:
         about, night, priced, year, left = '', False, False, 0, 0  # what the lines below a heading are about, and how long that lasts
-        for s in lines(text):
-            row = NONM.sub(' ', re.sub(r'\s*\t[\s\t]*', ' · ', s).strip(' ·-–•✔✓')); row = re.sub(r'(\d[,:;])$', r'\1-', re.sub(r'[.…]{3,}', '…', row)); say, row = row, WITH.sub(' ', row); ys = [int(y) for y in YEAR.findall(row) if int(y) <= today.year + 1]; am = [a for a in amounts(row, cur) if 60 <= a * per <= 900]
-            parts = re.split(r'[,;] ', row); camp = [tent.search(x) and not RIG.search(x) and bool(amounts(x, cur)) for x in parts]
+        ls = lines(text); title = ls[0].strip() if se and ls and re.search('ställplats', ls[0], I) and not cabin.search(ls[0]) else ''  # a page about nothing but the motorhome place
+        shut, near, bar = False, 0, 0  # in the part about tents or cabins; lines left near a sentence about the van's place, and below a heading about something else
+        for s in ls:
+            row = NONM.sub(' ', re.sub(r'\s*\t[\s\t]*', ' · ', s).strip(' ·-–•✔✓')); row = re.sub(r'(\d[,:;])$', r'\1-', re.sub(r'[.…]{3,}', '…', row)); say, row = row, WITH.sub(' ', WITH_SE.sub(' ', NOT_MEMBER.sub(' ', re.sub(r'24 ?(?:tim\w*|h)\b', 'dygn', row, flags=I))) if se else row); ys = [int(y) for y in YEAR.findall(row) if int(y) <= today.year + 1]; am = [a for a in amounts(row, cur) if 60 <= a * per <= 900]
+            parts = re.split(r'[,;] ', row); camp = [tent.search(x) and not rig.search(x) and bool(amounts(x, cur)) for x in parts]
             if cur != 'SEK' and any(camp) and not all(camp): row = ', '.join(x for x, t in zip(parts, camp) if not t); am = [a for a in amounts(row, cur) if 60 <= a * per <= 900]  # "van 390 kr, tent 350 kr"
-            van, off = VAN.search(row), cabin.search(row) or other.search(row) or re.search(r'julbord|golf', say, I) or tent.search(row) and not RIG.search(row)
-            priced = priced or bool(PRICES.search(row))
+            if se and len(am) > 2 and am[1] == 2 * am[0]: am = am[:1]  # one night, two nights, three
+            van, off = VAN.search(row) or se and CAMP.search(row), cabin.search(row) or other.search(row) or re.search('julbord', say, I) or re.search('golf', row if se else say, I) or tent.search(row) and not rig.search(row)
+            priced = priced or bool(PRICES.search(row)); near -= 1; bar -= 1
+            if van and shut and not rig.search(row) and van[0].lower() == 'elplats': van = None  # "Tält: 300 kr, ej elplatser"
+            if se and len(row) < 90 and (van or cabin.search(row) or tent.search(row) or re.search(r'(?:vinter|säsongs)plats', row, I)): shut = not van or bool(re.search(r'vårvinter|säsongsplats', row, I))
             if not am:
                 if amounts(row, cur): continue  # a month, a season or a small extra
+                if se and len(row) <= 300: near = 4 if van and not cabin.search(row) and (not off or THERE.search(row) and not re.search('husbilspass', row, I)) else 0 if off and not THERE.search(row) else near
+                if se and len(row) < 90 and re.search(r'^\W*(?:fisk|båt|kanot|kajak|cykel|bastu|badtunna|elbil|tvätt|entré|förråd)', row, I): bar = 2
                 if len(row) > 160: about = '' if off else about; continue
                 if ys and (PRICES.search(row) or len(row) < 40): year = max(ys); night = False
                 if NIGHT.search(row): night = True
                 if PRICES.search(row) and other.search(row): about = ''
                 if van and not off and len(row) < 90: about, left = row, 8
-                elif off and len(row) < 90: about = ''
+                elif off and len(row) < 90 and not (se and THERE.search(row) and not cabin.search(row)): about = ''
                 continue
             left -= 1
             if max(amounts(row, cur)) * per > 1500: continue  # a season, with what that comes to a night
             if cur != 'SEK' and re.search(r'medlem|member|jäsen', row, I): continue
+            if se and re.search('medlem|member', row, I) and not cabin.search(row): continue  # the members' price, beside everyone's
             if off or len(row) > 260: about = '' if off and not van else about; continue
-            if not van and (not about or left < 0): continue
+            alone = not van and (not about or left < 0)
+            if alone:
+                if shut or not se: continue
+                if not (PLUG.search(say) and (priced or NIGHT.search(row)) or NIGHT.search(row) and (title or near > 0) and bar < 1): continue
             # A price list seldom says "a night" on every line, but what it asks for a month or a season says so.
             if not (priced or NIGHT.search(row) or night or NIGHT.search(about)): continue
             y = max(ys) if ys else year
             if y and y < today.year - (today.month < 5): continue  # last year's list stands until the new season's is up
             if re.match(r'\W*(?:el|elavgift|elplats|elanslutning|ström|electricity|strom|strøm\w*|straum\w*|valosähkö|sähkö\w*)\b', row, I) and max(am) * per < 120: continue
-            q = cut(say if van else about.rstrip(' :') + ': ' + say)
+            q = cut(say if van or alone else about.rstrip(' :') + ': ' + say)
             for a in am: found.setdefault(y, []).append((a, bool(FROM.search(row)), q, about + ' ' + say))
     if not found: return None
     got = found[max(found)]; ps = [g[0] for g in got]; lo, hi = min(ps), max(ps)
@@ -156,10 +178,10 @@ def direct(pages, today, cur):
 
 # ---------- what is there ----------
 HAS = {
-    'toilets': r'(?<!tömma )(?<!töm )(?<!tömning av )(?<!tömmning av )(?<!bärbar )(?<!offentliga )(?<!public )(?<!kem)(?<!kemisk )(?<!kemiska )(?<!tømming av )(?<!tømme )(?<!kjemisk )(?<!kjemiske )(?<!bærbart )\btoalett(?! tøm|-?(?:töm|tøm|kass|vatten|t?ank|papp|avfall|väsk|spad))\w*|\bwc\b(?!-? ?(?:kass|tøm|tyhj))|\bwc-?s\b|(?<!chemical )(?<!empty )(?<!kemisk )(?<!kemiske )(?<!tømme )(?<!tømning af )(?<!tømning at )\btoilets?\b(?!-?/? ?tøm| (?:empt|cass|wast|dump|disp))|sanitärgebäude|sanitäranlagen|\btoiletten|(?<!kemisk )(?<!kemiske )\btoilet(?:ter|terne|tet|bygning\w*|rum)\b|\bwc-(?:tila|rakenn)\w*|\bvessa\w*|\bkuivakäymälä\w*',
+    'toilets': r'(?<!tömma )(?<!töm )(?<!tömning av )(?<!tömmning av )(?<!bärbar )(?<!offentliga )(?<!public )(?<!kem)(?<!kemisk )(?<!kemiska )(?<!tømming av )(?<!tømme )(?<!kjemisk )(?<!kjemiske )(?<!bærbart )\btoalett(?! tøm|-?(?:töm|tøm|kass|vatten|t?ank|papp|avfall|väsk|spad))\w*|\bwc\b(?!-? ?(?:kass|tøm|tyhj))|\bwc-?s\b|(?<!chemical )(?<!empty )(?<!kemisk )(?<!kemiske )(?<!tømme )(?<!tømning af )(?<!tømning at )\btoilets?\b(?!-?/? ?tøm| reinig| (?:empt|cass|wast|dump|disp))|sanitärgebäude|sanitäranlagen|\btoiletten|(?<!kemisk )(?<!kemiske )\btoilet(?:ter|terne|tet|bygning\w*|rum)\b|\bwc-(?:tila|rakenn)\w*|\bvessa\w*|\bkuivakäymälä\w*',
     'shower': r'\bdusch(?!kabin i|draperi)\w*|\bshowers?\b|\bduschen\b|\bdusj\w*|\bbruse(?:bad|re|rum|kabin)\w*|\bbad og toilet|\btoilet(?:ter)? og bad\b|\bsuihku\w*',
     'drinking_water': r'färskvatten|dricksvatten|vattenpåfyllning|påfyllning av (?:färsk|dricks)?vatten|\bfyll(?:a|er|ning)? (?:på )?(?:färsk|dricks)?vatten\b|vattenpost|vattenkran|vattentapp|fresh ?water|drinking water|water (?:refill|tap|filling)|(?:refill|fill up)\w* (?:with |of )?(?:fresh )?water|frischwasser|trinkwasser|drikkevann|drikkevand|(?:fersk|frisk)van[nd]|van[nd]påf?yl|påfyl\w+ a[vf] (?:rent |fersk|frisk)?van[nd]|(?:fylle?|påfylde?) (?:på )?(?:rent |fersk|frisk|drikke)?van[nd]\b|vannpost|vannkran|vandhane|vandpost|juomave\w*|vesipiste\w*|vesihana|(?:puhta|raikka)an veden|veden ?(?:täyt|otto)|vedentäyttö\w*',
-    'power_supply': r'\bel-?plats|\belstolp|\bel-?uttag|\bel-?anslut|(?:med|inkl\w*\.?|tillgång till|och|eller|med (?:och|eller|/) ?utan) (?:el|ström)\b(?!-?(?:bil|cyk|spark|motor|stäng|värm))|\bel ingår|electric(?:al|ity)? (?:hook|socket|outlet|connection|point|pitch)|(?:with|incl\w*\.?|including|access to) electric|electricity (?:is )?(?:incl|avail)|stromanschl|(?:mit|inkl\w*\.?) strom|\b(?:strøm|straum)-?(?:tilk|tilsl|uttak|stik|stand|stolp|støp|søyle|plas|plads)\w*|\bel-?(?:tilsl|stik|stand|tilk|stolpe)\w*|(?:med|m/|m\.|inkl\w*\.?|tilgang til|adgang til|inclusive|og|eller) ?(?:el|strøm|straum)\b(?! ?-?inst)|\b(?:strøm|straum) (?:er )?(?:ink|(?:på|ved|til) \w+ pla)|sähkö(?:tolp|paik|pist|liit)\w*|(?:sis|sisält\w*)\.? (?:valo)?sähkö\w*|\bsähköllä|\bvalosähkö|\bsähköistet\w* \w*paik',
+    'power_supply': r'\bel-?plats|\belstolp|\bel-?uttag|\bel-?anslut|(?:med|inkl\w*\.?|tillgång till|och|eller|med (?:och|eller|/) ?utan) (?:el|ström)\b(?!-?(?:bil|cyk|spark|motor|stäng|värm))|\bel ingår|electric(?:al|ity)? (?:hook|socket|outlet|connection|point|pitch)|(?:with|incl\w*\.?|including|access to) electric|electricity (?:is )?(?:incl|avail)|stromanschl|(?:mit|inkl\w*\.?) strom|\b(?:strøm|straum)-?(?:tilk|tilsl|uttak|stik|stand|stolp|støp|søyle|plas|plads)\w*|\bel-?(?:tilsl|stik|stand|tilk|stolpe)\w*|\b(?:med(?= )|m/|m\.|inkl\w*\.?|tilgang til|adgang til|inclusive|og|eller) ?(?:el|strøm|straum)\b(?! ?-?inst)|\b(?:strøm|straum) (?:er )?(?:ink|(?:på|ved|til) \w+ pla)|sähkö(?:tolp|paik|pist|liit)\w*|(?:sis|sisält\w*)\.? (?:valo)?sähkö\w*|\bsähköllä|\bvalosähkö|\bsähköistet\w* \w*paik',
     'sanitary_dump_station': r'latrin(?!er\b)|(?:töm(?!än|ä\b|i[äiks]|yy)\w*)[^.]{0,40}(?:latrin|toalett|toakass|kassett|svart|kem|septi)|(?:toalett|kassett|toa)\w*-?tömning|svartvatten|tömningsst|tömningspl|kem-?toa|kemtoalett|chemical (?:toilet )?(?:waste|disp)|(?:empty|dispos|dump)\w*[^.]{0,30}(?:toilet|cassette|black|latrine|septic)|(?:toilet|latrine|black ?water|cassette)\w*[^.]{0,20}(?:empty|dispos|dump)|dump(?:ing)? (?:station|point)|black ?water|chemietoil|entsorgungsst|motorhome service point|husbilstömning|tømme(?:stasjon|station|plass|plads|sted|punkt|anlegg|mulig)\w*|\btøm\w*[^.]{0,40}(?:toalett|toilet|kassett|septik|kjemi|kemi|sort|svart)|(?:toalett|toilet|kassett|septik|bobil)\w*[- ]?tøm\w*|kjemisk toalett|kjemitoalett|kjemikalietoalett|kemisk toilet|kemitoilet|sortvand|(?:kemial|kem\.?|wc|käymälä|septi)\w*[- :]*(?:\w+ ){0,3}tyhjenn\w*|tyhjenny\w*[^.]{0,30}(?:wc|kemial|käymälä|septi)|kem-?wc|kemssa|tyhjennyspiste\w*',
 }
 HAS = {k: re.compile(v, I) for k, v in HAS.items()}
@@ -192,8 +214,8 @@ def facilities(pages, cur='SEK'):
                     m = r.search(x)
                     if not m: continue
                     if re.search(r'må ikke|må kun|forbud', x, I): continue
-                    if k == 'drinking_water' and re.search(r'fisk[ei]|laks|ørre[td]|coliform|foruren', x, I) or k == 'sanitary_dump_station' and re.search(r'gråva|spillva|spildeva|harmaa|grey ?water', x, I) and not re.search(r'toal|toil|septi|kem|kjem|chem|kasset|cassette|svart|sort|black|latr|\bwc', x, I): continue
-                    if no.search(x) and not (k == 'power_supply' and re.search(r'\bmed (?:och|eller|og|/) ?(?:utan|uten|uden)|utan (?:och|eller) med|(?:med|m/|inkl\w*\.?|with|including) ?(?:el|strøm|straum|electric\w*)\b', x, I)): continue
+                    if k == 'drinking_water' and re.search(r'fisk[ei]|laks|ørre[td]|coliform|foruren|vattendunk', x, I) or k == 'sanitary_dump_station' and re.search(r'gråva|spillva|spildeva|harmaa|grey ?water', x, I) and not re.search(r'toal|toil|septi|kem|kjem|chem|kasset|cassette|svart|sort|black|latr|\bwc', x, I): continue
+                    if no.search(x) and not (k == 'power_supply' and re.search(r'\bmed (?:och|eller|og|/) ?(?:utan|uten|uden)|utan (?:och|eller) med|\b(?:med(?= )|m/|inkl\w*\.?|with|including) ?(?:el|strøm|straum|electric\w*)\b', x, I)): continue
                     if HAVE.search(x) or k == 'power_supply' and VAN.search(x) or k in ('sanitary_dump_station', 'drinking_water') and VAN.search(x): got[k] = cut(x, m.start())
                     elif short and left > 0 and head: got[k] = cut(head.rstrip(' :') + ': ' + x) if head != row else cut(x)
     return {'has': got} if got else None
@@ -207,7 +229,12 @@ def selftest():
              ('Ställplats 200:-/dygn, utan el.', [200, 200, 0]), ('Priser 2025\nHusvagn/husbil 250 kr/dygn', None), ('Säsongsplats husvagn 9500 kr', None), ('Husvagn vinterförvaring 300 kr/månad', None),
              ('Husbilspasset 2027 | Campa för 275 kr/natt på nära 70 campingar', None), ('Campingplats\nExtra person 50 kr/natt\nHund 100 kr/natt', None), ('Quick stop husbil 150 kr/natt', None),
              ('Campingtomt inkl el och dusch 370kr/dygn', [370, 370, 0]), ('Husbil/Husvagn 260 SEK/dygn + 20 sek/person', [260, 260, 0]), ('Husvagnsplats 250-300 kr/natt', [250, 300, 0]), ('Pitch with electricity\nSEK 420 per night', [420, 420, 0]),
-             ('Husbil 445 kr/dygn exkl. el. El tillkommer med 50 kr/dygn', [445, 445, 0]), ('Priser 2027\nHusvagn/husbil, per dygn, el ingår\t270:-', [270, 270, 2027]), ('7 meters tomt: 8.200 kr - 141 kr per natt', None), ('Caravan / motorhome 430 SEK per night incl. electricity INF/SNF member: 387 SEK', [430, 430, 0]), ('Husvagn & husbilfrån 290 kr/natt', [290, 0, 0]), ('Ställplats 99:- inkl. el för våra julbordsgäster', None), ('Pitch with electricity\nCamping pitch for cyclist with small tent 120 SEK\nCaravan 340 SEK/night', [340, 340, 0]), ('Husbilar till salu: 956 500 kr', None), ('Priser\nStuga för 4\n450 kr', None)]
+             ('Husbil 445 kr/dygn exkl. el. El tillkommer med 50 kr/dygn', [445, 445, 0]), ('Priser 2027\nHusvagn/husbil, per dygn, el ingår\t270:-', [270, 270, 2027]), ('7 meters tomt: 8.200 kr - 141 kr per natt', None), ('Caravan / motorhome 430 SEK per night incl. electricity INF/SNF member: 387 SEK', [430, 430, 0]), ('Husvagn & husbilfrån 290 kr/natt', [290, 0, 0]), ('Ställplats 99:- inkl. el för våra julbordsgäster', None), ('Pitch with electricity\nCamping pitch for cyclist with small tent 120 SEK\nCaravan 340 SEK/night', [340, 340, 0]), ('Husbilar till salu: 956 500 kr', None), ('Priser\nStuga för 4\n450 kr', None),
+             # as Swedish sites write it: a pitch told by its power, a members' price, a week's price beside the night's, a page about the motorhome place alone
+             ('Priser\n200 kr utan el\n240 kr med el', [200, 240, 0]), ('Priser\nTältplats\nExkl el: 275 kr/dygn\nInkl el: 325 kr/dygn', None), ('Prislista\nStuga\nMed el 350 kr/dygn', None), ('Husvagn / Husbil - pris per dygn\nMedlem 300 kr\nIcke medlem 350 kr\nTält\n300 kr, ej elplatser', [350, 350, 0]),
+             ('Husbilsplats med el: per dygn 300 kr, per vecka 1 800 kr', [300, 300, 0]), ('Ställplats Viken\nÖppet mars till oktober\nAvgift 220 kr/dygn\nEl +30 kr/dygn', [220, 220, 0]), ('Vi har ställplatser vid dammen.\nToalett och dusch finns.\n170 SEK/dygn.', [170, 170, 0]),
+             ('Med Husbilspasset kan du resa ut med din husbil på vägarna igen.\nSverige: 275 SEK/natt', None), ('Pris/natt\nHusbil utan el\n440 kr\nTält med bil\n400 kr\nTält utan bil\n250 kr', [440, 440, 0]), ('Ställplats 1-3\n300 kr per natt för golfande gäster som erlägger Greenfee avgift.\n400 kr per natt för icke golfare.', [400, 400, 0]),
+             ('Prislista\nCampingplatser\nSOMMAR: 320 kr utan ström och 370 kr med ström\nVINTER: 450kr/ natt ink el/ dusch', [320, 450, 0]), ('Ställplatser vid dammen\n275 kr/dygn\nFiskekort/ dag och person\n250 kr/dygn', [275, 275, 0]), ('Camping med el\nHögsäsong 2027: 445 kr per natt. 10 kWh/natt ingår i priset.', [445, 445, 2027]), ('Ställplats Hamnen\nBåtplats 150 kr/dygn\nPris: 120 kr per dag för fiskekort', None), ('Priser\nVårvinterplats 9900 kr\nVecka 8-11 525 kr/dygn exkl el', None)]
     far = [('NOK', 'Priser 2027\nBobil m/strøm: 400 kr pr. døgn\nTelt: 200 kr\nHytte: 900 kr', [400, 400, 2027], 0), ('NOK', 'Campingplass med strøm kr. 310 - 340,- pr. natt', [310, 340, 0], 0), ('NOK', 'Priser\ncampingvogn/ bobil kr. 390,- pr. døgn, telt kr. 350,- pr. døgn.', [390, 390, 0], 0),
            ('NOK', 'Bobil 300 kr per døgn\nVoksen 40 kr', None, 0), ('NOK', 'Bobil inkl. 2 personer 300 kr per døgn\nVoksen 40 kr', [300, 300, 0], 0), ('NOK', 'Nye bobiler, pris fra kr. 700.000,-', None, 0),
            ('DKK', 'Priser 2027\nPris pr. nat · Lavsæson · Højsæson\nVoksen\t95,00 kr.\t110,00 kr.\nBarn\t50 kr.\nPladsgebyr\t50,00 kr.\t80,00 kr.', [240, 300, 2027], 1), ('DKK', 'Autocamper 150 kr. pr. døgn', [150, 150, 0], 0), ('DKK', 'Pladsgebyr autocamper 80 kr. pr. nat', None, 0), ('DKK', 'Autocamper: 2 nætter 399 kr.', None, 0),
@@ -217,7 +244,7 @@ def selftest():
     fac = [('Servicehus med dusch och toalett.', ['shower', 'toilets']), ('Vi har tyvärr inga toaletter.', []), ('Stuga med wc och dusch finns.', []), ('Campingplats med el 300 kr', ['power_supply']),
            ('Tömning av latrin finns vid servicehuset.', ['sanitary_dump_station']), ('Möjlighet att tömma toalettkassett och fylla på färskvatten.', ['drinking_water', 'sanitary_dump_station']),
            ('Vi har idag ingen toalett eller dusch att erbjuda.', []), ('Tömmning av bärbar toalett kostar 20 kr', ['sanitary_dump_station']), ('Närmaste toalett finns 500 m från platsen.', []), ('Tyvärr kan vi inte erbjuda tömning av toalettank.', []), ('Faciliteter\nToaletter\nDuschar', ['shower', 'toilets']), ('Stugor\nDusch\nToalett', []),
-           ('Alla platser med och utan el för husbil', ['power_supply']), ('Laddning av elbil finns med el från oss', []), ('Får man duscha? Finns toalett?', []),
+           ('Alla platser med och utan el för husbil', ['power_supply']), ('Laddning av elbil finns med el från oss', []), ('Får man duscha? Finns toalett?', []), ('Drivmedel finns, och livsmedel i butiken.', []),
            ('We have showers, toilets and a dump station.', ['sanitary_dump_station', 'shower', 'toilets'])]
     fas = [('NOK', 'Servicebygg med dusj og toalett. Tømmestasjon for bobil.', ['sanitary_dump_station', 'shower', 'toilets']), ('NOK', 'Det er ikkje toalett her.', []), ('EUR', 'Maisema mahdollistaa tähtitaivaan esteettömän kokemisen.', []), ('NOK', 'Tømmestasjon for gråvann til bobil', []), ('NOK', 'Bad og toilet i servicebygningen, strøm på alle pladser til autocamper', ['power_supply', 'shower', 'toilets']),
            ('NOK', 'Alueella on suihkut, wc ja juomavesi sekä kemiallisen wc:n tyhjennys.', ['drinking_water', 'sanitary_dump_station', 'shower', 'toilets'])]

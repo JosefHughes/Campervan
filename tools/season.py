@@ -32,7 +32,7 @@ NOT = re.compile(r'\bwish\b|\b(ej|inte|icke|ikke|not|nicht|pas|niet|non|no|não|
 # "All year, but for a short winter break" is no promise in December
 SHUT = re.compile(r'vinterl[uå][kc]?[kn]|vinterstäng|vinterstengt|winterpause|winterschlie|winter (?:closure|break)', re.I)
 # Parts of a site, or things near it, with a season of their own
-PART = re.compile(r'(\bfires?\b|\beld|\bbirds?\b|fågel|pool|bad\b|bade|simhall|swim|schwimm|piscin|zwembad|uima|sauna|bastu|badstu|restaurang|restaurant|ristorante|ravintola|caf[eé]|kafé|kahvila|kiosk|kiosq|bistro|\bbar\b|pub\b|butik|lanthandel|naturbad|\bteos\b|sæsonlej|\blej[ea]\b|fastlæg|shop|kauppa|laden|winkel|tienda|loja|negozio|museum|golf|padel|tennis|lekplats|spielplatz|'
+PART = re.compile(r'(\bfires?\b|för läger|\bdagligen\b|\beld|\bbirds?\b|fågel|pool|bad\b|bade|simhall|swim|schwimm|piscin|zwembad|uima|sauna|bastu|badstu|restaurang|restaurant|ristorante|ravintola|caf[eé]|kafé|kahvila|kiosk|kiosq|bistro|\bbar\b|pub\b|butik|lanthandel|naturbad|\bteos\b|sæsonlej|\blej[ea]\b|fastlæg|shop|kauppa|laden|winkel|tienda|loja|negozio|museum|golf|padel|tennis|lekplats|spielplatz|'
                   r'recep|resep|rezeption|ricezione|vastaanotto|vandrarhem|vandrahem|vandrerhjem|gästhus|motel|hostel|hotel|hotell|färja|färge|færge|ferry|\broads?\b|centre|senter|center|sommerhus|sommarhus|vandland|leirsted|latrin|tømning|tömning|legeplads|lekeplass|mølle|sjömack|havnekontor|harbour office|brasserie|fähre|bokning|booking|buchung|spela |spille |spielen|sanitär|sanitet|föreningar|konferens|reserv|varaus|erbjud|angebot|tilbud|offer|korttids|helsäsong|säsongs[- ]?(?:plats|gäst|camp|pris|avgift|kort|besökare)|sesong[- ]?(?:plass|gjest|camp|pris|kort)|sæson[- ]?(?:plads|gæst|camp|pris|kort)|saison-?(?:platz|stellplatz|camper|gäste|preis)|seasonal|available|ledig|in (?:the )?winter|om vinteren|im winter|på vintern|leie av|leje af|uthyrning av|fastligger|dauer|kausipaik|uthyr|verleih|rental|kanot|kajak|kayak|båt|boat|cykel|bike|'
                   r'fisk|fish|angel|fångst|jakt|skid|ski\b|vattnet|water|vesi|dusch|shower|servicehus|servicebyg|sommarstug|sonntag|söndag|søndag|sunday|måndag|mandag|montag|monday|lördag|lørdag|saturday|samstag|fredag|friday|freitag|toalett|toilet|café|vecka|week|woche|telefon|phone|chatt|kundtj|'
                   # the pool, the shop, the desk and the rentals in French, Spanish, Italian, Dutch and German, and the homes of those who live there
@@ -53,6 +53,10 @@ GENERIC = set('camping campings camp campsite parque de do da dos das del la las
               'campingplats campingplass campingplads campingplatz stallplats husbil bobil stugby stugor hytter havsbad bad leirinta leirintaalue matkailualue caravan fritid turist turistanlegg och och'.split())
 
 
+# Words a name can start with that stand on any page
+PLAIN = {'stranden', 'havsbadet', 'gasthamnen', 'smabatshamnen', 'fritidsbyn', 'folkparken', 'badplatsen', 'stugbyn', 'centralen', 'kyrkbyn', 'hembygdsgarden', 'hembygdsgard', 'sjostrand', 'stationen', 'golfklubben', 'skogsgarden'}
+
+
 def fold(x):
     return unicodedata.normalize('NFKD', x).encode('ascii', 'ignore').decode().lower()
 
@@ -64,7 +68,10 @@ def names_it(text, name):
     t = fold(text)
     if not ws:  # a name of short or common words ("Rio-Mar", "Sol y Mar") must appear whole, spaced or joined
         return len(all_ws) >= 2 and len(''.join(all_ws)) >= 5 and bool(re.search(r'\b' + r'[ -]?'.join(all_ws) + r'\b', t))
-    return any(re.search(r'\b' + w + r'\b', t) for w in ws)
+    if any(re.search(r'\b' + w + r'\b', t) for w in ws): return True
+    # "Moraparkens Camping" is Moraparken, Ringsjöstrandscamping is Ringsjöstrands: but a web address in the text is no name, since a lapsed one is bought by anybody
+    t = re.sub(r'\S+\.(?:se|com|nu|net|org|eu|no|dk|fi|info)\b', ' ', t)
+    return any(re.search(r'\b' + w[:-1] + r's?(?:camping|bad(?:et)?|havsbad|strand)?\b', t) for w in ws if w[-1] == 's' and len(w) > 7 and w[:-1] not in PLAIN)
 
 
 def month(s):
@@ -133,7 +140,7 @@ def selftest():
     bad = [(t, want, got(t)) for t, want in cases if got(t) != want]
     for b in bad: print('FAIL', b)
     assert not bad and season('Museum. Öppet året runt', d) is None
-    assert names_it('Välkommen till Rörbäcks Camping', 'Rörbäcks camping') and not names_it('First Camp', 'Nora Camping')
+    assert names_it('Välkommen till Rörbäcks Camping', 'Rörbäcks camping') and not names_it('First Camp', 'Nora Camping') and names_it('Moraparken i Mora', 'Moraparkens Camping') and not names_it('sandskogenscamping.se: allt om camping', 'Sandskogens Camping')
     print('season selftest ok', len(cases))
 
 
