@@ -390,6 +390,7 @@ StillI18n({
     "Likely": "Wahrscheinlich",
     "Unchecked: map data only": "Ungeprüft: nur Kartendaten",
     "Campsite on the map": "Campingplatz laut Karte",
+    "On the map as a campsite, but nothing says vans can stay": "Auf der Karte als Campingplatz, aber nichts sagt, dass Wohnmobile bleiben dürfen",
     "Only in a business directory, not yet confirmed": "Nur in einem Firmenverzeichnis, noch nicht bestätigt",
     "Official register and its own website agree,": "Amtliches Register und eigene Website stimmen überein,",
     "Its website no longer works. Check that the place is still open before you drive there.": "Die Website funktioniert nicht mehr. Prüf, ob es den Platz noch gibt, bevor du hinfährst.",

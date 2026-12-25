@@ -9,7 +9,8 @@
   mapped as an area and as a point inside it), and Overture copies at a wrong address, however far away.
 Takes back the "own website" check where the page read is not the place's own (a chain's or an association's front page).
 Overture entries with a website but nothing that says camping are kept and tagged _dir (half were campsites): the app says
-"only in a business directory" instead of "overnight likely". build_data.py and merge_osm.py use the same rules; run
+"only in a business directory" instead of "overnight likely" (_dir 1). An unnamed campsite on the map that nothing says takes
+vans gets _dir 2, also unknown. build_data.py and merge_osm.py use the same rules; run
 this file to clean data/ in place without a rebuild. It also rewrites sleep.json and index.json from the tiles."""
 import json, re, os, glob, math
 BIZ = re.compile(r"vermietung|verleih|rental|\bsales\b|dealer|händler|\bhandel|vertrieb|zubehör|tillbehör|accessor|autohaus|werkstatt|verkstad|reparat|ausbau|leasing|\bhire\b|uthyrning|utleie|udlejning|vuokra|flytt|stadsbud|kontor|trading|shopping|melamine|\bbygg\b|immobil|(reisemobile|wohnmobile|caravans|campers|motorhomes|husbilar|bobiler)\s*(gmbh|ltd|e\.?k\.?|ab|as)?\.?$", re.I)
@@ -196,6 +197,16 @@ def iso(v):
 TENTS = re.compile(r'telt(plads|plass|lägret)|tältplats|teltta-?(ilu)?(alue|paikka)|zeltmöglichkeit', re.I)
 SHUT = re.compile(r'(?:Mo-Su )?(0[5-9]):\d\d-(1[6-9]|2[0-3]):\d\d')
 
+# An unnamed campsite on the map is mostly a clearing by a trail or a lake. These words in its description say who it is for.
+FORVAN = re.compile(r"(?<!de )\bcamph?ers?\b|campervan|motor ?home|caravan|wohnmobil|wohnwagen|stellplatz|husbil|husvagn|bobil|matkailuau|camping-?car|fourgon|\brv\b|\bvans?\b|кемпер|автодом|караван", re.I)
+FORTENT = re.compile(r"\btents?\b|палат|намет|çadır|zelte?\b|namiot|\btält|\btelt|teltta|\btenda|\btienda|bivak|bivouac", re.I)
+BYCAR = re.compile(r"\bcars?\b|\bauto|авто|машин|araba|vehicle|parking|voiture", re.I)
+def bare(r):
+    """An unnamed campsite with nothing that says a van may stay, or that anybody runs it: 1 in 7 'campsites' (December 2026)."""
+    g = r[4]; has = lambda *ks: any(g.get(k) not in (None, 'no', 'unknown') for k in ks)
+    return r[0] == 'camp' and not r[3] and g.get('tents') != 'no' and g.get('camp_site') not in ('standard', 'serviced', 'deluxe') and not FORVAN.search(g.get('description', '')) \
+        and not has('website', 'phone', '_reg', '_list', '_web', 'fee', 'charge', 'caravans', 'motorhome', 'capacity:caravans', 'power_supply', 'shower', 'sanitary_dump_station', 'internet_access')
+
 def tidy(r):
     """Fix fields any record can carry: unreadable check dates go, a web address used as the name moves to website, and a
     tent pitch or a car park closed at night never looks like a night for a van."""
@@ -207,6 +218,7 @@ def tidy(r):
                 if v and v <= TODAY: g[k] = v
                 else: del g[k]
         if r[0] == 'camp' and TENTS.search(r[3] or g.get('_at') or ''): g['tents'] = 'only'
+        if bare(r) and FORTENT.search(g.get('description', '')) and not BYCAR.search(g['description']): g['tents'] = 'only'
         if r[0] == 'mh' and not r[3] and not g.get('website') and g.get('fee') != 'yes' and SHUT.fullmatch(g.get('opening_hours', '')): g['overnight'] = 'no'
     if re.match(r'https?://', r[3] or ''):
         if g is not None and not g.get('website'): g['website'] = r[3]
@@ -237,7 +249,9 @@ def clean(rows):
             v = 'other' if _src(r) == 'ov' and junk(r[3]) else verdict(r)
             if v in ('other', 'closed'): drop.add(i)
             elif v == 'unconfirmed': r[4]['_dir'] = 1
-            elif isinstance(r[4] if len(r) > 4 else None, dict): r[4].pop('_dir', None)
+            elif isinstance(r[4] if len(r) > 4 else None, dict):
+                g = r[4]; g.pop('_dir', None)
+                if bare(r) and not g.get('_foot') and g.get('tents') != 'only' and g.get('caravans') != 'no' and g.get('backcountry') != 'yes': g['_dir'] = 2   # those are for tents already
         if i not in drop: keep.append(r)
     notown(keep)
     return keep, len(drop)

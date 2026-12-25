@@ -28,6 +28,9 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // A car park shut from 22 to 6 (Mölle, by Kullaberg) and a pitch named for tents (Abisko, Stora Sjöfallet) are never a night for a van.
   const no = await page.evaluate(async () => { const o = []; for (const [lat, lon] of [[56.2947, 12.4834], [68.2979, 18.7518], [67.3861, 18.3979]]) { await loadAround(lat, lon, 1); const p = [...POI.values()].find(p => C.TYPES[p.t]?.group === 'sleep' && hav(p, { lat, lon }) < .05); o.push(p ? overnightOf(p) + mayStay(p) : 'gone'); } return o; });
   check(no.join() === 'dayfalse,tentfalse,tentfalse', 'closed at night or for tents only, so never offered: ' + no);
+  // An unnamed campsite is no promise by itself (Råhultsgölen by Vaggeryd); one whose mapper wrote "Platz für ein Camper" is, and one for tents (Grundsjön by Sölvesborg) never.
+  const wild = await page.evaluate(async () => { const o = []; for (const [lat, lon] of [[57.5449, 14.2379], [57.559, 14.2506], [56.1282, 14.5864]]) { await loadAround(lat, lon, 1); const p = [...POI.values()].find(p => p.t === 'camp' && hav(p, { lat, lon }) < .05); o.push(p ? overnightInfo(p).flat()[0] + ' ' + mayStay(p) : 'gone'); } return o; });
+  check(wild.join() === 'unknown false,likely true,tent false', 'unnamed campsites answer only what the map says: ' + wild);
   // Abisko's own camp is for tents, and the hut camp at Abiskojaure has no road. In the Glaskogen
   // reserve only the campsite and its marked pitches take a van. Storforsen's campsite, drawn as an area on the map, is there.
   const at = await page.evaluate(async () => {

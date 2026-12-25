@@ -390,6 +390,7 @@ StillI18n({
     "Likely": "Waarschijnlijk",
     "Unchecked: map data only": "Niet gecontroleerd: alleen kaartgegevens",
     "Campsite on the map": "Camping op de kaart",
+    "On the map as a campsite, but nothing says vans can stay": "Op de kaart als camping, maar niets zegt dat campers er mogen staan",
     "Only in a business directory, not yet confirmed": "Alleen in een bedrijvengids, nog niet bevestigd",
     "Official register and its own website agree,": "Officieel register en eigen website komen overeen,",
     "Its website no longer works. Check that the place is still open before you drive there.": "De website werkt niet meer. Controleer of de plek nog bestaat voor je erheen rijdt.",
