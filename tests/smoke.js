@@ -263,6 +263,7 @@ for (const [name, device] of Object.entries(PHONES)) {
     await page.locator('#moreBtn').click(); check(await page.locator('#filters button').count() === 6 && await page.locator('#dial > button, #dial .tools button').count() <= 3, 'the map menu: six kinds of place, two tools');
     await page.locator('#filters button').first().click(); await page.waitForTimeout(300); check(await page.locator('#moreBtn.on').count() === 1, 'a dot on the button says the map is filtered');
     await page.locator('#filters button').first().click(); await page.locator('#dialX').click(); await page.waitForTimeout(400);
+    await page.locator('#moreBtn').click(); await page.locator('nav [data-v=journal]').click(); await page.waitForTimeout(500); check(await page.locator('#v-journal.on').count() === 1 && !await page.locator('#dial.open').count(), 'a tab tapped with the menu open opens at once'); await page.locator('nav [data-v=map]').click(); await page.waitForTimeout(400);
   }
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
   check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
