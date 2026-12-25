@@ -13,7 +13,7 @@ from html.parser import HTMLParser
 from collections import Counter, defaultdict
 from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from season import season, names_it
+from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
 from clean_places import forget
 
@@ -129,7 +129,7 @@ def get(url, tries=2):
 # A domain nobody uses, as its seller or web hotel says it, and names once a campsite's that now carry somebody else's
 # articles about camping, casinos or house prices (read by hand, 2026-12-25).
 PARKED = re.compile(r"hosted by one\.com|parked at loopia|this domain is for sale|the website is currently not available|hemsidan ej tillgänglig|det finns inget på den här domänen|homepage is not published|namebright - coming soon|^\s*no domain\s*$", re.I)
-RESOLD = {'byecamping.se', 'blattnickselecamping.se', 'citycamphalmstad.se', 'duseudde.se', 'eklundsnas.se', 'farstanashf.se', 'fnj.se', 'moosecamp.se', 'sandskogenscamping.se'}
+RESOLD = {'byecamping.se', 'blattnickselecamping.se', 'citycamphalmstad.se', 'dalabadetscamping.se', 'duseudde.se', 'eklundsnas.se', 'farstanashf.se', 'fnj.se', 'moosecamp.se', 'sandskogenscamping.se'}
 
 
 def nameless(host):
@@ -138,6 +138,12 @@ def nameless(host):
         try: socket.getaddrinfo(h.encode('idna').decode(), 443); return False
         except socket.gaierror as e: return e.errno in (socket.EAI_NONAME, getattr(socket, 'EAI_NODATA', -5))
     h = host.split(':')[0]; return no(h) and no(h[4:] if h.startswith('www.') else 'www.' + h)
+
+
+def its_site(text, name, host):
+    """Is this front page the place's own, or one that names it? More forgiving than names_it: "Håveruds Camping" is Håverud Camping, and e4anscamping.com is E4ans Camping's."""
+    ws = [w for w in re.findall(r'[a-z0-9]+', fold(name)) if len(w) >= 5 and w not in GENERIC]
+    return names_it(text, name) or len(fold(name)) > 6 and re.sub(r'\W', '', fold(name)) in re.sub(r'\W', '', host) or any(re.search(rf'\b{w}s?\b', fold(text)) for w in ws)
 
 
 def robots(host, scheme):
@@ -208,13 +214,13 @@ def check_host(host, urls, names, today, onsite={}):
             except urllib.error.HTTPError as e:  # the page is gone: the site's front page may still tell
                 if e.code not in (404, 410) or not rp.can_fetch(UA, front): raise
                 time.sleep(PAUSE); moved = True
-                if urllib.parse.urlsplit(u).path.strip('/') == '': raise
+                if urllib.parse.urlsplit(u).path.strip('/') == '' and not home: front = f'https://{host.removeprefix("www.") if host.startswith("www.") else "www." + host}/'
                 home = home or get(front); body, final = home
             time.sleep(PAUSE); down = 0
         except urllib.error.HTTPError as e: out[u] = {'gone': 1} if moved and e.code in (404, 410) else None; down = 0; continue
         except Exception: out[u] = None; down += 1; continue
         pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
-        if PARKED.search(body[:3000]) or PARKED.search(texts[0][:3000]) or moved and not all(names_it(texts[0], n) for n in names[u]): out[u] = {'gone': 1}; continue
+        if PARKED.search(body[:3000]) or PARKED.search(texts[0][:3000]) or moved and not all(its_site(texts[0], n, urllib.parse.urlsplit(final).netloc) for n in names[u]): out[u] = {'gone': 1}; continue
         for v in pages(pg.links, final)[:MOST - 1] if deep else ():
             if not rp.can_fetch(UA, v): continue
             try:
@@ -311,6 +317,7 @@ def selftest():
         raise urllib.error.HTTPError(u, 500 if 'e.se' in u else 404, '', {}, None)
     nameless, robots = lambda h: h == 'c.se', lambda h, s: type('R', (), {'can_fetch': lambda *a: True})()
     ask = lambda u: check_host(u.split('/')[2], [u], {u: {'Rörbäcks Camping'}}, date(2026, 12, 25))[u]
+    assert its_site('Meny Håveruds Camping', 'Håverud Camping', 'hif.se') and its_site('Hem', 'E4ans Camping', 'e4anscamping.com') and not its_site('Kommunens camping', 'Boda Camping', 'emmaboda.se')
     got = [ask(u) for u in ('https://a.se/', 'https://a.se/old', 'https://b.se/', 'https://c.se/', 'https://d.se/old', 'https://f.se/', 'https://e.se/')]
     get, nameless, robots, PAUSE = real
     assert got == [{}, {'site': 'https://a.se/'}, {'gone': 1}, {'gone': 1}, {'gone': 1}, {'gone': 1}, None], got

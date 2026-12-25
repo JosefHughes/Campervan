@@ -15,30 +15,19 @@ hosts = defaultdict(list)
 for u in where:
     h = urllib.parse.urlsplit(u).netloc.lower()
     if h and not W.SKIP.search(h): hosts[h].append(u)
-res = {}; on = {u: 'SEK' for u in where}
+res = {}; on = {u: 'SEK' for u in where}; why = {}
+real = W.get
+def get(u, tries=2):
+    try: return real(u, tries)
+    except Exception as e: why[u] = f'{type(e).__name__}: {e}'[:100]; raise
+W.get = get
 with cf.ThreadPoolExecutor(48) as ex:
     for x in cf.as_completed([ex.submit(W.check_host, h, us, where, date.today(), on) for h, us in hosts.items()]):
         try: res.update(x.result())
         except Exception as e: print('host failed', repr(e))
-def guess(u):
-    h = urllib.parse.urlsplit(u).netloc.lower().removeprefix('www.'); stems = {h.rsplit('.', 1)[0]}; out = []
-    for n in where[u]:
-        ws = [w for w in re.findall('[a-z0-9]+', fold(n)) if w not in ('och', 'and', 'ab', 'hb')]
-        if ws: stems |= {''.join(ws), '-'.join(ws), ''.join(ws[:2]), ws[0] + 'camping', ws[0].rstrip('s') + 'camping', ws[0] + 'scamping'}
-    for st in stems:
-        for tld in ('se', 'com', 'nu', 'eu', 'net'):
-            c = f'{st}.{tld}'
-            if '.' in st or c == h or len(st) < 6 or W.nameless(c): continue
-            for sch in ('https', 'http'):
-                try: b, fin = W.get(f'{sch}://{c}/', 1)
-                except Exception as e: continue
-                pg = W.Page(); pg.feed(b); t = re.sub(r'\s+', ' ', ''.join(pg.out)); out.append([c, fin, any(names_it(t, n) for n in where[u]), t[:500]]); break
-    return u, out
-dead = [u for u, v in res.items() if v and v.get('gone')]
-with cf.ThreadPoolExecutor(48) as ex: g = dict(ex.map(guess, dead))
-look = {}
-for u in ('http://www.dalabadetscamping.se/', 'http://www.yttermalungscamping.se/', 'http://www.vnf-camping.se/', 'https://www.angstacamping.se/', 'http://www.jetfloat.nu/'):
-    try: b, fin = W.get(u); pg = W.Page(); pg.feed(b); look[u] = [fin, re.sub(r'\s+', ' ', ''.join(pg.out))[:900]]
+look = {}; g = {u: why.get(u, 'not tried') for u, v in res.items() if v is None}
+for u in ('https://ystadcamping.se/', 'https://www.ystadcamping.se/', 'https://www.sodertalje.se/kultur-och-fritid/natur-och-friluftsliv/farstanas-camping/', 'https://www.sodertalje.se/kultur-och-fritid/natur-och-friluftsliv/farstanas-camping/priser-och-oppettider', 'https://firstcamp.se/', 'https://firstcamp.se/destinationer', 'https://www.krokomsvikenscamping.com/', 'https://krokomvikenscamping.se/', 'https://www.norrkoping.se/', 'https://sandnasetcamping.eu/', 'https://broaslattsgard.se/', 'https://skabram.se/', 'https://www.bodastation.se/'):
+    try: b, fin = real(u); pg = W.Page(); pg.feed(b); look[u] = [fin, re.sub(r'\s+', ' ', ''.join(pg.out))[:900], [h for h, _ in pg.links if h and 'destination' in h] if 'firstcamp' in u else []]
     except Exception as e: look[u] = repr(e)
 b = base64.b64encode(zlib.compress(json.dumps([{u: v for u, v in res.items()}, g, look]).encode(), 9)).decode()
 for i in range(0, len(b), 4000): print('@@' + b[i:i + 4000])
