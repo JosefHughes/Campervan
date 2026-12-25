@@ -393,6 +393,7 @@ StillI18n({
     "Local rule:": "Lokale regel:",
     "Rest area rule:": "Regel voor rustplaatsen:",
     "Trafikverket, up to 24 h unless signed": "Trafikverket, tot 24 uur tenzij anders aangegeven",
+    "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, slapen in een geparkeerd busje mag tenzij anders aangegeven",
     "NAF, usually up to one day unless signed": "NAF, meestal tot één dag tenzij anders aangegeven",
     "toilets": "toiletten",
     "Public toilet # m away": "Openbaar toilet op # m",

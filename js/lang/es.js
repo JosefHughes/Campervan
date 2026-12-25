@@ -658,6 +658,7 @@ StillI18n({
     "Local rule:": "Norma local:",
     "Rest area rule:": "Norma de áreas de descanso:",
     "Trafikverket, up to 24 h unless signed": "Trafikverket, hasta 24 h salvo señal contraria",
+    "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, dormir en una furgoneta aparcada está permitido salvo señal contraria",
     "NAF, usually up to one day unless signed": "NAF, normalmente hasta un día salvo señal contraria",
     "toilets": "aseos",
     "Public toilet # m away": "Aseo público a # m",

@@ -96,6 +96,7 @@ function overnightInfo(p) {
   if (no > yes) return ['day', byWho(said('no'))]; if (yes) return ['yes', byWho(said('yes'))];
   const g = p.g || {};
   if (g.overnight === 'no' || g.maxstay === '0') return ['day', tagTxt(g, 'overnight')];
+  if (/^(\d+ ?min|[1-7] ?h)/.test(g.maxstay)) return ['day', tagTxt(g, 'maxstay')]; // "3 hours", "15 minutes": no night
   if (['private', 'no', 'members'].includes(g.access)) return ['private', edTxt(g)];
   if (p.t === 'camp' && (g._foot || tentOnly(g))) return ['tent', g._foot ? ['No road on the map leads here'] : tagTxt(g, 'tents')]; // _foot: tools/roadless.py
   if (g.overnight === 'yes') return ['yes', edTxt(g)];
@@ -115,7 +116,9 @@ function overnightInfo(p) {
 }
 // Rest areas: countries whose road authority (or national motoring club) says a night is fine unless signed. Checked 2026-12-20:
 // trafikverket.se/rastplatser ("högst 24 timmar"), naf.no ("rett til å parkere og overnatte på rasteplasser", usually one day).
-const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'NAF, usually up to one day unless signed'};
+// Denmark, checked 2026-12-25: Plan- og Landdistriktsstyrelsen's motorhome leaflet (plst.dk, "permitted, while parked, to rest in the
+// sleeping area"; same parking rules as any car, no tables or awnings) and the transport minister's answer REU 1343 (7 Jul 2025).
+const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'NAF, usually up to one day unless signed', Denmark: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed'};
 // Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked,
 // border]. Border: a municipality's or national park's own outline, [lon, lat] corners (tools/town_borders.py); without one the circle counts.
 // kind "night": no nights on streets outside motorhome areas; "park": none outside campsites; "cap": allowed with limits.

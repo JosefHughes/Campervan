@@ -289,6 +289,10 @@ for (const [name, device] of Object.entries(PHONES)) {
   const rest = await page.evaluate(async () => { await countriesReady; const se = {k: 'r1', t: 'rest', lat: 59.3, lon: 18.1, g: {_wc: 60, _pub: 1}}, off = {k: 'r3', t: 'rest', lat: 59.3, lon: 18.1, g: {}}, es = {k: 'r2', t: 'rest', lat: 40.4, lon: -3.5, g: {_pub: 1}};
     return [overnightInfo(se)[0], overnightInfo(se)[1].join(' '), feeInfo(se)[0], overnightOf(off), feeInfo(off)[0] || '-', overnightOf(es)].join('|'); });
   check(rest === 'likely|Rest area rule: Trafikverket, up to 24 h unless signed|free|unknown|-|unknown', 'a Swedish rest area on a state road is likely OK by the official rule and free, others stay unknown: ' + rest);
+  // Denmark's own words: sleeping in a parked van is allowed; a posted stay of a few hours or minutes means no night anywhere.
+  const dk = await page.evaluate(() => [{k: 'r4', t: 'rest', lat: 56.49, lon: 9.43, g: {_pub: 1}}, {k: 'r5', t: 'rest', lat: 56.49, lon: 9.43, g: {_pub: 1, maxstay: '3 hours'}}, {k: 'r6', t: 'mh', lat: 59.3, lon: 18.1, g: {maxstay: '15 minutes'}}, {k: 'r7', t: 'mh', lat: 59.3, lon: 18.1, g: {maxstay: '24 hours'}}]
+    .map(p => overnightInfo(p).flat().join(' ')).join(' | '));
+  check(dk === 'likely Rest area rule: Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed | day OpenStreetMap | day OpenStreetMap | likely Motorhome area on the map', 'a Danish main-road rest area is likely by the Danish rule, a stay of hours or minutes is day only: ' + dk);
   // Swedish municipalities' and national parks' own rules: a night ban makes a car park day only, a ban on camping is told but never read as a
   // ban on sleeping, a park's ban also covers its motorhome bays, and no rule crosses its border or shows on a campsite.
   const own = await page.evaluate(() => { const at = (t, lat, lon, amenity) => { const p = {k: 't' + lat, t, lat, lon, g: amenity ? {amenity} : {}}, [ov, by] = overnightInfo(p); return [ov, by.at(-1), ruleFor(p)?.[0] || '-'].join('/'); };
