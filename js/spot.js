@@ -100,15 +100,17 @@ function sparseAt(p) {
   return true;
 }
 const allYear = p => !!openMonths(p)?.every(Boolean);
-// Is it open now? [answer, colour, source, quote, links] from its own website or the map; in winter a campsite that says nothing gets
-// a plain "not known" with the way to ask. A road closed for winter goes before all of it. Nothing to say: null.
+// Is it open now? [answer, colour, source, quote, links] from its own website or the map; a campsite that says nothing gets a plain
+// "not known" with the way to ask: always in winter, in summer only once we have looked for the dates. A road closed for winter goes
+// before all of it. Nothing to say: null.
 const cutTxt = p => { const e = p.g._cut[1]; return `Road closed for winter, usually until ${MON[(e / 100 | 0) - (e % 100 < 30)]}`; };
 function openRow(p) {
   if (cutNow(p)) return [cutTxt(p), 'var(--bad)', ['Usual dates. They move with the snow.'], '', `<a class="tap" href="${esc(p.g._cut[2])}" target="_blank" rel="noopener">Source</a>`];
   const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w === g._list ? listTxt(w) : w.t ? ['Its own website, checked', monTxt(w.t)] : edTxt(g);
-  if (s === null || o && !o.some(Boolean)) return null;
-  const web = siteOf(g), tel = g.phone?.split(/[;,/]/)[0].trim(), ask = s === 1 ? '' : [tel && `<a class="tap" href="tel:${esc(tel.replace(/[^+\d]/g, ''))}" translate="no">${esc(tel)}</a>`, web && `<a class="tap" href="${esc(web)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
-  if (s === -1) return ['Winter opening: not known yet', 'var(--gold)', ['Many campsites close for winter. Ask before you drive there.'], '', ask];
+  const saw = !o && p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !communityOk(p.k) && (g._ask || g._web); // looked for the dates and found none
+  if (s === null && !saw || o && !o.some(Boolean)) return null;
+  const web = siteOf(g) || g._ask?.u, tel = g.phone?.split(/[;,/]/)[0].trim(), ask = s === 1 ? '' : [tel && `<a class="tap" href="tel:${esc(tel.replace(/[^+\d]/g, ''))}" translate="no">${esc(tel)}</a>`, web && `<a class="tap" href="${esc(web)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
+  if (!o) return [s ? 'Winter opening: not known yet' : 'Opening dates: not known yet', s ? 'var(--gold)' : 'var(--mute)', [...saw ? ['We looked and found no opening dates.', monTxt(saw.t)] : [], ...s ? ['Many campsites close for winter. Ask before you drive there.'] : []], '', ask];
   if (o.every(Boolean)) return ['Open all year', 'var(--good)', src, w.oq || w.q];
   let a = o.findIndex((x, i) => x && !o[(i + 11) % 12]), b = a; while (o[(b + 1) % 12]) b = (b + 1) % 12;
   return s ? [`Open ${MON[a]} to ${MON[b]}`, 'var(--good)', src, w.oq || w.q] : [`Likely closed in ${MON[m]}. Usually open ${MON[a]} to ${MON[b]}`, 'var(--bad)', src, w.oq || w.q, ask];

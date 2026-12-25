@@ -798,6 +798,7 @@ StillI18n({
     "Season:": "Stagione:",
     "Official register and its own website agree,": "Il registro ufficiale e il suo sito concordano,",
     "Its website no longer works. Check that the place is still open before you drive there.": "Il suo sito web non funziona più. Controlla che il posto sia ancora aperto prima di andarci.",
+    "Opening dates: not known yet": "Date di apertura: non ancora note", "We looked and found no opening dates.": "Abbiamo cercato, ma non abbiamo trovato date di apertura.",
     "Winter opening: not known yet": "Apertura invernale: non ancora nota", "Many campsites close for winter. Ask before you drive there.": "Molti campeggi chiudono d'inverno. Chiedi prima di andarci.", "may be closed in winter": "forse chiuso in inverno", "It may be closed for winter. Ask before you drive there.": "Potrebbe essere chiuso per l'inverno. Chiedi prima di andarci.",
     "Is something wrong? Verify it.": "Qualcosa non va? Verificalo.",
     "Listed by": "Segnalato da",

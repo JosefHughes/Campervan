@@ -34,6 +34,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     for (const [k, q] of Object.entries(g._web?.has || {})) if (g[k] !== 'yes' || !q || q.length > 145) fail(`${f}: ${name} ${k} from its website has no tag or no sentence`);
     if (g._reg && !(DATE.test(g._reg.t) && g._reg.t <= TODAY && g._reg.w && g._reg.s)) fail(`${f}: ${name} register match incomplete`);
     if (g._foot && (t !== 'camp' || g._foot < 300 || g._list || g._reg || ['yes', 'designated'].includes(g.motorhome) || g.caravans === 'yes')) fail(`${f}: ${name} is said to have no road, yet takes vans`);
+    if (g._ask && !(t === 'camp' && DATE.test(g._ask.t) && g._ask.t <= TODAY && (!g._ask.u || /^https:/.test(g._ask.u)))) fail(`${f}: ${name} has a wrong note that we looked for its season`);
     if (g._list) { n.list++; if (!(DATE.test(g._list.t) && g._list.t <= TODAY && g._list.w && /^https:/.test(g._list.u) && (t === 'mh' || t === 'camp') && g._list.has.every(k => g[k]))) fail(`${f}: ${name} listing incomplete`); }
     // Put right by hand in December 2026: it costs 150 SEK though the map said free, and "open all year" was said of another First Camp.
     if (name === 'Vistorps hamn' && !(g.fee === 'yes' && g.charge === '150 SEK') || name === 'First Camp Vadstena' && ((g._web || {}).all || (g._list || {}).all)) fail(`${f}: ${name} has its old wrong answer back`);

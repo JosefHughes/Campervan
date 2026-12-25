@@ -165,7 +165,7 @@
 {"name": "Fide Äventyrsby", "lat": 57.092, "lon": 18.3011, "by": "fideparken.com", "page": "https://www.fideparken.com/naturcamping", "own": 1, "tags": {"toilets": "yes", "shower": "yes", "power_supply": "yes", "website": "https://www.fideparken.com/"}},
 {"name": "Ställplats Falu gruva", "lat": 60.6021, "lon": 15.6144, "by": "Visit Dalarna", "page": "https://www.visitdalarna.se/en/accommodation/facility/motorhome-parking-falu-gruva-camping-falun", "tags": {"toilets": "yes", "shower": "yes", "power_supply": "no", "sanitary_dump_station": "no", "capacity": "27"}, "within": 60},
 {"name": "Ställplats Kinnekulle", "lat": 58.6315, "lon": 13.442, "by": "hallekisbatklubb.se", "page": "https://www.hallekisbatklubb.se/stallplats.html", "own": 1, "tags": {"fee": "yes", "charge": "125–150 SEK", "toilets": "yes", "shower": "yes", "power_supply": "yes"}},
-{"name": "Glaskogens Camping, Lenungshammar", "lat": 59.5109, "lon": 12.367, "by": "glaskogen.se", "page": "https://www.glaskogen.se/en/camping/", "own": 1, "tags": {"fee": "yes", "charge": "230–440 SEK", "toilets": "yes", "shower": "yes", "power_supply": "yes"}},
+{"name": "Glaskogens Camping, Lenungshammar", "lat": 59.5109, "lon": 12.367, "by": "glaskogen.se", "page": "https://www.glaskogen.se/en/camping/", "own": 1, "all": 1, "tags": {"fee": "yes", "charge": "230–440 SEK", "toilets": "yes", "shower": "yes", "power_supply": "yes"}},
 {"name": "Sala Silvergruva", "lat": 59.9085, "lon": 16.5763, "by": "salasilvergruva.se", "page": "https://www.salasilvergruva.se/boende/", "own": 1, "tags": {"overnight": "no"}},
 {"name": "Paradiset på Kulla", "lat": 56.2617, "lon": 12.5909, "by": "Höganäs kommun", "page": "https://www.hoganas.se/boende-trafik--miljo/trafik/parkering/parkering-och-stallplats-for-husbilar/paradiset-pa-kulla.html", "tags": {"toilets": "yes", "shower": "yes", "drinking_water": "yes", "power_supply": "yes", "sanitary_dump_station": "yes", "capacity": "50"}},
 {"name": "Stora Stenbrottet", "lat": 58.6103, "lon": 13.393, "by": "Turistrådet Västsverige", "page": "https://www.vastsverige.com/lackokinnekulle/produkter/husbilsparkering-stora-stenbrottet/", "tags": {"fee": "yes", "charge": "100 SEK"}},
@@ -415,5 +415,23 @@
 {"name": "Sandaholms Restaurang o Camping", "lat": 59.3587, "lon": 12.2817, "by": "SCR Svensk Camping", "page": "https://camping.se/en/camping/3295/Sandaholm-Restaurang-Camping", "within": 30, "open": [4, 9], "tags": {"sanitary_dump_station": "yes", "power_supply": "yes"}},
 {"name": "Yxningens Camping", "lat": 58.2819, "lon": 16.4633, "by": "SCR Svensk Camping", "page": "https://camping.se/en/camping/2636/Yxningens-Camping", "within": 30, "open": [4, 9], "tags": {"toilets": "yes", "shower": "yes", "sanitary_dump_station": "yes", "power_supply": "yes"}},
 {"name": "Hanatorps Camping", "lat": 57.474, "lon": 12.7042, "by": "SCR Svensk Camping", "page": "https://camping.se/en/camping/2906/Hanatorps-Camping", "within": 30, "open": [4, 9], "tags": {"website": "https://www.hanatorp.se/", "toilets": "yes", "shower": "yes", "sanitary_dump_station": "yes", "power_supply": "yes"}},
-{"name": "Alholmens Camping and Stugby", "lat": 56.1532, "lon": 14.6737, "by": "SCR Svensk Camping", "page": "https://camping.se/en/camping/2779/Alholmens-Camping-Stugby", "within": 30, "open": [1, 11], "tags": {"toilets": "yes", "shower": "yes", "sanitary_dump_station": "yes", "power_supply": "yes"}}
-]}
+{"name": "Alholmens Camping and Stugby", "lat": 56.1532, "lon": 14.6737, "by": "SCR Svensk Camping", "page": "https://camping.se/en/camping/2779/Alholmens-Camping-Stugby", "within": 30, "open": [1, 11], "tags": {"toilets": "yes", "shower": "yes", "sanitary_dump_station": "yes", "power_supply": "yes"}},
+{"name": "Tivedstorp", "lat": 58.7589, "lon": 14.5985, "by": "tivedstorp.se", "page": "https://www.tivedstorp.se/talt-husbil-campervan/", "own": 1, "within": 30, "wrong": ["website"], "tags": {"website": "https://www.tivedstorp.se/", "toilets": "yes", "power_supply": "yes"}}
+],
+"silent": {"t": "2026-12-25", "at": [
+[55.3917, 14.1099, "https://www.solans.se/stallplatser/"],
+[61.6512, 12.7598, ""],
+[61.5943, 12.4969, ""],
+[58.7589, 14.5985, "https://www.tivedstorp.se/oppettider/"],
+[65.0629, 14.8032, "https://visitvilhelmina.com/produkt/klimpfjall-camping/"],
+[58.7964, 17.41, ""],
+[58.7179, 17.1579, ""],
+[55.5945, 14.3103, ""],
+[55.6066, 14.2344, "https://ekogarden.org/"],
+[56.2376, 16.4539, "https://ottenbyvandrarhem.se/en/nya-priser-engelska/"],
+[57.0323, 18.2564, "https://www.naturkartan.se/en/gotlands-lan/burgsviks-camping"],
+[56.0788, 13.3048, ""],
+[58.3922, 13.5788, "https://www.axvallsif.se/?SID=50223"],
+[63.1835, 13.1232, ""],
+[65.857, 20.3951, ""]
+]}}
