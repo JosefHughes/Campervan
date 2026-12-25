@@ -213,11 +213,6 @@ function noFit(p) {
   if (s.vLen >= 6 && g.motorhome === 'no') return 'No motorhomes allowed';
   return '';
 }
-// Double XP where the map is thin: fewer than 3 traveller checks within 25 km in the last 90 days.
-function sparseAt(p) {
-  let n = 0; for (const rs of COMM.reports.values()) for (const r of rs) if (Date.now() - Date.parse(r.created_at) < 90 * 864e5 && hav(p, r) < 25 && ++n >= 3) return false;
-  return true;
-}
 function communityOk(k) { const rs = COMM.reports.get(k) || []; return rs.filter(r => r.overnight === 'yes' && Date.now() - Date.parse(r.created_at) < 90 * 864e5).length; }
 async function reportsIn(bx) {
   for (const r of await window.StillSync?.reportsIn(bx) || []) { const a = COMM.reports.get(r.spot_key) || []; if (!a.some(x => x.created_at === r.created_at && x.author === r.author)) a.push(r); COMM.reports.set(r.spot_key, a); }

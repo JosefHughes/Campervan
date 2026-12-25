@@ -95,6 +95,11 @@ function facts(g, stay) {
   if (KIDTXT[g._kid]) out.push(`<span class="yes">${KIDTXT[g._kid]}</span>`);
   return out.sort((a, b) => a.includes('class="no"') - b.includes('class="no"')).join('');
 }
+// Double XP where the map is thin: fewer than 3 traveller checks within 25 km in the last 90 days.
+function sparseAt(p) {
+  let n = 0; for (const rs of COMM.reports.values()) for (const r of rs) if (Date.now() - Date.parse(r.created_at) < 90 * 864e5 && hav(p, r) < 25 && ++n >= 3) return false;
+  return true;
+}
 // Is it open now? [answer, colour, source, quote, links] from its own website or the map; in winter a campsite that says nothing gets
 // a plain "not known" with the way to ask. A road closed for winter goes before all of it. Nothing to say: null.
 const cutTxt = p => { const e = p.g._cut[1]; return `Road closed for winter, usually until ${MON[(e / 100 | 0) - (e % 100 < 30)]}`; };
