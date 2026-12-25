@@ -100,6 +100,7 @@ function sparseAt(p) {
   let n = 0; for (const rs of COMM.reports.values()) for (const r of rs) if (Date.now() - Date.parse(r.created_at) < 90 * 864e5 && hav(p, r) < 25 && ++n >= 3) return false;
   return true;
 }
+const allYear = p => !!openMonths(p)?.every(Boolean);
 // Is it open now? [answer, colour, source, quote, links] from its own website or the map; in winter a campsite that says nothing gets
 // a plain "not known" with the way to ask. A road closed for winter goes before all of it. Nothing to say: null.
 const cutTxt = p => { const e = p.g._cut[1]; return `Road closed for winter, usually until ${MON[(e / 100 | 0) - (e % 100 < 30)]}`; };

@@ -200,10 +200,9 @@ function openIn(p, m = new Date().getMonth()) {
   const o = openMonths(p), g = p.g || {}; if (o) return o[m] ? 1 : 0;
   return (m >= 10 || m <= 2) && (/^yes/.test(g.seasonal || '') || p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !p.mine) && !communityOk(p.k) ? -1 : null;
 }
-// On a mountain road shut for the winter (tag _cut: [first day, last day, source], days as month * 100 + day)? Another month is asked for its middle.
+// On a road shut for winter (tag _cut: [first, last, source], month * 100 + day)? Another month counts by its 15th.
 const cutNow = (p, m) => { const n = new Date(), i = n.getMonth(); return !!p.g?._cut && closedIn(p.g._cut, ((m ?? i) + 1) * 100 + ((m ?? i) === i ? n.getDate() : 15)); };
 const closedNow = (p, m) => cutNow(p, m) || openIn(p, m) === 0 && !communityOk(p.k);
-const allYear = p => !!openMonths(p)?.every(Boolean);
 // Vehicle fit: a reason the van won't fit, or '' (unknown limits count as fitting).
 const metres = v => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/.exec(v || ''); return m ? +m[1].replace(',', '.') : 0; };
 function noFit(p) {
