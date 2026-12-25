@@ -30,8 +30,9 @@ HUT = re.compile(r'^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|rastst
 # EcoAdventure guides from Säfsen; its listing sat at the Fulufjället entrance, where staying the night is forbidden.
 OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic|^ecoadventure\.se$", re.I)
 # Listings looked up by hand and found wrong, by name and latitude: a copy of Näsets Camping (Idre) by Furudal and of Kronocamping
-# (Lidköping) in Göteborg, two that are no campsite, and Brålanda, whose own website says it has closed.
-WRONG = {('Näsets Camping Idre', 61.2), ('Kronocamping', 57.6), ('QVC Recommend', 56.7), ('Dalabadets Tennisbanor', 55.4), ('Brålandabadet', 58.6)}
+# (Lidköping) in Göteborg, two that are no campsite, Brålanda, whose own website says it has closed,
+# Storsjöstrand's twin, a glamping place and one that only lets pitches by the year.
+WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2), ('Kronocamping', 57.6), ('QVC Recommend', 56.7), ('Dalabadets Tennisbanor', 55.4), ('Brålandabadet', 58.6), ('Farmor Emmas', 56.5), ('Trillevallens Husvagnscamping', 63.3)}
 # Websites that are not one place's own: associations, guides, booking and social sites.
 GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|campcation\.com|campio\.no|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
 YES = {'yes', 'designated', 'customers', 'public'}
