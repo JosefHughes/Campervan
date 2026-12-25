@@ -21,7 +21,7 @@ fs.writeFileSync(path.join(T, 'found.json'), JSON.stringify([
   [18.9, 59.45, {highway: 'rest_area', _ed: '2026-05-01'}],                  // gets the public toilet next to it
   [-3.5, 40.4, {highway: 'rest_area', _ed: '2026-05-01'}],                   // Spain: not in reach yet
 ]));
-fs.writeFileSync(path.join(T, 'data/t/59_18.json'), JSON.stringify([...tile, ['wc', 18.9008, 59.4503, '']]));
+fs.writeFileSync(path.join(T, 'data/t/59_18.json'), JSON.stringify([...tile, ['wc', 18.9008, 59.4503, ''], ['wc', 18.3008, 59.3003, ''], ['wc', 18.1008, 59.3003, '', {access: 'private'}]]));
 execFileSync('python3', [path.join(T, 'tools/merge_osm.py'), path.join(T, 'found.json')], {stdio: 'inherit'});
 const out = JSON.parse(fs.readFileSync(path.join(T, 'data/t/59_18.json')));
 const fails = [], ok = (c, m) => c || fails.push(m);
@@ -33,8 +33,9 @@ ok(out.filter(r => r[0] === 'camp' || r[0] === 'mh').length === 3, 'duplicates a
 ok(out.filter(r => r[0] === 'rest').length === 2 && out.find(r => r[0] === 'rest').at(-1) > 0, 'rest areas in reach are added as sleep spots with a rank');
 ok(!fs.existsSync(path.join(T, 'data/t/40_-4.json')), 'rest areas outside the reached countries wait');
 execFileSync('python3', [path.join(T, 'tools/toilets.py')], {stdio: 'ignore'});
-const wcd = JSON.parse(fs.readFileSync(path.join(T, 'data/t/59_18.json'))).filter(r => r[0] === 'rest').map(r => r[4]._wc);
+const wct = JSON.parse(fs.readFileSync(path.join(T, 'data/t/59_18.json'))), wcd = wct.filter(r => r[0] === 'rest').map(r => r[4]._wc), wcc = n => wct.find(r => r[3] === n)[4]._wc;
 ok(wcd.includes(60) && wcd.includes(undefined), 'a rest area 60 m from a public toilet is marked, one without stays unmarked');
+ok(wcc('Mapped camp') === 60 && wcc('Overture camp') === undefined, 'a campsite is marked too, but never for a private toilet');
 // The map's zoomed-out spots (data/ov.json) say exactly what data/sleep.json says, in the fixture and in the real data.
 const unpack = ({t, a, o, g}) => { let la = 0, lo = 0; const gs = new Set(g); return a.map((d, i) => [{m: 'mh', r: 'rest'}[t[i]] || 'camp', (lo += o[i]) / 1000, (la += d) / 1000, gs.has(i)]); };
 const same = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 'data', f))), key = r => [r[0], Math.round(r[1] * 1000), Math.round(r[2] * 1000), !!r[3]].join();

@@ -663,7 +663,7 @@ StillI18n({
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, dormire in un van parcheggiato è consentito salvo cartelli contrari",
     "NAF, usually up to one day unless signed": "NAF, di solito fino a un giorno salvo cartelli contrari",
     "toilets": "bagni",
-    "Public toilet # m away": "Bagno pubblico a # m",
+    "Toilet # m away": "Bagno a # m",
     "Rate this place:": "Valuta questo luogo:",
     "Silver": "Argento",
     "Bronze": "Bronzo",

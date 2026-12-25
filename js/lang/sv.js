@@ -434,7 +434,7 @@ StillI18n({
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, att sova i en parkerad bil är tillåtet om inget annat är skyltat",
     "NAF, usually up to one day unless signed": "NAF, oftast högst ett dygn om inget annat är skyltat",
     "toilets": "toaletter",
-    "Public toilet # m away": "Offentlig toalett # m bort",
+    "Toilet # m away": "Toalett # m bort",
     "Rate this place:": "Betygsätt platsen:",
     "Silver": "Silver",
     "Bronze": "Brons",

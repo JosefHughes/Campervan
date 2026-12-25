@@ -47,7 +47,7 @@ function feeInfo(p) {
   if (p.t === 'rest' && g._pub && !g.fee) return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }
-// Toilets on site, or a mapped public toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night.
+// Toilets on site, or a mapped toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night.
 const hasWc = g => YES.has(g.toilets) || g._wc != null;
 // Medals for sights (Josef 2026-12-20), only from travellers' own 1-5 star ratings given when they slept within 15 km:
 // latest per traveller in two years, five raters or more. Gold 4.5+, silver 4+, bronze 3.5+. Never seeded or guessed.
@@ -83,7 +83,7 @@ function facts(g, stay) {
   const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
   if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
   for (const [l, k] of BASICS) if (!stay || !/^(no|unknown|\d.*|cee.*)$/.test(g[k] || 'no') && !YES.has(g[k])) yn(k, l === 'Dump' ? 'Dump station' : l); // a place to sleep answers these at the top (basics)
-  if (g._wc != null && !YES.has(g.toilets)) out.push(`<span class="yes">Public toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
+  if (g._wc != null && !YES.has(g.toilets)) out.push(`<span class="yes">Toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
   yn('motorhome', 'Motorhomes'); yn('caravans', 'Caravans'); yn('tents', 'Tents'); yn('fireplace', 'Fire pit'); yn('bin', 'Bins'); yn('quiet', 'Quiet'); yn('flat', 'Flat');
   if (g.wheelchair) out.push({yes: '<span class="yes">Wheelchair accessible</span>', designated: '<span class="yes">Wheelchair accessible</span>', limited: '<span>Partly wheelchair accessible</span>', no: '<span class="no">Not wheelchair accessible</span>'}[g.wheelchair] || '');
   if (g.camp_site) out.push(`<span>${esc({basic: 'Basic site', standard: 'Standard site', serviced: 'Serviced site', deluxe: 'Deluxe site'}[g.camp_site] || g.camp_site)}</span>`);
