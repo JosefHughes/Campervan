@@ -39,6 +39,13 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     return [await say(68.3515, 18.8336), await say(68.2865, 18.5903), townAt({ lat: 59.49, lon: 12.41 })?.[0], await first(65.8567, 20.4239)];
   });
   check(at.join() === 'tent: Listed by,tent: No road on the map leads here,Glaskogen Nature Reserve,Storforsen camping', 'tents only at Abisko and Abiskojaure, a rule for Glaskogen, the campsite at Storforsen: ' + at.join(' | '));
+  // Read by hand at the place's own page: FriluftsByn under Skuleberget takes vans and is offered there, summer and winter, and so is the open pitch next door. A haulage firm (Celox) is no campsite.
+  const skule = await page.evaluate(async () => {
+    const at = { lat: 63.0645, lon: 18.3375 }, o = [];
+    for (const m of [6, 0]) { Date.prototype.getMonth = () => m; await openTonight(at); o.push(['FriluftsByn', 'Ställplats Gällstasjön'].map(n => [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => getPoi(b.dataset.k)).some(p => p.n === n && mayStay(p)))); }
+    Date.prototype.getMonth = () => 0; await loadAround(57.6758, 12.2473, 1); return [...o.flat(), [...POI.values()].some(p => /Celox/.test(p.n))];
+  });
+  check(skule.join() === 'true,true,true,true,false', 'Skuleberget offers FriluftsByn and Gällstasjön in July and January, and a haulage firm is no campsite: ' + skule);
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
   // One campsite never takes two of the first three places at a Swedish sight: no two within 600 m with the same website.

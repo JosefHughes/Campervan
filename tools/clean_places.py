@@ -39,6 +39,12 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Nordex Energy Sverige Ab Maevaara Wind Farm', 66.9), ('Hyr Taktält I Varberg', 57.1), ('Taktältarna', 57.7),   # a wind farm and two firms that let roof tents
     ('Ywca-ymca Camp Sparreviken', 58.2), ('Ingemans camping (only during SRF)', 56.1), ('Glenns Camping SRF', 56.1), ('Abandoned Campsite', 63.3),   # for groups, open during one festival, abandoned
     ('Rydsnäs Camping', 57.8),   # the map says it seems to have closed down; the harbour's pitches 370 m away are open
+    # In a business directory only; read by hand on 25 December 2026: its own page has no night for a van, or is gone and the name says something else.
+    ('Northern Light Hut - Paradise Lapland', 67.8), ('Celox Logistik & Transport', 57.7), ('OxyG', 57.3), ('Jetfloat Sverige', 59.5), ('New Wave Profile', 58.5), ('Fritidscenter Trollhättan', 58.3), ('Gästhamnar i Vänern', 58.9), ('Ragnars sida', 56.7),   # firms and guides: snowmobile tours, haulage, drain cleaning, floating docks, clothes, a dealer, Vänern's harbours, a web page
+    ('Klövsjö fjällfoten', 62.5), ('Emmaboda Bad och Träningscenter', 56.6), ('Ekornavallen', 58.3), ('Tredenborg & Tredenborgsudden', 56.0), ('Galvens Bygdegård', 61.5), ('Grankärrs Gränsryttare', 58.0), ('Ranchens ridläger', 57.6), ('Broaslätts gård', 57.6), ('Kafé Kongelf', 57.9),   # a blog, a swimming hall, an ancient site, a bathing beach, a village hall, two riding schools, two cafés
+    ('KFUM Norrbyskär', 63.6), ('Kopparbo', 60.0), ('Östgötagården Rimforsa', 58.1), ('Metsakodu', 58.0), ('Sjöröd', 55.6), ('Sagostunderna Höllviken', 55.4), ('Hampeveckan', 59.1), ('Stocken - Västkustens Pärla!', 58.2), ('Gillhovs Kursgard', 62.7),   # for groups: youth, church and scout camps, one yearly church week, a village association
+    ('Arelax Lapland', 67.5), ('Go Ragunda Holiday and Business Stays', 63.1), ('Jennys Stugor', 62.5), ('Byxelkroks Gästhem', 57.3), ('Havsängen', 57.3), ('Stiftelsen Kyrkkläppen', 65.8),   # cabins, homes and glamping tents only
+    ('Lyths På Nordkoster Ab', 58.9), ('Stugbyn Bysjön', 63.0), ('Överlöpe Husvagnstomter', 59.8), ('Lantliv Hjulsjö', 59.8),   # tents and cabins on two islands without cars, plots by the year, closed since 2026
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
 UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 56.1), ('Börjessongården stugby', 56.2), ('Snärjeskogen', 56.2), ('Ant City', 57.0),
@@ -65,7 +71,7 @@ def verdict(r):
     n, g = r[3] or '', r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
     if CLOSED.search(n) or (n, round(r[2], 1)) in WRONG: return 'closed'
     if grouponly(r, g): return 'other'
-    if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_reg') or g.get('_list'): return ''   # mapped by a person, on an official register or a tourist board's list
+    if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_reg') or g.get('_list') or (g.get('_web') or {}).get('pr'): return ''   # mapped by a person, on an official register or a tourist board's list, or its own website has a price for a van
     w = host(g.get('website')); camp = bool(CAMPW.search(n) or CAMPW.search(w.split('/')[0]))
     if OFFICE.search(n.strip()) or re.search(r"picnic|piknik", n + ' ' + w, re.I): return 'other'
     if not camp and (OTHER.search(n) or OTHER.search(w.split('/')[0])): return 'other'
@@ -189,6 +195,9 @@ def _words(n): return {w for w in re.split(r"[\s\-'’,.()/]+", (n or '').lower(
 
 # One campsite the rule in onesite() can't see, read by hand on 25 December 2026: the place kept, then the other entry (latitude, longitude).
 SAME = [(65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
+    (66.4831, 16.7789, 66.4848, 16.7643),   # Tjärnberg Stugby & Värdshus
+    (61.1717, 15.1673, 61.1726, 15.1875),   # Furudals Fritidsby & Camping
+    (59.9307, 12.6548, 59.9376, 12.6637),   # Treens Camping
     (64.7614, 20.9753, 64.7613, 20.9804),   # Vidden, a part of Skellefteå Camping
     (64.0019, 20.8960, 64.0024, 20.8922),   # Storsand, Ratan
     (62.9157, 15.1911, 62.9144, 15.1880),   # Mid Sweden 365

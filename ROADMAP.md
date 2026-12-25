@@ -10,6 +10,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] Swedish places only a business directory knew, read by hand on their own, their town's or their tourist board's pages: those that take vans now say so with the source, the haulage firm, riding schools and scout camps are gone (tools/listed.json, WRONG in tools/clean_places.py)
 - [x] Level the van: lay the phone on the floor and it says which pair of wheels to raise and by how many cm for the size of this van, live on a drawing and with beeps that speed up like a parking sensor while you drive onto the ramps, one long tone to stop; on a steep pitch it says how far to turn the van so one low pair is enough; turning the phone half round once takes out its camera bump; a place's slope can be told to the next traveller; no signal needed (js/level.js)
 - [x] Your trip as a video for reels: 1080 x 1920, under half a minute, made on the phone picture by picture so it is smooth on any phone, ready to share or save. No night's place and no home in it, so a public post gives nothing away.
 - [x] Fly over your trip: a planned trip, also one a friend shared, plays as a film in about a minute: the road from the air over the real mountains, every place in its photo with the reason to stop, the clock and the light of that very day (a December night is dark, a June one is not), tonight's place each evening; pause, step from stop to stop, still pictures for those who want no motion, a flat map without signal (js/fly.js)
