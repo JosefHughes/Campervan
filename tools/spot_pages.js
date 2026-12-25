@@ -195,7 +195,7 @@ ${near(s).length ? `<h2>${L.near}</h2><ul>${near(s).map(([o, d]) => `<li><a href
 <details><summary>${sv ? 'Äger du platsen? Lägg till en Stillspot-skylt på din webbplats' : 'Own this place? Add a Stillspot badge to your website'}</summary><p>${sv ? 'Klistra in koden på din webbplats. Gäster ser när resenärer senast kontrollerade platsen.' : 'Paste this code on your website so guests can see when travellers last checked the place.'}</p><textarea readonly rows="3" style="width:100%">&lt;a href="${canon}"&gt;&lt;img src="${BASE}icons/badge.svg" width="200" height="56" alt="${esc(s.n)} on Stillspot"&gt;&lt;/a&gt;</textarea></details>
 <p><a href="${slug(s.cc)}.html">${L.all(esc(cc))}</a>${sv ? ` · <a href="var-far-man-sova-med-husbil-i-sverige.html">Var får man sova med husbil i Sverige?</a>` : RULES[s.cc] ? ` · <a href="overnight-rules-${slug(s.cc)}.html">Overnight rules in ${esc(s.cc)}</a>` : ''}</p>`;
   const ld = {'@context': 'https://schema.org', '@type': s.t === 'camp' ? 'Campground' : 'ParkingFacility', name: s.n, url: canon, geo: {'@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon}, address: {'@type': 'PostalAddress', addressCountry: s.cc}};
-  if (g.website) ld.sameAs = g.website;
+  if (g.website && !g._gone) ld.sameAs = g.website;
   fs.writeFileSync(path.join(dir, s.file), page(title, desc, canon, body, ld, sv ? 'sv' : 'en', SUN.has(s.cc) ? altsOf(s.file) : null));
   if (SUN.has(s.cc)) for (const l of ['de', 'nl', 'fr']) sunPage(s, l, st, ld);
   (byCountry.get(s.cc) || byCountry.set(s.cc, []).get(s.cc)).push(s);

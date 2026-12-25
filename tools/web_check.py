@@ -3,15 +3,17 @@ on a lead, or not allowed, when it is open (tools/season.py) and, in the countri
 (tools/onsite.py: "pr", "pq", "cu", "two", "has"). Stores {"t": date, "dog": "yes"|"leashed"|"no",
 "q": the sentence it says it in, "all": 1 or "open": [first month, last month], "oq": the sentence} as tag "_web"
 on the spot in data/t, and what is there as the map's own tags where the map does not say, so the app can show "Its own website, checked <month>" with the quote.
+A website that is gone (no such name, no such page, a parked or resold domain) gets the tag "_gone": the date. The app then leaves the link out and
+says so. When only the page is gone and the site's front page names the place, "website" becomes the front page.
 Polite: obeys robots.txt, one request at a time per site with a pause, at most CAP pages per site per run,
 skips booking platforms and other spot apps (their listings are not ours to read). Standard library only.
 Usage: python3 tools/web_check.py [max_urls] [--box=lat1,lat2,lon1,lon2]   |   python3 tools/web_check.py --selftest"""
-import json, glob, gzip, io, os, re, sys, time, html, urllib.request, urllib.parse, urllib.robotparser, concurrent.futures as cf
+import json, glob, gzip, io, os, re, socket, sys, time, html, urllib.request, urllib.parse, urllib.robotparser, concurrent.futures as cf
 from html.parser import HTMLParser
 from collections import Counter, defaultdict
 from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from season import season, names_it
+from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
 from clean_places import forget
 
@@ -124,6 +126,26 @@ def get(url, tries=2):
         return t, r.geturl()
 
 
+# A domain nobody uses, as its seller or web hotel says it, and names once a campsite's that now carry somebody else's
+# articles about camping, casinos or house prices (read by hand, 2026-12-25).
+PARKED = re.compile(r"hosted by one\.com|parked at loopia|this domain is for sale|the website is currently not available|hemsidan ej tillgänglig|det finns inget på den här domänen|homepage is not published|namebright - coming soon|^\s*no domain\s*$", re.I)
+RESOLD = {'byecamping.se', 'blattnickselecamping.se', 'citycamphalmstad.se', 'dalabadetscamping.se', 'duseudde.se', 'eklundsnas.se', 'farstanashf.se', 'fnj.se', 'moosecamp.se', 'sandskogenscamping.se'}
+
+
+def nameless(host):
+    """True when the name server says there is no such name, with or without www; a server that does not answer says nothing."""
+    def no(h):
+        try: socket.getaddrinfo(h.encode('idna').decode(), 443); return False
+        except socket.gaierror as e: return e.errno in (socket.EAI_NONAME, getattr(socket, 'EAI_NODATA', -5))
+    h = host.split(':')[0]; return no(h) and no(h[4:] if h.startswith('www.') else 'www.' + h)
+
+
+def its_site(text, name, host):
+    """Is this front page the place's own, or one that names it? More forgiving than names_it: "Håveruds Camping" is Håverud Camping, and e4anscamping.com is E4ans Camping's."""
+    ws = [w for w in re.findall(r'[a-z0-9]+', fold(name)) if len(w) >= 5 and w not in GENERIC]
+    return names_it(text, name) or len(fold(name)) > 6 and re.sub(r'\W', '', fold(name)) in re.sub(r'\W', '', host) or any(re.search(rf'\b{w}s?\b', fold(text)) for w in ws)
+
+
 def robots(host, scheme):
     rp = urllib.robotparser.RobotFileParser()
     try:
@@ -176,32 +198,39 @@ LANDS = {'Sweden': ('se', 'SEK'), 'Norway': ('no', 'NOK'), 'Denmark': ('dk', 'DK
 
 
 def check_host(host, urls, names, today, onsite={}):
-    """{url: what it says, {} when nothing, or None when the site could not be read}"""
-    out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme
+    """{url: what it says, {} when nothing, {'gone': 1} when there is no such site or page, or None when it could not be read}"""
+    out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme; front = f'{scheme}://{host}/'; home = None
+    if host.removeprefix('www.') in RESOLD or nameless(host): return {u: {'gone': 1} for u in urls}
     rp = robots(host, scheme)
-    if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, f'{scheme}://{host}/'): return {u: None for u in urls}
+    if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, front): return {u: None for u in urls}
     deep = len(urls) <= 3  # a site with many spots is a directory: read only each spot's own page
     down = 0  # addresses in a row that did not answer: after three the whole site is taken to be down
     for u in urls[:CAP]:
         if down == 3: out[u] = None; continue
         if not rp.can_fetch(UA, u): out[u] = None; continue
+        moved = False
         try:
             try: body, final = get(u)
             except urllib.error.HTTPError as e:  # the page is gone: the site's front page may still tell
-                if e.code not in (404, 410) or not deep or urllib.parse.urlsplit(u).path.strip('/') == '' or not rp.can_fetch(UA, f'{scheme}://{host}/'): raise
-                time.sleep(PAUSE); body, final = get(f'{scheme}://{host}/')
+                if e.code not in (404, 410) or not rp.can_fetch(UA, front): raise
+                time.sleep(PAUSE); moved = True
+                if urllib.parse.urlsplit(u).path.strip('/') == '' and not home: front = f'https://{host.removeprefix("www.") if host.startswith("www.") else "www." + host}/'
+                try: home = home or get(front)
+                except OSError: raise e
+                body, final = home
             time.sleep(PAUSE); down = 0
-        except urllib.error.HTTPError: out[u] = None; down = 0; continue
+        except urllib.error.HTTPError as e: out[u] = {'gone': 1} if moved and e.code in (404, 410) else None; down = 0; continue
         except Exception: out[u] = None; down += 1; continue
         pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
+        if PARKED.search(body[:3000]) or PARKED.search(texts[0][:3000]) or moved and not all(its_site(texts[0], n, urllib.parse.urlsplit(final).netloc) for n in names[u]): out[u] = {'gone': 1}; continue
         for v in pages(pg.links, final)[:MOST - 1] if deep else ():
             if not rp.can_fetch(UA, v): continue
             try:
                 b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
             except Exception: pass
-        txt = '\n'.join(texts); a, q = verdict(txt); out[u] = {'dog': a, 'q': quote(q)} if a else {}
+        txt = '\n'.join(texts); a, q = verdict(txt) if deep or not moved else (None, ''); out[u] = {**({'dog': a, 'q': quote(q)} if a else {}), **({'site': final} if moved else {})}
         # A season only from a page about this one place that names it.
-        if len(names[u]) == 1 and names_it(txt, *names[u]):
+        if (deep or not moved) and len(names[u]) == 1 and names_it(txt, *names[u]):
             out[u].update(season(txt, today) or {})
             # A town's or a chain's site has pages about much else: there only those that name the place count.
             own = texts if urllib.parse.urlsplit(u).path.strip('/') == '' else [x for x in texts if names_it(x, *names[u])]
@@ -239,7 +268,7 @@ def main(limit, box):
             try: res.update(r.result())
             except Exception as e: print('host failed', e)
             if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
-    got = Counter(k for v in res.values() for k in ([v.get('dog') and 'dogs ' + v['dog'], v.get('all') and 'open all year', v.get('open') and 'open for a season', v.get('pr') and 'price', *v.get('has', ())] if v else ['nothing' if v is not None else 'not read']) if k)
+    got = Counter(k for v in res.values() for k in ([v.get('dog') and 'dogs ' + v['dog'], v.get('all') and 'open all year', v.get('open') and 'open for a season', v.get('pr') and 'price', v.get('gone') and 'gone', v.get('site') and 'page moved', *v.get('has', ())] if v else ['nothing' if v is not None else 'not read']) if k)
     print('done', dict(got), round(time.time() - t0), 's')
     # Kept apart from the tiles, so a push that clashes with other data changes can re-apply them to fresh tiles.
     json.dump({'t': today.isoformat(), 'res': res}, open(OUT, 'w'))
@@ -255,7 +284,10 @@ def apply(path):
             if r[0] not in ('camp', 'mh') or not isinstance(r[4], dict) or not r[4].get('website'): continue
             w = r[4]['website'].split(';')[0].strip(); v = res.get(w if re.match(r'https?://', w) else 'https://' + w)
             if v is None: continue  # not checked, or unreadable now: keep what we knew
-            forget(r[4])  # what the site no longer says goes
+            forget(r[4]); r[4].pop('_gone', None)  # what the site no longer says goes
+            site = v.pop('site', None) if (v := dict(v)) else None
+            if site: r[4]['website'] = site
+            if v.pop('gone', None): r[4]['_gone'] = today
             if v:
                 new = {k: q for k, q in v.get('has', {}).items() if k not in r[4]}  # the map's own answer stays
                 r[4].update(dict.fromkeys(new, 'yes')); r[4]['_web'] = {'t': today, **{k: x for k, x in v.items() if k != 'has'}, **({'has': new} if new else {})}; n += 1
@@ -278,6 +310,19 @@ def selftest():
     for b in bad: print('FAIL', b)
     assert not bad
     assert len(quote('x' * 300 + ' dogs are welcome ' + 'y' * 300)) <= 142
+    # A page that is gone: the front page when it names the place, else no website at all
+    global get, nameless, robots, PAUSE
+    real, PAUSE = (get, nameless, robots, PAUSE), 0
+    web = {'https://a.se/': '<p>Välkommen till Rörbäcks Camping vid sjön', 'https://b.se/': '<title>Hosted by one.com</title>', 'https://d.se/': '<p>Kommunens startsida'}
+    def get(u):
+        if u in web: return web[u], u
+        raise urllib.error.HTTPError(u, 500 if 'e.se' in u else 404, '', {}, None)
+    nameless, robots = lambda h: h == 'c.se', lambda h, s: type('R', (), {'can_fetch': lambda *a: True})()
+    ask = lambda u: check_host(u.split('/')[2], [u], {u: {'Rörbäcks Camping'}}, date(2026, 12, 25))[u]
+    assert its_site('Meny Håveruds Camping', 'Håverud Camping', 'hif.se') and its_site('Hem', 'E4ans Camping', 'e4anscamping.com') and not its_site('Kommunens camping', 'Boda Camping', 'emmaboda.se')
+    got = [ask(u) for u in ('https://a.se/', 'https://a.se/old', 'https://b.se/', 'https://c.se/', 'https://d.se/old', 'https://f.se/', 'https://e.se/')]
+    get, nameless, robots, PAUSE = real
+    assert got == [{}, {'site': 'https://a.se/'}, {'gone': 1}, {'gone': 1}, {'gone': 1}, {'gone': 1}, None], got
     print('web_check selftest ok', len(cases))
 
 
