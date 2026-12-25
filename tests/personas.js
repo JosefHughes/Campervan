@@ -31,8 +31,8 @@ const browser = await chromium.launch();
   console.log(who);
   const { ctx, page } = await phone(browser, devices['Galaxy S9+'], { at: [57.78, 14.16], locale: 'sv-SE' });
   check(await page.evaluate(() => document.documentElement.lang) === 'sv', 'interface is in Swedish');
-  await page.locator('#oEasy').check(); page.taps++;
-  await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
+  await tap(page, '#oGo'); await tap(page, 'nav button[data-v="me"]'); await tap(page, '#meSet summary'); await page.locator('#sEasy').check(); page.taps++;
+  await tap(page, 'nav button[data-v="map"]'); await tap(page, '#tonightBtn'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   await snap(page, 'birgitta', 'sleep-list');
   const small = await tinyText(page, 16); if (small.length) note(who, 'text under 16 px in simple mode: ' + small.join(', '));
   const en = await english(page); if (en.length) note(who, 'English left in the Swedish sleep list: ' + en.join(' | '));
@@ -52,7 +52,7 @@ const browser = await chromium.launch();
   const en2 = await english(page); if (en2.length) note(who, 'English left on the Swedish spot page: ' + en2.join(' | '));
   await tap(page, '[data-quick="yes"]');
   check(page.posts.some(p => p.k === 'r' && p.d?.overnight === 'yes'), 'their "still good" check is shared with other travellers');
-  await tap(page, 'nav button[data-v="me"]'); await tap(page, '#meFb summary'); await tap(page, '#fbOpen');
+  await tap(page, 'nav button[data-v="me"]'); await tap(page, '#fbOpen');
   await tap(page, '#fbR [data-v="3"]'); await page.fill('#fbT', 'Bra men större knappar tack'); await tap(page, '#fbSend');
   check(page.posts.some(p => p.k === 'f' && p.r === 3), 'feedback reaches the team');
   await done(who, page, ctx);
@@ -64,12 +64,9 @@ const browser = await chromium.launch();
   const { ctx, page } = await phone(browser, devices['iPhone 13'], { at: [68.2, 13.6] });
   await tap(page, '#oGo');
   await page.evaluate(() => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
-  await tap(page, '#moreBtn'); await tap(page, '#sunBtn'); await page.waitForTimeout(800);
-  await snap(page, 'maya', 'sun');
-  check(/sun|sol/i.test(await sheetText(page)), 'chase the sun shows sunny places');
-  await tap(page, '[data-close]').catch(() => {});
   await tap(page, '#tonightBtn'); await page.locator('#tfil').waitFor({ timeout: 10000 });
-  check(await page.locator('#tfil [data-f="sig"]').count() === 1, 'sleep list has a Good signal filter for remote work');
+  await tap(page, '[data-close]');
+  page.taps++; await page.fill('#q', 'good signal'); await tap(page, '#qres button'); await page.locator('#tfil [data-f="sig"][aria-pressed=true]').waitFor({ timeout: 10000 }).then(() => check(true, 'asking for a good signal finds places for remote work'), () => check(false, 'asking for a good signal finds places for remote work'));
   await tap(page, '[data-close]');
   await tap(page, '#routeBtn');
   await tap(page, '[data-place=from]'); await tap(page, '[data-how=me]'); await tap(page, '[data-place=to]');
@@ -88,7 +85,7 @@ const browser = await chromium.launch();
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');
   check(page.posts.some(p => p.k === 'r' && p.d?.sig === 2 && p.d?.op === 'Telenor' && p.d?.view === 'wow'), 'her signal report (Telenor, good) and her wake-up view rating are shared');
   // Nightly check-in in three taps from the map: the sheet finds where she is by itself, the details stay folded away.
-  await tap(page, '[data-close]'); const t0 = page.taps; await tap(page, '#moreBtn'); await tap(page, '#checkBtn');
+  await tap(page, '[data-close]'); const t0 = page.taps; await tap(page, 'nav button[data-v="journal"]'); await tap(page, '#jNew');
   await page.locator('#fsave:enabled').waitFor({ timeout: 15000 }).catch(() => {});
   check(await page.locator('#fsave').isVisible() && await page.locator('#fsave').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), 'Check in is on screen without scrolling');
   await tap(page, '#fsave');
@@ -106,12 +103,9 @@ const browser = await chromium.launch();
   await page.evaluate(() => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
   await tap(page, 'nav button[data-v="me"]');
   page.taps += 2; await page.locator('#meSet summary').click(); await page.fill('#sVL', '7.4'); await page.locator('#sVL').dispatchEvent('change'); await page.fill('#sVH', '3.1'); await page.locator('#sVH').dispatchEvent('change');
-  await tap(page, 'nav button[data-v="map"]'); await tap(page, '#tonightBtn'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
-  const filters = await page.locator('#tfil button').allInnerTexts();
-  for (const [want, re] of [['families', /famil/i], ['showers', /dusch|shower/i], ['power', /strom|power/i], ['dogs', /hund|dog/i]]) {
-    const i = filters.findIndex(f => re.test(f)); if (i < 0) { note(who, `no ${want} filter in the sleep list`); continue; }
-    await tap(page, `#tfil button >> nth=${i}`);
-  }
+  await tap(page, 'nav button[data-v="map"]'); page.taps++; await page.fill('#q', 'familie dusche strom hund'); await tap(page, '#qres button'); await page.locator('#tfil').waitFor({ timeout: 10000 });
+  const filters = await page.locator('#tfil button.on').allInnerTexts();
+  check([/famil/i, /dusch/i, /strom/i, /hund/i].every(re => filters.some(f => re.test(f))), 'they ask in their own words, and the list understands ' + filters);
   await snap(page, 'schmidt', 'filters');
   let n = await page.locator('#sheet [data-k]').count();
   check(n > 0 || /Nichts|Nothing|Kein Platz|No place/.test(await sheetText(page)), `sleep list answers with families, showers, power and dogs filters on (${n} places)`);
@@ -169,8 +163,6 @@ const browser = await chromium.launch();
     await tap(page, '#oSend');
     const o = page.posts.find(p => p.k === 'o');
     check(o?.d?.web === 'https://osterskog.se/' && o?.d?.price === '250 kr', 'her details are sent for verification');
-    await tap(page, 'nav button[data-v="me"]'); await tap(page, '#mePlus summary'); await tap(page, '#plusY');
-    check(/€12.99/.test(await page.locator('#meOut').innerText()), 'she can say what she would pay for Plus, and nothing is charged');
     await done(who, page, ctx);
   }
 }
@@ -187,7 +179,7 @@ const browser = await chromium.launch();
   await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
   check(/112/.test(await sheetText(page)), 'emergency number 112 is on the spot page');
   check(!(await english(page)).length, 'no English left on the Spanish spot page, overnight rules included ' + (await english(page)).join(' | '));
-  await tap(page, '#pCop'); check(/PROT 2026\/04/.test(await sheetText(page)) && /Enseña esto a la policía/.test(await sheetText(page)), 'one tap shows an officer the DGT parking rule in Spanish');
+  await tap(page, '#sheet details.rules summary'); await tap(page, '#pCop'); check(/PROT 2026\/04/.test(await sheetText(page)) && /Enseña esto a la policía/.test(await sheetText(page)), 'one tap shows an officer the DGT parking rule in Spanish');
   await tap(page, '#sheet [data-back]');
   await tap(page, '[data-quick="yes"]');
   check(page.posts.some(p => p.k === 'r' && p.d?.overnight === 'yes'), 'her "sigue bien" check is shared with other travellers');
@@ -206,15 +198,15 @@ const browser = await chromium.launch();
   await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 });
   check(/Locais para dormir|Onde dormir/.test(await sheetText(page)), 'the sleep list speaks Portuguese');
   check(!(await english(page)).length, 'no English left in the Portuguese sleep list ' + (await english(page)).join(' | '));
-  // He wants to wake up to the sea: the Great view chip keeps spots whose terrain view scores 50+ and says what he will see.
-  await tap(page, '#tfil [data-f="view"]'); await page.waitForTimeout(300);
+  // He wants to wake up to the sea: the Great view filter keeps spots whose terrain view scores 50+ and says what he will see.
+  await tap(page, '[data-close]'); page.taps++; await page.fill('#q', 'vista bonita'); await tap(page, '#qres button'); await page.locator('#tfil [data-f="view"]').waitFor({ timeout: 10000 }); await page.waitForTimeout(300);
   check(await page.locator('#sheet .list [data-k], #pick [data-k]').count() >= 3 && /pôr do sol sobre o mar|nascer do sol sobre o mar|vista de mar|pérola escondida/.test(await sheetText(page)), 'Great view lists Algarve spots with sea views, in Portuguese');
   check(!(await english(page)).length, 'no English left in the Great view list ' + (await english(page)).join(' | '));
   await page.locator('#sheet [data-k]').first().click(); page.taps++; await page.waitForTimeout(800);
   check(await page.locator('#viewBox svg').count() === 1 && /Vista ao acordar/.test(await sheetText(page)), 'the spot page draws the wake-up view skyline');
   check(/112/.test(await sheetText(page)), 'emergency number 112 is on the spot page');
   check(!(await english(page)).length, 'no English left on the Portuguese spot page, overnight rules included ' + (await english(page)).join(' | '));
-  await tap(page, '#pCop'); await snap(page, 'joao', 'officer'); const cop = await sheetText(page);
+  await tap(page, '#sheet details.rules summary'); await tap(page, '#pCop'); await snap(page, 'joao', 'officer'); const cop = await sheetText(page);
   check(/50\.º-A/.test(cop) && /48 horas/.test(cop) && /Mostra isto à polícia/.test(cop), 'one tap shows an officer the 2021 rule in Portuguese, article and limits included');
   check(!(await english(page)).length, 'no English on the officer card ' + (await english(page)).join(' | '));
   await tap(page, '#sheet [data-back]'); check(/112/.test(await sheetText(page)), 'Back from the officer card returns to the spot');
@@ -238,7 +230,7 @@ const browser = await chromium.launch();
     await step('sleep list', async () => { await tap(page, '#oNear'); await page.locator('#sheet [data-k]').first().waitFor({ timeout: 10000 }); });
     await step('spot', async () => { await page.locator('#sheet [data-k]').first().click(); await page.waitForTimeout(800); });
     await step('verify', () => tap(page, '#pVerify')); await close();
-    for (const b of ['sunBtn', 'auroraBtn', 'meetBtn', 'helpBtn', 'addBtn', 'routeBtn', 'tonightBtn', 'checkBtn']) { await step(b, async () => { if (!await page.locator('#' + b).isVisible()) await tap(page, '#moreBtn'); await tap(page, '#' + b); }); await close(); }
+    for (const b of ['helpBtn', 'addBtn', 'routeBtn', 'tonightBtn']) { await step(b, async () => { if (!await page.locator('#' + b).isVisible()) await tap(page, '#moreBtn'); await tap(page, '#' + b); }); await close(); }
     await page.locator('#pickCancel:visible').click({ timeout: 500 }).catch(() => {});
     for (const v of ['quests', 'journal', 'garage', 'me']) await step(v, async () => { if (v === 'quests' || v === 'garage') { await tap(page, 'nav button[data-v="me"]'); await tap(page, `#meOut [data-view="${v}"]`); } else await tap(page, `nav button[data-v="${v}"]`); });
     check(!left.size, `no English left on any screen ${[...left].map(([t, w]) => `[${w}] ${t}`).join(' | ')}`);

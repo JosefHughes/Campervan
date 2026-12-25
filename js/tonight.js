@@ -57,7 +57,7 @@ function sightStrip(c) {
   const all = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && !been(L.id); }).map(L => [L, hav(c, L)]).filter(x => x[1] <= 250).sort((a, b) => a[1] - b[1]), near = all.filter(x => x[1] <= 100), ls = (near.length ? near : all).slice(0, 8);
   return !ls.length ? '' : `<h3 style="margin:20px 0 0">${near.length ? 'Beautiful places near here' : 'Worth a longer drive'}</h3><div class="strip">${ls.map(([L, d]) => `<button data-lm="${L.id}">${shot(L, `{name}<small>${kmTxt(d)} away</small>`)}</button>`).join('')}</div>`;
 }
-let tf = new Set(), tbest = false, tscroll = 0, tseq = 0;
+let tf = new Set(), tbest = false, tmore = false, tscroll = 0, tseq = 0;
 // A searched place is named in the title; its name sits in its own element so translations swap the words around it.
 const nearTitle = (at, c) => `<h2>${at?.name ? `Sleep spots near <span>${esc(at.name)}</span>` : `Sleep spots near ${at && !at.self ? 'there' : me && (c === me || at?.self) ? 'you' : 'here'}`}</h2>`;
 async function openTonight(at) {
@@ -103,7 +103,7 @@ async function openTonight(at) {
   const bed = at && !at.self ? null : bedNow();
   const around = `${sightStrip(c)}${cc && C.RULES[cc] ? `<p class="small" style="margin:14px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}<div id="akeep"></div>`;
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px"><span>${all.length} within ${R} km${cc && !C.RULES[cc] ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${nver ? `<span>${nver} of them verified.</span> ` : ''}${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>
-    <div class="seg" id="tfil">${tbest ? '<button data-f="best" class="on" aria-pressed="true">Top spots</button>' : ''}${TFILTERS.filter(([id]) => MAIN.has(id) || tf.has(id)).map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}</div>
+    <div class="seg" id="tfil">${tbest ? '<button data-f="best" class="on" aria-pressed="true">Top spots</button>' : ''}${TFILTERS.filter(([id]) => tmore || MAIN.has(id) || tf.has(id)).map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}${tmore ? '' : '<button data-f="more">More</button>'}</div>
     ${bed ? `<div class="card ask"><p><span>You sleep here tonight:</span> <b translate="no">${esc(bed.name)}</b></p><button class="btn small alt" id="tMove">Asked to move?</button></div>` : ''}${list.length ? pickCard(...list[0]) : ''}<ul class="list">${list.slice(1).map(([p, d], i) => { const T = C.TYPES[p.t]; const fs = rowFacts(p, i < 2); return `${i === 2 ? mis : ''}${i === 3 ? `<li style="padding-bottom:16px">${around}</li>` : ''}<li><button data-k="${esc(p.k)}">${typeIcon(p.t)}<span><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small>${tierOf(p)[0] === 'unchecked' ? '' : TIERCHIP(p) + ' · '}<span>${esc(T.label)}</span>${fs ? ' · ' + fs : ''}</small></span><span class="km">${kmTxt(d)}</span></button></li>`; }).join('') || (list.length ? '' : '<li class="muted" style="padding:12px 0">' + (relax.length ? `${onlyVer ? 'No place here is verified yet. Check in where you sleep and it will be.' : 'No place matches every filter. Turn one off:'}<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : (tbest && !fl.length ? 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.' : 'Nothing matches. Remove a filter, or add a spot you know.')) + '</li>')}${list.length <= 3 ? mis : ''}</ul>${list.length <= 4 ? around : ''}${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
   sheet.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { const L = C.LM[b.dataset.lm]; flyTo(L.lon, L.lat, 9); drill(); openLandmark(L.id); });
   if (bed) $('tMove').onclick = () => { drill(); openMove(); };
@@ -115,7 +115,7 @@ async function openTonight(at) {
   if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
   // Filters are one row that scrolls sideways, so places show first; it keeps its scroll when a filter is tapped.
   $('tfil').scrollLeft = tscroll;
-  $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; tscroll = $('tfil').scrollLeft; if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
+  $('tfil').onclick = e => { const b = e.target.closest('button'); if (!b) return; tscroll = $('tfil').scrollLeft; if (b.dataset.f === 'more') tmore = true; else if (b.dataset.f === 'best') tbest = !tbest; else tf.has(b.dataset.f) ? tf.delete(b.dataset.f) : tf.add(b.dataset.f); openTonight(at); };
   sheet.querySelectorAll('.list, #pick').forEach(el => el.onclick = e => { if (e.target.closest('a')) return sentTo([list[0][0].k]); const b = e.target.closest('[data-k]'); if (!b) return; const p = getPoi(b.dataset.k); sentTo([p.k]); flyTo(p.lon, p.lat, 13); drill(); openPoi(p.k); });
 }
 
@@ -148,7 +148,7 @@ async function sky(lat, lon) {
   const runs = []; night.forEach((x, i) => i && x.t - night[i - 1].t <= 36e5 ? runs.at(-1).push(x) : runs.push([x]));
   // Tonight, not the last hours before this morning's dawn.
   const dark = runs.find(r => r.length >= 2 && r.at(-1).t > now + 4 * 36e5) || []; if (dark.filter(x => x.c < 40).length < dark.length * .6 || !dark.length) return '';
-  const aur = ['', 'possible low on the northern horizon', 'likely overhead or high in the north'][auroraAt(lat, Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp)))];
+  const aur = ['', 'Aurora possible low on the northern horizon', 'Aurora likely overhead or high in the north'][auroraAt(lat, Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp)))];
   const hrs = t => new Date(t).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
-  return aur && `<b style="color:#7cf2a0">Aurora chance tonight</b> · <span>${aur}</span> · <span>Dark ${hrs(dark[0].t)}–${hrs(dark.at(-1).t + 36e5)}</span>`;
+  return aur && `<b style="color:#7cf2a0">${aur}</b> · <span>Dark ${hrs(dark[0].t)}–${hrs(dark.at(-1).t + 36e5)}</span>`;
 }

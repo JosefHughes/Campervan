@@ -56,17 +56,17 @@ const synced = page => page.waitForFunction(() => window.StillAccount.signedIn &
   console.log('Both phones change things offline, then merge');
   await A.page.evaluate(() => window.StillAccount.sync()); // A picks up B's night
   check(names(await local(A.page)) === 'Coast B,Forest A,Lake A', 'A gets B\'s night');
-  // A turns sound off, B changes the budget, both offline, through the app's own settings form.
+  // A turns simple mode on, B changes the fuel price, both offline, through the app's own settings form.
   await A.ctx.setOffline(true); await B.ctx.setOffline(true);
-  await me(A.page); await A.page.locator('#sSnd').uncheck();
-  await me(B.page); await B.page.locator('#sBud').fill('555'); await B.page.locator('#sBud').dispatchEvent('change');
+  await me(A.page); await A.page.locator('#sEasy').check();
+  await me(B.page); await B.page.locator('#sF').fill('5.55'); await B.page.locator('#sF').dispatchEvent('change');
   await A.ctx.setOffline(false); await B.ctx.setOffline(false);
   await B.page.evaluate(() => window.StillAccount.sync());
   await A.page.evaluate(() => window.StillAccount.sync());
   await B.page.evaluate(() => window.StillAccount.sync());
   const a = await local(A.page); b = await local(B.page);
-  check(a.settings.sound === false && a.settings.budget === 555, 'A keeps its own change and gets B\'s');
-  check(b.settings.sound === false && b.settings.budget === 555, 'B ends with the same journey');
+  check(a.settings.easy === true && a.settings.fuel === 5.55, 'A keeps its own change and gets B\'s');
+  check(b.settings.easy === true && b.settings.fuel === 5.55, 'B ends with the same journey');
 
   console.log('Passkey sign-in, export and delete');
   await A.page.evaluate(() => window.StillAccount.signOut());
