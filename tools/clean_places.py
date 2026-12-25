@@ -250,7 +250,7 @@ def take(o, r):
     web = x.get('_web') or {}; adopt = web and '_web' not in g; has = web.get('has', {})
     if adopt: g['_web'] = {**web, **({'has': {t: q for t, q in has.items() if t not in g}} if has else {})}   # the map's own word stays
     for t, v in x.items():
-        if t in g or t in ('_view', '_scenic', '_kid', '_n', '_wc', '_near', '_at', '_way', '_dir', '_list', '_foot', '_cut', '_web', 'tents', 'backcountry', 'access', 'overnight', 'description', 'capacity') or v == 'no': continue
+        if t in g or t in ('_view', '_scenic', '_kid', '_n', '_wc', '_near', '_at', '_way', '_dir', '_list', '_ask', '_foot', '_cut', '_web', 'tents', 'backcountry', 'access', 'overnight', 'description', 'capacity') or v == 'no': continue
         if t in has and not adopt or t == 'charge' and g.get('fee') == 'no': continue
         g[t] = v
     if x.get('_ed', '') > g.get('_ed', ''): g['_ed'] = x['_ed']
