@@ -23,8 +23,9 @@ const lowSay = n => n > 1 ? `Not for your van: ${n} places` : n ? 'Not for your 
 async function paintLow(st) {
   const box = $('rlow'), days = [...sheet.querySelectorAll('[data-low]')], drive = [...sheet.querySelectorAll('[data-go]')], L = await lowPlan(st); if (!box || !L) return;
   const past = st.past || 0, bad = L.all.filter(x => x.d >= (st.gone || 0) && overVan(x)), on = (st.round && st.on || []).length;
-  box.innerHTML = `<button class="keep${bad.length ? ' low' : ''}">${LOWI}<span><b>${lowSay(bad.length)}</b><small>${bad.length ? 'Tap to find a way around' : on ? 'The trip goes around the limits' : `<span>Checked for ${vanIs('high')} m high, ${vanIs('wide')} m wide, ${vanIs('long')} m long, ${vanIs('heavy')} t.</span>${Object.values(SIZES).some(z => S.settings[z.set]) ? '' : ' <span>Tap to set yours.</span>'}`}</small></span></button>`;
-  box.firstChild.onclick = () => openLow(st);
+  // Nothing in the way needs no words: the van's size is in Settings.
+  box.innerHTML = bad.length || on ? `<button class="keep${bad.length ? ' low' : ''}">${LOWI}<span><b>${lowSay(bad.length)}</b><small>${bad.length ? 'Tap to find a way around' : 'The trip goes around the limits'}</small></span></button>` : '';
+  if (box.firstChild) box.firstChild.onclick = () => openLow(st);
   days.forEach(b => { const xs = L.all.filter(x => x.d === +b.dataset.low && overVan(x)); b.innerHTML = xs.map(x => `<p class="small warn"><span>${limName(x)}</span>, <span>${kmFar(x.into)} into the day</span></p>`).join(''); });
   // Navigation knows nothing of limits: the day's link goes past the way around, before the places it has room for (three on a phone).
   const road = rideDays(st), ways = (st.round && st.on || []).map(r => { let b = null; road.forEach((d, i) => { const p = d.pts.length > 1 && onRoad(d.pts, r.via, .5); if (p && (!b || p.off < b.off)) b = {...p, i}; }); return b && {i: b.i, km: b.km, p: r.via}; }).filter(Boolean);

@@ -122,28 +122,28 @@ $('garageOut').addEventListener('click', e => {
   if (c.season) return toast(`Reach season tier ${c.season} to unlock`);
   if (ST.level < c.lvl) return toast(`Reach level ${c.lvl} to unlock`);
   if (ST.coins < c.price) return toast(`You need ${fmt(c.price - ST.coins)} more coins`);
-  S.unlocked.push(c.id); S.equipped[c.slot] = c.id; save(); refresh(); renderGarage(); beep([523, 784]); toast(`Unlocked ${esc(c.name)}`);
+  S.unlocked.push(c.id); S.equipped[c.slot] = c.id; save(); refresh(); renderGarage(); toast(`Unlocked ${esc(c.name)}`);
 });
 // ================= me =================
 const badgeSVG = (b, got) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L42 13 V35 L24 45 L6 35 V13 Z" fill="hsl(${b.hue} 70% ${got ? 60 : 40}%)" stroke="#0b2228" stroke-width="2.5"/><path d="M24 13 L27 21 L35 21 L29 26 L31 34 L24 29 L17 34 L19 26 L13 21 L21 21 Z" fill="#fff" opacity=".9"/></svg>`;
-// Demand test for Plus (business plan prices): taps are counted anonymously by id, nothing is sold.
 const meOpen = new Set(); // parts of Me the traveller has unfolded, kept over a redraw
 // One line icon per row of Me.
-const MI = {quests: 'M6 21V4M6 5h11l-2.5 3.5L17 12H6', van: 'M3 17V8a2 2 0 0 1 2-2h10l5 5.5V17h-2M8 17h7M3 17h1M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM13 6v5h6.5', meRules: 'M12 3l8 3v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6zM9 12l2.2 2.200L15.5 10', meBadges: 'M12 14.500a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8.5 13.500L7 21l5-2.500L17 21l-1.5-7.5', meNum: 'M5 20v-7M12 20V4M19 20v-11',
-  meAcc: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.500c1-4 4-5.5 7.5-5.500s6.5 1.5 7.5 5.5', meSet: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', meOff: 'M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14', meBak: 'M4 12a8 8 0 1 0 2.5-5.800M4 4v4.500h4.500M12 8v4.500l3 2',
-  meInv: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20.500c1-4 3.5-5.5 7-5.5 1.5 0 3 .3 4 1M18.5 14v6M15.5 17h6', meTest: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', mePlus: 'M12 4l2.5 5.2 5.5.8-4 4 1 5.7-5-2.7-5 2.7 1-5.7-4-4 5.5-.8z', meFb: 'M4 5h16v11H10l-4 4v-4H4z', mePriv: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'};
-const PLUS = {plusM: '€1.99 a month', plusY: '€12.99 a year', plusL: '€39 once', plusN: 'Not for me'};
+const MI = {quests: 'M6 21V4M6 5h11l-2.5 3.5L17 12H6', van: 'M3 17V8a2 2 0 0 1 2-2h10l5 5.5V17h-2M8 17h7M3 17h1M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM13 6v5h6.5', meRules: 'M12 3l8 3v6c0 4.5-3.5 7.5-8 9-4.5-1.5-8-4.5-8-9V6zM9 12l2.2 2.200L15.5 10', meBadges: 'M12 14.500a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8.5 13.500L7 21l5-2.500L17 21l-1.5-7.5', 
+  meAcc: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.500c1-4 4-5.5 7.5-5.500s6.5 1.5 7.5 5.5', meSet: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', meOff: 'M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14', 
+  meInv: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20.500c1-4 3.5-5.5 7-5.5 1.5 0 3 .3 4 1M18.5 14v6M15.5 17h6', meTest: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', meFb: 'M4 5h16v11H10l-4 4v-4H4z', mePriv: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'};
 function renderMe() {
-  const s = S.settings, se = ST.season, avg = ST.budgetDays ? ST.spend / ST.budgetDays : 0;
+  const s = S.settings, se = ST.season;
   const favs = S.favs.map(getPoi).filter(Boolean), at = here(), cc = countryAt(at.lat, at.lon); // your country's rules first
   // Impact first: what your checks did for others, then the way in for a new traveller. Levels stay one quiet line.
   const n = ST.verifies, impact = COMM.helped ? `<b>${COMM.helped} traveller${COMM.helped > 1 ? 's' : ''} followed your checks</b><span>They used and checked spots after you did.</span>`
     : n ? `<b>You checked ${n} spot${n > 1 ? 's' : ''} for the next van</b><span>Thank you. Every check keeps the map honest.</span>`
     : `<b>Your first check helps the next van</b><span>Tell others a place is still good, in two taps.</span><button class="btn small alt" style="margin-top:10px" id="meCheck">Find a spot to check</button>`;
+  const backup = `<p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
+  <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
+  <div class="row"><button class="btn" id="bFile">Save backup file</button><label class="btn alt" for="bOpen" style="cursor:pointer">Restore from file</label><input type="file" id="bOpen" accept=".json,application/json" hidden></div>`;
   // Me is one short list: each part unfolds where it stands.
   const part = (id, title, body, cls = '') => `<details class="fold ${cls}" id="${id}" ${meOpen.has(id) ? 'open' : ''}><summary><i class="mi">${ico(MI[id])}</i>${title}</summary>${body}</details>`;
   const nums = [[ST.countries.size, 'country', 'countries'], [ST.nights, 'night', 'nights'], [beenIds().length, 'place', 'places'], [n, 'spots verified', 'spots verified']].filter(([b]) => b > 0);
-  const more = [[ST.km, 'km driven'], [ST.adds, 'spots added'], [ST.tiles.size, 'map tiles found'], [ST.bestStreak, 'best streak (days)'], [avg, 'average per day']].filter(([b]) => b > 0);
   const lv = xpFor(ST.level), fav = p => `<li><button data-fav="${esc(p.k)}">${typeIcon(p.t)}<span><b>${nameHtml(p)}</b><small>${esc(C.TYPES[p.t].label)}</small></span><span class="km">${kmTxt(hav(here(), p))}</span></button></li>`;
   $('meOut').innerHTML = `<div class="hero me"><div class="row"><h1 translate="no">${esc(S.profile?.name || 'Traveller')}</h1><button class="btn small dark" id="editProf">Edit profile</button></div><p class="xpb">Level ${ST.level} · ${esc(ST.title)} · ${fmt(xpFor(ST.level + 1) - ST.xp)} XP to level ${ST.level + 1}</p><span class="bar xpb"><i style="width:${(ST.xp - lv) / (xpFor(ST.level + 1) - lv) * 100}%"></i></span></div>
   ${nums.length ? `<div class="nums">${nums.map(([b, one, l]) => `<div class="stat"><b>${fmt(b)}</b><span>${b === 1 ? one : l}</span></div>`).join('')}</div>` : ''}
@@ -151,16 +151,14 @@ function renderMe() {
   <div class="impact">${impact}</div>
   ${installEvt ? '<div class="card" style="margin-bottom:14px;border-color:var(--gold)"><b>Install Stillspot</b><p class="small muted" style="margin:4px 0 8px">Add it to your home screen for full-screen use and offline maps of places you have browsed.</p><button class="btn" id="install">Install app</button></div>' : ''}
   ${favs.length ? `<h3 id="meFav">Saved places</h3><ul class="list">${favs.slice(0, 3).map(fav).join('')}</ul>${favs.length > 3 ? `<details class="fold more"><summary>All ${favs.length} saved places</summary><ul class="list">${favs.slice(3).map(fav).join('')}</ul></details>` : ''}` : ''}
-  <div class="folds" id="meMenu">${part('meRules', 'Overnight rules', `${Object.keys(C.RULES).sort((a, b) => (b === cc) - (a === cc)).map(ruleBox).join('')}`)}
+  <div class="folds" id="meMenu">${part('meRules', 'Overnight rules', `${Object.keys(C.RULES).sort((a, b) => (b === cc) - (a === cc)).map(c => ruleBox(c)).join('')}`)}
   ${part('meBadges', `<span>Badges and season</span> <span class="muted">${ST.badges.length}/${BADGES.length}</span>`, `<h3 style="margin:14px 0 4px">Season: <span>${esc(se.name)}</span></h3><p class="small muted" style="margin:0 0 10px"><span>${fmtDate(se.start)}</span> – <span>${fmtDate(se.end)}</span>. <span>${fmt(ST.seasonXp)} season XP, tier ${ST.tier} of ${C.SEASON_TIERS.length}. Every ${TIER_XP} XP this season unlocks a tier.</span></p>
   <div class="season" tabindex="0" aria-label="Season tiers">${C.SEASON_TIERS.map((r, i) => `<div class="tier ${ST.tier > i ? 'got' : ''}"><b>${i + 1}</b>${typeof r === 'number' ? r + ' coins' : esc(COS[r].name.replace(' (season)', ''))}</div>`).join('')}</div>
   <h3 style="margin:18px 0 10px">Badges · ${ST.badges.length} of ${BADGES.length}</h3>
   <div class="badges">${BADGES.map(b => { const g = ST.badges.includes(b.id); return `<div class="badge ${g ? '' : 'lock'}">${badgeSVG(b, g)}<h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p></div>`; }).join('')}</div>`, 'game')}
-  ${more.length ? part('meNum', 'More numbers', `<ul class="kv">${more.map(([b, l]) => `<li><span>${l}</span><b>${fmt(b)}${l === 'average per day' ? ' ' + esc(s.cur) : ''}</b></li>`).join('')}</ul>`) : ''}
   <h3>This phone</h3>
-  ${AC?.on ? part('meAcc', `<span>Your account<small>${AC.signedIn ? 'Your journey is safe.' : 'Keep your trips if you lose your phone'}</small></span>`, accountCard()) : ''}
+  ${part('meAcc', AC?.on ? `<span>Your account<small>${AC.signedIn ? 'Your journey is safe.' : 'Keep your trips if you lose your phone'}</small></span>` : 'Backup', (AC?.on ? accountCard() + '<h3>Backup</h3>' : '') + backup)}
   ${part('meSet', 'Settings', `<div class="grid2"><div><label for="sCur">Currency</label><select id="sCur">${['kr', '€', '£', '$', 'CHF'].map(c => `<option ${c === s.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-  <div><label for="sBud">Daily budget</label><input id="sBud" type="number" min="0" value="${s.budget}"></div>
   <div><label for="sL">Fuel use (L/100 km)</label><input id="sL" type="number" min="1" step="0.1" value="${s.l100}"></div>
   <div><label for="sF">Fuel price per litre</label><input id="sF" type="number" min="0" step="0.01" value="${s.fuel}"></div></div>
   <label for="sLang">Language</label><select id="sLang">${[['auto', 'Phone language'], ['en', 'English'], ['sv', 'Svenska'], ['de', 'Deutsch'], ['fr', 'Français'], ['nl', 'Nederlands'], ['es', 'Español'], ['pt', 'Português'], ['it', 'Italiano']].map(([v, l]) => `<option value="${v}" ${v === (s.lang || 'auto') ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -169,30 +167,21 @@ function renderMe() {
   <div><label for="sVW">Vehicle width (m)</label><input id="sVW" type="number" min="0" step="0.05" placeholder="Not set" value="${s.vWd || ''}"></div>
   <div><label for="sVT">Vehicle weight (t)</label><input id="sVT" type="number" min="0" step="0.1" placeholder="Not set" value="${s.vWt || ''}"></div></div>
   <p class="small muted" style="margin:4px 0 8px">Places with a lower height or length limit are left out of your sleep list.</p>
-  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>
-  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sSnd" style="width:22px;height:22px" ${s.sound ? 'checked' : ''}> Sound effects</label>`)}
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="sEasy" style="width:22px;height:22px" ${s.easy ? 'checked' : ''}> Simple mode: bigger text, no game elements</label>`)}
   ${part('meOff', 'Offline', `<p class="small muted" style="margin:0 0 12px">Save every place in a country to this device, so the list and spot pages work without signal. To take the map too, keep the area around you, or plan a trip and tap Take the map with you.</p><div id="kept"></div>${canKeep() && navigator.onLine ? '<button class="btn" id="offNear" style="margin-bottom:12px">The map around you</button>' : ''}
   <div class="row">${['Sweden', 'Norway', 'Finland', 'Denmark', 'Germany', 'France', 'Spain', 'Portugal', 'Italy', 'Croatia'].map(c => `<button class="btn small alt" data-off="${c}">${c}</button>`).join('')}</div><p class="small" id="offOut"></p>`)}
-  ${part('meBak', 'Backup', `<p class="small muted" style="margin-top:0">Your journey and saved trips live on this device. Save a backup file now and then (to Drive, email or your files), and open it to restore on a new phone. Photos stay on this device.</p>
-  <p class="small" style="margin:0 0 10px">${S.lastBackup ? 'Last backup ' + (Date.now() - S.lastBackup < 864e5 ? 'today' : Math.floor((Date.now() - S.lastBackup) / 864e5) + ' days ago') : 'No backup yet'}</p>
-  <div class="row"><button class="btn" id="bFile">Save backup file</button><label class="btn alt" for="bOpen" style="cursor:pointer">Restore from file</label><input type="file" id="bOpen" accept=".json,application/json" hidden></div>
-  <details class="fold"><summary>Copy and paste instead</summary><div class="row" style="margin-top:8px"><button class="btn small alt" id="bCopy">Copy backup</button></div>
-  <label for="bIn">Restore from a backup</label><textarea id="bIn" rows="3" placeholder="Paste a backup here"></textarea><button class="btn small alt" style="margin-top:8px" id="bLoad">Restore</button></details>
-  <div class="row" style="margin-top:12px"><button class="btn small ghost" id="bReset">Reset everything</button></div>`)}
   <h3>Stillspot</h3>
-  ${part('meInv', 'Invite a friend', `<p class="small muted" style="margin-top:0">When a friend joins through your link and checks their first spot, you both get 100 coins and the Convoy badge.${COMM.convoy ? ` ${COMM.convoy} friend${COMM.convoy > 1 ? 's' : ''} joined so far.` : ''}</p><button class="btn alt" id="inv">Share invite link</button>`)}
+  <button class="fold" id="inv"><i class="mi">${ico(MI.meInv)}</i>Invite a friend</button>
   ${window.STILL_CONFIG?.androidTestLive ? `<details class="fold" id="meTest"><summary><i class="mi">${ico(MI.meTest)}</i>Help Stillspot reach Google Play</summary><p class="small muted" style="margin-top:0" id="atWhy">Google lets a new app into the Play Store only after at least 12 people have tested it for 14 days.</p>${/Android/.test(navigator.userAgent) && !/src=android/.test(location.search) && !document.referrer.startsWith('android-app://') ? `<p class="small muted">Stillspot is coming to Google Play. Join the test group, install the app and keep it for two weeks: that is what gets it into the store for everyone.</p><div class="row"><a class="btn alt" id="atJoin" href="${esc(window.STILL_CONFIG.androidTest)}" target="_blank" rel="noopener">1. Join the test group</a><a class="btn alt" id="atPlay" href="https://play.google.com/apps/testing/app.stillspot" target="_blank" rel="noopener">2. Install from Google Play</a></div>` : ''}
   <p class="small muted">Know someone with an Android phone? Send them the tester page: two minutes, no cost.</p><button class="btn" id="atShare">Send the tester page</button></details>` : ''}
-  ${part('mePlus', 'Stillspot Plus', `<p class="small muted" style="margin-top:0">The map, checks, rules and trip planner stay free with no ads, for good. Plus is planned for summer 2027, for people often on the road: more trip-planner options, extra van styles and a printed trip book. Would you pay for it?</p>
-  ${S.plusVote ? `<p class="small" style="margin:0">Thanks, you answered: <b>${esc(PLUS[S.plusVote])}</b>. Nothing is charged, Plus isn't on sale yet.</p>` : `<div class="row" id="plusR">${Object.entries(PLUS).map(([id, l]) => `<button class="btn small ${id === 'plusN' ? 'ghost' : 'alt'}" id="${id}">${l}</button>`).join('')}</div>`}`)}
-  ${part('meFb', 'Feedback', `<p class="small muted" style="margin-top:0">What should we fix or add? Every message is read, and the app changes every week.</p><button class="btn alt" id="fbOpen">Send feedback</button>`)}
+  <button class="fold" id="fbOpen"><i class="mi">${ico(MI.meFb)}</i>Feedback</button>
   ${part('mePriv', 'Privacy', `<p class="small muted" style="margin-top:0">No ads, no tracking. Your journey stays on this phone, unless you make an account: then a copy is kept on our server in the EU so you can get it back. Checks, spots and pins you share are public under a nickname you choose.</p>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:10px"><input type="checkbox" id="sStats" style="width:22px;height:22px" ${window.StillMetrics?.optedOut ? '' : 'checked'}> Count which buttons I use, anonymously (no ID) <a class="tap" href="metrics.html">See the numbers</a></label>
-  <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button></div>`)}
+  <div class="row"><a class="btn small alt" href="legal.html">Privacy, terms and credits</a><button class="btn small ghost" id="bForget">Delete what I shared</button><button class="btn small ghost" id="bReset">Reset everything</button></div>`)}
   </div>
   <p class="small muted" style="margin-top:24px">Place data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL) via Overture Maps. Map tiles by OpenFreeMap. Weather by ${WX_CREDIT} (CC BY 4.0). Stillspot is in early access.</p>`;
-  const upd = () => { s.cur = $('sCur').value; s.budget = Math.max(0, +$('sBud').value || 0); s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.sound = $('sSnd').checked; s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); s.vWd = Math.max(0, +$('sVW').value || 0); s.vWt = Math.max(0, +$('sVT').value || 0); applyEasy(); save(); refresh(); };
-  ['sCur', 'sBud', 'sL', 'sF', 'sSnd', 'sEasy', 'sVL', 'sVH'].forEach(id => $(id).addEventListener('change', upd));
+  const upd = () => { s.cur = $('sCur').value; s.l100 = Math.max(1, +$('sL').value || 10); s.fuel = Math.max(0, +$('sF').value || 0); s.easy = $('sEasy').checked; s.vLen = Math.max(0, +$('sVL').value || 0); s.vHt = Math.max(0, +$('sVH').value || 0); s.vWd = Math.max(0, +$('sVW').value || 0); s.vWt = Math.max(0, +$('sVT').value || 0); applyEasy(); save(); refresh(); };
+  ['sCur', 'sL', 'sF', 'sEasy', 'sVL', 'sVH', 'sVW', 'sVT'].forEach(id => $(id).addEventListener('change', upd));
   $('sLang').onchange = () => { s.lang = $('sLang').value; save(); location.reload(); };
   keptList(); if ($('offNear')) $('offNear').onclick = () => { areaAsked = true; setView('map'); $('tonightBtn').click(); };
   $('editProf').onclick = () => onboarding(true);
@@ -201,16 +190,13 @@ function renderMe() {
   $('meMenu').querySelectorAll('details[id]').forEach(d => d.ontoggle = () => d.open ? meOpen.add(d.id) : meOpen.delete(d.id));
   if ($('meCheck')) $('meCheck').onclick = () => { setView('map'); $('tonightBtn').click(); };
   $('fbOpen').onclick = () => feedback('me');
-  if ($('plusR')) $('plusR').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.plusVote = b.id; save(); renderMe(); toast('Thank you<small>Plus is not on sale yet and nothing is charged. This helps us decide what to build.</small>'); };
   $('sStats').onchange = () => window.StillMetrics?.optOut(!$('sStats').checked);
   $('inv').onclick = async () => { const txt = `Join me on Stillspot, the free app for finding a fresh place to sleep in a campervan:\n${await inviteLink()}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Invite link copied'); } } catch (e) {} };
   if ($('atShare')) $('atShare').onclick = async () => { const url = window.STILL_CONFIG.home + 'test.html', text = $('meTest').querySelector('summary').textContent + '. ' + $('atWhy').textContent; try { if (navigator.share) await navigator.share({text, url}); else { await navigator.clipboard.writeText(text + '\n' + url); toast('Link copied'); } } catch (e) {} };
   $('meOut').querySelectorAll('[data-off]').forEach(b => b.onclick = () => saveOffline(b.dataset.off));
   if ($('install')) $('install').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderMe(); };
   $('meOut').querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const p = getPoi(b.dataset.fav); setView('map'); flyTo(p.lon, p.lat, 13); openPoi(p.k); });
-  $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Backup copied'); } catch (e) { $('bIn').value = JSON.stringify(S); $('bIn').select(); toast('Copy is blocked here. The backup is in the box below.'); } };
   const restore = txt => { try { const o = JSON.parse(txt); if (!Array.isArray(o.checkins)) throw 0; S = loadStateFrom(o); route = null; save(); refresh(); renderAll(); toast('Backup restored'); } catch (e) { toast('That does not look like a Stillspot backup'); } };
-  $('bLoad').onclick = () => restore($('bIn').value);
   $('bForget').onclick = () => confirmBox('Delete what you shared?', "Your checks, added spots and help pins leave the shared map, usually within an hour, and your invite link stops working. Your journal on this phone stays. Open-data copies others already downloaded carry no name but can't be recalled.", 'Delete', async () => { const ok = await window.StillSync?.forget(); if (ok) { for (const t of S.tips || []) if (t.pic) { idb.del('pic_' + t.id); delete t.pic; } save(); } toast(ok ? 'Deleted<small>Your shared posts leave the map, usually within an hour.</small>' : 'You are offline<small>Try again when you have signal.</small>'); });
   $('bOpen').onchange = e => e.target.files[0]?.text().then(restore);
   $('bFile').onclick = async () => {
@@ -289,21 +275,6 @@ function wireAccount() {
   on('acOut', () => confirmBox('Sign out on this phone?', 'Your journey stays on this phone and in your account. Changes made while signed out are not saved to your account.', 'Sign out', () => AC.signOut().then(renderMe)));
   on('acDel', () => confirmBox('Delete your account?', 'Your account and the copy of your journey on our server are deleted at once, and your passkey stops working. The journey on this phone stays. Things you shared on the map are separate: use Delete what I shared for those.', 'Delete', () => AC.remove().then(() => { toast('Account deleted'); renderMe(); }, acErr)));
 }
-// ----- explorer view: fog of war over the map, cleared along your check-ins -----
-function drawFog() {
-  const r = fogCv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-  if (fogCv.width !== Math.round(r.width * dpr) || fogCv.height !== Math.round(r.height * dpr)) { fogCv.width = Math.round(r.width * dpr); fogCv.height = Math.round(r.height * dpr); }
-  fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, fogCv.width, fogCv.height);
-  if (!fogOn || !mapReady) return;
-  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  fctx.globalCompositeOperation = 'source-over'; fctx.fillStyle = 'rgba(8,22,27,.72)'; fctx.fillRect(0, 0, r.width, r.height);
-  fctx.globalCompositeOperation = 'destination-out'; fctx.lineCap = fctx.lineJoin = 'round'; fctx.strokeStyle = '#000';
-  const cs = ST.ordered, P = c => { const p = map.project([c.lon, c.lat]); return [p.x, p.y]; };
-  const kmPx = (km, lat) => { const a = map.project([0, lat]), b = map.project([0, lat + km / 111.2]); return Math.abs(a.y - b.y); };
-  for (let i = 1; i < cs.length; i++) { const a = cs[i - 1], b = cs[i]; if (hav(a, b) > 1500) continue; fctx.lineWidth = Math.max(10, kmPx(60, a.lat)); fctx.beginPath(); fctx.moveTo(...P(a)); fctx.lineTo(...P(b)); fctx.stroke(); }
-  for (const c of cs) { const [x, y] = P(c), rr = Math.max(16, kmPx(80, c.lat)); const g = fctx.createRadialGradient(x, y, rr * .35, x, y, rr); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); fctx.fillStyle = g; fctx.beginPath(); fctx.arc(x, y, rr, 0, 7); fctx.fill(); }
-  fctx.globalCompositeOperation = 'source-over';
-}
 
 // Shared by the Me and quest screens
 function confirmBox(title, body, ok, fn) { openModal(`<h2>${title}</h2><p class="muted">${esc(body)}</p><div class="row"><button class="btn" id="mOk">${esc(ok)}</button><button class="btn alt" id="mNo">Cancel</button></div>`); $('mOk').onclick = () => { closeModal(); fn(); }; $('mNo').onclick = closeModal; }
@@ -312,4 +283,3 @@ function winterNote(id, date = new Date()) {
   const now = closedIn(w, date.getMonth() + 1), soon = !now && closedIn(w, (date.getMonth() + 1) % 12 + 1);
   return `<p class="small" style="margin:8px 0;${now || soon ? 'color:var(--bad);font-weight:600' : ''}">${now ? 'Usually closed for winter right now' : soon ? 'Usually closes for winter next month' : 'Closes for winter'}: typically ${MON[w[0] - 1]} to ${MON[w[1] - 1]}. <a href="${w[2]}" target="_blank" rel="noopener">Check road status</a> before you drive.</p>`;
 }
-function toggleFog() { fogOn = !fogOn; $('fogBtn').classList.toggle('on', fogOn); $('fogBtn').setAttribute('aria-pressed', fogOn); if (fogOn && !ST.count) toast('Explorer view<small>Fog clears where you check in. Your first night lifts the first patch.</small>'); if (mapReady) map.triggerRepaint(); };

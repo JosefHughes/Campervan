@@ -37,6 +37,7 @@ function leaveRoad(day, acts, wx) {
   return out;
 }
 const hourOf = (hs, t) => { const x = hs?.findLast(x => x.t <= t + 18e5); return x && !x.long && t - x.t < 72e5 ? x : null; };
+const turnOf = (a, b) => ((a - b) % 360 + 540) % 360 - 180; // degrees from b to a, right is positive
 // What a slice meets at time t: {kind: how much}. from: the side the wind comes from, 1 right, -1 left.
 function meets(s, t, [hard, most]) {
   const x = hourOf(s.hs, t), [el, az] = StillWx.sunAt(t, s.lat, s.lon), out = {};
