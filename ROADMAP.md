@@ -50,6 +50,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] A lost database no longer loses a journey: accounts and shared reports are copied every night to a second private EU database, each copy is restored and compared before it counts, and Health opens an issue after 48 hours without one
 - [x] 97 Swedish municipalities say what a night in a van may be there, read from their own rules; 135 bare pockets at the edge of a Swedish main road no longer count as rest areas where a night is likely (tools/rest_areas.py)
 - [x] Tonight's list and "Asked to move?" answer after 5 seconds on a weak signal, even when a piece of the map never arrives; the list is made whole when it does
+- [x] No van is sent up a road that is closed for winter: 50 places on nine mountain roads in Sweden and Norway rank last while the barriers are shut and say until when, with the source (tools/winter.json)
 
 ## Next
 - [x] Account card and sign-in screens load with Me (js/play.js), road charges with the trip planner (js/trip.js), the link handler (js/link.js) only when the address carries ?s=, ?at=, ?trip=, ?go=, ?ref= or ?partner=, and the country outline library no longer blocks the first paint; first screen 139 to 128 KB of script, budget 130 KB; a phone test opens a shared spot link

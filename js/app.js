@@ -200,8 +200,9 @@ function openIn(p, m = new Date().getMonth()) {
   const o = openMonths(p), g = p.g || {}; if (o) return o[m] ? 1 : 0;
   return (m >= 10 || m <= 2) && (/^yes/.test(g.seasonal || '') || p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !p.mine) && !communityOk(p.k) ? -1 : null;
 }
-const closedNow = (p, m) => openIn(p, m) === 0 && !communityOk(p.k);
-const allYear = p => !!openMonths(p)?.every(Boolean);
+// On a road shut for winter (tag _cut: [first, last, source], month * 100 + day)? Another month counts by its 15th.
+const cutNow = (p, m) => { const n = new Date(), i = n.getMonth(); return !!p.g?._cut && closedIn(p.g._cut, ((m ?? i) + 1) * 100 + ((m ?? i) === i ? n.getDate() : 15)); };
+const closedNow = (p, m) => cutNow(p, m) || openIn(p, m) === 0 && !communityOk(p.k);
 // Vehicle fit: a reason the van won't fit, or '' (unknown limits count as fitting).
 const metres = v => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/.exec(v || ''); return m ? +m[1].replace(',', '.') : 0; };
 function noFit(p) {
@@ -210,11 +211,6 @@ function noFit(p) {
   if (s.vLen && l && s.vLen > l) return `Too long for your van (max ${l} m)`;
   if (s.vLen >= 6 && g.motorhome === 'no') return 'No motorhomes allowed';
   return '';
-}
-// Double XP where the map is thin: fewer than 3 traveller checks within 25 km in the last 90 days.
-function sparseAt(p) {
-  let n = 0; for (const rs of COMM.reports.values()) for (const r of rs) if (Date.now() - Date.parse(r.created_at) < 90 * 864e5 && hav(p, r) < 25 && ++n >= 3) return false;
-  return true;
 }
 function communityOk(k) { const rs = COMM.reports.get(k) || []; return rs.filter(r => r.overnight === 'yes' && Date.now() - Date.parse(r.created_at) < 90 * 864e5).length; }
 async function reportsIn(bx) {
@@ -473,7 +469,7 @@ sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) clo
 
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-// Is this road usually closed in the given month (1-12)?
+// Is this road usually closed in the given month (1-12), or on a day given as month * 100 + day?
 const closedIn = (w, m) => w[0] <= w[1] ? m >= w[0] && m <= w[1] : m >= w[0] || m <= w[1];
 
 

@@ -10,7 +10,8 @@
 Takes back the "own website" check where the page read is not the place's own (a chain's or an association's front page).
 Overture entries with a website but nothing that says camping are kept and tagged _dir (half were campsites): the app says
 "only in a business directory" instead of "overnight likely" (_dir 1). A campsite on the map with no name, or one that says
-nothing, and no other sign that it takes vans gets _dir 2, also unknown. build_data.py and merge_osm.py use the same rules; run
+nothing, and no other sign that it takes vans gets _dir 2, also unknown. A place on a road that is shut for the winter gets _cut
+(tools/winter.json). build_data.py and merge_osm.py use the same rules; run
 this file to clean data/ in place without a rebuild. It also rewrites sleep.json and index.json from the tiles."""
 import json, re, os, glob, math
 BIZ = re.compile(r"vermietung|verleih|rental|\bsales\b|dealer|händler|\bhandel|vertrieb|zubehör|tillbehör|accessor|autohaus|werkstatt|verkstad|reparat|ausbau|leasing|\bhire\b|uthyrning|utleie|udlejning|vuokra|flytt|stadsbud|kontor|trading|shopping|melamine|\bbygg\b|immobil|(reisemobile|wohnmobile|caravans|campers|motorhomes|husbilar|bobiler)\s*(gmbh|ltd|e\.?k\.?|ab|as)?\.?$", re.I)
@@ -241,6 +242,20 @@ def tidy(r):
         if g is not None and not g.get('website'): g['website'] = r[3]
         r[3] = ''
 
+# Mountain roads shut by a barrier all winter: [first day, last day] as month * 100 + day, the widest dates on the road authority's own page (for
+# Lysevegen the region's tourist board), and the road's line between the barriers (Overture Maps, ODbL), so a place in the valley below stays open.
+WINTER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'winter.json')))
+def shutroad(x, y):
+    """The closed road a place lies on, within 300 m of its line and not past a barrier: [first day, last day, source] or None."""
+    k = math.cos(math.radians(y))
+    for w in WINTER.values():
+        if not (min(a for a, _ in w['line']) - .01 < x < max(a for a, _ in w['line']) + .01 and min(b for _, b in w['line']) - .003 < y < max(b for _, b in w['line']) + .003): continue
+        line = [((a - x) * 111320 * k, (b - y) * 111320) for a, b in w['line']]; best = (1e9, 0, 0)
+        for i, ((ax, ay), (bx, by)) in enumerate(zip(line, line[1:])):
+            t = min(1, max(0, -(ax * (bx - ax) + ay * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
+            best = min(best, (math.hypot(ax + t * (bx - ax), ay + t * (by - ay)), i + t))
+        if best[0] <= 300 and 0 < best[1] < len(line) - 1: return [*w['shut'], w['src']]
+
 def forget(g):
     """Take back what a place's own website said (_web), with the facilities only it told us about."""
     for k in (g.pop('_web', None) or {}).get('has', {}): g.pop(k, None)
@@ -269,7 +284,10 @@ def clean(rows):
             elif isinstance(r[4] if len(r) > 4 else None, dict):
                 g = r[4]; g.pop('_dir', None)
                 if bare(r) and not g.get('_foot') and g.get('tents') != 'only' and g.get('caravans') != 'no' and g.get('backcountry') != 'yes': g['_dir'] = 2   # those are for tents already
-        if i not in drop: keep.append(r)
+        if i not in drop:
+            keep.append(r); cut = r[0] in ('camp', 'mh', 'rest') and shutroad(r[1], r[2])
+            if len(r) > 4 and isinstance(r[4], dict): r[4].pop('_cut', None)
+            if cut: r[4]['_cut'] = cut
     notown(keep)
     return keep, len(drop)
 

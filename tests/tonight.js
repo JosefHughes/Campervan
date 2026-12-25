@@ -41,6 +41,20 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   check(at.join() === 'tent: Listed by,tent: No road on the map leads here,Glaskogen Nature Reserve,Storforsen camping', 'tents only at Abisko and Abiskojaure, a rule for Glaskogen, the campsite at Storforsen: ' + at.join(' | '));
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
+  // Mountain roads shut for the winter: at seven sights in January the best bet lies on none of them, and what lies on them ranks below every open place
+  // and says so with its source; in July the same places are offered. A traveller's check from autumn does not open the road.
+  const SHUT = { Stekenjokk: [65.0905, 14.4587], Strynefjell: [61.9493, 7.3212], Sognefjellet: [61.5651, 7.9979], Valdresflye: [61.3897, 8.8116], Aurlandsfjellet: [61.0076, 7.3312], Kjerag: [59.0453, 6.6502], Trollstigen: [62.454, 7.6645] };
+  for (const [road, [lat, lon]] of Object.entries(SHUT)) {
+    const r = await page.evaluate(async at => {
+      const look = async m => { Date.prototype.getMonth = () => m; await openTonight(at); const ps = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => getPoi(b.dataset.k)), cut = ps.map(p => cutNow(p)); return { ps, cut }; };
+      const jan = await look(0), q = [...POI.values()].filter(p => p.g?._cut).sort((a, b) => hav(at, a) - hav(at, b))[0];
+      COMM.reports.set(q.k, [{ id: 'x', overnight: 'yes', created_at: new Date().toISOString() }]); const held = closedNow(q); COMM.reports.delete(q.k);
+      openPoi(q.k); await new Promise(r => setTimeout(r, 50)); const says = document.querySelector('.stay').textContent, src = !!document.querySelector(`.stay a[href="${q.g._cut[2]}"]`), first = jan.cut.indexOf(true);
+      const jul = await look(6); Date.prototype.getMonth = () => 0;
+      return { pick: jan.ps[0].n, bad: jan.cut[0], mixed: first >= 0 && jan.cut.slice(first).some(x => !x), held, says: /Road closed for winter, usually until (April|May|June)/.test(says) && src, july: jul.ps.some(p => p.k === q.k) && !jul.cut.some(Boolean), q: q.n };
+    }, { lat, lon });
+    check(!r.bad && !r.mixed && r.held && r.says && r.july, `${road}: January sends the van to ${r.pick}, ${r.q} says the road is closed, July offers it: ${JSON.stringify(r)}`);
+  }
   // The sea test itself: a strait is across water, a road round a bay or along a coast is not.
   const sea = await page.evaluate(() => [[55.6, 13, 55.6, 12.65], [57.63, 18.3, 57.76, 16.64], [59.6, 10.75, 59.42, 10.48], [37.1, -8.67, 37.12, -8.53], [55.6, 13, 55.573, 12.908], [59.33, 18.06, 59.437, 17.972], [59.33, 18.06, 59.86, 17.64]].map(([a, b, c, d]) => overWater({ lat: a, lon: b }, 100)({ lat: c, lon: d })));
   check(sea.join() === 'true,true,true,false,false,false,false', 'Kastrup, Gotland and Horten lie across water; Portimão, Sibbarp, Rösjöbaden and Uppsala do not: ' + sea);
