@@ -195,16 +195,25 @@ const watch = async page => {
   });
 };
 
+// Ends any step that hangs, since neither evaluate() nor closing a phone ever gives up.
+const within = (work, ms = 90000) => { let clock; return Promise.race([work, new Promise((_, no) => { clock = setTimeout(() => no(new Error('frozen')), ms); })]).finally(() => clearTimeout(clock)); };
+
 (async () => {
   const browser = await chromium.launch(), found = new Map();
   let screensRun = 0;
   const passes = Object.keys(SIZES).flatMap(size => Object.keys(LANGS).flatMap(l => Object.keys(TEXT).map(text => [size, l, text]))).filter(p => want(...p));
   const sweep = async ([size, l, text]) => {
     const device = { ...SIZES[size], reducedMotion: 'reduce' }, locale = LANGS[l], big = TEXT[text];
-    const { ctx, page } = await phone(browser, device, { at: FARO, locale });
-    if (big) await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{-webkit-text-size-adjust:200%;text-size-adjust:200%}'; document.head.append(s); }));
-    if (big) { await page.reload(); await page.waitForSelector('#modal.on', { timeout: 10000 }); }
-    const busyWith = await watch(page), english = l === 'en' ? async () => [] : englishIn(l);
+    // Printed at once as well as counted at the end, so a job that is stopped still says what went wrong.
+    const failed = (what, why) => { console.log(`  ${size} ${l} ${text}: ${what}: ${why}`); found.set(`${what}: ${why}`, [`${size} ${l} ${text}`]); };
+    let at = 'opening the app', ctx, page, busyWith = async () => 'before the page answered';
+    const start = async () => {
+      ({ ctx, page } = await phone(browser, device, { at: FARO, locale }));
+      if (big) await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'html{-webkit-text-size-adjust:200%;text-size-adjust:200%}'; document.head.append(s); }));
+      if (big) { await page.reload(); await page.waitForSelector('#modal.on', { timeout: 10000 }); }
+      busyWith = await watch(page);
+    };
+    const english = l === 'en' ? async () => [] : englishIn(l);
     const check = async what => {
       // A control half under the sheet's fixed top bar is mid-scroll, not small: scroll on until none is cut by the bar's edge.
       await page.evaluate(() => { const s = document.querySelector('#sheet.on'), bar = s?.querySelector('.top'); for (let i = 0; bar && i < 6; i++) { const y = bar.getBoundingClientRect().bottom, cut = [...s.querySelectorAll('button, a[href], input, select, textarea, summary')].filter(e => !bar.contains(e) && e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height && r.top < y - 1 && r.bottom > y + 1); if (!cut.length || !s.scrollTop) break; s.scrollBy({ top: Math.min(...cut.map(r => r.top)) - y - 2, behavior: 'instant' }); }
@@ -218,11 +227,16 @@ const watch = async page => {
       if (bad.length && process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${what}-${size}-${l}-${text}.png`.replace(/[: ]+/g, '_') });
       screensRun++;
     };
-    await check('welcome');
-    await page.locator('#modal #oGo').click(); // the welcome screen does not come back after this
-    for (const [what, open] of await screens(page)) {
+    let list = [];
+    try {
+      await within(start());
+      at = 'welcome'; await within(check(at));
+      await page.locator('#modal #oGo').click(); // the welcome screen does not come back after this
+      at = 'finding every screen'; list = await within(screens(page));
+    } catch (e) { failed(at, `did not open (${e.message === 'frozen' ? `frozen, ${await busyWith()}` : e.message.split('\n')[0]})`); }
+    for (const [what, open] of list) {
       const before = page.errors.length;
-      try {
+      const run = async () => {
         await page.goto(BASE); await page.locator('#tonightBtn').waitFor();
         // A returning traveller opens onto tonight's list (js/tonight.js tonightOnOpen); X closes it for good, even while places
         // still load, then each screen opens from the map.
@@ -231,18 +245,18 @@ const watch = async page => {
         if (await page.waitForFunction(() => document.querySelector('#sheet.on'), null, { timeout: 10000 }).then(() => true, () => false)) await page.locator('#sheet.on .x').click();
         await page.waitForFunction(() => !document.querySelector('#sheet.on'), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
         if (process.env.LIST) console.log(`  ${size} ${l} ${text}: ${what}`);
-        const run = async () => { await open(); await check(what); }; let clock;
-        await Promise.race([run(), new Promise((_, no) => { clock = setTimeout(() => no(new Error('frozen')), 90000); })]).finally(() => clearTimeout(clock));
-      } catch (e) {
-        if (e.message === 'frozen') { found.set(`${what}: did not open (frozen, ${await busyWith()})`, [`${size} ${l} ${text}`]); break; }
-        found.set(`${what}: did not open (${e.message.split('\n')[0]})`, [`${size} ${l} ${text}`]); }
-      if (page.errors.length > before) found.set(`${what}: script error ${page.errors.slice(before).join(' | ').slice(0, 120)}`, [`${size} ${l} ${text}`]);
+        await open(); await check(what);
+      };
+      try { await within(run()); } catch (e) {
+        if (e.message === 'frozen') { failed(what, `did not open (frozen, ${await busyWith()})`); break; }
+        failed(what, `did not open (${e.message.split('\n')[0]})`); }
+      if (page.errors.length > before) failed(what, `script error ${page.errors.slice(before).join(' | ').slice(0, 120)}`);
     }
-    await ctx.close();
+    if (ctx) await within(ctx.close(), 15000).catch(() => console.log(`  ${size} ${l} ${text}: the browser did not close this phone`));
   };
   // Several phones at once (AT_ONCE): one phone leaves most of a machine idle. Checks are made on still screens, so motion is off.
   await Promise.all(Array.from({ length: +process.env.AT_ONCE || 4 }, async () => { while (passes.length) await sweep(passes.shift()); }));
-  await browser.close();
+  await within(browser.close(), 15000).catch(() => {}); // process.exit below ends it either way
   // Problems are counted by kind; a kind may not grow past its budget, and every budget only ever goes down to 0.
   const kinds = {};
   for (const [k, where] of found) { const kind = (k.match(/axe [\w-]+|script error|did not open|scrolls sideways|English left|unnamed control|small target|text cut off/) || [k])[0]; (kinds[kind] = kinds[kind] || []).push(`${k}  [${where.length}x, e.g. ${where[0]}]`); }
