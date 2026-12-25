@@ -626,7 +626,7 @@ StillI18n({
     "Dogs allowed on a lead": "Perros con correa",
     "No dogs": "No se admiten perros",
     "Dogs: not known yet": "Perros: aún no se sabe",
-    "Price: not known yet": "Precio: aún no se sabe",
+    "Price: not known yet": "Precio: aún no se sabe", "Price: shown when you book": "Precio: se muestra al reservar",
     "Paid:": "De pago:",
     "# traveller,": "# viajero,",
     "# travellers,": "# viajeros,",

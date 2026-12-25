@@ -392,7 +392,7 @@ StillI18n({
     "Dogs allowed on a lead": "Hundar tillåtna i koppel",
     "No dogs": "Inga hundar",
     "Dogs: not known yet": "Hundar: inte känt än",
-    "Price: not known yet": "Pris: inte känt än",
+    "Price: not known yet": "Pris: inte känt än", "Price: shown when you book": "Pris: visas när du bokar",
     "Paid:": "Betald:",
     "# traveller,": "# resenär,",
     "# travellers,": "# resenärer,",

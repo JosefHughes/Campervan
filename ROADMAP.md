@@ -10,6 +10,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] No silence about a price: 46 Swedish campsites, First Camp's among them, print no price for a pitch and show it only in their online booking; their pages now say "Price: shown when you book" with the link and the month we looked, and Böda Hamn's campsite is on the map once (tag _book, `booking` in tools/listed.json)
 - [x] No silence about a campsite's season: where we looked for the opening dates and found none, the spot page says so with the month we looked and the way to ask, in summer too; Glaskogen's campsite is open all year, Mellannäsudden by Tiveden takes tents only, and Tivedstorp got its name, website, toilets and power (tag _ask, `silent` in tools/listed.json)
 - [x] Open tonight or not at 98 more Swedish campsites, each in its own words: 454 campsites' own websites read, all that said something read by hand; one that only says when it reopens shows "Closed until April", and three pins in the wrong place are gone (tools/listed.json, SAME in tools/clean_places.py)
 - [x] Open tonight or not at 20 more Swedish campsites, and three that a van would have driven to for nothing are gone: KustCamp Ekön has closed down, Pajala does not open this season, Malexander stood 30 km from where it is (tools/listed.json, WRONG in tools/clean_places.py)

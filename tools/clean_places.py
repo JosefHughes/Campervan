@@ -199,6 +199,7 @@ def _words(n): return {w for w in re.split(r"[\s\-'’,.()/]+", (n or '').lower(
 
 # One campsite the rule in onesite() can't see, read by hand on 25 December 2026: the place kept, then the other entry (latitude, longitude).
 SAME = [(65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
+    (57.2384, 17.0694, 57.2369, 17.0574),   # Böda Hamns Camping
     (66.4831, 16.7789, 66.4848, 16.7643),   # Tjärnberg Stugby & Värdshus
     (61.1717, 15.1673, 61.1726, 15.1875),   # Furudals Fritidsby & Camping
     (59.9307, 12.6548, 59.9376, 12.6637),   # Treens Camping
@@ -252,7 +253,7 @@ def take(o, r):
     web = x.get('_web') or {}; adopt = web and '_web' not in g; has = web.get('has', {})
     if adopt: g['_web'] = {**web, **({'has': {t: q for t, q in has.items() if t not in g}} if has else {})}   # the map's own word stays
     for t, v in x.items():
-        if t in g or t in ('_view', '_scenic', '_kid', '_n', '_wc', '_near', '_at', '_way', '_dir', '_list', '_ask', '_foot', '_cut', '_web', 'tents', 'backcountry', 'access', 'overnight', 'description', 'capacity') or v == 'no': continue
+        if t in g or t in ('_view', '_scenic', '_kid', '_n', '_wc', '_near', '_at', '_way', '_dir', '_list', '_ask', '_book', '_foot', '_cut', '_web', 'tents', 'backcountry', 'access', 'overnight', 'description', 'capacity') or v == 'no': continue
         if t in has and not adopt or t == 'charge' and g.get('fee') == 'no': continue
         g[t] = v
     if x.get('_ed', '') > g.get('_ed', ''): g['_ed'] = x['_ed']

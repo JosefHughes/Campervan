@@ -354,7 +354,7 @@ StillI18n({
     "Dogs allowed on a lead": "Hunde an der Leine erlaubt",
     "No dogs": "Keine Hunde",
     "Dogs: not known yet": "Hunde: noch unbekannt",
-    "Price: not known yet": "Preis: noch unbekannt",
+    "Price: not known yet": "Preis: noch unbekannt", "Price: shown when you book": "Preis: wird beim Buchen angezeigt",
     "Paid:": "Kostenpflichtig:",
     "# traveller,": "# Reisende,",
     "# travellers,": "# Reisende,",

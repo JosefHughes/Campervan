@@ -354,7 +354,7 @@ StillI18n({
     "Dogs allowed on a lead": "Chiens acceptés en laisse",
     "No dogs": "Chiens interdits",
     "Dogs: not known yet": "Chiens : pas encore connu",
-    "Price: not known yet": "Prix : pas encore connu",
+    "Price: not known yet": "Prix : pas encore connu", "Price: shown when you book": "Prix : affiché à la réservation",
     "Paid:": "Payant :",
     "# traveller,": "# voyageur,",
     "# travellers,": "# voyageurs,",
