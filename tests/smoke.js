@@ -294,6 +294,9 @@ for (const [name, device] of Object.entries(PHONES)) {
   const own = await page.evaluate(() => { const at = (t, lat, lon, amenity) => { const p = {k: 't' + lat, t, lat, lon, g: amenity ? {amenity} : {}}, [ov, by] = overnightInfo(p); return [ov, by.at(-1), ruleFor(p)?.[0] || '-'].join('/'); };
     return [at('mh', 58.7162, 14.5941), at('mh', 56.2, 12.558, 'parking'), at('mh', 62.93, 17.78, 'parking'), at('camp', 62.93, 17.78), at('mh', 62.39, 17.31, 'parking'), at('mh', 36.8167, -2.1494)].join(' | '); });
   check(own === 'day/Tiveden National Park/Tiveden National Park | day/Höganäs/Höganäs | unknown/Kramfors/Kramfors | likely/Campsite on the map/- | unknown/Not known yet/- | likely/Motorhome area on the map/Cabo de Gata-Níjar Natural Park', 'local rules answer inside their own border only: ' + own);
+  // The road authority's 24 h rule stands against a town's ban on camping, not against one that names rest areas, nor against a park's.
+  const both = await page.evaluate(() => [[56.7215, 12.9049], [55.557, 14.35], [58.7162, 14.5941]].map(([lat, lon]) => { const p = {k: 'b' + lat, t: 'rest', lat, lon, g: {_pub: 1}}; return [overnightOf(p), ruleFor(p)?.[0]].join('/'); }).join(' | '));
+  check(both === 'likely/Halmstad | day/Simrishamn | day/Tiveden National Park', 'a rest area on a state road keeps its own rule in a town that bans camping: ' + both);
   // Medals only from travellers' ratings: five raters or more (one each, latest wins), gold 4.5+, silver 4+, bronze 3.5+.
   const medals = await page.evaluate(() => { const d = new Date().toISOString(), g = (sight, ...st) => st.map((stars, i) => ({id: sight + i, sight, stars, device: 'd' + i, created_at: d}));
     COMM.grades = [...g('siljan', 5, 5, 4, 5, 5), ...g('tiveden', 4, 4, 5, 4, 4), ...g('smogen', 5, 5, 5, 5), ...g('kullaberg', 3, 4, 3, 4, 4), {id: 'z', sight: 'smogen', stars: 1, device: 'd0', created_at: d}];
@@ -634,7 +637,8 @@ console.log('Which way to park tonight');
   const b = await join(), row = await b.page.locator('#pick').innerText(), seen = await page0(b.page, k);
   check(/4\.0 ★ \(1\)/.test(row) && /Slept here/.test(seen) && /cold/.test(seen) && await b.page.locator('.said [data-flag]').count() === 1 && await b.page.locator('.said [data-note]').count() === 0, 'the next traveller sees the stars in the list and the review on the page, and can only report it');
   check(!await b.page.locator('.said img').count(), 'a photo nobody has looked at is not shown to others'); shown[sent[0].d.rid] = 1;
-  const e = await join(); await page0(e.page, k); await e.page.locator('.said .pic').scrollIntoViewIfNeeded(); check(await ownPic(e.page) > 100, 'after that the next traveller sees the photo with the review'); shown[sent[0].d.rid] = 0;
+  const e = await join(); await page0(e.page, k); // late reports repaint the reviews, so ask for the photo afresh until it shows
+  check(await e.page.waitForFunction(() => { const i = document.querySelector('.said .pic'); i?.scrollIntoView(); return i?.naturalWidth > 100; }, null, { timeout: 5000 }).then(() => true, () => false), 'after that the next traveller sees the photo with the review'); shown[sent[0].d.rid] = 0;
   const f = await join(PHONES['Small Android 320px']); await page0(f.page, k); check(!await f.page.locator('.said img').count() && /cold/.test(await f.page.locator('.said').innerText()), 'a refused photo is not shown, its review is');
   check(await b.page.evaluate(() => document.querySelector('#notesBox').compareDocumentPosition(document.querySelector('#commBox')) & 4) && await b.page.evaluate(() => document.querySelector('#sheet a.btn.wide').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'reviews come first among what travellers say, and Navigate stays on the first screen');
   await b.page.locator('#pNote').click(); await b.page.locator('#nStars [data-n="1"]').click(); await b.page.locator('#nOk').click(); await b.page.waitForTimeout(500);
