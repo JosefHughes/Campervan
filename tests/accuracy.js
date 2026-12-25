@@ -108,7 +108,7 @@ for (const [id, w] of Object.entries(C.WINTER || {})) {
 
 // ---- scorecard ----
 const pct = x => (100 * x / n.sleep).toFixed(1) + '%';
-const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)}); unnamed on the map with nothing that says vans can stay: ${n.bare}`,
+const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)}); on the map with nothing that says vans can stay: ${n.bare}`,
   `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; listed by a municipality or tourist board: ${n.list}; own website read: ${n.web}, gone: ${n.gone}`,
   ...execFileSync('python3', ['tools/verify.py', '--count']).toString().trim().split('\n'),
   `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, farthest from a mapped point: ${Object.entries(lmGap).sort((a, b) => b[1] - a[1])[0].map(x => x.toFixed ? x.toFixed(2) + ' km' : x).join(' ')}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];

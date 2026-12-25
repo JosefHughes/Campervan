@@ -41,6 +41,11 @@ const same = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 
   const a = rd('sleep.json').map(r => key([r[0], r[1], r[2], r[4] >= 50])).sort(), b = unpack(rd('ov.json')).map(key).sort(); return a.length > 0 && a.join('|') === b.join('|'); };
 ok(same(T), 'merge writes data/ov.json with the same spots as data/sleep.json');
 ok(same(ROOT), 'data/ov.json matches data/sleep.json (run python3 tools/overview.py)');
+// A name is a sign of a campsite unless it is a lean-to, a river bank in Cyrillic, a refugee camp in Arabic or one nobody could confirm; with any other sign of vans the name does not matter.
+const bare = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import bare
+print(json.dumps([bare(['camp', 18, la, n, g]) for n, la, g in [('Château Le Verdoyer', 45.5, {}), ('Кемпинг Лесной', 56, {}), ('Camping Le Bivouac', 45, {}), ('Лесная поляна', 56, {'phone': '1'}), ('Oshult', 60, {}),
+  ('', 59, {}), ('Рыбацкая стоянка', 60, {}), ('مخيم العربية', 36, {}), ('Aire de bivouac', 43, {}), ('Oshult', 56.6522, {})]]))`]).toString());
+ok(bare.join() === [...Array(5).fill(false), ...Array(5).fill(true)].join(), 'only a campsite with no sign of vans is unknown: ' + bare);
 // Road limits (js/under.js): two files for every square of Europe, so an empty one is an answer too; none below what a car needs or above any van.
 const lims = fs.readdirSync(path.join(ROOT, 'data/limit')).map(f => [f.endsWith('t.json'), JSON.parse(fs.readFileSync(path.join(ROOT, 'data/limit', f)))]), span = {high: [199, 380], wide: [189, 250], long: [479, 1000], heavy: [199, 749]}, count = k => lims.reduce((n, [, l]) => n + (l[k]?.m.length || 0), 0);
 ok(lims.length === 80 && count('high') > 40000 && count('wide') > 20000 && count('long') > 10000 && count('heavy') > 80000 && lims.every(([over, l]) => Object.keys(l).join() === (over ? 'heavy' : 'high,wide,long,heavy') && Object.entries(l).every(([k, x]) => x.a.length === x.m.length && x.o.length === x.m.length && x.b.length === x.m.length && x.b.every(b => b >= 0 && b < 60)

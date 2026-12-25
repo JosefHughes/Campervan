@@ -9,8 +9,8 @@
   mapped as an area and as a point inside it), and Overture copies at a wrong address, however far away.
 Takes back the "own website" check where the page read is not the place's own (a chain's or an association's front page).
 Overture entries with a website but nothing that says camping are kept and tagged _dir (half were campsites): the app says
-"only in a business directory" instead of "overnight likely" (_dir 1). An unnamed campsite on the map that nothing says takes
-vans gets _dir 2, also unknown. build_data.py and merge_osm.py use the same rules; run
+"only in a business directory" instead of "overnight likely" (_dir 1). A campsite on the map with no name, or one that says
+nothing, and no other sign that it takes vans gets _dir 2, also unknown. build_data.py and merge_osm.py use the same rules; run
 this file to clean data/ in place without a rebuild. It also rewrites sleep.json and index.json from the tiles."""
 import json, re, os, glob, math
 BIZ = re.compile(r"vermietung|verleih|rental|\bsales\b|dealer|händler|\bhandel|vertrieb|zubehör|tillbehör|accessor|autohaus|werkstatt|verkstad|reparat|ausbau|leasing|\bhire\b|uthyrning|utleie|udlejning|vuokra|flytt|stadsbud|kontor|trading|shopping|melamine|\bbygg\b|immobil|(reisemobile|wohnmobile|caravans|campers|motorhomes|husbilar|bobiler)\s*(gmbh|ltd|e\.?k\.?|ab|as)?\.?$", re.I)
@@ -33,7 +33,15 @@ OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park
 # Listings looked up by hand and found wrong, by name and latitude: a copy of Näsets Camping (Idre) by Furudal and of Kronocamping
 # (Lidköping) in Göteborg, two that are no campsite, Brålanda, whose own website says it has closed,
 # Storsjöstrand's twin, a glamping place and one that only lets pitches by the year.
-WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2), ('Kronocamping', 57.6), ('QVC Recommend', 56.7), ('Dalabadets Tennisbanor', 55.4), ('Brålandabadet', 58.6), ('Farmor Emmas', 56.5), ('Trillevallens Husvagnscamping', 63.3)}
+WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2), ('Kronocamping', 57.6), ('QVC Recommend', 56.7), ('Dalabadets Tennisbanor', 55.4), ('Brålandabadet', 58.6), ('Farmor Emmas', 56.5), ('Trillevallens Husvagnscamping', 63.3),
+    ('Nordex Energy Sverige Ab Maevaara Wind Farm', 66.9), ('Hyr Taktält I Varberg', 57.1), ('Taktältarna', 57.7),   # a wind farm and two firms that let roof tents
+    ('Ywca-ymca Camp Sparreviken', 58.2), ('Ingemans camping (only during SRF)', 56.1), ('Glenns Camping SRF', 56.1), ('Abandoned Campsite', 63.3),   # for groups, open during one festival, abandoned
+    ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
+# Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
+UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 56.1), ('Börjessongården stugby', 56.2), ('Snärjeskogen', 56.2), ('Ant City', 57.0),
+    ('Bankeryd', 57.9), ('Norstugan', 59.7), ('Outpost North', 59.1), ('Mangwoodin', 59.7), ('Mogrevsände', 60.0), ('Avlägget', 59.8), ('Suttarboda', 59.3), ('Pliggebo', 59.4),
+    ('Tjärudden', 60.1), ('Gåvunda / Siknäs', 60.8), ('Kärringsfors', 60.5), ('Rucksack Stugor', 61.9), ('Hedarfjorden S', 61.8), ('Lägerplats M', 61.3),
+    ('Hälsingland (hermosas playas y bosques)', 61.7), ('Omneberget', 63.0), ('Karitjärn', 65.0), ('Trollforsen södra', 66.0), ('Sörbyns Turism', 66.1), ('Tolpinranta', 66.6)}
 # Websites that are not one place's own: associations, guides, booking and social sites.
 GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|campcation\.com|campio\.no|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
 YES = {'yes', 'designated', 'customers', 'public'}
@@ -201,10 +209,19 @@ SHUT = re.compile(r'(?:Mo-Su )?(0[5-9]):\d\d-(1[6-9]|2[0-3]):\d\d')
 FORVAN = re.compile(r"(?<!de )\bcamph?ers?\b|campervan|motor ?home|caravan|wohnmobil|wohnwagen|stellplatz|husbil|husvagn|bobil|matkailuau|camping-?car|fourgon|\brv\b|\bvans?\b|кемпер|автодом|караван", re.I)
 FORTENT = re.compile(r"\btents?\b|палат|намет|çadır|zelte?\b|namiot|\btält|\btelt|teltta|\btenda|\btienda|bivak|bivouac", re.I)
 BYCAR = re.compile(r"\bcars?\b|\bauto|авто|машин|araba|vehicle|parking|voiture", re.I)
+# Names that are no sign of a campsite: lean-tos and bivouacs, and names in Cyrillic or Arabic without a word for camping (river banks, holiday
+# bases and, in Syria and Iraq, refugee camps). Elsewhere most names without that word are real campsites ('Château Le Verdoyer').
+LEANTO = re.compile(r"shelter|bivou?ac|biwak|bivacc", re.I)
+VANSITE = re.compile(r"c[aá]mping|campsite|ställpl|stellpl|leirintä", re.I)
+FOREIGN = re.compile(r"[\u0400-\u04ff\u0600-\u06ff]")
+def says(n, lat):
+    """Whether a campsite's name is a sign that it is a campsite."""
+    if (n, round(lat, 1)) in UNSURE or LEANTO.search(n) and not VANSITE.search(n): return False
+    return bool(n) and not (FOREIGN.search(n) and not CAMPW.search(n))
 def bare(r):
-    """An unnamed campsite with nothing that says a van may stay, or that anybody runs it: 1 in 7 'campsites' (December 2026)."""
+    """A campsite with nothing that says a van may stay, or that anybody runs it: 1 in 5 'campsites' (December 2026)."""
     g = r[4]; has = lambda *ks: any(g.get(k) not in (None, 'no', 'unknown') for k in ks)
-    return r[0] == 'camp' and not r[3] and g.get('tents') != 'no' and g.get('camp_site') not in ('standard', 'serviced', 'deluxe') and not FORVAN.search(g.get('description', '')) \
+    return r[0] == 'camp' and not says(r[3] or '', r[2]) and g.get('tents') != 'no' and g.get('camp_site') not in ('standard', 'serviced', 'deluxe') and not FORVAN.search(g.get('description', '')) \
         and not has('website', 'phone', '_reg', '_list', '_web', 'fee', 'charge', 'caravans', 'motorhome', 'capacity:caravans', 'power_supply', 'shower', 'sanitary_dump_station', 'internet_access')
 
 def tidy(r):
