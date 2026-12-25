@@ -81,8 +81,10 @@ await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (co
     await page.locator('#pVerify').click(); await page.waitForTimeout(500);
     await page.locator('#sheet [data-q=overnight] [data-v=yes]').click();
     await page.locator('#vSave').scrollIntoViewIfNeeded(); await must(reachable(page, '#vSave'), 'Send is covered');
-    await page.locator('#vSave').click(); await page.waitForTimeout(600);
-    await must(page.posts.some(p => p.k === 'r' && p.d?.overnight === 'yes'), 'the check was not shared');
+    await page.locator('#vSave').click();
+    // Sent from the outbox in the background: a busy machine takes longer than any fixed pause.
+    const sent = () => page.posts.some(p => p.k === 'r' && p.d?.overnight === 'yes'); for (let i = 0; i < 100 && !sent(); i++) await page.waitForTimeout(100);
+    await must(sent(), 'the check was not shared'); await page.waitForTimeout(600);
   });
   await close();
   await journey('check in', async () => {
