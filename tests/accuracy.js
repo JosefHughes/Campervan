@@ -42,7 +42,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (g._n && !(g._n.length === 3 && g._n.every(m => m === 0 || m >= 10 && m <= 1000))) fail(`${f}: ${name} noise distances ${g._n}`);
     if (g._at) n.at++;
     if ((g._at || g._way) && (name || !g._near || !g._at || g._at === g._near || (g._way && !(t === 'rest' && /^[nesw]$/.test(g._way) && /^E?\d+$/.test(g._at))))) fail(`${f}: ${t} at ${lat},${lon} is told apart by ${g._near}, ${g._at}, ${g._way}`);
-    if (t === 'rest') { n.rest++; if (g._pub) n.pub++; if (OFF_ROAD.some(([y, x]) => hav({lat: y, lon: x}, {lat, lon}) < .1)) fail(`${f}: ${name || t} at ${lat},${lon} is a shelter or toilet no van can use`); }
+    if (t === 'rest') { n.rest++; if (g._pub) { n.pub++; n[g._pub] = (n[g._pub] || 0) + 1; } if (OFF_ROAD.some(([y, x]) => hav({lat: y, lon: x}, {lat, lon}) < .1)) fail(`${f}: ${name || t} at ${lat},${lon} is a shelter or toilet no van can use`); }
     if (t !== 'camp' && t !== 'mh') continue;
     n.sleep++; n[src === 'ov' ? 'ov' : 'osm']++; if (g._dir) n[g._dir > 1 ? 'bare' : 'dir']++; if (g._ed) n.dated++; if (g._reg) n.reg++; if (g._web) n.web++; if (g._gone) n.gone++; if (g.check_date || g['survey:date']) n.survey++;
     sleep.push({t, lon, lat, g});
@@ -51,7 +51,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
 if (n.at < 750) fail(`only ${n.at} unnamed places say their road, lake or street (840 in December 2026): run python3 tools/near_names.py after a job that rebuilds places`);
 const listed = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/listed.json'))).places.length;
 if (n.list !== listed) fail(`${n.list} of ${listed} places in tools/listed.json are in the data: run python3 tools/listed.py, then python3 tools/clean_places.py`);
-if (n.pub < 4000) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,451 in December 2026): run python3 tools/rest_areas.py after a job that rebuilds places`);
+if (n.pub < 4000 || ['SE', 'NO', 'DK', 'FI'].some((c, i) => !(n[c] > [240, 1300, 750, 800][i]))) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,222 in December 2026: Sweden 280, Norway 1,566, Denmark 884, Finland 920): run python3 tools/rest_areas.py after a job that rebuilds places`);
 // Closed, non-camp, twin and repeat listings, and sleep.json/index.json in step with the tiles.
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/clean_places.py'), '--check']).toString().trim()); }
 catch (e) { fail('tools/clean_places.py --check: ' + (e.stdout || e.message).toString().trim() + '\n  Run python3 tools/clean_places.py and commit data/.'); }

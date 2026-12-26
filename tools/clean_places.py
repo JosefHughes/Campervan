@@ -28,7 +28,8 @@ CLOSED = re.compile(r"\b(geschlossen|closed|fermée?|cerrado|chiuso|stängd|nedl
 # Camps for groups that book the whole site, by name, operator or website: scouts, guides and youth groups.
 GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|cent)|pfadfind|\bpfadi|spejder|speider|skaut|harcer|\bzhp\b|gilwell|escutis|escoteir|escotis|izvi[đd]a[čc]|cserk[eé]sz|\bpartio|[ée]claireu|προσκοπ|jugendzelt|kinderzelt|jungschar", re.I)
 # Shelters, cabins and toilets on paths that the map calls a rest area; Glaskogen's are numbered lean-tos in a nature reserve.
-HUT = re.compile(r'^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|raststuga\b|hyddan\b|laavu\b|\|.*glaskogen', re.I)
+# Also petrol stations and their cafés (Huili is Neste's), a car wash, and a rest area that "has ceased".
+HUT = re.compile(r'^(huili|abc|ykköspesä|petrol ofisi|tamoil|opet|agip|distributore ip)\b|lopettanut|^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|raststuga\b|hyddan\b|laavu\b|\|.*glaskogen', re.I)
 # A company's or association's office, not one of its sites ('Haulfryn Group', 'SCR Svensk Camping'), or a yearly event's camp.
 # EcoAdventure guides from Säfsen; its listing sat at the Fulufjället entrance, where staying the night is forbidden.
 OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park|morris|harrison|gillespie) leisure$|^(haulfryn|haven) .*(group|parks)$|\bpark homes$|svensk camping$|^(huttopia europe|first camp sverige|orbitur|berkeley parks|forest holidays|the national trust)$|fjällräven classic|^ecoadventure\.se$", re.I)

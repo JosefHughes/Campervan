@@ -661,6 +661,7 @@ StillI18n({
     "Rest area rule:": "Regra das áreas de descanso:",
     "Trafikverket, up to 24 h unless signed": "Trafikverket, até 24 h salvo sinal em contrário",
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, dormir numa carrinha estacionada é permitido salvo sinal em contrário",
+    "Autoliitto, the Finnish motoring club: evening to morning is fine unless signed; meant for short stops": "Autoliitto, o clube automóvel finlandês: do fim da tarde à manhã é permitido salvo sinal em contrário; pensada para paragens curtas",
     "Statens vegvesen, one night is allowed unless signed; meant for short stops": "Statens vegvesen, uma noite é permitida salvo sinal em contrário; pensadas para paragens curtas",
     "toilets": "casas de banho",
     "Toilet # m away": "Casa de banho a # m",

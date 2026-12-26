@@ -396,6 +396,7 @@ StillI18n({
     "Rest area rule:": "Rastplatz-Regel:",
     "Trafikverket, up to 24 h unless signed": "Trafikverket, bis 24 Stunden, wenn nicht anders beschildert",
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, im geparkten Van schlafen ist erlaubt, wenn nicht anders beschildert",
+    "Autoliitto, the Finnish motoring club: evening to morning is fine unless signed; meant for short stops": "Autoliitto, Finnlands Automobilclub: von abends bis morgens ist in Ordnung, wenn nicht anders beschildert; für kurze Stopps gedacht",
     "Statens vegvesen, one night is allowed unless signed; meant for short stops": "Statens vegvesen, eine Nacht ist erlaubt, wenn nicht anders beschildert; gedacht für kurze Stopps",
     "toilets": "Toiletten",
     "Toilet # m away": "Toilette # m entfernt",

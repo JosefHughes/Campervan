@@ -396,6 +396,7 @@ StillI18n({
     "Rest area rule:": "Regel voor rustplaatsen:",
     "Trafikverket, up to 24 h unless signed": "Trafikverket, tot 24 uur tenzij anders aangegeven",
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, slapen in een geparkeerd busje mag tenzij anders aangegeven",
+    "Autoliitto, the Finnish motoring club: evening to morning is fine unless signed; meant for short stops": "Autoliitto, de Finse automobielclub: van avond tot ochtend mag tenzij anders aangegeven; bedoeld voor korte stops",
     "Statens vegvesen, one night is allowed unless signed; meant for short stops": "Statens vegvesen, één nacht mag tenzij anders aangegeven; bedoeld voor korte stops",
     "toilets": "toiletten",
     "Toilet # m away": "Toilet op # m",
