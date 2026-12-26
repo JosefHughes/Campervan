@@ -353,7 +353,8 @@ def tidy(r):
         r[3] = ''
 
 # Mountain roads shut by a barrier all winter: [first day, last day] as month * 100 + day, the widest dates on the road authority's own page (for
-# Lysevegen the region's tourist board), and the road's line between the barriers (Overture Maps, ODbL), so a place in the valley below stays open.
+# Lysevegen and Peer Gynt-vegen the region's tourist board; where the authority prints none, its usual dates as shown on erstengt.no), and the
+# road's line between the barriers (Overture Maps, ODbL), so a place in the valley below stays open.
 WINTER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'winter.json')))
 def shutroad(x, y):
     """The closed road a place lies on, within 300 m of its line and not past a barrier: [first day, last day, source] or None."""
