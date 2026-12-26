@@ -115,11 +115,11 @@ function overnightInfo(p) {
   return ['unknown', by || ['Not known yet']];
 }
 // Rest areas: countries whose road authority (or national motoring club) says a night is fine unless signed. Checked 2026-12-20:
-// trafikverket.se/rastplatser ("högst 24 timmar"), naf.no ("rett til å parkere og overnatte på rasteplasser", usually one day; Norway's road
-// authority, 26 Dec 2026: "Rasteplasser er beregnet på korte opphold", so a night is not banned but not what they are for).
+// trafikverket.se/rastplatser ("högst 24 timmar"), Statens vegvesen to bobilverden.no, 16 Jun 2024
+// ("lov å stoppe om kvelden på en rasteplass, sove til neste morgen" unless a time limit is signed), though "beregnet på korte opphold"; NAF agrees.
 // Denmark, checked 2026-12-25: Plan- og Landdistriktsstyrelsen's motorhome leaflet (plst.dk, "permitted, while parked, to rest in the
 // sleeping area"; same parking rules as any car, no tables or awnings) and the transport minister's answer REU 1343 (7 Jul 2025).
-const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'NAF, usually up to one day unless signed; the road authority asks for short stops', Denmark: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed'};
+const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'Statens vegvesen, one night is allowed unless signed; meant for short stops', Denmark: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed'};
 // Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked,
 // border]. Border: a municipality's or national park's own outline, [lon, lat] corners (tools/town_borders.py); without one the circle counts.
 // kind "night": no nights on streets outside motorhome areas; "park": none outside campsites; "cap": allowed with limits; "short": rest areas have or may have a limit of some hours, so unknown.

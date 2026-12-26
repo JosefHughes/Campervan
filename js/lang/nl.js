@@ -396,7 +396,7 @@ StillI18n({
     "Rest area rule:": "Regel voor rustplaatsen:",
     "Trafikverket, up to 24 h unless signed": "Trafikverket, tot 24 uur tenzij anders aangegeven",
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, slapen in een geparkeerd busje mag tenzij anders aangegeven",
-    "NAF, usually up to one day unless signed; the road authority asks for short stops": "NAF, meestal tot één dag tenzij anders aangegeven; de wegbeheerder vraagt om korte stops",
+    "Statens vegvesen, one night is allowed unless signed; meant for short stops": "Statens vegvesen, één nacht mag tenzij anders aangegeven; bedoeld voor korte stops",
     "toilets": "toiletten",
     "Toilet # m away": "Toilet op # m",
     "Rate this place:": "Beoordeel deze plek:",
