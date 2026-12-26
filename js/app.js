@@ -182,7 +182,7 @@ function monthsIn(txt) {
   return o;
 }
 // What the place's own website says about when it is open (tools/verify.py, tools/season.py), or who lists it: {open: [first, last month, and of a second season]}, {all: 1} or {shut: 'YYYY-MM'}.
-const saysOpen = g => [g._live, g._web, g._list].find(x => x && (x.open || x.shut || x.all)) || {};
+const saysOpen = g => [g._live, g._web, g._list, g._nvdb].find(x => x && (x.open || x.shut || x.all)) || {};
 function openMonths(p) {
   if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = saysOpen(g); let o = null;
   // Own website beats the map: its season months, shut until the month it reopens, or open all year
@@ -203,8 +203,10 @@ function openIn(p, m = new Date().getMonth()) {
   const o = openMonths(p), g = p.g || {}; if (o) return o[m] ? 1 : 0;
   return (m >= 10 || m <= 2) && (/^yes/.test(g.seasonal || '') || p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !p.mine) && !communityOk(p.k) ? -1 : null;
 }
-// On a road shut for winter (tag _cut: [first, last, source], month * 100 + day)? Another month counts by its 15th.
-const cutNow = (p, m) => { const n = new Date(), i = n.getMonth(); return !!p.g?._cut && closedIn(p.g._cut, ((m ?? i) + 1) * 100 + ((m ?? i) === i ? n.getDate() : 15)); };
+// Shut for winter: on a closed road (tag _cut: [first, last, source], month * 100 + day), or a rest area its road authority closes (_nvdb.cut,
+// tools/nvdb.py)? Another month counts by its 15th.
+const inCut = (c, m) => { const n = new Date(), i = n.getMonth(); return !!c && closedIn(c, ((m ?? i) + 1) * 100 + ((m ?? i) === i ? n.getDate() : 15)); };
+const cutNow = (p, m) => inCut(p.g?._cut, m) || inCut(p.g?._nvdb?.cut, m);
 const closedNow = (p, m) => cutNow(p, m) || openIn(p, m) === 0 && !communityOk(p.k);
 // Vehicle fit: a reason the van won't fit, or '' (unknown limits count as fitting).
 const metres = v => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/.exec(v || ''); return m ? +m[1].replace(',', '.') : 0; };

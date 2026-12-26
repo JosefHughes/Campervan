@@ -47,8 +47,8 @@ function feeInfo(p) {
   if (p.t === 'rest' && g._pub && !g.fee && overnightOf(p) !== 'day') return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }
-// Toilets on site, or a mapped toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night.
-const hasWc = g => YES.has(g.toilets) || g._wc != null;
+// Toilets on site, or a mapped toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night. Not while they are shut for winter.
+const hasWc = (g, m) => (YES.has(g.toilets) || g._wc != null) && !inCut(g._nvdb?.wc, m);
 // Medals for sights (Josef 2026-12-20), only from travellers' own 1-5 star ratings given when they slept within 15 km:
 // latest per traveller in two years, five raters or more. Gold 4.5+, silver 4+, bronze 3.5+. Never seeded or guessed.
 const MEDALS = [[4.5, 'Gold', '#e8c060'], [4, 'Silver', '#c9d1d9'], [3.5, 'Bronze', '#d08a52']];
@@ -80,14 +80,14 @@ function sightNear(p) {
 const BASICS = [['Toilets', 'toilets'], ['Water', 'drinking_water'], ['Power', 'power_supply'], ['Dump', 'sanitary_dump_station']];
 function basics(p) {
   const g = p.g || {}, seen = new Set([...S.reports[p.k] || [], ...recentRs(p).filter(r => !flagged(r.id))].flatMap(r => r.has || []));
-  const cell = ([l, k]) => { const v = g[k], s = seen.has(l) || YES.has(v) || /^(\d|cee)/.test(v || '') || k === 'toilets' && hasWc(g) ? 0 : v === 'no' ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${l}</span></li>`]; };
+  const cell = ([l, k]) => { const off = k === 'toilets' && inCut(g._nvdb?.wc), v = off || g[k], s = seen.has(l) || YES.has(v) || /^(\d|cee)/.test(v || '') || k === 'toilets' && hasWc(g) ? 0 : v === 'no' || off ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${off && s ? 'Toilets closed for winter' : l}</span></li>`]; };
   return `<ul class="basics">${BASICS.map(cell).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>`;
 }
 function facts(g, stay) {
   const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
   if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
   for (const [l, k] of BASICS) if (!stay || !/^(no|unknown|\d.*|cee.*)$/.test(g[k] || 'no') && !YES.has(g[k])) yn(k, l === 'Dump' ? 'Dump station' : l); // a place to sleep answers these at the top (basics)
-  if (g._wc != null && !YES.has(g.toilets)) out.push(`<span class="yes">Toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
+  if (g._wc != null && !YES.has(g.toilets) && hasWc(g)) out.push(`<span class="yes">Toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
   yn('motorhome', 'Motorhomes'); yn('caravans', 'Caravans'); yn('tents', 'Tents'); yn('fireplace', 'Fire pit'); yn('bin', 'Bins'); yn('quiet', 'Quiet'); yn('flat', 'Flat');
   if (g.wheelchair) out.push({yes: '<span class="yes">Wheelchair accessible</span>', designated: '<span class="yes">Wheelchair accessible</span>', limited: '<span>Partly wheelchair accessible</span>', no: '<span class="no">Not wheelchair accessible</span>'}[g.wheelchair] || '');
   if (g.camp_site) out.push(`<span>${esc({basic: 'Basic site', standard: 'Standard site', serviced: 'Serviced site', deluxe: 'Deluxe site'}[g.camp_site] || g.camp_site)}</span>`);
@@ -107,15 +107,18 @@ const allYear = p => !!openMonths(p)?.every(Boolean);
 // Is it open now? [answer, colour, source, quote, links] from its own website or the map; a campsite that says nothing gets a plain
 // "not known" with the way to ask: always in winter, in summer only once we have looked for the dates. A road closed for winter goes
 // before all of it. Nothing to say: null.
-const cutTxt = p => { const e = p.g._cut[1]; return `Road usually closed for winter, until ${MON[(e / 100 | 0) - (e % 100 < 30)]}`; };
+const byMonth = c => MON[(c[1] / 100 | 0) - (c[1] % 100 < 30)];
+const cutTxt = ({g}) => inCut(g._cut) ? `Road usually closed for winter, until ${byMonth(g._cut)}` : g._nvdb.cut[2] ? 'Rest area closed for winter' : `Rest area closed for winter, until ${byMonth(g._nvdb.cut)}`;
+const srcLink = u => `<a class="tap" href="${esc(u)}" target="_blank" rel="noopener">Source</a>`;
+const roadReg = v => [["The road authority's register, checked", monTxt(v.t)], '', srcLink(`https://vegkart.atlas.vegvesen.no/#valgt:${v.id}:39`)];
 function openRow(p) {
-  if (cutNow(p)) return [cutTxt(p), 'var(--bad)', ['Usual dates. They move with the snow.'], '', `<a class="tap" href="${esc(p.g._cut[2])}" target="_blank" rel="noopener">Source</a>`];
+  if (cutNow(p)) return [cutTxt(p), 'var(--bad)', ...inCut(p.g._cut) ? [['Usual dates. They move with the snow.'], '', srcLink(p.g._cut[2])] : roadReg(p.g._nvdb)];
   const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w === g._list ? listTxt(w) : w.t ? ['Its own website, checked', monTxt(w.t)] : edTxt(g);
   const saw = !o && p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !communityOk(p.k) && (g._ask || g._web); // looked for the dates and found none
   if (s === null && !saw || o && !o.some(Boolean)) return null;
   const web = siteOf(g) || g._ask?.u, tel = g.phone?.split(/[;,/]/)[0].trim(), ask = s === 1 ? '' : [tel && `<a class="tap" href="tel:${esc(tel.replace(/[^+\d]/g, ''))}" translate="no">${esc(tel)}</a>`, web && `<a class="tap" href="${esc(web)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
   if (!o) return [s ? 'Winter opening: not known yet' : 'Opening dates: not known yet', s ? 'var(--gold)' : 'var(--mute)', [...s ? ['Many campsites close for winter. Ask before you drive there.'] : [], ...saw ? ['We looked and found no opening dates.', monTxt(saw.t)] : []], '', ask];
-  if (o.every(Boolean)) return ['Open all year', 'var(--good)', src, w.oq || w.q];
+  if (o.every(Boolean)) return ['Open all year', 'var(--good)', ...w === g._nvdb ? roadReg(w) : [src, w.oq || w.q]];
   if (!s && w.shut > new Date().toISOString().slice(0, 7)) return [`Closed until ${MON[w.shut.slice(5) - 1]}`, 'var(--bad)', src, w.oq || w.q, ask]; // when it closes again, nobody says
   let a = m; while (!o[a]) a = (a + 1) % 12; let b = a; while (o[(a + 11) % 12]) a = (a + 11) % 12; while (o[(b + 1) % 12]) b = (b + 1) % 12; // the season it is in, else the next one
   return s ? [`Open ${MON[a]} to ${MON[b]}`, 'var(--good)', src, w.oq || w.q] : [`Likely closed in ${MON[m]}. Usually open ${MON[a]} to ${MON[b]}`, 'var(--bad)', src, w.oq || w.q, ask];
