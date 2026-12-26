@@ -107,7 +107,7 @@ const allYear = p => !!openMonths(p)?.every(Boolean);
 // Is it open now? [answer, colour, source, quote, links] from its own website or the map; a campsite that says nothing gets a plain
 // "not known" with the way to ask: always in winter, in summer only once we have looked for the dates. A road closed for winter goes
 // before all of it. Nothing to say: null.
-const cutTxt = p => { const e = p.g._cut[1]; return `Road closed for winter, usually until ${MON[(e / 100 | 0) - (e % 100 < 30)]}`; };
+const cutTxt = p => { const e = p.g._cut[1]; return `Road usually closed for winter, until ${MON[(e / 100 | 0) - (e % 100 < 30)]}`; };
 function openRow(p) {
   if (cutNow(p)) return [cutTxt(p), 'var(--bad)', ['Usual dates. They move with the snow.'], '', `<a class="tap" href="${esc(p.g._cut[2])}" target="_blank" rel="noopener">Source</a>`];
   const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w === g._list ? listTxt(w) : w.t ? ['Its own website, checked', monTxt(w.t)] : edTxt(g);

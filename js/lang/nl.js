@@ -318,7 +318,7 @@ StillI18n({
     "step-free": "drempelvrij",
     "verified by you": "door jou gecontroleerd",
     "likely closed now": "nu waarschijnlijk dicht",
-    "Closed until @": "Dicht tot @", "Road closed for winter, usually until @": "Weg dicht in de winter, meestal tot @", "road closed for winter": "weg dicht in de winter", "Usual dates. They move with the snow.": "Gebruikelijke data. Ze schuiven met de sneeuw.",
+    "Closed until @": "Dicht tot @", "Road usually closed for winter, until @": "Weg in de winter meestal dicht, tot @", "road usually closed now": "weg nu meestal dicht", "Usual dates. They move with the snow.": "Gebruikelijke data. Ze schuiven met de sneeuw.",
     "open all year": "het hele jaar open",
     "# recent OK": "# recente OK",
     "checked today": "vandaag gecontroleerd",
