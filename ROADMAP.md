@@ -10,6 +10,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] What 71 sleep spots look like, up from 17: every free photo in Wikimedia Commons' categories of Swedish campsites, motorhome places and rest areas, and those with camping, ställplats or rastplats in the title, matched to our places by position and name and looked at by hand; most show vans on their pitches (tools/photos_pick.json)
 - [x] No night promised at Vøringsfossen, Steinsdalsfossen, Snøhetta's car park and two rest areas with a limit in Norway: each says why, with its source; other Norwegian rest areas now quote the road authority itself, one night unless signed
 - [x] What a sleep spot looks like: all free photos within 700 m of the first three places at Sweden's 36 must-sees looked at by hand; 17 places now show a photo of the place itself on their page, on the best bet and in the list. Photos of the surroundings come from within 100 m, not 250 m, where they showed curling, tennis and museum trains (tools/photos_pick.json)
 - [x] Toilets, and four nights the map lacked, by Sweden's must-sees: a free night with toilets at Naturum Tåkern, pitches at Vålådalens Fjällstation, Borghamn Strand and Röks Lanthandel; toilets at Skuleskogen's south entrance, Gålå (with price and season), Rörvik, Solans Mack, Grebbestadfjorden, First Camp Mölle and Torekov from their own pages; Naven by Läckö closed for good and is gone (tools/listed.json, WRONG in tools/clean_places.py)

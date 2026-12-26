@@ -67,7 +67,7 @@ const worthOf = id => { const h = (C.SEE[id] || [1, 8])[1]; return h < 8 ? `Wort
 const shot = (L, inner = '', cls = '') => `<figure class="shot ${cls}">${C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async">` : ''}<figcaption class="cap">${inner.replace('{name}', `<b translate="no">${esc(shortName(L))}</b>`)}</figcaption></figure>`;
 // A free photo that shows the place itself, each one looked at by hand (tools/photos_pick.json, id = the place's key), or ''.
 const picId = p => { const id = p.k.replace(/:/g, '_'); return C.PH?.[id] ? id : ''; };
-const placeShot = (id, tag, at) => `<${tag} class="shot own" ${at}><img src="data/photos/${id}.webp" alt="Photo of this place" decoding="async"><span class="cap"><small translate="no">${esc(C.PH[id][0])} · ${esc(C.PH[id][1])}</small></span></${tag}>`;
+const placeShot = id => `<a class="shot own" href="${commonsPage(C.PH[id][3])}" target="_blank" rel="noopener"><img src="data/photos/${id}.webp" alt="Photo of this place" decoding="async"><span class="cap"><small translate="no">${esc(C.PH[id][0])} · ${esc(C.PH[id][1])}</small></span></a>`;
 const commonsPage = file => 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(file.replace(/ /g, '_'));
 const credits = ids => { const ps = [...new Set(ids)].filter(id => C.PH[id]); return ps.length ? `<details class="small muted" style="margin-top:14px"><summary>Photos from Wikimedia Commons</summary>${ps.map(id => { const [by, lic, url, file] = C.PH[id]; return `<p style="margin:6px 0 0" translate="no"><a class="tap" href="${commonsPage(file)}" target="_blank" rel="noopener">${esc(C.LM[id].name)}</a>: ${esc(by)}, ${url ? `<a class="tap" href="${esc(url)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</p>`; }).join('')}</details>` : ''; };
 // The sight (quest landmark, js/quests.js) within 15 km of a place: [landmark, tier 1 must-see / 2 gem], nearest first, or null.
@@ -270,7 +270,7 @@ function openPoi(k) {
   if ($('pRate')) $('pRate').onclick = () => { drill(k); openVerify(k, 'view'); };
   need('quests').then(() => C.photos).then(() => {
     const id = picId(p), el = $('pPic'); if (!el || selKey !== k) return;
-    if (id) el.outerHTML = placeShot(id, 'a', `href="${commonsPage(C.PH[id][3])}" target="_blank" rel="noopener"`);
+    if (id) el.outerHTML = placeShot(id);
     else if (isSleep || T.group === 'view') commonsPhotos(p).then(ph => { const el = $('wph'); if (el && selKey === k && ph.length) el.innerHTML = '<p class="small muted">Photos taken near here, from Wikimedia Commons. They may not show the spot itself.</p>' + ph.map(x => `<a href="${esc(x.page)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="Photo near this spot" loading="lazy"><small>${esc(x.by)} · ${esc(x.lic)}</small></a>`).join(''); });
   });
   sheet.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickReport(p, b.dataset.quick));
