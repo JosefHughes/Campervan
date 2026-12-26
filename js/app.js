@@ -109,19 +109,20 @@ function overnightInfo(p) {
   const tw = townAt(p), by = tw && ['Local rule:', tw[0]];
   if (p.t === 'mh' && g.amenity !== 'parking' && !(tw?.[8] && tw[4] === 'park')) return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
   // A main road's rest area (_pub): likely by the road authority's rule, unless a park or a town naming rest areas bans it.
-  const rr = p.t === 'rest' && g._pub && !(tw && (tw[4] === 'park' || tw[4] === 'night' && /rest areas/.test(tw[5]))) && REST[p._cc ||= countryFeats.length && countryAt(p.lat, p.lon) || '']; if (rr) return ['likely', ['Rest area rule:', rr]];
+  const rr = p.t === 'rest' && g._pub && !(tw && (/park|short/.test(tw[4]) || tw[4] === 'night' && /rest areas/.test(tw[5]))) && REST[p._cc ||= countryFeats.length && countryAt(p.lat, p.lon) || '']; if (rr) return ['likely', ['Rest area rule:', rr]];
   // Day only: any place in a national park that bans nights, a car park in a town that does.
-  if (tw && tw[4] !== 'cap') return ['day', by];
+  if (tw && !/cap|short/.test(tw[4])) return ['day', by];
   return ['unknown', by || ['Not known yet']];
 }
 // Rest areas: countries whose road authority (or national motoring club) says a night is fine unless signed. Checked 2026-12-20:
-// trafikverket.se/rastplatser ("högst 24 timmar"), naf.no ("rett til å parkere og overnatte på rasteplasser", usually one day).
+// trafikverket.se/rastplatser ("högst 24 timmar"), naf.no ("rett til å parkere og overnatte på rasteplasser", usually one day; Norway's road
+// authority, 26 Dec 2026: "Rasteplasser er beregnet på korte opphold", so a night is not banned but not what they are for).
 // Denmark, checked 2026-12-25: Plan- og Landdistriktsstyrelsen's motorhome leaflet (plst.dk, "permitted, while parked, to rest in the
 // sleeping area"; same parking rules as any car, no tables or awnings) and the transport minister's answer REU 1343 (7 Jul 2025).
-const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'NAF, usually up to one day unless signed', Denmark: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed'};
+const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'NAF, usually up to one day unless signed; the road authority asks for short stops', Denmark: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed'};
 // Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked,
 // border]. Border: a municipality's or national park's own outline, [lon, lat] corners (tools/town_borders.py); without one the circle counts.
-// kind "night": no nights on streets outside motorhome areas; "park": none outside campsites; "cap": allowed with limits.
+// kind "night": no nights on streets outside motorhome areas; "park": none outside campsites; "cap": allowed with limits; "short": rest areas have or may have a limit of some hours, so unknown.
 let TOWNS = []; fetch('data/towns.json', {priority: 'low'}).then(r => r.json()).then(t => { TOWNS = t; }).catch(() => {});
 const townAt = p => TOWNS.filter(t => hav(p, {lat: t[1], lon: t[2]}) <= t[3] && (!t[8] || inRing(t[8], [p.lon, p.lat]))).sort((a, b) => a[3] - b[3])[0];
 const overnightOf = p => overnightInfo(p)[0];
