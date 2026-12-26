@@ -420,7 +420,7 @@ def clean(rows):
         if i not in drop:
             keep.append(r); cut = r[0] in ('camp', 'mh', 'rest') and shutroad(r[1], r[2])
             if len(r) > 4 and isinstance(r[4], dict): r[4].pop('_cut', None); byhand(r[4])
-            if cut: r[4]['_cut'] = cut
+            if cut: r[4]['_cut'] = cut; r[4].get('_nvdb', {}).pop('all', None)   # cleared all winter, on a road that is not
     notown(keep)
     if drop: keep, n = clean(keep); return keep, n + len(drop)   # with one copy gone, another can turn out to be a copy too
     return keep, 0
