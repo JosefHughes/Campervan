@@ -103,6 +103,10 @@ for (const [id, s] of Object.entries(C.SEE)) {
   if (!ids.has(id)) fail(`trip builder row for unknown landmark ${id}`);
   if (![1, 2].includes(s[0]) || !(s[1] > 0) || !/^[clmftaxy]+$/.test(s[2]) || (s[3] && !(s[3] >= 1 && s[3] <= 12 && s[4] >= 1 && s[4] <= 12))) fail(`trip builder row ${id}: tier, hours, kinds or months`);
 }
+// Photos (tools/photos_pick.json): every one has its file, its photographer and a free licence, and one of a place to sleep still finds its place.
+const keys = new Set(sleep.map(p => [p.t, p.lon.toFixed(4), p.lat.toFixed(4)].join('_')));
+for (const [id, [by, lic]] of Object.entries(JSON.parse(fs.readFileSync(path.join(D, 'photos.json')))))
+  if (!fs.existsSync(path.join(D, `photos/${id}.webp`)) || !by || !/^(cc0|cc by|public domain|pd)/i.test(lic) || !C.LM[id] && !keys.has(id)) fail(`photo ${id}: no file, credit, free licence or place`);
 for (const [id, w] of Object.entries(C.WINTER || {})) {
   if (!ids.has(id)) fail(`winter closure for unknown landmark ${id}`);
   if (!(w[0] >= 1 && w[0] <= 12 && w[1] >= 1 && w[1] <= 12) || !/^https:\/\//.test(w[2] || '')) fail(`winter closure ${id}: months or road-status link`);

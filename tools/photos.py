@@ -5,6 +5,8 @@ Usage: photos.py   (runs in .github/workflows/photos.yml)
 tools/photos_pick.json names the Wikipedia articles about each sight ("w": ["sv:Siljan", ...]); the article's own lead photo is
 usually the best one. Only CC0, public domain, CC BY and CC BY-SA pictures. Every photo is looked at by hand before it ships: a
 wrong one goes in "skip": [Commons titles], a known better one in "file": "File:exact title.jpg", and the job runs again.
+A place to sleep has its own photo under its key ("mh_12.9663_63.1489": type, longitude, latitude), always a "file" picked by eye:
+the pitch, the car park, its building or the harbour it lies in, never a church or a museum next door.
 "none": true keeps the drawn scene. Sights whose photo still fits their pick are left alone.
 Articles and files are asked for 50 at a time, because Commons allows only about ten requests a minute.
 """

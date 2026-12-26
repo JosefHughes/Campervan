@@ -128,6 +128,7 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .list li>button:hover{background:var(--panel2)}
 .list i{width:12px;height:12px;border-radius:50%;display:block;margin:0 6px;box-shadow:0 0 0 5px #ffffff0d,0 0 0 1.5px #fff3 inset}
 .list i.ti,i.ti{width:40px;height:40px;margin:0;border-radius:13px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent) inset}
+.ti img{width:40px;height:40px;object-fit:cover;border-radius:13px}
 .ti svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .list b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list small{display:block;color:var(--mute);font-size:13px}
@@ -283,6 +284,7 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 .sheet>.btn.wide{margin-top:14px}
 .step1{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--panel2)}.step1 svg{width:20px;height:20px}.step1:nth-last-child(2) svg{transform:rotate(180deg)}.step1:disabled{opacity:.35}
 .top:has(.step1) .x{margin-left:0}
+.shot.own .cap{padding:28px 14px 10px;background:linear-gradient(#0a171b00,#0a171bcc)}
 .shot.near{min-height:0;margin:16px 0 4px}.shot.near .shot{margin:0;min-height:150px}.shot.near .cap{padding:44px 16px 12px}.shot.near .cap>b{font-size:20px}
 .wx3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
 .wx3 div{display:grid;justify-items:center;gap:2px;padding:12px 4px;border-radius:18px;background:var(--deep);text-align:center;font-size:13px;color:var(--mute)}
