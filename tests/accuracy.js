@@ -17,11 +17,11 @@ const LMS = Object.values(C.LM), lmByTile = {}, lmGap = {};
 for (const L of LMS) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) (lmByTile[`${Math.floor(L.lat) + a}_${Math.floor(L.lon) + b}`] ??= []).push(L);
 // Shelters, cabins and a harbour toilet that were once offered as rest areas (issue #209).
 const OFF_ROAD = [[67.0213, 17.077], [67.0053, 17.2369], [58.9702, 18.3248], [60.7687, 15.9244], [59.4808, 12.5344], [60.4962, 15.1644], [59.1633, 17.8808]];
-const sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, bare: 0, dated: 0, reg: 0, web: 0, survey: 0, at: 0, rest: 0, pub: 0, list: 0, gone: 0};
+const keys = new Set(), sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, bare: 0, dated: 0, reg: 0, web: 0, survey: 0, at: 0, rest: 0, pub: 0, list: 0, gone: 0};
 for (const f of fs.readdirSync(path.join(D, 't'))) {
   const [la, lo] = f.slice(0, -5).split('_').map(Number), lms = lmByTile[f.slice(0, -5)] || [];
   for (const r of JSON.parse(fs.readFileSync(path.join(D, 't', f)))) {
-    const [t, lon, lat, name, g = {}, src = 'osm'] = r; n.all++;
+    const [t, lon, lat, name, g = {}, src = 'osm'] = r; n.all++; if (C.TYPES[t]?.group === 'sleep') keys.add([t, lon.toFixed(4), lat.toFixed(4)].join('_'));
     for (const L of lms) if (Math.abs(lat - L.lat) < .02) lmGap[L.id] = Math.min(lmGap[L.id] ?? 1e9, hav(L, {lat, lon}));
     if (!C.TYPES[t]) fail(`${f}: unknown type ${t}`);
     if (!(lat >= la - 1e-4 && lat < la + 1 + 1e-4 && lon >= lo - 1e-4 && lon < lo + 1 + 1e-4)) fail(`${f}: ${name || t} at ${lat},${lon} is outside its tile`);
@@ -103,6 +103,9 @@ for (const [id, s] of Object.entries(C.SEE)) {
   if (!ids.has(id)) fail(`trip builder row for unknown landmark ${id}`);
   if (![1, 2].includes(s[0]) || !(s[1] > 0) || !/^[clmftaxy]+$/.test(s[2]) || (s[3] && !(s[3] >= 1 && s[3] <= 12 && s[4] >= 1 && s[4] <= 12))) fail(`trip builder row ${id}: tier, hours, kinds or months`);
 }
+// Photos (tools/photos_pick.json): every one has its file, its photographer and a free licence, and one of a place to sleep still finds its place.
+for (const [id, [by, lic]] of Object.entries(JSON.parse(fs.readFileSync(path.join(D, 'photos.json')))))
+  if (!fs.existsSync(path.join(D, `photos/${id}.webp`)) || !by || !/^(cc0|cc by|public domain|pd)/i.test(lic) || !C.LM[id] && !keys.has(id)) fail(`photo ${id}: no file, credit, free licence or place`);
 for (const [id, w] of Object.entries(C.WINTER || {})) {
   if (!ids.has(id)) fail(`winter closure for unknown landmark ${id}`);
   if (!(w[0] >= 1 && w[0] <= 12 && w[1] >= 1 && w[1] <= 12) || !/^https:\/\//.test(w[2] || '')) fail(`winter closure ${id}: months or road-status link`);

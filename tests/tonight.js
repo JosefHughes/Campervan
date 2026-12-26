@@ -53,6 +53,14 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     await loadAround(58.6961, 13.111, 1); return [...o, [...POI.values()].some(p => /^Naven/.test(p.n))];
   });
   check(lake.join() === 'Naturum Tåkern,yes,no,Naturum Tåkern,yes,no,false', 'Tåkern offers its free night with toilets first, summer and winter, and Naven is gone: ' + lake);
+  // A photo of the place itself (tools/photos_pick.json) stands on the best bet instead of the sight's, and on its page with its photographer; a place without one shows none.
+  const pics = await page.evaluate(async () => {
+    const shown = async sel => { const i = document.querySelector(sel); return i && await i.decode().then(() => i.naturalWidth > 0, () => false); };
+    await openTonight({ lat: 58.3326, lon: 14.822 }); const card = await shown('#pick .shot.own img'), sights = document.querySelectorAll('#pick .shot').length;
+    openPoi('mh:12.9663:63.1489'); await loadAround(63.1489, 12.9663, 1); openPoi('mh:12.9663:63.1489'); await new Promise(r => setTimeout(r, 300)); const own = await shown('#sheet .shot.own img'), by = document.querySelector('#sheet .shot.own')?.textContent;
+    await loadAround(60.892, 15.1405, 1); openPoi('mh:15.1405:60.8920'); await new Promise(r => setTimeout(r, 300)); return [card, sights, own, by, document.querySelectorAll('#sheet .shot.own').length];
+  });
+  check(pics.join() === 'true,1,true,Uli@wiki · CC BY 4.0,0', 'Tåkern and Vålådalen show a photo of the place with its photographer, a place without one shows none: ' + pics);
   // Golf clubs, each from its own page: Mariestad's price is the one without a round of golf, Öland's pitches are for its golfers only and never offered,
   // Båstad's club says it has none, and Östersund's old car park by the lake is gone.
   const golf = await page.evaluate(async () => {

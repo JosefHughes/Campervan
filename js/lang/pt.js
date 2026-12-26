@@ -38,6 +38,7 @@ StillI18n({
     "playground nearby": "parque infantil perto",
     "swimming nearby": "banhos perto",
     "playground and swimming nearby": "parque infantil e banhos perto",
+    "Photo of this place": "Foto deste local",
     "Photo near this spot": "Foto perto deste local",
     "Photos taken near here, from Wikimedia Commons. They may not show the spot itself.": "Fotos tiradas aqui perto, do Wikimedia Commons. Podem não mostrar o próprio local.",
     "Map info updated today": "Dados do mapa atualizados hoje",

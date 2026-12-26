@@ -38,6 +38,7 @@ StillI18n({
     'playground nearby': "lekplats i närheten",
     'swimming nearby': "bad i närheten",
     'playground and swimming nearby': "lekplats och bad i närheten",
+    'Photo of this place': "Foto av platsen",
     'Photo near this spot': "Foto nära platsen",
     'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Foton tagna i närheten, från Wikimedia Commons. De visar kanske inte själva platsen.",
     'Map info updated today': 'Kartinfo uppdaterad i dag',

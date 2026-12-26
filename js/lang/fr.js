@@ -38,6 +38,7 @@ StillI18n({
     'playground nearby': "aire de jeux à proximité",
     'swimming nearby': "baignade à proximité",
     'playground and swimming nearby': "aire de jeux et baignade à proximité",
+    'Photo of this place': "Photo de ce lieu",
     'Photo near this spot': "Photo près de ce lieu",
     'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Photos prises à proximité, issues de Wikimedia Commons. Elles ne montrent pas forcément le lieu lui-même.",
     'Map info updated today': 'Infos carte mises à jour aujourd’hui',

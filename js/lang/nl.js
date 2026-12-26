@@ -38,6 +38,7 @@ StillI18n({
     'playground nearby': "speeltuin in de buurt",
     'swimming nearby': "zwemmen in de buurt",
     'playground and swimming nearby': "speeltuin en zwemmen in de buurt",
+    'Photo of this place': "Foto van deze plek",
     'Photo near this spot': "Foto in de buurt van deze plek",
     'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Foto’s uit de buurt, van Wikimedia Commons. Ze tonen misschien niet de plek zelf.",
     'Map info updated today': 'Kaartinfo bijgewerkt vandaag',
