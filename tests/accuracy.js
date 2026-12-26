@@ -117,6 +117,7 @@ const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directo
   `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; listed by a municipality or tourist board: ${n.list}; own website read: ${n.web}, gone: ${n.gone}`,
   ...execFileSync('python3', ['tools/verify.py', '--count']).toString().trim().split('\n'),
   `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, farthest from a mapped point: ${Object.entries(lmGap).sort((a, b) => b[1] - a[1])[0].map(x => x.toFixed ? x.toFixed(2) + ' km' : x).join(' ')}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];
+card.push(`Places to sleep with a photo of the place itself, looked at by hand: ${Object.keys(JSON.parse(fs.readFileSync(path.join(D, 'photos.json')))).filter(id => keys.has(id)).length}`);
 console.log(card.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Accuracy\n' + card.map(l => '- ' + l).join('\n') + '\n');
 if (errs.length) { console.error(`\n${errs.length} accuracy problems:\n` + errs.slice(0, 40).join('\n')); process.exit(1); }
