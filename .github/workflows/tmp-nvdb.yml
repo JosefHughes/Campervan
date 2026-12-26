@@ -8,15 +8,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          B=https://nvdbapiles.atlas.vegvesen.no
-          for u in "$B/vegobjekter/39?inkluder=alle&srid=4326&antall=2" "$B/vegobjekter/api/v4/vegobjekter/39?inkluder=alle&srid=4326&antall=2" "$B/datakatalog/api/v1/vegobjekttyper/39?inkluder=alle" "$B/datakatalog/api/v1/vegobjekttyper/243?inkluder=alle"; do echo "== $u"; curl -sS -m 40 -w '\n%{http_code}\n' -H 'X-Client: rest-area-reader' -H 'Accept: application/json' "$u" | cut -c1-30000; done
           cat > /tmp/f.py <<'P'
           import json, urllib.request as U, base64, zlib
-          for t in (39, 243):
+          import time
+          def get(u):
+              for i in range(6):
+                  try: return json.load(U.urlopen(U.Request(u, headers={'X-Client': 'rest-area-reader', 'Accept': 'application/json'}), timeout=60))
+                  except Exception as e: print(e); time.sleep(3 * i + 2)
+          for t in (243,):
               u, out = f'https://nvdbapiles.atlas.vegvesen.no/vegobjekter/{t}?inkluder=egenskaper,geometri,relasjoner,metadata,lokasjon&srid=4326&antall=1000', []
               try:
                   while u:
-                      d = json.load(U.urlopen(U.Request(u, headers={'X-Client': 'rest-area-reader', 'Accept': 'application/json'}), timeout=60)); o = d['objekter']; out += o
+                      d = get(u); o = d['objekter']; out += o
                       if not o: break
                       u = d['metadata']['neste']['href']
               except Exception as e: print(t, e, getattr(e, 'read', lambda: '')()[:500])
