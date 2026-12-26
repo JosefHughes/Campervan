@@ -298,10 +298,10 @@ for (const [name, device] of Object.entries(PHONES)) {
     .map(p => overnightInfo(p).flat().join(' ')).join(' | '));
   check(dk === 'likely Rest area rule: Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed | day OpenStreetMap | day OpenStreetMap | likely Motorhome area on the map', 'a Danish main-road rest area is likely by the Danish rule, a stay of hours or minutes is day only: ' + dk);
   // Swedish municipalities' and national parks' own rules: a night ban makes a car park day only, a ban on camping is told but never read as a
-  // ban on sleeping, a park's ban also covers its motorhome bays, and no rule crosses its border or shows on a campsite.
+  // ban on sleeping, a park's ban also covers its motorhome bays, and no rule crosses its border (Haparanda's stops before Tornio in Finland, 1 km on) or shows on a campsite.
   const own = await page.evaluate(() => { const at = (t, lat, lon, amenity) => { const p = {k: 't' + lat, t, lat, lon, g: amenity ? {amenity} : {}}, [ov, by] = overnightInfo(p); return [ov, by.at(-1), ruleFor(p)?.[0] || '-'].join('/'); };
-    return [at('mh', 58.7162, 14.5941), at('mh', 56.2, 12.558, 'parking'), at('mh', 62.93, 17.78, 'parking'), at('camp', 62.93, 17.78), at('mh', 62.487, 17.326, 'parking'), at('mh', 36.8167, -2.1494)].join(' | '); });
-  check(own === 'day/Tiveden National Park/Tiveden National Park | day/Höganäs/Höganäs | unknown/Kramfors/Kramfors | likely/Campsite on the map/- | unknown/Not known yet/- | likely/Motorhome area on the map/Cabo de Gata-Níjar Natural Park', 'local rules answer inside their own border only: ' + own);
+    return [at('mh', 58.7162, 14.5941), at('mh', 56.2, 12.558, 'parking'), at('mh', 62.93, 17.78, 'parking'), at('camp', 62.93, 17.78), at('mh', 57, 13.238, 'parking'), at('mh', 65.848, 24.15, 'parking'), at('mh', 36.8167, -2.1494)].join(' | '); });
+  check(own === 'day/Tiveden National Park/Tiveden National Park | day/Höganäs/Höganäs | unknown/Kramfors/Kramfors | likely/Campsite on the map/- | day/Hylte/Hylte | unknown/Not known yet/- | likely/Motorhome area on the map/Cabo de Gata-Níjar Natural Park', 'local rules answer inside their own border only: ' + own);
   // The road authority's 24 h rule stands against a town's ban on camping, not against one that names rest areas, nor against a park's.
   const both = await page.evaluate(() => [[56.7215, 12.9049], [55.557, 14.35], [58.7162, 14.5941]].map(([lat, lon]) => { const p = {k: 'b' + lat, t: 'rest', lat, lon, g: {_pub: 1}}; return [overnightOf(p), ruleFor(p)?.[0]].join('/'); }).join(' | '));
   check(both === 'likely/Halmstad | day/Simrishamn | day/Tiveden National Park', 'a rest area on a state road keeps its own rule in a town that bans camping: ' + both);
