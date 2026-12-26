@@ -404,6 +404,7 @@ StillI18n({
     "Not known yet": "Inte känt än",
     "from": "från",
     "a night": "per natt",
+    "Voluntary fee": "Frivillig avgift",
     "a night for two adults": "per natt för två vuxna",
     "Max # kr": "Högst # kr",
     "Max # €": "Högst # €",

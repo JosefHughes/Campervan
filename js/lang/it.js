@@ -640,6 +640,7 @@ StillI18n({
     "Not known yet": "Non si sa ancora",
     "from": "da",
     "a night": "a notte",
+    "Voluntary fee": "Offerta libera",
     "a night for two adults": "a notte per due adulti",
     "Max # kr": "Fino a # kr",
     "Max # €": "Fino a # €",

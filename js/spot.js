@@ -38,12 +38,12 @@ const amountTxt = a => !a ? '' : /^[\d.,]+$/.test(a) ? a + ' ' + S.settings.cur 
 const webFee = ({pr: [lo, hi], cu = 'SEK'}) => !hi ? ['from', `${lo} ${cu}`] : [`${lo === hi ? lo : `${lo}–${hi}`} ${cu}`];
 // The lowest price a night a place is known to ask, and its currency: from its website, or from a page read by hand (tools/listed.py).
 const askFee = g => { if (g._web?.pr) return [g._web.pr[0], g._web.cu || 'SEK']; const m = g._list?.has.includes('charge') && /^(\d+)(?:–\d+|\+)? ([A-Z]{3})$/.exec(g.charge); return m ? [+m[1], m[2]] : null; };
-// [free, paid or '', source, [amount], quote]
+// [free, paid or '', source, [amount], quote, 1 when paying is up to you]
 function feeInfo(p) {
   const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), [amountTxt(mine.amount)]];
   const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), [r.amount]]; }
   const g = p.g || {}, wb = g._web; if (wb?.pr) return ['paid', ['Its own website, checked', monTxt(wb.t)], [...webFee(wb), wb.two ? 'a night for two adults' : 'a night', wb.pr[2] && wb.pr[2] < new Date().getFullYear() ? `(${wb.pr[2]})` : ''], wb.pq];
-  const by = g._list?.has.some(k => k === 'fee' || k === 'charge') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee === 'yes' || g.charge) return ['paid', by, [g.charge]];
+  const by = g._list?.has.some(k => k === 'fee' || k === 'charge') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee === 'yes' || g.fee === 'donation' || g.charge) return ['paid', by, [g.charge], '', +(g.fee === 'donation')];
   if (p.t === 'rest' && g._pub && !g.fee) return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }
@@ -130,10 +130,10 @@ function answer(a, col, src, q, more) {
 }
 // The first screen of a place to sleep: how sure we are, may I stay, is it open, what does it cost, what is there.
 function stayTop(p) {
-  const [ov, os] = overnightInfo(p), [fe, fs, fa, fq] = feeInfo(p), op = openRow(p), [tr, , how] = tierOf(p), bk = fe !== 'free' && !fa?.[0] && p.g?._book; // no price on its own pages, only in its booking
+  const [ov, os] = overnightInfo(p), [fe, fs, fa, fq, vol] = feeInfo(p), op = openRow(p), [tr, , how] = tierOf(p), bk = fe !== 'free' && !fa?.[0] && p.g?._book; // no price on its own pages, only in its booking
   const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(p.g._live.t)}</span>` : `<span>${freshOf(p)[0]}</span>`;
   return `<p class="small" style="margin:2px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>
-    <ul class="stay">${answer(OVN[ov][0], OVN[ov][1], os)}${op ? answer(...op) : ''}${bk ? answer('Price: shown when you book', 'var(--ink)', ['Its own website, checked', monTxt(bk.t)], bk.q, `<a class="tap" href="${esc(bk.u)}" target="_blank" rel="noopener">Website</a>`) : answer(fe === 'free' ? 'Free' : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq)}<li>${basics(p)}</li></ul>`;
+    <ul class="stay">${answer(OVN[ov][0], OVN[ov][1], os)}${op ? answer(...op) : ''}${bk ? answer('Price: shown when you book', 'var(--ink)', ['Its own website, checked', monTxt(bk.t)], bk.q, `<a class="tap" href="${esc(bk.u)}" target="_blank" rel="noopener">Website</a>`) : answer(fe === 'free' ? 'Free' : vol ? ['Voluntary fee', ...fa.filter(Boolean)] : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq)}<li>${basics(p)}</li></ul>`;
 }
 // A town's rule is about its streets and car parks, so a campsite only shows one that covers a whole park.
 const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };

@@ -366,6 +366,7 @@ StillI18n({
     "Not known yet": "Noch unbekannt",
     "from": "ab",
     "a night": "pro Nacht",
+    "Voluntary fee": "Freiwillige Gebühr",
     "a night for two adults": "pro Nacht für zwei Erwachsene",
     "Max # kr": "Bis # kr",
     "Max # €": "Bis # €",

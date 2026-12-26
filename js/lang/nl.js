@@ -366,6 +366,7 @@ StillI18n({
     "Not known yet": "Nog onbekend",
     "from": "vanaf",
     "a night": "per nacht",
+    "Voluntary fee": "Vrijwillige bijdrage",
     "a night for two adults": "per nacht voor twee volwassenen",
     "Max # kr": "Tot # kr",
     "Max # €": "Tot # €",
