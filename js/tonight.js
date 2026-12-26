@@ -114,6 +114,7 @@ async function openTonight(at) {
   // The rest arrived after all: the whole list, unless this one is already in use.
   if (!full) { let used = false; sheet.addEventListener('pointerdown', () => { used = true; }, {once: true}); places.then(() => !used && seq === tseq && sheet.classList.contains('on') && $('tfil') && !sheetStack.length && openTonight(at)); }
   if (navigator.serviceWorker?.controller) Promise.all([need('been'), need('keep')]).then(ok => ok.every(Boolean) && offerArea(c, at?.name)); // been.js brings the line's words
+  sheet.insertAdjacentHTML('beforeend', credits([...sheet.querySelectorAll('img[src^="data/photos/"]')].map(i => i.getAttribute('src').slice(12, -5))));
   $('tfb').onclick = () => feedback('tonight');
   if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
   // Filters are one row that scrolls sideways, so places show first; it keeps its scroll when a filter is tapped.

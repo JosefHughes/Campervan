@@ -56,7 +56,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // A photo of the place itself (tools/photos_pick.json) stands on the best bet instead of the sight's, and on its page with its photographer; a place without one shows none.
   const pics = await page.evaluate(async () => {
     const shown = async sel => { const i = document.querySelector(sel); return i && await i.decode().then(() => i.naturalWidth > 0, () => false); };
-    await openTonight({ lat: 58.3326, lon: 14.822 }); const card = await shown('#pick .own img'), sights = document.querySelectorAll('#pick .shot').length;
+    await openTonight({ lat: 58.3326, lon: 14.822 }); const card = await shown('#pick .own img') && /Naturum Tåkern: .*CC BY/.test([...document.querySelectorAll('#sheet details')].at(-1).textContent), sights = document.querySelectorAll('#pick .shot').length;
     openPoi('mh:12.9663:63.1489'); await loadAround(63.1489, 12.9663, 1); openPoi('mh:12.9663:63.1489'); await new Promise(r => setTimeout(r, 300)); const own = await shown('#sheet .shot.own img'), by = document.querySelector('#sheet .shot.own')?.textContent;
     await loadAround(60.892, 15.1405, 1); openPoi('mh:15.1405:60.8920'); await new Promise(r => setTimeout(r, 300)); return [card, sights, own, by, document.querySelectorAll('#sheet .shot.own').length];
   });
