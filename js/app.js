@@ -178,12 +178,12 @@ function monthsIn(txt) {
   while ((m = re.exec(txt))) { const a = MS.indexOf(m[1].slice(0, 3).toLowerCase()) / 3, b = MS.indexOf(m[2].slice(0, 3).toLowerCase()) / 3; if (a % 1 || b % 1 || a < 0 || b < 0) continue; o = span(a, b, o || undefined); }
   return o;
 }
-// What the place's own website says about when it is open (tools/verify.py, tools/season.py), or who lists it: {open: [first, last month]}, {all: 1} or {shut: 'YYYY-MM'}.
+// What the place's own website says about when it is open (tools/verify.py, tools/season.py), or who lists it: {open: [first, last month, and of a second season]}, {all: 1} or {shut: 'YYYY-MM'}.
 const saysOpen = g => [g._live, g._web, g._list].find(x => x && (x.open || x.shut || x.all)) || {};
 function openMonths(p) {
   if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = saysOpen(g); let o = null;
   // Own website beats the map: its season months, shut until the month it reopens, or open all year
-  const n = new Date().getMonth(), u = lv.shut?.slice(5) - 1; if (lv.open) o = span(lv.open[0] - 1, lv.open[1] - 1); else if (lv.shut > new Date().toISOString().slice(0, 7)) o = [...Array(12)].map((_, i) => (i - n + 12) % 12 >= (u - n + 12) % 12);
+  const n = new Date().getMonth(), u = lv.shut?.slice(5) - 1; if (lv.open) for (let i = 0; lv.open[i]; i += 2) o = span(lv.open[i] - 1, lv.open[i + 1] - 1, o || undefined); else if (lv.shut > new Date().toISOString().slice(0, 7)) o = [...Array(12)].map((_, i) => (i - n + 12) % 12 >= (u - n + 12) % 12);
   else if (lv.all) o = Array(12).fill(true);
   else if (/^(no|all)$/.test(sv) || /^(24\/7|jan\s*-\s*dec)/i.test(oh.trim())) o = Array(12).fill(true);
   else if (oh) {

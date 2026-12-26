@@ -1,5 +1,6 @@
 """When a campsite says it is open: read from the visible text of its own website, in the languages of Europe.
-season(text, today) gives {"all": 1, "oq": quote}, {"open": [first month, last month], "oq": quote} or None. It answers
+season(text, today) gives {"all": 1, "oq": quote}, {"open": [first month, last month], "oq": quote} or None; a second
+season in winter follows as two more months. It answers
 only when the page is plain about the campsite itself: two answers that disagree, a season of the pool, the shop or the
 cabins, high and low season prices and old years all count as no answer. Used by web_check.py.
 Usage: python3 tools/season.py  (self-test)"""
@@ -80,6 +81,22 @@ def month(s):
     return next((i + 1 for i, r in enumerate(MRE) if r.search(s)), 0)
 
 
+CLOSED = re.compile(r'stäng|closed|geschlossen|ferm[ée]|chius|cerrad|encerrad|lukket|stengt|gesloten|suljettu', re.I)
+
+
+def trim(r):
+    """The months a range of dates really covers: one that starts on the 25th or later, or ends by the 9th, leaves that month out."""
+    a, b = (r[1], r[2]) if r[1] else (r[3], r[4]); d = [int(m[0]) if (m := re.search(r'(?<!\d)\d{1,2}(?!\d)', x)) else 0 for x in (a, b)]
+    return [month(a) % 12 + 1 if d[0] >= 25 else month(a), (month(b) - 2) % 12 + 1 if 0 < d[1] < 10 else month(b)]
+
+
+def winter(s, other=lambda r: False):
+    """The winter season a line gives beside its summer one, trimmed; [] when there is none, None when no telling whose it is."""
+    rs = [] if CLOSED.search(s) else [r for r in RANGE.finditer(s) if month(r[1] or r[3]) >= 10 and 1 <= month(r[2] or r[4]) <= 5]
+    if any(other(r) for r in rs): return None
+    return next((t for t in map(trim, rs) if (t[1] - t[0]) % 12 < 8), [])
+
+
 def cut(s, at=0):
     a = max(0, min(at - 40, len(s) - 140)) if len(s) > 140 else 0
     return s if len(s) <= 140 else ('…' if a else '') + s[a:a + 136].strip() + '…'
@@ -88,7 +105,7 @@ def cut(s, at=0):
 def season(text, today):
     if not CAMP.search(text): return None
     ls = [re.sub(r'\s+', ' ', x.replace('’', "'")).strip() for x in re.split(r'(?<=[a-zåäöæøéß)]{2}[.!?])\s+|(?<=20\d\d[.!?])\s+(?=[A-ZÅÄÖÆØ])|[\n\t]|•|\|', text)]
-    ls, al, spans = [x for x in ls if x], None, {}
+    ls, al, spans, cold = [x for x in ls if x], None, {}, {}
     for i, s in enumerate(ls):
         if len(s) > 500 or '?' in s or re.match(r'q ?:', s, re.I) or SHUT.search(s): continue
         # What an answer is about stands before it, or right after it: "open all year, the reception from May" is about the campsite.
@@ -108,13 +125,17 @@ def season(text, today):
             m1, m2 = (month(r[1]), month(r[2])) if r[1] else (month(r[3]), month(r[4]))
             # a season for campers takes in the summer: anything else on the line is a price band, an event or a week. June to August
             # only counts when it is said of the campsite.
-            if 1 <= m1 <= 6 and 8 <= m2 <= 12 and (m2 - m1 >= 3 or VAN.search(s) and OPEN.search(s)): spans.setdefault((m1, m2), cut(s, r.start()) if OPEN.search(s) else cut(head + ' ' + s))
+            if 1 <= m1 <= 6 and 8 <= m2 <= 12 and (m2 - m1 >= 3 or VAN.search(s) and OPEN.search(s)): 
+                w = winter(s, other)
+                if w is None: continue
+                spans.setdefault((m1, m2), cut(s, r.start()) if OPEN.search(s) else cut(head + ' ' + s))
+                if w: cold[m1, m2] = trim(r) + w
     if al and spans: return None  # all year and a season: two parts of the site, and no telling which is the van's
     if al: return {'all': 1, 'oq': al}
     if not spans: return None
     a, b = min(x[0] for x in spans), max(x[1] for x in spans)
     if (a, b) not in spans: return None  # seasons that only partly overlap
-    return {'all': 1, 'oq': spans[a, b]} if (a, b) == (1, 12) else {'open': [a, b], 'oq': spans[a, b]}
+    return {'all': 1, 'oq': spans[a, b]} if (a, b) == (1, 12) else {'open': cold.get((a, b)) or [a, b], 'oq': spans[a, b]}
 
 
 def selftest():
@@ -130,7 +151,8 @@ def selftest():
              ('Campingen är öppen 1/6 – 31/8 2027', [6, 8]), ('Öppet hela året, receptionen öppen från maj t.o.m. september', 'all'), ('Vår restaurang, som har öppet året runt', None),
              ('Året runt öppen restaurang', None), ('Öppet 2023\n30 april - 19 september', None), ('Plass til helårscamping', None), ('Säsongspriser 2026 1/4 – 6/9', None), ('Många av våra campingar har öppet året runt', None),
              ('Nogle pladser har åbent hele året', None), ('Vi har åpent fra 1. mai til 30. september, og tilbyr overnatting i hytter', [5, 9]), ('Von Juni bis Mitte September am Sonntag geöffnet', None), ('Unser Campingplatz ist vom 15. März bis 31. Oktober geöffnet.', [3, 10]),
-             ('Campingplassen er åpen hele året for leie av hytte', None), ('Our camping is open 23 April-6 September 2026. We have seasonal pitches', [4, 9]), ('Open in winter from November until April, and in summer from June to October', None),
+             ('Campingplassen er åpen hele året for leie av hytte', None), ('Our camping is open 23 April-6 September 2026. We have seasonal pitches', [4, 9]), ('Open in winter from November until April, and in summer from June to October', None), ('Camping: geöffnet vom 18.12. – 29.03.2027 sowie vom 15.05. – 17.10.2027', [5, 10, 12, 3]),
+             ('Öppet sommar maj–september, vinter december–mars med längdskidor', None), ('Der Campingplatz ist von April bis Oktober geöffnet, ab Oktober bis Ende März geschlossen.', [4, 10]), ('Camping ouvert du 1er avril au 1 novembre 2026 et du 27 novembre 2026 au 02 janvier 2027', [4, 10, 12, 12]),
              ('Nur für Dauercamper ganzjährig geöffnet', None), ('Vi holder åbent året rundt, dog med en kort vinterlukning i januar.', None), ('Lanthandel öppen 24/5-25/8', None), ('Poolen\nÖppet 1 maj - 30 september', None), ('Season: May - September', [5, 9]),
              ('Notre épicerie est ouverte d\'avril à septembre.', None), ('Locations ouvertes de mai à fin septembre', None), ('Pour nos résidents, le camping est ouvert du 1er mars au 31 octobre.', None), ('Elle est ouverte de mai à septembre.', None),
              ('Aire ouverte toute l\'année', 'all'), ('Les réservations sont ouvertes ! Le camping vous accueille du 5 mai au 19 septembre 2027.', [5, 9]), ('Ouvert du 2 avril au 16 octobre 2027 - Réception ouverte le matin', [4, 10]),

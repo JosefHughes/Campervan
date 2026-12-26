@@ -129,7 +129,7 @@ def get(url, tries=2):
 # A domain nobody uses, as its seller or web hotel says it, and names once a campsite's that now carry somebody else's
 # articles about camping, casinos or house prices (read by hand, 2026-12-25).
 PARKED = re.compile(r"hosted by one\.com|parked at loopia|this domain is for sale|the website is currently not available|hemsidan ej tillgänglig|det finns inget på den här domänen|homepage is not published|namebright - coming soon|^\s*no domain\s*$", re.I)
-RESOLD = {'byecamping.se', 'blattnickselecamping.se', 'citycamphalmstad.se', 'dalabadetscamping.se', 'duseudde.se', 'eklundsnas.se', 'farstanashf.se', 'fnj.se', 'klacken.com', 'moosecamp.se', 'sandskogenscamping.se'}
+RESOLD = {'byecamping.se', 'blattnickselecamping.se', 'citycamphalmstad.se', 'dalabadetscamping.se', 'duseudde.se', 'eklundsnas.se', 'eknanaturcamping.com', 'farstanashf.se', 'fnj.se', 'klacken.com', 'moosecamp.se', 'sandskogenscamping.se'}
 
 
 def nameless(host):
