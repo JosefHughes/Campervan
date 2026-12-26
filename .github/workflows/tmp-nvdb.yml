@@ -1,0 +1,28 @@
+name: tmp nvdb
+on:
+  push:
+    branches: [claude/project-thread-m8ljdj]
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          B=https://nvdbapiles.atlas.vegvesen.no
+          for u in "$B/vegobjekter/39?inkluder=alle&srid=4326&antall=2" "$B/vegobjekter/api/v4/vegobjekter/39?inkluder=alle&srid=4326&antall=2" "$B/datakatalog/api/v1/vegobjekttyper/39?inkluder=alle" "$B/datakatalog/api/v1/vegobjekttyper/243?inkluder=alle"; do echo "== $u"; curl -sS -m 40 -w '\n%{http_code}\n' -H 'X-Client: rest-area-reader' -H 'Accept: application/json' "$u" | cut -c1-30000; done
+          cat > /tmp/f.py <<'P'
+          import json, urllib.request as U, base64, zlib
+          for t in (39, 243):
+              u, out = f'https://nvdbapiles.atlas.vegvesen.no/vegobjekter/{t}?inkluder=egenskaper,geometri,relasjoner,metadata,lokasjon&srid=4326&antall=1000', []
+              try:
+                  while u:
+                      d = json.load(U.urlopen(U.Request(u, headers={'X-Client': 'rest-area-reader', 'Accept': 'application/json'}), timeout=60)); o = d['objekter']; out += o
+                      if not o: break
+                      u = d['metadata']['neste']['href']
+              except Exception as e: print(t, e, getattr(e, 'read', lambda: '')()[:500])
+              slim = [{'id': o['id'], 'e': {e['navn']: e.get('verdi') for e in o.get('egenskaper', []) if 'verdi' in e and 'eometri' not in e['navn']}, 'g': o.get('geometri', {}).get('wkt'), 'm': {k: (o.get('metadata') or {}).get(k) for k in ('startdato', 'sluttdato', 'sist_modifisert')}, 'v': [(v.get('vegsystem') or {}).get('vegkategori', '') + str((v.get('vegsystem') or {}).get('nummer', '')) for v in (o.get('lokasjon') or {}).get('vegsystemreferanser', [])][:2], 'r': o.get('relasjoner')} for o in out]
+              print('N', t, len(slim))
+              s = base64.b64encode(zlib.compress(json.dumps(slim, ensure_ascii=False).encode(), 9)).decode()
+              for i in range(0, len(s), 8000): print(f'D{t}', s[i:i+8000])
+          P
+          python3 /tmp/f.py
