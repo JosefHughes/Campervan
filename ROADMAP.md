@@ -11,6 +11,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] Swedish motorhome places, last slice: 40 more read on their own or their town's page (Göta kanal's pitches open all year, Bergs slussar 280 SEK, Dalsland's harbours 200 SEK, Stugsund, Huskvarna, Vadstena, Halmstad, Eksjö), 17 of them new on the map (tools/listed.json)
 - [x] Motorhome places in and around Västervik from the town's own lists: Welux, Loftahammar's marina and golf club added, Blankaholm's and Helgenäs' price or facilities known, Sågen (built over) gone, Skeppsbron and Barlastudden closed until May 2027 instead of open; price or season at six more in Sweden (Nysäter, Höganäs, Påskallavik, Kurjoviken, Gislaved, Gamleby), Högsby and Båstad harbour added (tools/listed.json)
 - [x] Swedish motorhome places read a second time, 80 of them on their own pages, to catch wrong answers: what a night costs at Arvika, Rättvik and Långholmen put right or added, two Gotland harbours no longer promise to be open all year when their keeper does not say so, and Borgholm castle and Botvaldevik are on the map (tools/listed.json)
 - [x] What a night costs and when it is open at more Swedish motorhome places, second round on their own websites: ten more say their season (Oskarshamn, Trelleborg, Persköp and Ystad all year, Lyrestad April to September, Kolstorpsjön April to October), four more a price, and four prices were too low or belonged to another harbour (tools/listed.json)
