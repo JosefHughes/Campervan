@@ -21,7 +21,7 @@ const rowFacts = (p, mine) => { const winter = [10, 11, 0, 1, 2].includes(new Da
 // (or of the place itself, where we have one) comes after Navigate, so the answer fits the first screen of a small phone, and its distance is from the place, not from you.
 // A place with no name of its own is titled by its type, so the line below doesn't say it again.
 const pickCard = (p, d) => { const T = C.TYPES[p.t], you = fits(p), pic = picId(p), sn = !pic && sightNear(p)?.[0], fs = rowFacts(p, sn && C.PH[sn.id] ? 2 : 1); // the photo already names the sight, and the title says it is like your nights
-  const say = cutNow(p) ? cutTxt(p) : openIn(p) === -1 ? 'It may be closed for winter. Ask before you drive there.' : tierOf(p)[0] === 'unchecked' ? 'No night confirmed here lately. Read the signs.' : '', raw = say && `<p class="small muted" id="pkRaw" style="margin:10px 0 0">${say}</p>`;
+  const say = cutNow(p) ? cutTxt(p) : closedNow(p) ? openRow(p)?.[0] || '' : openIn(p) === -1 ? 'It may be closed for winter. Ask before you drive there.' : tierOf(p)[0] === 'unchecked' ? 'No night confirmed here lately. Read the signs.' : '', raw = say && `<p class="small muted" id="pkRaw" style="margin:10px 0 0">${say}</p>`;
   return `<div class="card pick" id="pick"><p class="small"><b>${you ? 'Picked for you tonight' : 'Best bet tonight'}</b></p>
   <button class="pk" data-k="${esc(p.k)}"><b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><small><span class="km">${kmTxt(d)}</span> · ${TIERCHIP(p)}${p.n ? ' · ' + esc(T.label) : ''}${fs ? ' · ' + fs : ''}</small></button>
   <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div>${you ? `<p class="small muted" style="margin:10px 0 0">learned from your ${tst.n} check-ins</p>` : ''}${pic ? placeShot(pic, 'button', `data-k="${esc(p.k)}"`) : sn && C.PH[sn.id] ? shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`) : ''}</div>${raw}`; };
@@ -39,7 +39,9 @@ function overWater(c, r) {
     cuts.forEach((xs, y) => { xs.sort((a, b) => a - b); for (let i = 1; i < xs.length; i += 2) for (let x = Math.max(0, Math.ceil(xs[i - 1])); x <= Math.min(n - 1, xs[i]); x++) land[y * n + x] = 1; });
   }
   const round = (x, y, f, s = 1) => { for (let b = Math.max(0, y - s); b <= Math.min(n - 1, y + s); b++) for (let a = Math.max(0, x - s); a <= Math.min(n - 1, x + s); a++) if (f(b * n + a)) return true; };
-  const q = [h * n + h]; far[q[0]] = 0;
+  // A sight by the shore can stand in the sea of these outlines: then the walk starts from the land nearest to it, up to 8 km away.
+  const q = [h * n + h]; for (let s = 1; s <= 8 && !land[q[0]]; s++) if (round(h, h, k => land[k], s)) { round(h, h, k => { if (land[k]) q.push(k); }, s + 1); break; }
+  for (const k of q) far[k] = 0;
   for (const at of q) round(at % n, at / n | 0, k => { if (far[k] < 0 && (land[k] || round(k % n, k / n | 0, m => land[m]))) { far[k] = far[at] + 1; q.push(k); } });
   return p => { const x = Math.round(X(p.lon)), y = Math.round(Y(p.lat)), km = Math.max(Math.abs(x - h), Math.abs(y - h)); return !(x >= 0 && y >= 0 && x < n && y < n) || !round(x, y, k => far[k] >= 0 && far[k] <= km * 1.6 + 8, 2); }; // the outlines are up to 2 km off
 }

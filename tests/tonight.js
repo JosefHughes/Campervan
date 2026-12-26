@@ -75,13 +75,27 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   check(/^Open all year; Likely closed in January. Usually open April to September; Listed by SCR Svensk Camping, December 2026; Open all year; Likely closed in January. Usually open April to September; Likely closed in January. Usually open May to September; Open all year; 1; 1; 0$/.test(seasons), 'a campsite says when it is open and who says so, and Ågård and Rösjöbaden are listed once, Byske\'s campsite closes but its motorhome pitches do not, and Ekön, closed down, is gone: ' + seasons);
   console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
-  // One campsite never takes two of the first three places at a Swedish sight: no two within 600 m with the same website.
-  const twice = await page.evaluate(async () => {
-    const o = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], sights = Object.values(C.LM).filter(L => countryAt(L.lat, L.lon) === 'Sweden');
-    for (const m of [0, 6]) { Date.prototype.getMonth = () => m; for (const L of sights) { await openTonight({ lat: L.lat, lon: L.lon }); const f = [...new Set([...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => b.dataset.k))].slice(0, 3).map(getPoi); f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) o.push(`${L.name}: ${p.n} and ${q.n}`); })); } }
-    Date.prototype.getMonth = () => 0; return sights.length > 30 ? o : ['only ' + sights.length + ' sights'];
+  // At every sight in Sweden, Norway, Denmark and Finland, in July, October and December: the best bet is open, on the same land and meant for a night,
+  // or the card says nobody confirmed it. At the Swedish ones no campsite takes two of the first three places (two within 600 m with the same website).
+  // One page per month, side by side.
+  const months = await Promise.all([6, 9, 11].map(async m => { const pg = await ctx.newPage(); await pg.goto(BASE); await pg.waitForSelector('#modal.on'); const r = await pg.evaluate(async m => {
+    await need('tonight'); await countriesReady; Date.prototype.getMonth = () => m;
+    const bad = [], twice = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
+    for (const [L, land] of ls) {
+      await openTonight({ lat: L.lat, lon: L.lon }); const f = [...new Set([...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => b.dataset.k))].slice(0, 3).map(getPoi), p = f[0];
+      if (!p || closedNow(p) || overWater(L, 80)(p) || !mayStay(p) && !document.querySelector('#pkRaw')) bad.push(`${L.name} in month ${m + 1}: ${p?.n || p?.k}`);
+      if (land === 'Sweden') f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) twice.push(`${L.name}: ${p.n} and ${q.n}`); }));
+    }
+    return { n: ls.length, bad, twice };
+  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), twice: months.flatMap(r => r.twice) };
+  // Only closed places left: the card says so.
+  const shut12 = await page.evaluate(async () => {
+    Date.prototype.getMonth = () => 11; await loadAround(58.8737, 11.1355, 1); const shut = [...POI.values()].find(p => p.n === 'Bofors Camping'), says = shut && pickCard(shut, 1);
+    Date.prototype.getMonth = () => 0; return /id="pkRaw"[^>]*>Likely closed in December\. Usually open May to September</.test(says);
   });
-  check(!twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (twice.join('; ') || 'yes'));
+  check(sights.n >= 142 && !sights.bad.length, `the best bet is open and on the same land at ${sights.n} Nordic sights, in July, October and December: ` + (sights.bad.join('; ') || 'yes'));
+  check(!sights.twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (sights.twice.join('; ') || 'yes'));
+  check(shut12, 'a closed campsite on the card says when it is open');
   // Mountain roads shut for the winter: at seven sights in January the best bet lies on none of them, and what lies on them ranks below every open place
   // and says so with its source; in July the same places are offered. A traveller's check from autumn does not open the road.
   const SHUT = { Stekenjokk: [65.0905, 14.4587], Strynefjell: [61.9493, 7.3212], Sognefjellet: [61.5651, 7.9979], Valdresflye: [61.3897, 8.8116], Aurlandsfjellet: [61.0076, 7.3312], Kjerag: [59.0453, 6.6502], Trollstigen: [62.454, 7.6645] };
@@ -97,7 +111,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     check(!r.bad && !r.mixed && r.held && r.says && r.july, `${road}: January sends the van to ${r.pick}, ${r.q} says the road is closed, July offers it: ${JSON.stringify(r)}`);
   }
   // The sea test itself: a strait is across water, a road round a bay or along a coast is not.
-  const sea = await page.evaluate(() => [[55.6, 13, 55.6, 12.65], [57.63, 18.3, 57.76, 16.64], [59.6, 10.75, 59.42, 10.48], [37.1, -8.67, 37.12, -8.53], [55.6, 13, 55.573, 12.908], [59.33, 18.06, 59.437, 17.972], [59.33, 18.06, 59.86, 17.64]].map(([a, b, c, d]) => overWater({ lat: a, lon: b }, 100)({ lat: c, lon: d })));
-  check(sea.join() === 'true,true,true,false,false,false,false', 'Kastrup, Gotland and Horten lie across water; Portimão, Sibbarp, Rösjöbaden and Uppsala do not: ' + sea);
+  const sea = await page.evaluate(() => [[55.6, 13, 55.6, 12.65], [57.63, 18.3, 57.76, 16.64], [59.6, 10.75, 59.42, 10.48], [37.1, -8.67, 37.12, -8.53], [55.6, 13, 55.573, 12.908], [59.33, 18.06, 59.437, 17.972], [59.33, 18.06, 59.86, 17.64], [58.8737, 11.1355, 58.9134, 11.2036], [56.4689, 12.7075, 56.4236, 12.7225]].map(([a, b, c, d]) => overWater({ lat: a, lon: b }, 100)({ lat: c, lon: d })));
+  check(sea.join() === 'true,true,true,false,false,false,false,false,false', 'Kastrup, Gotland and Horten lie across water; Portimão, Sibbarp, Rösjöbaden and Uppsala do not, nor do the campsites by Kosterhavet and Hovs Hallar, two sights on the shore: ' + sea);
   await browser.close(); console.log(failed ? `${failed} failed` : 'All good'); process.exit(failed ? 1 : 0);
 })();
