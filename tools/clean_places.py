@@ -369,6 +369,18 @@ def forget(g):
     """Take back what a place's own website said (_web), with the facilities only it told us about."""
     for k in (g.pop('_web', None) or {}).get('has', {}): g.pop(k, None)
 
+def byhand(g):
+    """A place's own page read by hand (own: 1 in tools/listed.json) goes before the website reader's price and season where
+    the two differ: the reader took a chain's price range, a fee before the extra per person, or the weeks with staff."""
+    l, w = g.get('_list') or {}, g.get('_web')
+    if not w or not l.get('own') or len(w) == 1: return
+    m = 'charge' in l['has'] and 'pr' in w and re.match(r'(\d+)(?:–(\d+)|(\+))?', g['charge'])
+    if m and w['pr'][:2] != [int(m[1]), 0 if m[3] else int(m[2] or m[1])]:
+        for k in ('pr', 'pq', 'cu', 'two', 'full'): w.pop(k, None)
+    if any(k in l and l[k] != w.get(k) for k in ('all', 'open', 'shut')):
+        for k in ('all', 'open', 'shut', 'oq'): w.pop(k, None)
+    if len(w) == 1: del g['_web']   # nothing but its date left
+
 def notown(rows):
     """Take back website checks (_web) read from a page that is not the place's own: an association's or guide's site, or one
     page that three or more differently named places more than 3 km apart give as theirs (a chain's front page)."""
@@ -395,7 +407,7 @@ def clean(rows):
                 if bare(r) and not g.get('_foot') and g.get('tents') != 'only' and g.get('caravans') != 'no' and g.get('backcountry') != 'yes': g['_dir'] = 2   # those are for tents already
         if i not in drop:
             keep.append(r); cut = r[0] in ('camp', 'mh', 'rest') and shutroad(r[1], r[2])
-            if len(r) > 4 and isinstance(r[4], dict): r[4].pop('_cut', None)
+            if len(r) > 4 and isinstance(r[4], dict): r[4].pop('_cut', None); byhand(r[4])
             if cut: r[4]['_cut'] = cut
     notown(keep)
     if drop: keep, n = clean(keep); return keep, n + len(drop)   # with one copy gone, another can turn out to be a copy too
