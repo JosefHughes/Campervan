@@ -210,14 +210,14 @@ function reportSummary(k) {
   const r = rs.at(-1), ok = {yes: 'Overnight OK', no: 'No overnight', unsure: 'Overnight unclear'}[r.overnight] || '';
   return `<div class="fresh"><i style="background:${r.overnight === 'no' ? 'var(--bad)' : 'var(--good)'}"></i><div><b><span>You checked this</span> <span>${fmtDate(r.date)}</span></b><br>${[ok, r.price === 'free' ? 'free' : r.price === 'paid' ? 'paid' + (r.amount ? ' ' + esc(amountTxt(r.amount)) : '') : '', r.quiet ? 'quiet ' + r.quiet + '/5' : '', ...(r.has || []).map(esc)].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}${r.note ? `<br><span class="muted">"${esc(r.note)}"</span>` : ''}</div></div>`;
 }
-// Free, openly licensed photos taken within 100 m, nearest first, from Wikimedia Commons (CORS-enabled API, no key).
+// Free, openly licensed photos taken within 100 m, from Wikimedia Commons (CORS-enabled API, no key).
 // Up to 250 m they showed curling, tennis and museum trains (issue #243).
 const PH = new Map();
 function commonsPhotos(p) {
   if (PH.has(p.k)) return PH.get(p.k); if (!navigator.onLine) return Promise.resolve([]);
   const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=100&ggsnamespace=6&ggslimit=8&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=500&iiextmetadatafilter=Artist|LicenseShortName`;
   const txt = h => (new DOMParser().parseFromString(h || '', 'text/html').body.textContent || '').trim().slice(0, 40);
-  const pr = fetch(u).then(r => r.json()).then(j => Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).map(x => x.imageinfo?.[0]).filter(i => i && i.mime === 'image/jpeg' && i.thumburl)
+  const pr = fetch(u).then(r => r.json()).then(j => Object.values(j.query?.pages || {}).map(x => x.imageinfo?.[0]).filter(i => i && i.mime === 'image/jpeg' && i.thumburl)
     .slice(0, 3).map(i => ({src: i.thumburl, page: i.descriptionurl, by: txt(i.extmetadata?.Artist?.value) || 'Unknown', lic: txt(i.extmetadata?.LicenseShortName?.value) || 'see source'}))).catch(() => []);
   PH.set(p.k, pr); return pr;
 }
