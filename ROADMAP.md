@@ -3,6 +3,7 @@
 Stillspot is built in small, shippable steps. Each step should make the app more useful to a real traveller first, and more fun second.
 
 ## Now: early access (Nordics)
+- [x] What a night costs and when it is open at more Swedish motorhome places, read on their own websites: price or free at 232 (was 218), season at 113 (was 104); Tännforsen takes vans in autumn, winter and spring but not in summer; one place closed for good is gone. A campsite open in summer and again for the ski season is no longer shown as closed in winter
 - [x] Real places for Sweden, Norway, Finland and Denmark from open data
 - [x] Sleep spots near me, filters, spot pages, overnight rules per country
 - [x] Verify and add spots for XP, nightly check-ins, journal, fog of war

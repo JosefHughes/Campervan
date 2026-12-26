@@ -39,6 +39,7 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Nordex Energy Sverige Ab Maevaara Wind Farm', 66.9), ('Hyr Taktält I Varberg', 57.1), ('Taktältarna', 57.7),   # a wind farm and two firms that let roof tents
     ('Ywca-ymca Camp Sparreviken', 58.2), ('Ingemans camping (only during SRF)', 56.1), ('Glenns Camping SRF', 56.1), ('Abandoned Campsite', 63.3),   # for groups, open during one festival, abandoned
     ('Naven Ställplats', 58.7),   # closed for good in 2026: the owner's site now only lets a cottage
+    ('Ställplats Södra Allén', 58.5),   # "Ställplatsen är permanent stängd" (sodraallen.se)
     ('Langefonn Caravanpark', 59.9),   # by Gaustatoppen: pitches by the half year only, none for a night (visitrjukan.com)
     ('Rydsnäs Camping', 57.8),   # the map says it seems to have closed down; the harbour's pitches 370 m away are open
     # Pinned on an Alpine pass or up its road, but elsewhere (the campsite itself is on the map): in Auer, above Arêches, in Antholz and La Martinière; the refuge is a hut by a lake no road reaches.

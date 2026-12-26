@@ -117,7 +117,7 @@ function openRow(p) {
   if (!o) return [s ? 'Winter opening: not known yet' : 'Opening dates: not known yet', s ? 'var(--gold)' : 'var(--mute)', [...s ? ['Many campsites close for winter. Ask before you drive there.'] : [], ...saw ? ['We looked and found no opening dates.', monTxt(saw.t)] : []], '', ask];
   if (o.every(Boolean)) return ['Open all year', 'var(--good)', src, w.oq || w.q];
   if (!s && w.shut > new Date().toISOString().slice(0, 7)) return [`Closed until ${MON[w.shut.slice(5) - 1]}`, 'var(--bad)', src, w.oq || w.q, ask]; // when it closes again, nobody says
-  let a = o.findIndex((x, i) => x && !o[(i + 11) % 12]), b = a; while (o[(b + 1) % 12]) b = (b + 1) % 12;
+  let a = m; while (!o[a]) a = (a + 1) % 12; let b = a; while (o[(a + 11) % 12]) a = (a + 11) % 12; while (o[(b + 1) % 12]) b = (b + 1) % 12; // the season it is in, else the next one
   return s ? [`Open ${MON[a]} to ${MON[b]}`, 'var(--good)', src, w.oq || w.q] : [`Likely closed in ${MON[m]}. Usually open ${MON[a]} to ${MON[b]}`, 'var(--bad)', src, w.oq || w.q, ask];
 }
 // The sentences its website says it in, for the facilities only the website told us about.
