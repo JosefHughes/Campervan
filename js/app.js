@@ -108,8 +108,8 @@ function overnightInfo(p) {
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
   const tw = townAt(p), by = tw && ['Local rule:', tw[0]];
   if (p.t === 'mh' && g.amenity !== 'parking' && !(tw?.[8] && tw[4] === 'park')) return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
-  // A main road's rest area (_pub): likely by the road authority's rule, unless a park or a town naming rest areas bans it.
-  const rr = p.t === 'rest' && g._pub && !(tw && (/park|short/.test(tw[4]) || tw[4] === 'night' && /rest areas/.test(tw[5]))) && REST[p._cc ||= countryFeats.length && countryAt(p.lat, p.lon) || '']; if (rr) return ['likely', ['Rest area rule:', rr]];
+  // A main road's rest area (_pub, its country's code): likely by that country's rule, unless a park or a town naming rest areas bans it.
+  const rr = p.t === 'rest' && g._pub && !(tw && (/park|short/.test(tw[4]) || tw[4] === 'night' && /rest areas/.test(tw[5]))) && REST[g._pub]; if (rr) return ['likely', ['Rest area rule:', rr]];
   // Day only: any place in a national park that bans nights, a car park in a town that does.
   if (tw && !/cap|short/.test(tw[4])) return ['day', by];
   return ['unknown', by || ['Not known yet']];
@@ -119,7 +119,10 @@ function overnightInfo(p) {
 // ("lov å stoppe om kvelden på en rasteplass, sove til neste morgen" unless a time limit is signed), though "beregnet på korte opphold"; NAF agrees.
 // Denmark, checked 2026-12-25: Plan- og Landdistriktsstyrelsen's motorhome leaflet (plst.dk, "permitted, while parked, to rest in the
 // sleeping area"; same parking rules as any car, no tables or awnings) and the transport minister's answer REU 1343 (7 Jul 2025).
-const REST = {Sweden: 'Trafikverket, up to 24 h unless signed', Norway: 'Statens vegvesen, one night is allowed unless signed; meant for short stops', Denmark: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed'};
+// Finland, checked 2026-12-26: Autoliitto, 26 May 2026 ("yleensä illasta aamuun", rest areas "jos pysäköinti sen sallii"); the state's road
+// manager in Uusimaa says its areas have as a rule no time limit (2.2.4, 2011), the 1997 design guide that they are not meant for nights.
+const REST = {SE: 'Trafikverket, up to 24 h unless signed', NO: 'Statens vegvesen, one night is allowed unless signed; meant for short stops', DK: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed',
+  FI: 'Autoliitto, the Finnish motoring club: evening to morning is fine unless signed; meant for short stops'};
 // Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked,
 // border]. Border: a municipality's or national park's own outline, [lon, lat] corners (tools/town_borders.py); without one the circle counts.
 // kind "night": no nights on streets outside motorhome areas; "park": none outside campsites; "cap": allowed with limits; "short": rest areas have or may have a limit of some hours, so unknown.
