@@ -35,7 +35,7 @@ OFFICE = re.compile(r"\bleisure group$|^\w+ leisure parks$|^(haven|parkdean|park
 # Listings looked up by hand and found wrong, by name and latitude: a copy of Näsets Camping (Idre) by Furudal and of Kronocamping
 # (Lidköping) in Göteborg, two that are no campsite, Brålanda, whose own website says it has closed,
 # Storsjöstrand's twin, a glamping place and one that only lets pitches by the year.
-WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2), ('Kronocamping', 57.6), ('QVC Recommend', 56.7), ('Dalabadets Tennisbanor', 55.4), ('Brålandabadet', 58.6), ('Farmor Emmas', 56.5), ('Trillevallens Husvagnscamping', 63.3),
+WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2), ('Kronocamping', 57.6), ('QVC Recommend', 56.7), ('Dalabadets Tennisbanor', 55.4), ('Hikers nests', 59.0), ('Brålandabadet', 58.6), ('Farmor Emmas', 56.5), ('Trillevallens Husvagnscamping', 63.3),
     ('Nordex Energy Sverige Ab Maevaara Wind Farm', 66.9), ('Hyr Taktält I Varberg', 57.1), ('Taktältarna', 57.7),   # a wind farm and two firms that let roof tents
     ('Ywca-ymca Camp Sparreviken', 58.2), ('Ingemans camping (only during SRF)', 56.1), ('Glenns Camping SRF', 56.1), ('Abandoned Campsite', 63.3),   # for groups, open during one festival, abandoned
     ('Naven Ställplats', 58.7),   # closed for good in 2026: the owner's site now only lets a cottage

@@ -434,7 +434,7 @@ StillI18n({
     "Rest area rule:": "Rastplatsregel:",
     "Trafikverket, up to 24 h unless signed": "Trafikverket, högst 24 timmar om inget annat är skyltat",
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, att sova i en parkerad bil är tillåtet om inget annat är skyltat",
-    "NAF, usually up to one day unless signed": "NAF, oftast högst ett dygn om inget annat är skyltat",
+    "NAF, usually up to one day unless signed; the road authority asks for short stops": "NAF, oftast högst ett dygn om inget annat är skyltat; vägmyndigheten ber om korta stopp",
     "toilets": "toaletter",
     "Toilet # m away": "Toalett # m bort",
     "Rate this place:": "Betygsätt platsen:",

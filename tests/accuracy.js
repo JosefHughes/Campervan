@@ -63,7 +63,7 @@ const LANGS = ['sv', 'de', 'fr', 'nl', 'es', 'pt', 'it'], TW_TR = Object.fromEnt
 for (const t of towns) {
   const [name, lat, lon, r, kind, rule, src, checked, border] = t;
   if (t.length < 8 || t.length > 9 || !name || !rule) fail(`towns.json: ${name} is incomplete`);
-  if (!['night', 'park', 'cap'].includes(kind)) fail(`towns.json: ${name} kind ${kind}`);
+  if (!['night', 'park', 'cap', 'short'].includes(kind)) fail(`towns.json: ${name} kind ${kind}`);
   if (!(r > 0 && (r <= 30 || border)) || !(lat > 34 && lat < 72 && lon > -25 && lon < 45)) fail(`towns.json: ${name} position or radius`);
   if (!/^https:\/\/[^/]+\.[a-z]{2,}\//.test(src || '')) fail(`towns.json: ${name} has no official https source`);
   if (border && (border.length < 4 || !inRing(border, [lon, lat]) || border.some(([x, y]) => hav({lat, lon}, {lat: y, lon: x}) > r))) fail(`towns.json: ${name} border does not hold its town or passes its radius (python3 tools/town_borders.py)`);
