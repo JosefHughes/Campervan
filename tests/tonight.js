@@ -96,10 +96,11 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   check(sights.n >= 142 && !sights.bad.length, `the best bet is open and on the same land at ${sights.n} Nordic sights, in July, October and December: ` + (sights.bad.join('; ') || 'yes'));
   check(!sights.twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (sights.twice.join('; ') || 'yes'));
   check(shut12, 'a closed campsite on the card says when it is open');
-  // Mountain roads shut for the winter: at thirteen of them in January the best bet lies on none of them, and what lies on them ranks below every open place
+  // Mountain roads shut for the winter: at 21 of them in January the best bet lies on none of them, and what lies on them ranks below every open place
   // and says so with its source; in July the same places are offered. A traveller's check from autumn does not open the road.
   const SHUT = { Stekenjokk: [65.0905, 14.4587], Strynefjell: [61.9493, 7.3212], Sognefjellet: [61.5651, 7.9979], Valdresflye: [61.3897, 8.8116], Aurlandsfjellet: [61.0076, 7.3312], Kjerag: [59.0453, 6.6502], Trollstigen: [62.454, 7.6645],
-    Suleskarvegen: [59.0384, 7.1411], Vestfjellvegen: [61.1599, 9.8405], Friisvegen: [61.6109, 10.3648], 'Grense Jakobselv': [69.7904, 30.794], Hellandsbygd: [59.7075, 6.5385], 'Matre to Bjordalen': [60.997, 5.7392] };
+    Suleskarvegen: [59.0384, 7.1411], Vestfjellvegen: [61.1599, 9.8405], Friisvegen: [61.6109, 10.3648], 'Grense Jakobselv': [69.7904, 30.794], Hellandsbygd: [59.7075, 6.5385], 'Matre to Bjordalen': [60.997, 5.7392],
+    'Mont Cenis': [45.2189, 6.9569], Iseran: [45.4181, 7.0314], Roselend: [45.6928, 6.6683], 'Petit Saint-Bernard': [45.6773, 6.8821], Grimsel: [46.5616, 8.3349], Oberalp: [46.662, 8.6675], 'Malta Hochalmstraße': [47.0258, 13.4028], 'Tre Cime': [46.6129, 12.2927] };
   for (const [road, [lat, lon]] of Object.entries(SHUT)) {
     const r = await page.evaluate(async at => {
       const look = async m => { Date.prototype.getMonth = () => m; await openTonight(at); const ps = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => getPoi(b.dataset.k)), cut = ps.map(p => cutNow(p)); return { ps, cut }; };

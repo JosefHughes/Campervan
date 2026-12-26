@@ -41,6 +41,8 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Naven Ställplats', 58.7),   # closed for good in 2026: the owner's site now only lets a cottage
     ('Langefonn Caravanpark', 59.9),   # by Gaustatoppen: pitches by the half year only, none for a night (visitrjukan.com)
     ('Rydsnäs Camping', 57.8),   # the map says it seems to have closed down; the harbour's pitches 370 m away are open
+    # Pinned on an Alpine pass or up its road, but elsewhere (the campsite itself is on the map): in Auer, above Arêches, in Antholz and La Martinière; the refuge is a hut by a lake no road reaches.
+    ('Camping Markushof', 46.8), ('Camping les Amis', 45.7), ('Camping Antholz - YES, WE CAMP', 46.9), ('Camping Sites & Landscapes Martinière', 45.3), ('Camping Sites et Paysages de Martinière', 45.3), ("Refuge du lac d'Allos", 44.3),
     # In a business directory only; read by hand on 25 December 2026: its own page has no night for a van, or is gone and the name says something else.
     ('Northern Light Hut - Paradise Lapland', 67.8), ('Celox Logistik & Transport', 57.7), ('OxyG', 57.3), ('Jetfloat Sverige', 59.5), ('New Wave Profile', 58.5), ('Fritidscenter Trollhättan', 58.3), ('Gästhamnar i Vänern', 58.9), ('Ragnars sida', 56.7),   # firms and guides: snowmobile tours, haulage, drain cleaning, floating docks, clothes, a dealer, Vänern's harbours, a web page
     ('Klövsjö fjällfoten', 62.5), ('Emmaboda Bad och Träningscenter', 56.6), ('Ekornavallen', 58.3), ('Tredenborg & Tredenborgsudden', 56.0), ('Galvens Bygdegård', 61.5), ('Grankärrs Gränsryttare', 58.0), ('Ranchens ridläger', 57.6), ('Broaslätts gård', 57.6), ('Kafé Kongelf', 57.9),   # a blog, a swimming hall, an ancient site, a bathing beach, a village hall, two riding schools, two cafés
@@ -353,7 +355,8 @@ def tidy(r):
         r[3] = ''
 
 # Mountain roads shut by a barrier all winter: [first day, last day] as month * 100 + day, the widest dates on the road authority's own page (for
-# Lysevegen and Peer Gynt-vegen the region's tourist board; where the authority prints none, its usual dates as shown on erstengt.no), and the
+# Lysevegen, Peer Gynt-vegen and most roads of the Alps the tourist board or operator; Grimsel and Oberalp the middle of the last ten years on
+# alpen-paesse.ch; where the authority prints none, its usual dates as shown on erstengt.no or, in the Alps, the months in OpenStreetMap), and the
 # road's line between the barriers (Overture Maps, ODbL), so a place in the valley below stays open.
 WINTER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'winter.json')))
 def shutroad(x, y):
