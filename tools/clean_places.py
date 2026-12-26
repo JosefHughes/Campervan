@@ -56,6 +56,9 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Tyllsnäs Udde AB', 60.5), ('Solviken', 57.8), ('Arnemarksgården', 65.5), ('Lottagården, Revinge', 55.7),   # pitches for whole groups only, two church camps, a volunteer corps' own house
     ('Klacken Kopparberg AB', 59.9), ('Fenix Park', 56.0), ('Vivinova', 57.7), ('Smedsjön', 59.7), ('Natur Center', 59.8), ('Bredsandsterassen', 59.6),   # bankrupt since 2022, a riding centre, three whose address is dead and nobody lists, the terrace at Bredsand Camping
     ('KustCamp Ekön', 58.2), ('Pajala Camping', 67.2), ('Malexander Camping', 58.3),   # closed down, not opening this season, and the campsite in Malexander shown 30 km away in Mjölby
+    # Norway, read by hand on 26 December 2026: a hotel of glass cabins since the campsite's own address leads there, a caravan dealer pinned twice, pitches by the
+    # year with a waiting list (none for a night), and Tuddal Camping pinned a second time up the mountain.
+    ('Æra', 69.8), ('Kongsberg Caravan', 59.6), ('Kongsberg Caravan', 59.7), ('Kvernavollen Camping - Kvamskogen', 60.4), ('Tuddal', 59.8),
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
 UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 56.1), ('Börjessongården stugby', 56.2), ('Snärjeskogen', 56.2), ('Ant City', 57.0),
@@ -243,7 +246,8 @@ SAME = [(65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
     (55.8437, 9.4972, 55.8425, 9.5019),   # Blåbærgården
     (55.5937, 12.9320, 55.5960, 12.9327),   # Lagunen, Malmö
     (59.4381, 17.9918, 59.4366, 17.9717),   # Rösjöbaden, Sollentuna
-    (61.2483, 17.1959, 61.2573, 17.1640)]   # Stenö, Söderhamn
+    (61.2483, 17.1959, 61.2573, 17.1640),   # Stenö, Söderhamn
+    (69.6483, 19.0165, 69.6479, 19.0107), (58.5317, 5.7729, 58.5301, 5.7752)]   # Tromsø Lodge & Camping; Ogna Camping
 # Words for a motorhome place: one beside a campsite of the same name is often a cheaper place of its own ('Aire de camping-car de Bonneval').
 PITCH = re.compile(r"st[äe]ll?pl|mobil|womo|husbil|motorhome(?! club)|camper|camping-?cars?\b|autocar|\baires?\b|[áa]rea|sosta|quick|park(ing|pl|ering|stop)|parcheggio|matkailua|service|stop\b|overnight", re.I)
 CLUBS = {'and', 'club', 'holiday', 'holidays', 'leisure', 'static', 'touring', 'campground', 'camp', 'campeggio', 'kemping', 'kemp', 'the', 'ltd', 'swecamp'}
