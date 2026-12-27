@@ -46,6 +46,7 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Øvre Kongleplassen', 63.4), ('Tømmerholtdammen', 63.4), ('Estenstaddammen', 63.4),   # for tents, in the forest of Estenstadmarka above Trondheim
     ('Heddøla Rv-park', 59.6),   # only in a business directory; the tourist board names Notodden's two van places and this is neither
     ('Saltstraumen Bru', 67.2),   # a bridge
+    ('Topcamp', 59.9), ('Andalnes, Norway', 62.6), ('Stellplatz Mit Feuerstelle Und Seezugang', 59.6),   # a chain's office in Oslo, a town, and a traveller's own pin at Notodden with no site, phone or name
     ('Rydsnäs Camping', 57.8),   # the map says it seems to have closed down; the harbour's pitches 370 m away are open
     # Pinned on an Alpine pass or up its road, but elsewhere (the campsite itself is on the map): in Auer, above Arêches, in Antholz and La Martinière; the refuge is a hut by a lake no road reaches.
     ('Camping Markushof', 46.8), ('Camping les Amis', 45.7), ('Camping Antholz - YES, WE CAMP', 46.9), ('Camping Sites & Landscapes Martinière', 45.3), ('Camping Sites et Paysages de Martinière', 45.3), ("Refuge du lac d'Allos", 44.3),
@@ -211,7 +212,8 @@ def _id(n): return {w.rstrip('s') for w in _words(n) - KIND}
 def _words(n): return {w for w in re.split(r"[\s\-'’,.()/]+", (n or '').lower()) if len(w) > 2 and w not in GENERIC}
 
 # One campsite the rule in onesite() can't see, read by hand on 25 December 2026: the place kept, then the other entry (latitude, longitude).
-SAME = [(65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
+SAME = [(62.5268, 7.7076, 62.5182, 7.6912),   # Trollstigen Resort, at its address and in the forest above
+    (65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
     (57.2384, 17.0694, 57.2369, 17.0574),   # Böda Hamns Camping
     (66.4831, 16.7789, 66.4848, 16.7643),   # Tjärnberg Stugby & Värdshus
     (61.1717, 15.1673, 61.1726, 15.1875),   # Furudals Fritidsby & Camping
