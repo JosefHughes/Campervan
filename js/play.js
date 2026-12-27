@@ -64,7 +64,7 @@ function renderJournal() {
     return bindPlaces($('jPlaces'), id => { setView('map'); openPlaces().then(() => { drill(); openLandmark(id); }); });
   }
   $('journalOut').innerHTML = `${head}${ST.count ? `<p class="muted" style="margin:0 0 12px"><span>${ST.count} check-ins</span> · ${fmt(ST.km)} km · <span>${ST.nights} nights</span> · ${fmt(ST.spend)} ${esc(cur)} <span>spent</span></p>
-  <button class="btn wide" id="jNew" style="margin-top:0">${ICON.pin} Check in</button><div class="acts4" style="margin-bottom:14px"><button id="jShare">${ICO.share}<span>Share with family</span></button><button id="jCard">${ICO.pic}<span>Trip card</span></button></div>` : ''}
+  <button class="btn wide" id="jNew" style="margin-top:0">${ICON.pin} Check in</button><div class="acts4" style="margin-bottom:14px"><button id="jShare">${ICO.share}<span>Share with family</span></button><button id="jCard">${ICO.pic}<span>Trip card</span></button></div><figure class="card atlas game"><canvas id="jMap" width="1080" height="600" role="img" aria-label="Your explored map"></canvas><figcaption></figcaption></figure>` : ''}
   ${es.length ? es.map(({c, parts, gained}) => `<article class="card night">${c.photo ? `<img data-photo="${esc(c.photo)}" alt="Photo from ${esc(c.name)}">` : ''}
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:baseline"><b translate="no">${esc(c.name)}</b><span class="small muted" style="flex:none">${fmtDate(c.date)}</span></div>
     <p class="small muted" style="margin:2px 0 0">${c.cc ? `<span>${esc(c.cc)}</span> · ` : ''}<span>${c.nights} night${c.nights == 1 ? '' : 's'}</span> · <span>${(STAYS.find(s => s[0] === c.stay) || ['', 'Other'])[1]}</span>${c.km !== '' ? ' · ' + fmt(c.km) + ' km' : ''}${c.spend !== '' ? ' · ' + fmt(c.spend) + ' ' + esc(cur) : ''}</p>
@@ -72,7 +72,39 @@ function renderJournal() {
     <details class="fold"><summary><span class="xpb">+${gained} XP</span><span class="muted">More</span></summary><div class="xpchips">${parts.map(p => `<span>${esc(p[0])} +${p[1]}</span>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn small alt" data-show="${c.id}">Show on map</button><button class="btn small alt" data-edit="${c.id}">Edit</button><button class="btn small ghost" data-del="${c.id}">Delete</button></div></details></article>`).join('')
   : '<div class="card empty"><h3>No nights logged yet</h3><p class="muted">Check in where you sleep tonight. Stillspot turns it into a journal, a travel map and XP.</p><button class="btn wide" id="jNew">Check in</button><button class="btn alt wide" id="jFind">Find a place to sleep</button></div>'}`;
-  fillPhotos($('journalOut'));
+  fillPhotos($('journalOut')); if (ST.count) countriesReady.then(drawSeen).catch(() => {});
+}
+// The explored map: dark until you drive there. Light follows your nights and the way between them; sights shine once seen, the rest wait as faint dots.
+const LANDS = {}; // country -> its squares on land, worked out once
+function landTiles(f) {
+  const [, s, , n] = f.bbox, out = new Set(), rings = f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.coordinates.flat();
+  for (let la = Math.floor(Math.max(34, s) * 2); la < Math.min(72, n) * 2; la++) { // each row of squares is cut by the borders: land lies between every other cut
+    const y = la / 2 + .25, cuts = [];
+    for (const r of rings) for (let i = 1; i < r.length; i++) { const [ax, ay] = r[i - 1], [bx, by] = r[i]; if (ay > y !== by > y) cuts.push(ax + (bx - ax) * (y - ay) / (by - ay)); }
+    cuts.sort((a, b) => a - b);
+    for (let i = 1; i < cuts.length; i += 2) for (let lo = Math.ceil(Math.max(-25, cuts[i - 1]) * 2 - .5); lo / 2 + .25 < Math.min(45, cuts[i]); lo++) out.add(la + ':' + lo);
+  }
+  return out;
+}
+function drawSeen() {
+  const cv = $('jMap'), cs = ST.ordered; if (!cv) return;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, dark = document.createElement('canvas'), f = dark.getContext('2d'); dark.width = W; dark.height = H;
+  g.fillStyle = '#0a2126'; g.fillRect(0, 0, W, H);
+  const P = drawLand(g, cs, [60, 0, W - 120, H]), px = (km, c) => Math.abs(P(c.lon, c.lat)[1] - P(c.lon, c.lat + km / 111.2)[1]);
+  f.fillStyle = '#08161bb0'; f.fillRect(0, 0, W, H); f.globalCompositeOperation = 'destination-out'; f.lineCap = 'round'; f.filter = 'blur(14px)';
+  cs.forEach((c, i) => {
+    const [x, y] = P(c.lon, c.lat), r = Math.max(30, px(45, c)), a = cs[i - 1]; f.beginPath(); f.arc(x, y, r, 0, 7); f.fill();
+    if (a && hav(a, c) < 1500) { f.lineWidth = r * 1.3; f.beginPath(); f.moveTo(...P(a.lon, a.lat)); f.lineTo(x, y); f.stroke(); }
+  });
+  g.drawImage(dark, 0, 0);
+  const dot = (p, r, col) => { const [x, y] = P(p.lon, p.lat); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  for (const L of Object.values(C.LM)) been(L.id) || ST.lmSeen.has(L.id) || dot(L, 5, '#ffd16670');
+  g.strokeStyle = '#ff5d3a'; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); cs.forEach(c => g.lineTo(...P(c.lon, c.lat))); g.stroke();
+  for (const c of cs) dot(c, 9, '#fff');
+  for (const L of Object.values(C.LM)) if (been(L.id) || ST.lmSeen.has(L.id)) { dot(L, 18, '#ffd16640'); dot(L, 10, '#ffd166'); }
+  g.restore();
+  cv.nextElementSibling.innerHTML = '<span>Explored:</span>' + [...ST.countries].map(cc => { const l = countryFeats.find(x => x.properties.name === cc), all = l && (LANDS[cc] ||= landTiles(l)); return [cc, all?.size && [...ST.tiles].filter(t => all.has(t)).length / all.size * 100]; }).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([cc, n]) => `<span><b>${Math.max(1, Math.round(n))}%</b> <span>${esc(cc)}</span></span>`).join('');
 }
 $('journalOut').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;

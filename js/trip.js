@@ -35,18 +35,6 @@ async function shareTrip() {
   const txt = `Follow our trip on Stillspot:\n${url}`;
   try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Trip link copied<small>Anyone with the link sees your nights on a map. It updates when you share a new link.</small>'); } } catch (e) {}
 }
-// Country outlines behind a set of points, fitted into box [x, y, w, h] and clipped to it across the canvas; returns lon, lat -> pixels.
-function drawLand(g, cs, box) {
-  let [x0, y0, x1, y1] = [Math.min(...cs.map(c => c.lon)), Math.min(...cs.map(c => c.lat)), Math.max(...cs.map(c => c.lon)), Math.max(...cs.map(c => c.lat))];
-  const k = Math.cos((y0 + y1) / 2 * rad), pad = Math.max(.6, (x1 - x0) * .15, (y1 - y0) * .15); x0 -= pad / k; x1 += pad / k; y0 -= pad; y1 += pad;
-  const s = Math.min(box[2] / ((x1 - x0) * k), box[3] / (y1 - y0)), W = g.canvas.width;
-  const ox = box[0] + (box[2] - (x1 - x0) * k * s) / 2, oy = box[1] + (box[3] - (y1 - y0) * s) / 2, P = (lon, lat) => [ox + (lon - x0) * k * s, oy + (y1 - lat) * s];
-  const wx = ox / k / s, wy = oy / s; // the land fills the canvas past the box, not only the points' own rectangle
-  g.save(); g.beginPath(); g.rect(0, box[1], W, box[3]); g.clip(); g.fillStyle = '#1f4a52'; g.strokeStyle = '#2f6670'; g.lineWidth = 2;
-  for (const f of countryFeats) { const b = f.bbox; if (b[2] < x0 - wx || b[0] > x1 + wx || b[3] < y0 - wy || b[1] > y1 + wy) continue; const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
-    for (const p of polys) { g.beginPath(); for (const r of p) r.forEach(([lon, lat], i) => { const [x, y] = P(lon, lat); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill('evenodd'); g.stroke(); } }
-  return P;
-}
 // A 1080x1350 image of the trip (map, route, stats) for Instagram and family chats.
 async function tripCard() {
   const cs = [...S.checkins].sort((a, b) => a.date < b.date ? -1 : 1); if (!cs.length) return;
@@ -545,7 +533,7 @@ async function planDays(st, how = st.pick ? '' : 'new') {
   const strip = sun ? `${sunStrip({...st, start}, where)}<div id="rsun"></div>` : '';
   const note = `<p class="small muted" style="margin:10px 0 0">${one && !st.to.home ? `<span>towards</span> <span translate="no">${esc(st.to.name)}</span>. ` : ''}<span>${sun ? 'Chosen for the sun. Forecast:' : likes.length ? 'Chosen for what you love and the season.' : 'Chosen for the season.'}</span>${sun ? ' ECMWF.' : ''}${wet ? ' <span>Sunnier places weigh more in the forecast.</span>' : ''} <span>Driving times are road times for a van.</span>${fr.length ? ` <span>${fr.length === 1 ? 'One ferry on the way, shown on its day.' : fr.length + ' ferries on the way, each shown on its day.'}</span>` : st.lf ? '' : ' <span>No crossing over 2 hours.</span>'} <span>Fuel about</span> ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} <span>at ${S.settings.l100} L/100 km.</span></p>`;
   // On the road the trip opens on today; the days behind fold away.
-  st.plan = `${live ? rows[gone] + '<div id="rwhen"></div>' + (st.drive ? RIDE : '') + resume : ''}${top ? `<div class="cover"${live ? ' style="margin-top:28px"' : ''}>${shot(top, `<b translate="no">${tour.map(x => `<span>${esc(shortName(x.L))}</span>`).join(' · ')}</b>`, 'big')}` : '<div>'}<p class="stats"><span><b>${days.length}</b> <span>${days.length === 1 ? 'day' : 'days'}</span></span><span><b>${tour.length}</b> <span>${tour.length === 1 ? 'place' : 'places'}</span></span><span><b>${fmt(rt.km)}</b> km</span></p></div>${strip}
+  st.plan = `${live ? rows[gone] + '<div id="rwhen"></div>' + (st.drive ? RIDE : '') + resume : ''}${top ? `<div class="cover"${live ? ' style="margin-top:28px"' : ''}>${shot(top, `<b translate="no">${tour.map(x => `<span>${esc(shortName(x.L))}</span>`).join(' · ')}</b>`, 'big')}` : '<div>'}<p class="stats"><span><b>${days.length}</b> <span>${days.length === 1 ? 'day' : 'days'}</span></span><span><b>${tour.length}</b> <span>${tour.length === 1 ? 'place' : 'places'}</span></span><span><b>${fmt(rt.km)}</b> km</span></p></div>${strip}${questLine(tour.map(x => x.L.id), 'After this trip')}
     ${flyMap(st, routeMap(rt.coords, from, tour.map(x => x.L), end))}${live ? '' : '<div id="rwhen"></div>'}<div id="rlow"></div>${st.sunny ? `<div class="card" style="margin-top:14px;padding:14px"><b><span>Rain is on its way to</span> <span translate="no">${esc(shortName(st.sunny.wet))}</span>.</b><p class="small muted" style="margin:4px 0 10px">The same places in another order get more sun, by the forecast.</p><button class="btn small" id="tSun">Use the sunnier order</button></div>` : ''}
     ${rows.filter((x, i) => i >= gone && !(live && i === gone)).join('')}
     ${live ? '' : resume}<button class="btn alt wide" id="tAdd">Add a place</button>

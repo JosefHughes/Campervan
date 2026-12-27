@@ -211,4 +211,10 @@ function setBeen(ids, yes = true) {
   S.been = b; S.stood = st; save(); refresh(); refreshRoute();
   for (const s of sheetStack) if (s.trip) s.redo = () => { if (route?.plan && route.pick) replan(route, '', s.top); else { openRoute(); sheet.scrollTop = s.top; } };
 }
+// Where a choice and the game meet: the quest line these sights bring closest to its end, with the count they would make. Nothing when they add nothing.
+function questLine(ids, when) {
+  const g = ST.quests.map(({q, got}) => ({q, was: got.length, now: new Set([...got, ...ids.filter(id => q.ids.includes(id))]).size})).filter(x => x.was < x.q.need && x.now > x.was)
+    .map(x => ({...x, now: Math.min(x.now, x.q.need)})).sort((a, b) => b.now / b.q.need - a.now / a.q.need || b.now - a.now)[0];
+  return g ? `<div class="qline game" style="--q:${g.q.color}"><p><b>${esc(g.q.name)}</b><span>${when}: ${g.now} of ${g.q.need}</span></p><div class="qbar"><i style="width:${g.was / g.q.need * 100}%"></i><i style="width:${(g.now - g.was) / g.q.need * 100}%"></i></div></div>` : '';
+}
 if (typeof questsLoaded === 'function') questsLoaded();

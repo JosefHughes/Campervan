@@ -8,7 +8,7 @@ Domain: `stillspot.app` is served by the Cloudflare Worker; canonical URLs and s
 
 ## Why it exists
 
-The leading spot apps have millions of users and huge databases, but their most common complaint is stale information: places marked as overnight spots that turn out to be "day parking only", closed, or changed. Stillspot's bet is that a good game loop (XP, weekly missions, quests, a van to upgrade) can make checking and updating spots something people want to do, the way Waze made traffic reports fun.
+The leading spot apps have millions of users and huge databases, but their most common complaint is stale information: places marked as overnight spots that turn out to be "day parking only", closed, or changed. Stillspot's bet is that a good game loop (XP, weekly missions, quests, a map that lights up) can make checking and updating spots something people want to do, the way Waze made traffic reports fun.
 
 ## What it does today
 
@@ -32,6 +32,8 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Fly over your trip**: one tap on a planned trip's map and it plays as a film: the camera follows the road over the real hills, each place opens in its photo at the hour and in the light the day will have, and every night is shown (`js/fly.js`).
 - **Your trip as a video**: one tap makes an upright film for Instagram, TikTok or the family, on the phone itself: your own title, the road drawing itself, one shot per place over the real hills seen from space, and the Stillspot mark in a corner. It never shows a night's place or the road nearest your start (`js/reel.js`).
 - **A guide for the road**: on a planned trip the phone says out loud what is coming up, in time to turn off: stops and why, sights you pass, a new country's night rule, the last drinking water, dusk and tonight's place. No signal needed (`js/ride.js`).
+- **Your explored map**: the Journal shows a dark map that lights up along your nights and the way between them, with the share of each country explored (`drawSeen()` in js/play.js).
+- **Quests where you choose**: tonight's best place and a planned trip say how far they bring a quest line (`questLine()` in js/quests.js).
 - **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions** and badges.
 - Works offline for places you've browsed, and one tap keeps the map, places and nights within 60 km, or along a whole trip, on the phone (`js/keep.js`). Installs as an app (PWA).
 
@@ -52,9 +54,9 @@ Every night `.github/workflows/backup.yml` copies the accounts, usage totals, fe
 Usage is measured without cookies or identifiers: `js/metrics.js` counts taps on buttons by id and sends one anonymous tally per visit. On stillspot.app it goes to the Worker (`POST /api/m`, `worker/metrics.js`), stored in D1 and rolled into daily totals each night (`GET /api/metrics`); on github.io it falls back to the ntfy topic `stillspot-eu-metrics-v1`, which `.github/workflows/metrics.yml` adds up hourly on the `metrics` branch. Both are merged and shown with shared-check numbers and in-app feedback on the public dashboard [metrics.html](https://josefhughes.github.io/Campervan/metrics.html). `.github/workflows/health.yml` walks the live site on a phone after every deploy and every 3 hours (`tests/live.js`), checks the Worker's free 100,000/day cap, and opens an issue for any of that or for any workflow failing on main (closed again automatically once it passes). Give new buttons an `id` and they are counted; add a friendly name in `LABEL` in metrics.html.
 
 ```
-index.html, css/, js/app.js (map, spots, check-ins), js/content.js (quests, rules, cosmetics)
+index.html, css/, js/app.js (map, spots, check-ins), js/content.js (place types, levels)
 js/trip.js, js/sun.js, js/play.js, js/act.js, js/tonight.js, js/link.js, js/spot.js  route planner, sun, trip card, road charges /
-                       quests, journal, garage, Me, account card / verify, notes, add spot, check-in, help pins,
+                       quests, journal, Me, account card / verify, notes, add spot, check-in, help pins,
                        owner form, feedback / tonight list, sky / opening ?s= ?at= ?trip= ?go= links / spot sheet:
                        fetched on first use; plain scripts sharing app.js's top-level names,
                        their functions replace the stubs in app.js (no build step)

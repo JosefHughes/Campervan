@@ -4,6 +4,15 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österrike","Bosnia and Herz.":"Bosnien och Hercegovina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Cypern","Czechia":"Tjeckien","Germany":"Tyskland","Denmark":"Danmark","Estonia":"Estland","Spain":"Spanien","France":"Frankrike","United Kingdom":"Storbritannien","Greece":"Grekland","Croatia":"Kroatien","Hungary":"Ungern","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Moldavien","Macedonia":"Nordmakedonien","Netherlands":"Nederländerna","Norway":"Norge","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Ryssland","Sweden":"Sverige","Slovenia":"Slovenien","Slovakia":"Slovakien","Turkey":"Turkiet","Ukraine":"Ukraina","Morocco":"Marocko", "Finland": "Finland", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algeriet", "Tunisia": "Tunisien"},
   dict: {
+    "Cartographer": "Kartograf",
+    "Fog Slayer": "Dimdräpare",
+    "Discover # map tiles": "Upptäck # kartrutor",
+    "After a night here: # of #": "Efter en natt här: # av #",
+    "After this trip: # of #": "Efter den här resan: # av #",
+    "# new map tile": "# ny kartruta",
+    "# new map tiles": "# nya kartrutor",
+    "Your explored map": "Din utforskade karta",
+    "Explored:": "Utforskat:",
     "Check your connection and try again.": "Kontrollera anslutningen och försök igen.",
     "Could not open this screen": "Kunde inte öppna den här sidan",
     "This deletes all check-ins and verifications on this device.": "Det här raderar alla incheckningar och kontroller på den här enheten.",

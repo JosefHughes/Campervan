@@ -352,3 +352,7 @@ input[type=file]{padding:8px}input::file-selector-button{margin-right:12px;paddi
 #fly .maplibregl-ctrl-bottom-right{bottom:auto;top:calc(64px + env(safe-area-inset-top))}
 @media(prefers-reduced-motion:reduce){#fly .fcard>*{animation:none}}
 .reel{position:relative;margin:12px auto;width:min(100%,calc(58vh * 9 / 16),340px);aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:var(--deep);box-shadow:var(--float)}.reel .rbox{position:absolute;left:0;top:0;width:360px;height:640px;opacity:0;pointer-events:none}.reel .rfilm{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:var(--deep)}.reel canvas,.reel video{display:block;width:100%;height:100%}#rdo progress{width:100%;height:10px;accent-color:var(--gold)}#rdo #rmake{margin-top:12px}
+/* the game where you choose: what a night or a trip does for a quest line; the lighter part of the bar is what it would add */
+.qline{margin-top:14px}.qline p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:0;font-size:14px}.qline p span{color:var(--mute)}.qline .qbar{display:flex;margin:6px 0 0}.qline .qbar i{border-radius:0;background:var(--q);opacity:.55}.qline .qbar i+i{opacity:1}
+/* the explored map */
+.atlas{margin:0 0 14px;padding:0;overflow:hidden}.atlas canvas{display:block;width:100%;height:auto}.atlas figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:10px 16px;color:var(--mute);font-size:14px}.atlas b{color:var(--gold);font:600 20px var(--fh)}
