@@ -229,6 +229,7 @@ StillI18n({
     "No place matches every filter. Turn one off:": "Aucun lieu ne correspond à tous les filtres. Désactive-en un :",
     "# more are hidden because their length or height limit is below your vehicle.": "# autres sont masqués car leur limite de longueur ou de hauteur est inférieure à ton véhicule.",
     "In danger or hurt?": "En danger ou blessé ?",
+    "Call": "Appeler",
     "Call #": "Appeler le #",
     "All filters": "Tous les filtres",
     // sentences with any country name (%)

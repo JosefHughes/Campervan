@@ -164,7 +164,7 @@ function openRow(p) {
   const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w === g._list ? listTxt(w) : w.t ? webTxt(w) : edTxt(g);
   const saw = !o && p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !communityOk(p.k) && (g._ask || g._web); // looked for the dates and found none
   if (s === null && !saw || o && !o.some(Boolean)) return null;
-  const web = siteOf(g) || g._ask?.u, tel = g.phone?.split(/[;,/]/)[0].trim(), ask = s === 1 ? '' : [tel && `<a class="tap" href="tel:${esc(tel.replace(/[^+\d]/g, ''))}" translate="no">${esc(tel)}</a>`, web && `<a class="tap" href="${esc(web)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
+  const ask = s === 1 ? '' : askLinks(g);
   if (!o) return [s ? 'Winter opening: not known yet' : 'Opening dates: not known yet', s ? 'var(--gold)' : 'var(--mute)', [...s ? ['Many campsites close for winter. Ask before you drive there.'] : [], ...saw ? ['We looked and found no opening dates.', monTxt(saw.t)] : []], '', ask];
   if (o.every(Boolean)) return ['Open all year', 'var(--good)', ...w === g._nvdb ? roadReg(w) : [src, w.oq || w.q]];
   if (!s && w.shut > new Date().toISOString().slice(0, 7)) return [`Closed until ${MON[w.shut.slice(5) - 1]}`, 'var(--bad)', src, w.oq || w.q, ask]; // when it closes again, nobody says
@@ -174,6 +174,11 @@ function openRow(p) {
 // The sentences its website says it in, for the facilities only the website told us about.
 const saidBox = w => w?.has ? `<details class="small muted said"><summary><span>What its own website says</span> · <span>${monTxt(w.t)}</span></summary>${[...new Set(Object.values(w.has))].map(q => `<p translate="no">"${esc(q)}"</p>`).join('')}</details>` : '';
 const siteOf = g => g.website && !g._gone ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
+// How to ask the place itself: its first number, "+44 (0)1235" dialled without the 0, and its own website or the page it takes bookings on. As links
+// in the answers nobody knows and in the last fold; as one button beside Navigate, a call before a website.
+const telOf = g => (g.phone || '').split(/[;,/]/)[0].trim(), telTo = t => 'tel:' + esc(t.replace(/\(0\)|[^+\d]/g, '')), webOf = g => siteOf(g) || g._ask?.u || g._book?.u || '';
+const askLinks = g => [telOf(g) && `<a class="tap" href="${telTo(telOf(g))}" translate="no">${esc(telOf(g))}</a>`, webOf(g) && `<a class="tap" href="${esc(webOf(g))}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
+const askBtn = g => telOf(g) ? `<a class="btn alt" id="pAsk" href="${telTo(telOf(g))}">${ICO.tel} <span>Call</span></a>` : webOf(g) ? `<a class="btn alt" id="pAsk" href="${esc(webOf(g))}" target="_blank" rel="noopener">${ICO.web} <span>Website</span></a>` : '';
 // An answer's sign: a tick, a cross, a dash or a warning in its colour, else a question mark.
 const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
 const mark = (col, say) => `<i ${say ? `role="img" aria-label="${say}"` : 'aria-hidden="true"'}>${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i>`;
@@ -194,7 +199,7 @@ function passOf(p) {
 function stayTop(p) {
   const stay = answer(...nightSay(p)), [fe, fs, fa, fq, vol] = feeInfo(p), op = openRow(p) ? answer(...openRow(p)) : '', tr = tierOf(p)[0], [more, sub] = passOf(p), bk = fe !== 'free' && !fa?.[0] && p.g?._book; // no price on its own pages, only in its booking
   return `<p class="small" style="margin:2px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${pieces(whoSaid(p))}</span></p>
-    <ul class="stay">${closedNow(p) ? op + stay : stay + op}${bk ? answer('Price: shown when you book', 'var(--ink)', webTxt(bk), bk.q, [`<a class="tap" href="${esc(bk.u)}" target="_blank" rel="noopener">Website</a>`, ...more], sub) : answer(fe === 'free' ? 'Free' : vol ? ['Voluntary fee', ...fa.filter(Boolean)] : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq, more, sub)}<li>${basics(p)}</li></ul>`;
+    <ul class="stay">${closedNow(p) ? op + stay : stay + op}${bk ? answer('Price: shown when you book', 'var(--ink)', webTxt(bk), bk.q, [`<a class="tap" href="${esc(bk.u)}" target="_blank" rel="noopener">Website</a>`, ...more], sub) : answer(fe === 'free' ? 'Free' : vol ? ['Voluntary fee', ...fa.filter(Boolean)] : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq, fe ? more : [askLinks(p.g || {}), ...more], sub)}<li>${basics(p)}</li></ul>`;
 }
 // A town's rule is about its streets and car parks, so a campsite only shows one that covers a whole park.
 const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };
@@ -281,7 +286,7 @@ function commonsPhotos(p) {
   PH.set(p.k, pr); return pr;
 }
 const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const ICO = {moon: ico('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), road: ico('M6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18c6 0 1-11 7-12'), down: ico('M12 4v11M7.5 11l4.5 4.5L16.5 11M5 20h14'), share: ico('M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7'), pic: ico('M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5h.01')};
+const ICO = {tel: ico('M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z'), web: ico('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18'), moon: ico('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), road: ico('M6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18c6 0 1-11 7-12'), down: ico('M12 4v11M7.5 11l4.5 4.5L16.5 11M5 20h14'), share: ico('M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7'), pic: ico('M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5h.01')};
 // A trip to this place, from wherever the traveller is: the planner opens with To filled in, and Back returns here.
 const tripTo = (name, {lat, lon}, k) => need('trip').then(ok => { if (ok) { drill(k); showTrip({...newTrip(), kind: 'ab', oneway: true, to: {name, lat, lon}}); } });
 // Google Maps knows no van's size: the road there is checked in the background, and the link goes around limits the van is over (js/under.js).
@@ -293,21 +298,21 @@ function openPoi(k) {
   draft = null; selKey = k; setSel(p.lon, p.lat);
   const T = C.TYPES[p.t] || {label: p.t, color: '#888'}, g = p.g || {}, from = here(), d = hav(from, p), cc = countryAt(p.lat, p.lon);
   const isSleep = T.group === 'sleep', fav = S.favs.includes(k);
-  const site = siteOf(g);
+  const hours = /^(?:Mo-Su )?(\d\d:\d\d-\d\d:\d\d)$/.exec(g.opening_hours)?.[1] || ''; // the map's other ways of writing hours are no words for a traveller; seasons are answered above
   // The spots of the list this one was opened from: step to the next without going back and scrolling to where you were.
   const row = [...new Set((sheetStack.at(-1)?.nodes || []).flatMap(n => [...n.querySelectorAll?.('[data-k]') || []].map(b => b.dataset.k)))].filter(getPoi), at = row.indexOf(k), sn = isSleep && sightNear(p)?.[0];
   const fit = noFit(p) ? `<p style="margin:10px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : '', bed = bedNow()?.key === k;
   openSheet(`<h2 style="margin:0 0 2px">${nameHtml(p)}</h2>
     <p class="muted small" style="margin:0"><span>${esc(T.label)}</span> · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}<span id="pRated">${ratedLine(p)}</span></p>
     ${isSleep ? stayTop(p) + knockBox(p) : ''}${fit}
-    <a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>
+    <div class="row go"><a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>${askBtn(g)}</div>
     <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
     <div id="pPic"></div>${bed ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : ''}${sleptBox(p)}${isSleep ? stayMore(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}
     <div class="facts">${facts(g, isSleep) || (isSleep ? '' : '<span class="muted">No details yet. Be the first to verify it.</span>')}</div>${saidBox(g._web)}${g._gone ? '<p class="small" style="margin:8px 0 0">Its website no longer works. Check that the place is still open before you drive there.</p>' : ''}
     ${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`)}</button>` : ''}
     <div id="wx"></div><p class="small" id="sky"></p><div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div><div class="wph" id="wph"></div>
     <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc, C.OFFICER?.[cc] ? '<button class="btn small alt" id="pCop">Show an officer</button>' : '') : ''}
-    <details class="fold"><summary>Contact, owner and source</summary>${site || g.phone || g.opening_hours ? `<p class="small">${[site && `<a class="tap" href="${esc(site)}" target="_blank" rel="noopener">Website</a>`, esc(g.phone || ''), g.opening_hours && `Open ${esc(g.opening_hours)}`].filter(Boolean).join(' · ')}</p>` : ''}${scoreBox(p)}${g._list ? `<p class="small"><span>Listed by</span> <a class="tap" href="${esc(g._list.u)}" target="_blank" rel="noopener" translate="no">${esc(g._list.w)}</a></p>` : ''}
+    <details class="fold"><summary>Contact, owner and source</summary>${askLinks(g) || hours ? `<p class="small">${[askLinks(g), hours && `<span>Open</span> ${hours}`].filter(Boolean).join(' · ')}</p>` : ''}${scoreBox(p)}${g._list ? `<p class="small"><span>Listed by</span> <a class="tap" href="${esc(g._list.u)}" target="_blank" rel="noopener" translate="no">${esc(g._list.w)}</a></p>` : ''}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : p.src === 'list' ? 'Is something wrong? Verify it.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
     <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small ghost" id="pNote" data-note>${!isSleep ? 'Write a note' : ratedByMe(p) ? 'Change your review' : 'Write a review'}</button></div></div>
@@ -420,7 +425,7 @@ const ratedLine = p => { const t = rateTag(p); return t && ' · ' + t; };
 // (checked weekly by tools/community.py), and never change the ranking.
 const ownerBox = o => `<div class="card" style="margin-top:14px;padding:12px"><b>${ICON.check} From the owner</b>${o.note ? `<p style="margin:6px 0">${esc(o.note)}</p>` : ''}
   <p class="small muted" style="margin:0">${[o.price && `<span>Price</span>: ${esc(o.price)}`, o.season && `<span>Open</span>: ${esc(o.season)}`, o.late && '<span>Late arrivals welcome</span>'].filter(Boolean).join(' · ')}</p>
-  <p class="small" style="margin:6px 0 0"><a class="tap" href="${esc(o.web)}" target="_blank" rel="noopener">Owner's website</a>${o.phone ? ` · <a class="tap" href="tel:${esc(o.phone.replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : ''}</p>
+  <p class="small" style="margin:6px 0 0"><a class="tap" href="${esc(o.web)}" target="_blank" rel="noopener">Owner's website</a>${o.phone ? ` · <a class="tap" href="${telTo(o.phone)}">${esc(o.phone)}</a>` : ''}</p>
   <p class="small muted" style="margin:6px 0 0">Verified: the owner's website links to this page. Owners can't buy a better place in the list.</p></div>`;
 // "Show an officer": the law in the officer's language, big and calm; the traveller's own language says what it promises.
 function officerSheet(cc, p) {

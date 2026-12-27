@@ -469,6 +469,7 @@ StillI18n({
     "No place matches every filter. Turn one off:": "Ningún lugar cumple todos los filtros. Quita uno:",
     "# more are hidden because their length or height limit is below your vehicle.": "# más están ocultos porque su límite de longitud o altura es menor que tu vehículo.",
     "In danger or hurt?": "¿En peligro o herido?",
+    "Call": "Llamar",
     "Call #": "Llamar al #",
     "All filters": "Todos los filtros",
     "# within # km in % and around.": "# a menos de # km en % y alrededores.",

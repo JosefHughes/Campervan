@@ -70,10 +70,10 @@ await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (co
   // Issue #197: may I stay, is it open, what does it cost, what is there and Navigate, all on screen before any scrolling, even for the longest answers.
   await journey('the basics at a glance', async () => {
     const seen = () => page.evaluate(() => { const nav = document.querySelector('nav').getBoundingClientRect().top, top = document.querySelector('#sheet .top').getBoundingClientRect().bottom, card = document.querySelector('#sheet .stay'), r = card.getBoundingClientRect();
-      return { rows: card.children.length, cells: card.querySelectorAll('.basics li').length, ok: sheet.scrollTop === 0 && r.top >= top - 52 && document.querySelector('#sheet a.btn.wide').getBoundingClientRect().bottom <= nav && r.bottom <= nav }; });
+      return { rows: card.children.length, cells: card.querySelectorAll('.basics li').length, ok: sheet.scrollTop === 0 && r.top >= top - 52 && [...document.querySelectorAll('#sheet .go a')].every(a => a.getBoundingClientRect().bottom <= nav) && r.bottom <= nav }; });
     const real = await seen(); await must(real.ok && real.rows >= 3 && real.cells === 4, 'the first spot hides an answer: ' + JSON.stringify(real));
     const back = await page.evaluate(() => { const k = selKey, q = getPoi(k), n = new Date().getMonth(), t = new Date().toISOString().slice(0, 10);
-      POI.set('basics', { ...q, k: 'basics', t: 'camp', n: 'Siljansbadets Camping', _sea: undefined, g: { _ed: new Date(Date.now() - 800 * 864e5).toISOString().slice(0, 10), _web: { t, pr: [250, 350], two: 1, open: [(n + 3) % 12 + 1, (n + 7) % 12 + 1], oq: 'q', pq: 'q' } } }); openPoi('basics'); return k; });
+      POI.set('basics', { ...q, k: 'basics', t: 'camp', n: 'Siljansbadets Camping', _sea: undefined, g: { phone: '+46 248 562 57', _ed: new Date(Date.now() - 800 * 864e5).toISOString().slice(0, 10), _web: { t, pr: [250, 350], two: 1, open: [(n + 3) % 12 + 1, (n + 7) % 12 + 1], oq: 'q', pq: 'q' } } }); openPoi('basics'); return k; });
     const long = await seen(); await page.evaluate(k => { POI.delete('basics'); openPoi(k); }, back);
     await must(long.ok && long.rows === 4 && long.cells === 4, 'the longest answers push something off screen: ' + JSON.stringify(long));
   });

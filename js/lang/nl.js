@@ -229,6 +229,7 @@ StillI18n({
     "No place matches every filter. Turn one off:": "Geen plek past bij alle filters. Zet er één uit:",
     "# more are hidden because their length or height limit is below your vehicle.": "# andere zijn verborgen omdat hun lengte- of hoogtegrens onder je voertuig ligt.",
     "In danger or hurt?": "In gevaar of gewond?",
+    "Call": "Bellen",
     "Call #": "Bel #",
     "All filters": "Alle filters",
     // sentences with any country name (%)
