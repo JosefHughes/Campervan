@@ -151,10 +151,12 @@ function stayTop(p) {
 }
 // A town's rule is about its streets and car parks, so a campsite only shows one that covers a whole park.
 const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };
+// The rule in words with its source, here and on a sight's page (js/play.js).
+const ruleLine = tw => tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a> <span class="muted">· ${monTxt(tw[7])}</span></p>` : '';
 // Below Navigate: who agrees, the local rule, dogs and noise.
 function stayMore(p) {
   const [dg, ds, dq] = dogInfo(p), nz = noiseRow(p), wc = wcRow(p), tw = ruleFor(p), lv = p.g?._live;
-  return `${tierOf(p)[2] && lv.q && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a> <span class="muted">· ${monTxt(tw[7])}</span></p>` : ''}
+  return `${tierOf(p)[2] && lv.q && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${ruleLine(tw)}
     <ul class="stay">${wc ? answer(...wc) : ''}${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>`;
 }
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.

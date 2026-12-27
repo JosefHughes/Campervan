@@ -108,8 +108,8 @@ function overnightInfo(p) {
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];
   const tw = townAt(p), by = tw && ['Local rule:', tw[0]];
   if (p.t === 'mh' && g.amenity !== 'parking' && !(tw?.[8] && tw[4] === 'park')) return ['likely', ['Motorhome area on the map']]; // a car park open to motorhomes is not a promise of a night
-  // A main road's rest area (_pub, its country's code): likely by that country's rule, unless a park or a town naming rest areas bans it.
-  const rr = p.t === 'rest' && g._pub && !(tw && (/park|short/.test(tw[4]) || tw[4] === 'night' && /rest areas/.test(tw[5]))) && REST[g._pub]; if (rr) return ['likely', ['Rest area rule:', rr]];
+  // A main road's rest area (_pub, its country's code): likely by that country's rule, unless a park, a town naming rest areas or a rule for that very spot bans it.
+  const rr = p.t === 'rest' && g._pub && !(tw && (/park|short/.test(tw[4]) || tw[4] === 'night' && (!tw[8] || /rest areas/.test(tw[5])))) && REST[g._pub]; if (rr) return ['likely', ['Rest area rule:', rr]];
   // Day only: any place in a national park that bans nights, a car park in a town that does.
   if (tw && !/cap|short/.test(tw[4])) return ['day', by];
   return ['unknown', by || ['Not known yet']];
