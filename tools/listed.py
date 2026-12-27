@@ -2,7 +2,7 @@
 tools/web_check.py could not read (own: 1). All in tools/listed.json, read by hand; each
 position checked against the roads, harbours and car parks in Overture Maps. An entry is matched to the nearest place to
 sleep within `within` metres (150 unless it says otherwise), which gets the name, facilities and price it lacked (rename: 1
-also replaces a name that is not the local one; wrong: tags of the map this source shows to be wrong, dropped first); a place the map does not have is added (source 'list'). Both carry _list:
+also replaces a name that is not the local one; wrong: tags of the map this source shows to be wrong, dropped first); a place the map does not have is added (source 'list', a motorhome place unless its type is 'camp'). Both carry _list:
 {t date read (an entry's own t, else checked), w who lists it, u its page, has: the tags that came from it, all: 1, open: [first, last month] or shut: the month it reopens,
 own: 1, wc: [first, last day the toilets are closed for winter] and q: the page's words on it}. Campsites under `silent` ([lat, lon, page or '']) were looked up by hand and nothing says when they are open: tag
 _ask: {t date, u page}, until a season turns up. Those under `booking` ([lat, lon, page, its own words if it has them]) print no price for a pitch on
@@ -31,7 +31,7 @@ def main():
         far = lambda r: math.hypot((r[1] - e['lon']) * k, r[2] - e['lat']) * 111320
         r = min((r for r in rows if r[0] in ('camp', 'mh') and id(r) not in taken), key=far, default=None)
         if not r or far(r) > e.get('within', 150):
-            r = had.get((e['page'], e['name'])) or ['mh', 0, 0, '', {}, 'list', 35]; r[1:4] = e['lon'], e['lat'], e['name']; rows.append(r); added += 1
+            r = had.get((e['page'], e['name'])) or [e.get('type', 'mh'), 0, 0, '', {}, 'list', 35]; r[1:4] = e['lon'], e['lat'], e['name']; rows.append(r); added += 1
         taken.add(id(r))
         while len(r) < 5: r.append({})
         g = r[4]
