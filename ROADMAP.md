@@ -204,6 +204,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] The game where you travel: the Journal has your explored map again, lit where you drove, with the share of each country; tonight's best place, a planned trip and a check-in say how far they bring a quest line
 - [x] "May I stay the night?" is answered as plainly as we know it: "Vans can stay the night" where the place or its town says so, "A night is fine unless signed" at rest areas, a question mark only where the map is all we have; the line above says who told us and when, and no chip shows a raw map tag
 - [x] Norway's local rules, second slice: no nights at the North Cape and Haukland beach, Bergen's two motorhome car parks with today's price, and no "sunset over the sea" where hills hide it
+- [x] Norway's local rules, third slice: what a night may be at Geiranger, Flåm, Briksdal, Senja and Ålesund and on the south coast, and the campsite at Flåm the map had missed
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

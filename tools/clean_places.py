@@ -44,6 +44,7 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Ställplats Södra Allén', 58.5),   # "Ställplatsen är permanent stängd" (sodraallen.se)
     ('Langefonn Caravanpark', 59.9),   # by Gaustatoppen: pitches by the half year only, none for a night (visitrjukan.com)
     ('Øvre Kongleplassen', 63.4), ('Tømmerholtdammen', 63.4), ('Estenstaddammen', 63.4),   # for tents, in the forest of Estenstadmarka above Trondheim
+    ('Ålesund bobilparkering', 62.5),   # the parking company's office; its two motorhome car parks, Hjelsetgården and Skjerva, are on the map
     ('Heddøla Rv-park', 59.6),   # only in a business directory; the tourist board names Notodden's two van places and this is neither
     ('Saltstraumen Bru', 67.2),   # a bridge
     ('Topcamp', 59.9), ('Andalnes, Norway', 62.6), ('Stellplatz Mit Feuerstelle Und Seezugang', 59.6),   # a chain's office in Oslo, a town, and a traveller's own pin at Notodden with no site, phone or name
@@ -328,7 +329,7 @@ def iso(v):
     if not (1 <= int(mo) <= 12 and (d is None or 1 <= int(d) <= 31) and '1990' <= y): return None
     return f'{y}-{int(mo):02d}' + (f'-{int(d):02d}' if d else '')
 
-# A name that says tents only, and hours that shut a car park at night: "06:00-22:00", not a reception's hours (those places have a name, a website or a fee).
+# A name that says tents only, and hours that shut a car park at night: "06:00-22:00", not a reception's hours (those places have a name, a website, or a fee and no sign for motorhomes).
 TENTS = re.compile(r'telt(plads|plass|lägret)|tältplats|teltta-?(ilu)?(alue|paikka)|zeltmöglichkeit', re.I)
 # Lean-tos and the simple camps beside them. Denmark's planning guidance (VEJ 9426 of 2 July 2020) says who a primitive overnight site is for: those on foot,
 # bicycle, horse or by boat, and no caravans; these websites book and list only such sites. Their own tag for vans or caravans wins (a harbour with both).
@@ -372,7 +373,7 @@ def tidy(r):
         if r[0] == 'camp' and TENTS.search(r[3] or g.get('_at') or ''): g['tents'] = 'only'
         if r[0] in ('camp', 'mh') and primitive(r): r[0] = 'camp'; g['tents'] = 'only'
         if bare(r) and FORTENT.search(g.get('description', '')) and not BYCAR.search(g['description']): g['tents'] = 'only'
-        if r[0] == 'mh' and not r[3] and not g.get('website') and g.get('fee') != 'yes' and SHUT.fullmatch(g.get('opening_hours', '')): g['overnight'] = 'no'
+        if r[0] == 'mh' and not r[3] and not g.get('website') and (g.get('fee') != 'yes' or g.get('motorhome') == 'designated') and SHUT.fullmatch(g.get('opening_hours', '')): g['overnight'] = 'no'
     if re.match(r'https?://', r[3] or ''):
         if g is not None and not g.get('website'): g['website'] = r[3]
         r[3] = ''
