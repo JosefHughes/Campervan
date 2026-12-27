@@ -68,6 +68,9 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('CPH Autocamp', 55.6), ('GlampCamp.dk', 55.7),   # Denmark, 27 December 2026: Copenhagen's says "LUKKET" on its own page; the other lets only its own tents and lean-tos
     # Finland, 27 December 2026: pitches by the year only ("vuokraa vaunupaikkoja vuodeksi kerrallaan"), a yard where a caravan club stores caravans, tents hung in trees, a tent in a garden, a firm that lets tents, a campfire place
     ('Sondby Caravan', 60.3), ('SF-C Espoo matkailuajoneuvojen säilytysalue', 60.2), ('Tentsile Experience - Eco Camping', 60.3), ('Ihana Teltta Mökin Pihalla ⛺️😌', 60.4), ('Dwt-teltat', 60.3), ('Pappilanniemi Campfire Site', 61.1),
+    # Closed: "Leirintäpalvelut suljettu toistaiseksi" (saarituvat.fi), no campsite since 2019 (caravan-lehti.fi; espoo.fi calls it the former one in 2026), the buildings out of use
+    # since 2021 (itavayla.fi); and one whose shortest stay is a week (tvarminne-caravan.fi).
+    ('Napapiirin Saarituvat', 66.5), ('Espoo Camping Oittaa', 60.2), ('Porvoo Camping Kokonniemi', 60.4), ('Tvärminne-Caravan', 59.8),
     ('First Camp Löttorp - Öland', 57.2),   # "driver vi inte längre", says First Camp (December 2026), and nobody else is known to
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
