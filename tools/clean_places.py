@@ -25,8 +25,8 @@ CAMPW = re.compile(r"camp|kamp|kemp|c[aàá]mping|zelt|tält|telt(?!e)|leir|cara
 OTHER = re.compile(r"yayla|\btábor\b|colonie|groepsaccommodatie|gîte|köyü|\bköy\b|mahalle|piknik|picnic|\borman\w*\b|mesire|dinlenme|tesis|şelale|kulesi|alabalık|horgász|fishing|angel(see|teich)|pond\b|horgásztó|\bcommune de|\bstadt |\bgemeinde\b|ayuntamiento|comune di|kommune\b|municipality|scout|pfadfind|spejder|skaut|harcer|gilwell|jugendherberge|youth hostel|schullandheim|leirskole|kulcsosház|apartma|apartman|apartment|pokoje|\bvilla\b|cottage|bungalow\b|chalet|\bhotel\b(?!.*camp)|hostel|b&b|bed and breakfast|guest ?house|pension\b|sauna|pirts|ravintola|restaurant|pizzer|gmbh(?!.*camp)|\bsrl\b|\bltd\b(?!.*camp)|accessoir|zubehör|textile|technik|shop\b|myshopify|olx\.|airbnb|booking\.com|hot ?tub|retreat\b|academy|akademi|академ|activity cent|quads|paintball|golf|stadion|садов|dacha|дача|castle|fort\b|museum|church|kirche|cemetery|watchtower|gözetleme", re.I)
 # A listing that says it is closed (on the map or in a business directory). 'ex-Name' only means it was renamed.
 CLOSED = re.compile(r"\b(geschlossen|closed|fermée?|cerrado|chiuso|stängd|nedlagd?|lukket|suljettu)\b|\bex[ -](campeggio|camping|base)\b", re.I)
-# Camps for groups that book the whole site, by name, operator or website: scouts, guides and youth groups.
-GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|cent)|pfadfind|\bpfadi|spejder|speider|skaut|harcer|\bzhp\b|gilwell|escutis|escoteir|escotis|izvi[đd]a[čc]|cserk[eé]sz|\bpartio|[ée]claireu|προσκοπ|jugendzelt|kinderzelt|jungschar", re.I)
+# Camps for groups that book the whole site, by name, operator or website: scouts, guides, youth groups, Norwegian church and school camps.
+GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|cent)|pfadfind|\bpfadi|spejder|speider|skaut|harcer|\bzhp\b|gilwell|escutis|escoteir|escotis|izvi[đd]a[čc]|cserk[eé]sz|\bpartio|[ée]claireu|προσκοπ|jugendzelt|kinderzelt|jungschar|leirst[ae]d\b|leirskole", re.I)
 # Shelters, cabins and toilets on paths that the map calls a rest area; Glaskogen's are numbered lean-tos in a nature reserve.
 # Also petrol stations and their cafés (Huili is Neste's), a car wash, and a rest area that "has ceased".
 HUT = re.compile(r'^(huili|abc|ykköspesä|petrol ofisi|tamoil|opet|agip|distributore ip)\b|lopettanut|^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|raststuga\b|hyddan\b|laavu\b|\|.*glaskogen', re.I)
@@ -43,6 +43,9 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Ställplats Sågen', 57.8),   # Västervik: closed for a boat firm's building (vt.se, March 2024), not among the municipality's motorhome places in 2026
     ('Ställplats Södra Allén', 58.5),   # "Ställplatsen är permanent stängd" (sodraallen.se)
     ('Langefonn Caravanpark', 59.9),   # by Gaustatoppen: pitches by the half year only, none for a night (visitrjukan.com)
+    ('Øvre Kongleplassen', 63.4), ('Tømmerholtdammen', 63.4), ('Estenstaddammen', 63.4),   # for tents, in the forest of Estenstadmarka above Trondheim
+    ('Heddøla Rv-park', 59.6),   # only in a business directory; the tourist board names Notodden's two van places and this is neither
+    ('Saltstraumen Bru', 67.2),   # a bridge
     ('Rydsnäs Camping', 57.8),   # the map says it seems to have closed down; the harbour's pitches 370 m away are open
     # Pinned on an Alpine pass or up its road, but elsewhere (the campsite itself is on the map): in Auer, above Arêches, in Antholz and La Martinière; the refuge is a hut by a lake no road reaches.
     ('Camping Markushof', 46.8), ('Camping les Amis', 45.7), ('Camping Antholz - YES, WE CAMP', 46.9), ('Camping Sites & Landscapes Martinière', 45.3), ('Camping Sites et Paysages de Martinière', 45.3), ("Refuge du lac d'Allos", 44.3),
@@ -77,7 +80,7 @@ def quality(n, g):
     if (g.get('check_date') or g.get('survey:date') or '')[:4] >= '2024': s += 5
     return max(1, min(90, round(s * 1.4)))
 def grouponly(r, g):
-    open_ = g.get('_reg') or g.get('motorhome') in YES or g.get('caravans') in YES or r[0] == 'mh' and _src(r) != 'ov'
+    open_ = g.get('_reg') or g.get('motorhome') in YES or g.get('caravans') in YES or g.get('sanitary_dump_station') in YES or r[0] == 'mh' and _src(r) != 'ov'
     return not open_ and bool(GROUPS.search(' '.join((r[3] or '', g.get('operator') or '', host(g.get('website')).split('/')[0]))))
 def host(web): return (web or '').lower().split('//')[-1].removeprefix('www.')
 def verdict(r):
