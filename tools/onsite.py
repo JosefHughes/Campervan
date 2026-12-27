@@ -43,6 +43,7 @@ COIN = {'SEK': MONEY, **{c: re.compile(MONEY.pattern.replace('sek', c.lower()).r
         'EUR': re.compile(r'(?<![\d.,:/])(?:(\d{1,3}(?:[.,]\d\d?)?) ?[-–] ?)?(\d{1,3}(?:[.,]\d\d?)?)\s*(?:€|eur\b|euro[a]?\b|e(?=\s?/| |$))|(?:€|\beur)\s?(\d{1,3}(?:[.,]\d\d?)?)(?![\d-])', I)}
 NIGHT = re.compile(r'døgn|\bnat\b|\bnætter|overnat|vrk|vuorokau|\byö|\bdag\b|päivä|natt|nätter|dygn|\bnights?\b|/ ?day\b|per day|24 ?h|nacht|\btag\b|overnight', I)
 PRICES = re.compile(r'\bpris|\bprice|\bpreis|avgift|\btaxa|\bfees?\b|\brates\b|tariff|kostar|\bkostnad|hinta|hinna|maksu|takst|koster|gebyr|\bsats', I)
+ABROAD = re.compile(r'\b(?:danmark|sverige|norge|denmark|sweden|norway)\W{1,3}(?:\d|(?:dkk|sek|nok|kr)\b)', I)
 YEAR = re.compile(r'(?<!\d)20[12]\d(?!\d)')
 FROM = re.compile(r'(?:från|frånpris:?|fra|frå|alkaen|alk\.?|fr\.|\bfrom|\bab|starting at)\s*(?:sek|kr|nok|dkk|€)?\.?\s*\d', I)
 
@@ -154,6 +155,7 @@ def direct(pages, today, cur):
                 elif off and len(row) < 90 and not (se and THERE.search(row) and not cabin.search(row)): about = ''
                 continue
             left -= 1
+            if ABROAD.search(row): continue  # "Danmark: 195 DKK/nat": what a chain's pass costs in each country, not this place
             if max(amounts(row, cur)) * per > 1500: continue  # a season, with what that comes to a night
             if cur != 'SEK' and re.search(r'medlem|member|jäsen', row, I): continue
             if se and re.search('medlem|member', row, I) and not cabin.search(row): continue  # the members' price, beside everyone's
@@ -237,7 +239,7 @@ def selftest():
              ('Prislista\nCampingplatser\nSOMMAR: 320 kr utan ström och 370 kr med ström\nVINTER: 450kr/ natt ink el/ dusch', [320, 450, 0]), ('Ställplatser vid dammen\n275 kr/dygn\nFiskekort/ dag och person\n250 kr/dygn', [275, 275, 0]), ('Camping med el\nHögsäsong 2027: 445 kr per natt. 10 kWh/natt ingår i priset.', [445, 445, 2027]), ('Ställplats Hamnen\nBåtplats 150 kr/dygn\nPris: 120 kr per dag för fiskekort', None), ('Priser\nVårvinterplats 9900 kr\nVecka 8-11 525 kr/dygn exkl el', None)]
     far = [('NOK', 'Priser 2027\nBobil m/strøm: 400 kr pr. døgn\nTelt: 200 kr\nHytte: 900 kr', [400, 400, 2027], 0), ('NOK', 'Campingplass med strøm kr. 310 - 340,- pr. natt', [310, 340, 0], 0), ('NOK', 'Priser\ncampingvogn/ bobil kr. 390,- pr. døgn, telt kr. 350,- pr. døgn.', [390, 390, 0], 0),
            ('NOK', 'Bobil 300 kr per døgn\nVoksen 40 kr', None, 0), ('NOK', 'Bobil inkl. 2 personer 300 kr per døgn\nVoksen 40 kr', [300, 300, 0], 0), ('NOK', 'Nye bobiler, pris fra kr. 700.000,-', None, 0),
-           ('DKK', 'Priser 2027\nPris pr. nat · Lavsæson · Højsæson\nVoksen\t95,00 kr.\t110,00 kr.\nBarn\t50 kr.\nPladsgebyr\t50,00 kr.\t80,00 kr.', [240, 300, 2027], 1), ('DKK', 'Autocamper 150 kr. pr. døgn', [150, 150, 0], 0), ('DKK', 'Pladsgebyr autocamper 80 kr. pr. nat', None, 0), ('DKK', 'Autocamper: 2 nætter 399 kr.', None, 0),
+           ('DKK', 'Priser 2027\nPris pr. nat · Lavsæson · Højsæson\nVoksen\t95,00 kr.\t110,00 kr.\nBarn\t50 kr.\nPladsgebyr\t50,00 kr.\t80,00 kr.', [240, 300, 2027], 1), ('DKK', 'Autocamper 150 kr. pr. døgn', [150, 150, 0], 0), ('DKK', 'Pladsgebyr autocamper 80 kr. pr. nat', None, 0), ('DKK', 'Autocamper: 2 nætter 399 kr.', None, 0), ('DKK', 'Camperpasset 2027\nAutocamper, campingvogn, tagtelt & telt\nDanmark: 195 DKK/nat\nSverige: 275 SEK/nat', None, 0),
            ('EUR', 'Asuntoauto / vaunu paikka: 20,00 € /vrk (ei henkilömaksuja)', [20, 20, 0], 0), ('EUR', 'Caravan-paikka (perusmaksu) 20 € / vrk', None, 0), ('EUR', 'Matkailuauto 25,50 €/yö\nMökki 60 €/yö', [26, 26, 0], 0), ('EUR', 'Matkailuauto 25 €/vrk\nHenkilömaksu 5 €', None, 0)]
     got = lambda c, t: (lambda r: (r and r['pr'], r and r.get('two', 0) or 0, r and r['cu']))(price([t], d, c))
     has = lambda t, cur='SEK': sorted((facilities([t], cur) or {'has': {}})['has'])
