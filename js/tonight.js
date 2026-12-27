@@ -17,7 +17,7 @@ const fits = p => !!tst && (p.t === 'camp' && tst.camp >= .5 || p.t === 'mh' && 
 function rowNotes(p, d, by, best) {
   const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p), card = best === 'card', loud = noiseOf(p)?.lvl === 2, noise = noiseTag(p, best);
   const bad = [cutNow(p) ? 'road usually closed now' : closedNow(p) ? 'likely closed now' : openIn(p) === -1 ? 'may be closed in winter' : '', knocks(p).length ? 'a van was moved on lately' : '', byRoad(d, by), loud && noise].filter(Boolean);
-  const good = [winter && allYear(p) && !bad[0]?.includes('closed') ? 'open all year' : '', rateTag(p), sleptAt(p.k).length ? 'you slept here' : S.reports[p.k] ? 'verified by you' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', best === true && fits(p) ? 'like your nights' : '', viewTag(p), !loud && noise,
+  const good = [rateTag(p), winter && allYear(p) && !bad[0]?.includes('closed') ? 'open all year' : '', sleptAt(p.k).length ? 'you slept here' : S.reports[p.k] ? 'verified by you' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', best === true && fits(p) ? 'like your nights' : '', viewTag(p), !loud && noise,
     sn && !(card && C.PH[sn[0].id] && !picId(p)) ? `near <span translate="no">${esc(shortName(sn[0]))}</span>` : '', lastCheck(p) && freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : '', stepFree(p.g || {}, p) ? 'step-free' : ''].filter(Boolean);
   return [...bad.map(x => `<span class="heed">${x}</span>`), ...good.slice(0, Math.max(0, (!card ? 2 : innerHeight < 700 ? 1 : 3) - bad.length)).map(x => `<span>${x}</span>`)].join(' · ');
 }
