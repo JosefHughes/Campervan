@@ -207,6 +207,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Norway's local rules, second slice: no nights at the North Cape and Haukland beach, Bergen's two motorhome car parks with today's price, and no "sunset over the sea" where hills hide it
 - [x] Norway's local rules, third slice: what a night may be at Geiranger, Flåm, Briksdal, Senja and Ålesund and on the south coast, and the campsite at Flåm the map had missed
 - [x] Denmark's local rules, first slice: what Aarhus, Kalundborg, Bornholm, Møns Klint, Rubjerg Knude, Egeskov and seven more municipalities say about a night in a motorhome, with prices at 13 Danish places, two harbours the map had missed and five campsites no longer shown twice
+- [x] One campsite at one point: 302 copies at a wrong place are gone all over Europe, some hundreds of kilometres from the campsite; none is left in the Nordic countries (Tofta on Gotland stood in Visby, Misvær in the hills south of Bodø), and a check fails if one returns (tools/copies.py)
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

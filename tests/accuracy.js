@@ -53,10 +53,21 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (t === 'rest') { n.rest++; if (g._pub) { n.pub++; n[g._pub] = (n[g._pub] || 0) + 1; } if (g._pub && BARE.some(([y, x]) => hav({lat: y, lon: x}, {lat, lon}) < .1)) fail(`${f}: ${name} at ${lat},${lon} is only an old point on the map, no night is likely there: run python3 tools/rest_areas.py`); if (OFF_ROAD.some(([y, x]) => hav({lat: y, lon: x}, {lat, lon}) < .1)) fail(`${f}: ${name || t} at ${lat},${lon} is a shelter or toilet no van can use`); }
     if (t !== 'camp' && t !== 'mh') continue;
     n.sleep++; n[src === 'ov' ? 'ov' : 'osm']++; if (g._dir) n[g._dir > 1 ? 'bare' : 'dir']++; if (g._ed) n.dated++; if (g._reg) n.reg++; if (g._web) n.web++; if (g._gone) n.gone++; if (g.check_date || g['survey:date']) n.survey++;
-    sleep.push({t, lon, lat, g});
+    sleep.push({t, lon, lat, name, g});
   }
 }
 if (n.at < 700) fail(`only ${n.at} unnamed places say their road, lake or street (747 on 27 December 2026, fewer as places get their real names): run python3 tools/near_names.py after a job that rebuilds places`);
+// One campsite at two points (issue #318): the same name and website over 600 m apart sends a van to the wrong place. None is left in the Nordic countries;
+// elsewhere what remains are chains, namesakes and pairs no sign settles (tools/copies.py prints them).
+const twice = {}, far = [];
+for (const s of sleep) {
+  const w = (s.g.website || '').toLowerCase().replace(/^https?:\/\/|^www\./g, '').replace(/^www\./, '').replace(/\/$/, ''), k = s.name.toLowerCase().replace(/camping|\bab\b|[^\p{L}\p{N}]/gu, '');
+  if (!w || !k) continue;
+  for (const o of twice[w + k] ??= []) if (hav(s, o) > .6) far.push([s, o]);
+  twice[w + k].push(s);
+}
+for (const [s, o] of far) if (s.lat > 54.6 && s.lon > 4 && (s.lon < 20 || s.lat > 59.7)) fail(`${s.name} is on the map twice, at ${s.lat},${s.lon} and ${o.lat},${o.lon}: find the right one on its own page and add the pair to SAME in tools/clean_places.py`);
+if (far.length > 175) fail(`${far.length} pairs of campsites share a name and a website over 600 m apart (158 on 27 December 2026, 319 before): run python3 tools/copies.py, then python3 tools/clean_places.py`);
 const listed = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/listed.json'))).places.length;
 if (n.list !== listed) fail(`${n.list} of ${listed} places in tools/listed.json are in the data: run python3 tools/listed.py, then python3 tools/clean_places.py`);
 if (n.pub < 4000 || ['SE', 'NO', 'DK', 'FI'].some((c, i) => !(n[c] > [240, 1300, 750, 800][i]))) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,134 in December 2026: Sweden 280, Norway 1,468, Denmark 884, Finland 926): run python3 tools/rest_areas.py after a job that rebuilds places`);
