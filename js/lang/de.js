@@ -4,6 +4,15 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Albania":"Albanien","Austria":"Österreich","Bosnia and Herz.":"Bosnien und Herzegowina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Zypern","Czechia":"Tschechien","Germany":"Deutschland","Denmark":"Dänemark","Estonia":"Estland","Spain":"Spanien","Finland":"Finnland","France":"Frankreich","United Kingdom":"Vereinigtes Königreich","Greece":"Griechenland","Croatia":"Kroatien","Hungary":"Ungarn","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Republik Moldau","Macedonia":"Nordmazedonien","Netherlands":"Niederlande","Norway":"Norwegen","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Russland","Sweden":"Schweden","Slovenia":"Slowenien","Slovakia":"Slowakei","Turkey":"Türkei","Morocco":"Marokko", "Ukraine": "Ukraine", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerien", "Tunisia": "Tunesien"},
   dict: {
+    "Cartographer": "Kartograf",
+    "Fog Slayer": "Nebelbezwinger",
+    "Discover # map tiles": "# Kartenfelder entdecken",
+    "After a night here: # of #": "Nach einer Nacht hier: # von #",
+    "After this trip: # of #": "Nach dieser Reise: # von #",
+    "# new map tile": "# neues Kartenfeld",
+    "# new map tiles": "# neue Kartenfelder",
+    "Your explored map": "Deine erkundete Karte",
+    "Explored:": "Erkundet:",
     "Check your connection and try again.": "Prüfe deine Verbindung und versuche es erneut.",
     "Could not open this screen": "Diese Seite konnte nicht geöffnet werden",
     "This deletes all check-ins and verifications on this device.": "Das löscht alle Check-ins und Prüfungen auf diesem Gerät.",

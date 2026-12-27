@@ -4,6 +4,15 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra": "Andorra", "Albania": "Albânia", "Austria": "Áustria", "Bosnia and Herz.": "Bósnia e Herzegovina", "Belgium": "Bélgica", "Bulgaria": "Bulgária", "Switzerland": "Suíça", "Cyprus": "Chipre", "Czechia": "Chéquia", "Germany": "Alemanha", "Denmark": "Dinamarca", "Estonia": "Estónia", "Spain": "Espanha", "Finland": "Finlândia", "France": "França", "United Kingdom": "Reino Unido", "Greece": "Grécia", "Croatia": "Croácia", "Hungary": "Hungria", "Ireland": "Irlanda", "Iceland": "Islândia", "Italy": "Itália", "Lithuania": "Lituânia", "Luxembourg": "Luxemburgo", "Latvia": "Letónia", "Moldova": "Moldávia", "Montenegro": "Montenegro", "Macedonia": "Macedónia do Norte", "Malta": "Malta", "Netherlands": "Países Baixos", "Norway": "Noruega", "Poland": "Polónia", "Portugal": "Portugal", "Romania": "Roménia", "Serbia": "Sérvia", "Russia": "Rússia", "Sweden": "Suécia", "Slovenia": "Eslovénia", "Slovakia": "Eslováquia", "San Marino": "São Marinho", "Turkey": "Turquia", "Ukraine": "Ucrânia", "Morocco": "Marrocos", "Algeria": "Argélia", "Tunisia": "Tunísia", "Belarus": "Bielorrússia"},
   dict: {
+    "Cartographer": "Cartógrafo",
+    "Fog Slayer": "Caçador de Nevoeiro",
+    "Discover # map tiles": "Descobrir # quadrículas do mapa",
+    "After a night here: # of #": "Depois de uma noite aqui: # de #",
+    "After this trip: # of #": "Depois desta viagem: # de #",
+    "# new map tile": "# nova quadrícula do mapa",
+    "# new map tiles": "# novas quadrículas do mapa",
+    "Your explored map": "O seu mapa explorado",
+    "Explored:": "Explorado:",
     "Check your connection and try again.": "Verifica a ligação e tenta de novo.",
     "Could not open this screen": "Não foi possível abrir este ecrã",
     "This deletes all check-ins and verifications on this device.": "Isto apaga todos os check-ins e verificações neste dispositivo.",

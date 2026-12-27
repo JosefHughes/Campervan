@@ -66,3 +66,16 @@ async function standBy(id) {
   if (!been(id) || ST.lmSeen.has(id)) return; if (me && Date.now() - me.t < 30 * 60e3) return ok(me);
   if ((await navigator.permissions?.query({name: 'geolocation'}).then(r => r.state, () => '')) === 'granted') locate(ok, null, true);
 }
+
+// Country outlines behind a set of points, fitted into box [x, y, w, h] and clipped to it across the canvas; returns lon, lat -> pixels.
+function drawLand(g, cs, box) {
+  let [x0, y0, x1, y1] = [Math.min(...cs.map(c => c.lon)), Math.min(...cs.map(c => c.lat)), Math.max(...cs.map(c => c.lon)), Math.max(...cs.map(c => c.lat))];
+  const k = Math.cos((y0 + y1) / 2 * rad), pad = Math.max(.6, (x1 - x0) * .15, (y1 - y0) * .15); x0 -= pad / k; x1 += pad / k; y0 -= pad; y1 += pad;
+  const s = Math.min(box[2] / ((x1 - x0) * k), box[3] / (y1 - y0)), W = g.canvas.width;
+  const ox = box[0] + (box[2] - (x1 - x0) * k * s) / 2, oy = box[1] + (box[3] - (y1 - y0) * s) / 2, P = (lon, lat) => [ox + (lon - x0) * k * s, oy + (y1 - lat) * s];
+  const wx = ox / k / s, wy = oy / s; // the land fills the canvas past the box, not only the points' own rectangle
+  g.save(); g.beginPath(); g.rect(0, box[1], W, box[3]); g.clip(); g.fillStyle = '#1f4a52'; g.strokeStyle = '#2f6670'; g.lineWidth = 2;
+  for (const f of countryFeats) { const b = f.bbox; if (b[2] < x0 - wx || b[0] > x1 + wx || b[3] < y0 - wy || b[1] > y1 + wy) continue; const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const p of polys) { g.beginPath(); for (const r of p) r.forEach(([lon, lat], i) => { const [x, y] = P(lon, lat); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill('evenodd'); g.stroke(); } }
+  return P;
+}

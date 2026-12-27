@@ -188,6 +188,13 @@ for (const [name, device] of Object.entries(PHONES)) {
   const oneway = await page.evaluate(async () => { const from = {lat: 59.33, lon: 18.06}, to = {lat: 55.68, lon: 12.57}, t = buildTour(from, 7, 4, [], 7, null, to), ds = tripDays(from, t, 4, to);
     return {ids: t.map(x => x.L.id), n: ds.length, h: Math.max(...ds.map(d => d.dh)), end: ds.at(-1).to === to || ds.at(-1).see.length === 0 && ds.at(-1).to === to}; });
   check(oneway.n <= 7 && oneway.ids.length >= 2 && oneway.h <= 4.4 + 1e-6 && oneway.end, '7 days from Stockholm one way to Copenhagen: sights on the way, at most 4 h a day, ends there: ' + JSON.stringify(oneway));
+  // The game: the map lights up where you drove, and a choice says what it does for a quest line. Nothing is said when it adds nothing, or in simple mode.
+  const game = await page.evaluate(async () => { const keep = S.checkins, o = {}; await C.photos; const at = (id, d) => ({id: 'g' + id, t: 1, key: null, lat: C.LM[id].lat, lon: C.LM[id].lon, name: 'N', cc: 'Sweden', date: addDays(today(), -d), nights: 1, km: '', spend: '', stay: 'wild'});
+    const q = C.QUESTS.find(x => x.id === 'se-coast'), [a, b] = q.ids, box = document.createElement('div'); S.checkins = [at(a, 3)]; refresh(); o.one = ST.tiles.size;
+    box.innerHTML = questLine([b], 'After a night here'); o.adds = box.innerText.includes(`2 of ${q.need}`) && box.querySelectorAll('.qbar i').length === 2; o.same = questLine([a], 'x') + questLine([undefined], 'x');
+    S.checkins.push(at(b, 1)); refresh(); o.way = ST.tiles.size; setView('journal'); await countriesReady; await new Promise(r => setTimeout(r, 500)); o.seen = $('jMap').nextElementSibling.innerText;
+    S.settings.easy = true; applyEasy(); o.easy = $('jMap').offsetParent === null; S.settings.easy = false; applyEasy(); S.checkins = keep; refresh(); setView('map'); return o; });
+  check(game.one === 1 && game.way > 2 && /\d+%\s+Sweden/.test(game.seen) && game.adds && !game.same && game.easy, 'the explored map grows with the way driven, and a night says what it adds to a quest line: ' + JSON.stringify(game));
   // Been to a place (Josef: "If I have been to a place, what should happen?"): one answer on the map, in trips, quests, lists and your collection.
   const was = await page.evaluate(async () => { const kept = fetchLegs, keep = JSON.stringify([S.checkins, S.been, S.stood, S.trips, S.settings.again]), me0 = me, o = {}; me = null;
     fetchLegs = async ps => { legs = {ids: new Map(ps.map((p, i) => [p, i])), km: ps.map(a => ps.map(b => hav(a, b) * 1.25)), h: ps.map(a => ps.map(b => hav(a, b) * 1.25 / 65))}; };

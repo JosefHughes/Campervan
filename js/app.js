@@ -14,6 +14,7 @@ const R = 6371, rad = Math.PI / 180;
 const hav = (a, b) => { const dLa = (b.lat - a.lat) * rad, dLo = (b.lon - a.lon) * rad; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const road = (a, b) => Math.round(hav(a, b) * 1.3);
 const kmTxt = km => km < 1 ? Math.round(km * 1000) + ' m' : km < 10 ? km.toFixed(1) + ' km' : fmt(km) + ' km';
+const tileOf = (la, lo) => Math.floor(la * 2) + ':' + Math.floor(lo * 2); // the squares of the explored map
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -277,6 +278,8 @@ const BADGES = [
   ['n30','Month on Wheels','Spend 30 nights on the road', s => s.nights >= 30],
   ['n100','Full-Timer','Spend 100 nights on the road', s => s.nights >= 100],
   ['wild10','Wild Sleeper','Sleep at free or wild spots 10 nights', s => s.wild >= 10],
+  ['tiles25','Cartographer','Discover 25 map tiles', s => s.tiles.size >= 25],
+  ['tiles100','Fog Slayer','Discover 100 map tiles', s => s.tiles.size >= 100],
   ['streak7','Week on the Road','Travel 7 days in a row', s => s.bestStreak >= 7],
   ['arctic','Arctic Circle','Sleep north of 66.5°', s => s.maxLat >= 66.56],
   ['nordkapp','Top of Europe','Sleep north of 71°', s => s.maxLat >= 71],
@@ -290,8 +293,8 @@ const BADGES = [
 
 function derive() {
   const cs = [...S.checkins].sort((a, b) => a.date.localeCompare(b.date) || (a.t || 0) - (b.t || 0));
-  const st = {count: cs.length, countries: new Set(), km: 0, nights: 0, wild: 0, spend: 0, notes: 0, photos: 0, maxLat: -90, per: [], byId: {}, ordered: cs, verifies: 0, adds: S.added.length, contrib: []};
-  let xp = 0;
+  const st = {count: cs.length, countries: new Set(), tiles: new Set(), km: 0, nights: 0, wild: 0, spend: 0, notes: 0, photos: 0, maxLat: -90, per: [], byId: {}, ordered: cs, verifies: 0, adds: S.added.length, contrib: []};
+  let xp = 0, prev = null;
   const week = {}; const W = d => week[weekStart(d)] ||= {verifies: 0, adds: 0, nights: 0};
   for (const c of cs) {
     if (!c.cc && countryFeats.length) c.cc = countryAt(c.lat, c.lon);
@@ -299,6 +302,9 @@ function derive() {
     add(40, 'Check-in');
     const newCountry = c.cc && !st.countries.has(c.cc);
     if (newCountry) { add(250, 'New country'); st.countries.add(c.cc); }
+    const had = st.tiles.size, d = prev ? hav(prev, c) : 0, n0 = d < 1500 ? Math.ceil(d / 20) : 0; // the way here counts too
+    for (let i = 1; i < n0; i++) st.tiles.add(tileOf(prev.lat + (c.lat - prev.lat) * i / n0, prev.lon + (c.lon - prev.lon) * i / n0));
+    st.tiles.add(tileOf(c.lat, c.lon)); prev = c; const nt = st.tiles.size - had; add(nt * 15, nt + ' new tile' + (nt > 1 ? 's' : ''));
     const km = +c.km || 0; st.km += km; add(Math.min(60, Math.round(km / 10)), 'Distance');
     const n = +c.nights || 0; st.nights += n; add(n * 15, 'Nights'); W(c.date).nights += n;
     if (c.stay === 'wild') { st.wild += n; add(n * 25, 'Free night'); }

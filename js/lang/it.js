@@ -4,6 +4,15 @@ StillI18n({
   // country names as they appear in the map data, filled in wherever they occur in a sentence
   countries: {"Andorra": "Andorra", "Albania": "Albania", "Austria": "Austria", "Bosnia and Herz.": "Bosnia ed Erzegovina", "Belgium": "Belgio", "Bulgaria": "Bulgaria", "Switzerland": "Svizzera", "Cyprus": "Cipro", "Czechia": "Cechia", "Germany": "Germania", "Denmark": "Danimarca", "Estonia": "Estonia", "Spain": "Spagna", "Finland": "Finlandia", "France": "Francia", "United Kingdom": "Regno Unito", "Greece": "Grecia", "Croatia": "Croazia", "Hungary": "Ungheria", "Ireland": "Irlanda", "Iceland": "Islanda", "Italy": "Italia", "Lithuania": "Lituania", "Luxembourg": "Lussemburgo", "Latvia": "Lettonia", "Moldova": "Moldavia", "Montenegro": "Montenegro", "Macedonia": "Macedonia del Nord", "Malta": "Malta", "Netherlands": "Paesi Bassi", "Norway": "Norvegia", "Poland": "Polonia", "Portugal": "Portogallo", "Romania": "Romania", "Serbia": "Serbia", "Russia": "Russia", "Sweden": "Svezia", "Slovenia": "Slovenia", "Slovakia": "Slovacchia", "San Marino": "San Marino", "Turkey": "Turchia", "Ukraine": "Ucraina", "Morocco": "Marocco", "Algeria": "Algeria", "Tunisia": "Tunisia", "Belarus": "Bielorussia"},
   dict: {
+    "Cartographer": "Cartografo",
+    "Fog Slayer": "Ammazzanebbia",
+    "Discover # map tiles": "Scopri # riquadri della mappa",
+    "After a night here: # of #": "Dopo una notte qui: # su #",
+    "After this trip: # of #": "Dopo questo viaggio: # su #",
+    "# new map tile": "# nuovo riquadro della mappa",
+    "# new map tiles": "# nuovi riquadri della mappa",
+    "Your explored map": "La tua mappa esplorata",
+    "Explored:": "Esplorato:",
     "Check your connection and try again.": "Controlla la connessione e riprova.",
     "Could not open this screen": "Impossibile aprire questa schermata",
     "This deletes all check-ins and verifications on this device.": "Questo elimina tutti i check-in e le verifiche su questo dispositivo.",
