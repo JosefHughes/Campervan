@@ -182,7 +182,7 @@ function monthsIn(txt) {
   return o;
 }
 // What the place's own website says about when it is open (tools/verify.py, tools/season.py), or who lists it: {open: [first, last month, and of a second season]}, {all: 1} or {shut: 'YYYY-MM'}.
-const saysOpen = g => [g._live, g._web, g._list, g._nvdb].find(x => x && (x.open || x.shut || x.all)) || {};
+const saysOpen = g => [g._live, g._web, g._list, g._tour, g._nvdb].find(x => x && (x.open || x.shut || x.all)) || {};
 function openMonths(p) {
   if (p._sea !== undefined) return p._sea; const g = p.g || {}, sv = (g.seasonal || '').toLowerCase(), oh = g.opening_hours || '', lv = saysOpen(g); let o = null;
   // Own website beats the map: its season months, shut until the month it reopens, or open all year
