@@ -4,7 +4,7 @@ position checked against the roads, harbours and car parks in Overture Maps. An 
 sleep within `within` metres (150 unless it says otherwise), which gets the name, facilities and price it lacked (rename: 1
 also replaces a name that is not the local one; wrong: tags of the map this source shows to be wrong, dropped first); a place the map does not have is added (source 'list'). Both carry _list:
 {t date read (an entry's own t, else checked), w who lists it, u its page, has: the tags that came from it, all: 1, open: [first, last month] or shut: the month it reopens,
-own: 1}. Campsites under `silent` ([lat, lon, page or '']) were looked up by hand and nothing says when they are open: tag
+own: 1, wc: [first, last day the toilets are closed for winter] and q: the page's words on it}. Campsites under `silent` ([lat, lon, page or '']) were looked up by hand and nothing says when they are open: tag
 _ask: {t date, u page}, until a season turns up. Those under `booking` ([lat, lon, page, its own words if it has them]) print no price for a pitch on
 their own pages and show it in their online booking: tag _book {t, u, q}, until a price turns up. Safe to run again: it first takes back what it gave.
 Run after merge_osm.py and before near_names.py and clean_places.py."""
@@ -41,7 +41,7 @@ def main():
         for t in e.get('wrong', ()): g.pop(t, None)
         has = [t for t in e['tags'] if t not in g and not (t == 'charge' and g.get('fee') == 'no')]
         g.update({t: e['tags'][t] for t in has})
-        g['_list'] = {'t': e.get('t', book['checked']), 'w': e['by'], 'u': e['page'], 'has': has, **{t: e[t] for t in ('all', 'open', 'shut', 'own') if t in e}}
+        g['_list'] = {'t': e.get('t', book['checked']), 'w': e['by'], 'u': e['page'], 'has': has, **{t: e[t] for t in ('all', 'open', 'shut', 'own', 'wc', 'q') if t in e}}
     for tag, part in (('_ask', 'silent'), ('_book', 'booking')):
         for la, lo, page, *words in book[part]['at']:
             r = next((r for r in tiles[path(la, lo)] if r[0] == 'camp' and abs(r[2] - la) < 1e-3 and abs(r[1] - lo) < 1e-3), None)
