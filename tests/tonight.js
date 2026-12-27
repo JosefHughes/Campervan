@@ -18,10 +18,10 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
       const t0 = performance.now(); await openTonight(at); const ms = Math.round(performance.now() - t0);
       const p = getPoi(document.querySelector('#pick .pk').dataset.k), d = hav(at, p), home = countryAt(at.lat, at.lon), tier = tierOf(p)[0];
       const over = overWater(at, 80), road = roadsFrom(at), wet = q => road ? roundabout(hav(at, q), road(q)) : over(q), near = [...POI.values()].filter(q => C.TYPES[q.t]?.group === 'sleep' && hav(at, q) <= Math.min(80, d + 15) && tierOf(q)[0] !== 'unchecked' && openIn(q) !== -1 && mayStay(q) && countryAt(q.lat, q.lon) === home && !wet(q));
-      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), tier, land: countryAt(p.lat, p.lon), home, wet: wet(p), better: near.map(q => q.n).slice(0, 3), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && over(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), open: openIn(p), says: document.querySelector('#pkRaw')?.textContent || '', strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
+      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), tier, land: countryAt(p.lat, p.lon), home, wet: wet(p), better: near.map(q => q.n).slice(0, 3), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && over(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), open: openIn(p), may: mayStay(p), says: document.querySelector('#pkRaw')?.textContent || '', strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
     }, { lat, lon });
     tiers[r.tier] = (tiers[r.tier] || 0) + 1; const raw = r.tier === 'unchecked'; if (r.open === -1) shut++;
-    check(r.land === r.home && !r.wet && !r.second && !(raw && r.better.length) && r.open !== 0 && (raw || r.open === -1) === !!r.says && (r.open === -1) === /closed for winter/.test(r.says), `${town}: ${r.name} (${r.t}), ${r.km} km, ${r.tier}` + (r.says ? ', and the card says: ' + r.says : '') + (r.better.length && raw ? '; checked and near: ' + r.better : ''));
+    check(r.land === r.home && !r.wet && !r.second && !(raw && r.better.length) && r.open !== 0 && (!r.may || r.open === -1) === !!r.says && (r.open === -1) === /closed for winter/.test(r.says), `${town}: ${r.name} (${r.t}), ${r.km} km, ${r.tier}` + (r.says ? ', and the card says: ' + r.says : '') + (r.better.length && raw ? '; checked and near: ' + r.better : ''));
     if (process.env.V) console.log(JSON.stringify(r));
     check(r.strip.every((k, i) => (r.far ? k <= 250 : k <= 100) && (!i || k >= r.strip[i - 1])), `${town}: beautiful places ${r.far ? 'worth a longer drive' : 'near here'}: ${r.strip.join(', ') || 'none'} km`);
   }
@@ -53,24 +53,25 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     await loadAround(58.6961, 13.111, 1); return [...o, [...POI.values()].some(p => /^Naven/.test(p.n))];
   });
   check(lake.join() === 'Naturum Tåkern,yes,no,Naturum Tåkern,yes,no,false', 'Tåkern offers its free night with toilets first, summer and winter, and Naven is gone: ' + lake);
-  // Places can be compared (issue #314): every row shows, in one order, all that the place's own page says is there, its price where the page has one,
+  // Places can be compared (issue #314): every row says whether a van may stay in the words of the place's own page, or that it is shut (issue #321), and shows, in one order, all that the place's own page says is there, its price where the page has one,
   // no name is cut, and what could spoil the night is never left out for lack of room. The best bet says the signs in words.
   const rows = await page.evaluate(async () => {
-    const o = { rows: 0, signs: 0, miss: [], cut: [], order: [], fee: [], quiet: [] }, ORDER = ['Toilets', 'Power', 'Water', 'Showers', 'Dump'], box = document.createElement('div');
+    const o = { rows: 0, signs: 0, miss: [], may: [], cut: [], order: [], fee: [], quiet: [] }, ORDER = ['Toilets', 'Power', 'Water', 'Showers', 'Dump'], box = document.createElement('div');
     for (const m of [0, 6]) for (const [lat, lon] of [[63.1482, 12.9643], [58.39, 13.85], [55.1454, 8.4936], [62.1, 7.2]]) {
       Date.prototype.getMonth = () => m; await openTonight({ lat, lon });
       for (const b of document.querySelectorAll('#pick .pk, #sheet .list .night')) {
         const p = getPoi(b.dataset.k), says = [...b.querySelectorAll('.kit > span')].map(x => x.textContent), name = b.querySelector('b'), who = p.n || p.k, [f, , a] = feeInfo(p); o.rows++; o.signs += says.length;
         box.innerHTML = basics(p); for (const x of box.querySelectorAll('.yes')) if (!says.includes(x.textContent.trim())) o.miss.push(who + ' ' + x.textContent);
+        const may = [...b.querySelectorAll('.may')].at(-1)?.textContent; if (closedNow(p) ? !/closed now/.test(may) : may !== nightSay(p)[0]) o.may.push(who);
         if (name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 3) o.cut.push(who);
         if (says.join() !== ORDER.filter(x => says.includes(x)).join()) o.order.push(who);
         if (!!f !== !!b.querySelector('.fee')?.textContent) o.fee.push(who + ' ' + f);
-        if ((closedNow(p) || openIn(p) === -1) && !/closed/.test(b.querySelector('.notes')?.textContent)) o.quiet.push(who);
+        if ((closedNow(p) || openIn(p) === -1) && !/closed/.test(b.textContent)) o.quiet.push(who);
       }
     }
     Date.prototype.getMonth = () => 0; const w = document.querySelector('#pick .kit span span'); o.words = !w || w.getBoundingClientRect().width > 10; return o;
   });
-  check(rows.rows > 300 && rows.signs > 300 && rows.words && ['miss', 'cut', 'order', 'fee', 'quiet'].every(k => !rows[k].length), `${rows.rows} rows at four places, winter and summer, can be compared: ` + JSON.stringify(rows).slice(0, 400));
+  check(rows.rows > 300 && rows.signs > 300 && rows.words && ['miss', 'may', 'cut', 'order', 'fee', 'quiet'].every(k => !rows[k].length), `${rows.rows} rows at four places, winter and summer, can be compared: ` + JSON.stringify(rows).slice(0, 400));
   // A photo of the place itself (tools/photos_pick.json) stands on the best bet instead of the sight's, and on its page with its photographer; a place without one shows none.
   const pics = await page.evaluate(async () => {
     const shown = async sel => { const i = document.querySelector(sel); return i && await i.decode().then(() => i.naturalWidth > 0, () => false); };

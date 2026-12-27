@@ -305,7 +305,7 @@ async function planRoute(st) {
   const rows = stops.map((x, i) => {
     const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j]} : null;
     const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
-    const row = (o, j) => nightItem(o.p, `<span>${kmTxt(o.off)} off</span>`, {lead: j ? 'Alternative' : 'Best pick', notes: overnightOf(o.p) === 'yes' ? '<span>overnight OK</span>' : ''}), last = i === days - 1;
+    const row = (o, j) => nightItem(o.p, `<span>${kmTxt(o.off)} off</span>`, {lead: j ? 'Alternative' : 'Best pick'}), last = i === days - 1;
     return `<section class="day"><h3>${last ? 'Arrive' : 'Night ' + (i + 1)}</h3>
       <p class="small muted" style="margin:0"><span>${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</span>${w ? ` · <span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>` : ''}</p>
       ${lightRow(dayByLight(...lit[i]), 'sky' + i)}

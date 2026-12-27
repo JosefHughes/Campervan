@@ -5,7 +5,6 @@
 const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], some: ['Overnight likely', 'var(--ink)'], rule: ['A night is fine unless signed', 'var(--ink)'], van: ['Vans can stay the night', 'var(--good)'], unknown: ['Overnight unknown', 'var(--mute)']};
 const KIDTXT = {p: 'playground nearby', s: 'swimming nearby', ps: 'playground and swimming nearby'};
 // Truth tiers and the dog and price answers: used by the spot sheet, the sleep list (js/tonight.js) and verify (js/act.js), which load this file first.
-const TIERCHIP = p => { const t = TIER[tierOf(p)[0]]; return `<span class="small" style="color:${t[1]};font-weight:600">${t[0].split(':')[0]}</span>`; };
 // Truth tier of a spot: Verified = a dated check within 12 months (you, a traveller, an OSM survey), or the official
 // register and the place's own website showing this season agree; Likely = the place's
 // own website, a register or a tourist board's list within 12 months; Unchecked = map data only. Counts and claims anywhere quote only Verified.
@@ -109,13 +108,15 @@ const kitSigns = p => { const on = kitOf(p, [BASICS[0], BASICS[2], BASICS[1], SH
 // What a night costs, in one or two words, or '' where nobody has said.
 const feeTag = p => { const [f, s, a, q, vol] = feeInfo(p); return vol ? '<span>Voluntary fee</span>' : q ? webFee(p.g._web).map(x => `<span>${x}</span>`).join(' ') : f === 'paid' && SITE.has(s[0]) && askFee(p.g) ? `<span>${esc(a[0])}</span>` : f && `<span${f === 'free' ? ' class="free"' : ''}>${f === 'free' ? 'Free' : 'Paid'}</span>`; };
 const SITE = new Set(['Its own website, checked', 'Listed by', 'OpenStreetMap, edited']); // sources whose price is an amount we can compare; a traveller's own answer goes before them
-const noteLine = notes => notes && `<small class="notes">${notes}</small>`;
+// Its type first, then what else there is to say. A place with no name of its own is titled by its type, so that is not said again.
+const noteLine = (p, notes) => { const all = [p.n && `<span>${esc(C.TYPES[p.t].label)}</span>`, notes].filter(Boolean).join(' · '); return all && `<small class="notes">${all}</small>`; };
 // All of it on a card, below its name.
-const ansLine = (p, notes) => { const fee = feeTag(p); return `<span class="ans">${fee && `<span class="fee">${fee}</span>`}${kitSigns(p)}${noteLine(notes)}</span>`; };
-// A place in any list of nights, each answer always at the same spot: its name and how far, how sure we are and what it costs, what is there, then notes.
-const nightItem = (p, far, {attr = 'data-k', lead = '', notes = ''} = {}) => `<li><button class="night" ${attr}="${esc(p.k)}">${picId(p) ? `<i class="ti"><img src="data/photos/${picId(p)}.webp" alt="" loading="lazy" decoding="async"></i>` : typeIcon(p.t)}<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><span class="km">${far}</span><small>${lead && `<span>${lead}</span> · `}${kindLine(p)}</small><span class="fee">${feeTag(p)}</span><span class="has">${kitSigns(p)}${noteLine(notes)}</span></button></li>`;
-// A place with no name of its own is titled by its type, so this line doesn't say it again.
-const kindLine = p => TIERCHIP(p) + (p.n ? ` · <span>${esc(C.TYPES[p.t].label)}</span>` : '');
+const ansLine = (p, notes) => { const fee = feeTag(p); return `<span class="ans">${fee && `<span class="fee">${fee}</span>`}${kitSigns(p)}${noteLine(p, notes)}</span>`; };
+// A place in any list of nights, each answer always at the same spot: its name and how far, may I stay and what it costs, what is there, then notes.
+const nightItem = (p, far, {attr = 'data-k', lead = '', notes = '', shut = ''} = {}) => `<li><button class="night" ${attr}="${esc(p.k)}">${picId(p) ? `<i class="ti"><img src="data/photos/${picId(p)}.webp" alt="" loading="lazy" decoding="async"></i>` : typeIcon(p.t)}<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><span class="km">${far}</span><small>${lead && `<span>${lead}</span> · `}${stayLine(p, shut)}</small><span class="fee">${feeTag(p)}</span><span class="has">${kitSigns(p)}${noteLine(p, notes)}</span></button></li>`;
+// May I stay the night, in the words and colour of the place's own page (nightSay), or shut: what closes it now. Never only how sure we are: "Unchecked" was
+// said both of rest areas where a night is fine and of car parks nobody knows.
+const stayLine = (p, shut) => { const [a, col] = nightSay(p); return (tierOf(p)[0] === 'verified' ? `<span class="may" style="color:${TIER.verified[1]}">Verified</span> · ` : '') + (shut ? `<span class="may heed">${shut}</span>` : `<span class="may" style="color:${col}">${a}</span>`); };
 // What a tag of the map says in plain words: 1 there is, 0 there is none, else nobody can tell and the page says nothing (never the tag's own value).
 const SAYS = /^(y|yes\b.*|0?\.?[1-9].*|cee.*|hot|warm|cold|indoor|outdoor|wlan|wired|terminal|customers?|designated|public|permissive|allowed|only|leashed|unleashed|unisex|flush|pitlatrine|outhouse|treated|mineral|fountain|water_tap|refill|pump|campfire|firepit)$/;
 const tagSays = v => SAYS.test(v || '') ? 1 : /^(no|none|unsafe|legal:no)$/.test(v || '') ? 0 : null;
