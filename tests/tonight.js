@@ -69,9 +69,11 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
         if ((closedNow(p) || openIn(p) === -1) && !/closed/.test(b.textContent)) o.quiet.push(who);
       }
     }
+    // Trips and "Asked to move?" use the same row: a campsite nobody says is open in winter warns in the month you sleep there.
+    o.winter = [0, 6].map(mon => /may be closed in winter/.test(nightItem({ k: 'x', t: 'camp', n: 'X', lat: 62, lon: 15, g: {} }, '', { mon }))).join();
     Date.prototype.getMonth = () => 0; const w = document.querySelector('#pick .kit span span'); o.words = !w || w.getBoundingClientRect().width > 10; return o;
   });
-  check(rows.rows > 300 && rows.signs > 300 && rows.words && ['miss', 'may', 'cut', 'order', 'fee', 'quiet'].every(k => !rows[k].length), `${rows.rows} rows at four places, winter and summer, can be compared: ` + JSON.stringify(rows).slice(0, 400));
+  check(rows.rows > 300 && rows.signs > 300 && rows.words && rows.winter === 'true,false' && ['miss', 'may', 'cut', 'order', 'fee', 'quiet'].every(k => !rows[k].length), `${rows.rows} rows at four places, winter and summer, can be compared: ` + JSON.stringify(rows).slice(0, 400));
   // A photo of the place itself (tools/photos_pick.json) stands on the best bet instead of the sight's, and on its page with its photographer; a place without one shows none.
   const pics = await page.evaluate(async () => {
     const shown = async sel => { const i = document.querySelector(sel); return i && await i.decode().then(() => i.naturalWidth > 0, () => false); };
