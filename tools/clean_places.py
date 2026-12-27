@@ -217,6 +217,7 @@ def _words(n): return {w for w in re.split(r"[\s\-'’,.()/]+", (n or '').lower(
 
 # One campsite the rule in onesite() can't see, read by hand on 25 December 2026: the place kept, then the other entry (latitude, longitude).
 SAME = [(56.1822, 12.5582, 56.1746, 12.5605),   # Lerbergets Camping, and as the First Camp it no longer is
+    (58.5656, 14.4928, 58.6356, 14.4865),   # Sörgården, 3 km north of Karlsborg by its own address, not 10
     (62.5268, 7.7076, 62.5182, 7.6912),   # Trollstigen Resort, at its address and in the forest above
     (65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
     (57.2384, 17.0694, 57.2369, 17.0574),   # Böda Hamns Camping
