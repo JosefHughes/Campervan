@@ -454,5 +454,19 @@
 "A newer browser can.": "En nyare webbläsare kan.",
 "The first picture of your video": "Första bilden i din video",
 "Your video": "Din video",
-"Plan your own trip, free": "Planera din egen resa, gratis"
+"Plan your own trip, free": "Planera din egen resa, gratis",
+"Each day goes to the sunniest place within that day's drive. The forecast reaches # days ahead.": "Varje dag går till den soligaste platsen inom dagens körning. Prognosen når # dagar framåt.",
+"The sun forecast could not be loaded. Try again with signal.": "Solprognosen gick inte att hämta. Försök igen med täckning.",
+"The forecast does not reach that far yet. Plan this trip from": "Prognosen når inte så långt än. Planera resan från",
+"No forecast for this day yet. It comes on": "Ingen prognos för den här dagen än. Den kommer",
+"#% chance of a sunny day": "#% chans till en solig dag",
+"# cm snow": "# cm snö",
+"# h of sun": "# h sol",
+"# h more than staying where you start": "# h mer än om du stannar där du startar",
+"Faint days are an early hint. The forecast firms up as they come closer.": "Bleka dagar är en tidig fingervisning. Prognosen blir säkrare när de närmar sig.",
+"The forecast has changed.": "Prognosen har ändrats.",
+"Another way through the days ahead gets more sun.": "En annan väg genom dagarna framöver ger mer sol.",
+"Follow the sun": "Följ solen",
+"A sight, a town or a friend's address. The rest still follows the sun.": "En sevärdhet, en ort eller en väns adress. Resten följer fortfarande solen.",
+"Chosen for the sun. Forecast:": "Valda för solens skull. Prognos:"
 }

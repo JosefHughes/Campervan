@@ -26,6 +26,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Wake-up views**: every sleep spot's skyline is worked out from terrain (`tools/views.py`, 72 sight lines out to 16 km over Terrarium elevation tiles on AWS, with the earth's curve): sea, sunset or sunrise over the water, long views, mountains, and how many minutes the hills take off the sun. The spot page draws it with today's sunrise and sunset; "Great view" filters the sleep list and the map, free or small spots with great views are tagged hidden gems, and travellers' own wake-up-view ratings (asked when they verify) win over terrain. `.github/workflows/views.yml` works out new spots after each OSM merge.
 - **Nightly check-ins** build a travel journal, with distance and spending.
 - **Fill up before you run out**: a planned trip counts your van's water and toilet down over its days and places the stops on your road, before a tank is empty or the cassette is full (`js/fill.js`).
+- **Chase the sun**: a trip whose every day goes to the sunniest place within that day's drive, on ECMWF's ensemble of 50 forecasts for the next 15 days (`tools/sun.py` each morning, `js/sun.js`). Every way through the days is weighed at once, near days count more than far ones (measured against weather stations), days past the forecast say so, and when a newer forecast finds more sun the trip offers the new way.
 - **Does your van fit**: every limit on a planned trip's road (low bridges, narrow streets, weak bridges, tight bends) is checked against the height, width, length and weight of your van, with a way around that joins the trip, its guide and the day's navigation (`js/low.js`, limits from OpenStreetMap by `tools/limits.py`). Navigate to any place checks the road there first and goes around what your van is over (js/under.js).
 - **When to set off**: every hour to leave on a trip's next days is tried against the hourly forecast along the road: gusts across your heading, a wet road that freezes, snow, heavy rain, the dark and a low sun in your eyes. The best hour goes on the day (`js/leave.js`).
 - **Fly over your trip**: one tap on a planned trip's map and it plays as a film: the camera follows the road over the real hills, each place opens in its photo at the hour and in the light the day will have, and every night is shown (`js/fly.js`).
@@ -54,7 +55,7 @@ Usage is measured without cookies or identifiers: `js/metrics.js` counts taps on
 
 ```
 index.html, css/, js/app.js (map, spots, check-ins), js/content.js (place types, levels)
-js/trip.js, js/play.js, js/act.js, js/tonight.js, js/link.js, js/spot.js  route planner, sun, trip card, road charges /
+js/trip.js, js/sun.js, js/play.js, js/act.js, js/tonight.js, js/link.js, js/spot.js  route planner, sun, trip card, road charges /
                        quests, journal, Me, account card / verify, notes, add spot, check-in, help pins,
                        owner form, feedback / tonight list, sky / opening ?s= ?at= ?trip= ?go= links / spot sheet:
                        fetched on first use; plain scripts sharing app.js's top-level names,

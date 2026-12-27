@@ -506,7 +506,7 @@ $('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) re
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
 // DEPS: files a screen calls into (forecasts, the spot sheet, country overnight rules).
 // Not transitive: list every file a screen reaches, including its dependencies' dependencies.
-const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep', 'roads', 'under'], tonight: ['roads', 'wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep', 'roads'], move: ['roads', 'spot', 'rules', 'quests', 'icons', 'act', 'been'], ride: ['trip'], fly: ['trip', 'ride'], reel: ['trip', 'ride', 'fly'], fill: ['trip', 'kit', 'ride'], low: ['trip', 'kit', 'ride'], leave: ['trip', 'kit', 'ride'], under: ['spot', 'rules', 'quests', 'icons', 'been']};
+const LAZY = {}, FILES = {}, DEPS = {trip: ['wx', 'sun', 'spot', 'rules', 'quests', 'icons', 'edit', 'been', 'light', 'keep', 'roads', 'under'], tonight: ['roads', 'wx', 'spot', 'rules', 'quests', 'icons'], act: ['spot', 'rules', 'quests', 'icons', 'been'], spot: ['rules', 'icons'], play: ['spot', 'rules', 'quests', 'icons', 'been', 'keep', 'roads'], move: ['roads', 'spot', 'rules', 'quests', 'icons', 'act', 'been'], ride: ['trip'], fly: ['trip', 'ride'], reel: ['trip', 'ride', 'fly'], fill: ['trip', 'kit', 'ride'], low: ['trip', 'kit', 'ride'], leave: ['trip', 'kit', 'ride'], under: ['spot', 'rules', 'quests', 'icons', 'been']};
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
 const load = f => FILES[f] ||= script('js/' + f + '.js').catch(e => { delete FILES[f]; throw e; });
 const need = f => LAZY[f] ||= Promise.all([...(DEPS[f] || []), f].map(load)).then(() => window.StillWords).then(() => true, () => { delete LAZY[f]; toast('Could not open this screen<small>Check your connection and try again.</small>'); return false; });
@@ -608,6 +608,7 @@ $('routeBtn').onclick = () => {
   if (view !== 'map' && history.state?.tab) { addEventListener('popstate', () => setTimeout(go, 60), {once: true}); history.go(-history.state.tab); } else go();
 };
 $('helpBtn').onclick = openHelp;
+$('sunBtn').onclick = () => openRoute('sun');
 $('gpsBtn').onclick = () => locate(m => { flyTo(m.lon, m.lat, 12); loadAround(m.lat, m.lon, 1); });
 // ----- phone feel: Android back and swipe down close the top layer, like a native app -----
 // Each open layer (sheet, modal, More, map pick, search results) gets a history entry: Back closes it, never the app.
