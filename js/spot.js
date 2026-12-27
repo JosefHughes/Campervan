@@ -47,8 +47,10 @@ function feeInfo(p) {
   if (p.t === 'rest' && g._pub && !g.fee && overnightOf(p) !== 'day') return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }
-// Toilets on site, or a mapped toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night. Not while they are shut for winter.
-const hasWc = (g, m) => (YES.has(g.toilets) || g._wc != null) && !inCut(g._nvdb?.wc, m);
+// Toilets on site, or a mapped toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night. Not while they are shut for winter,
+// as the scenic route's page about the stop says (_tour, tools/nvdb.py), else the road authority's register.
+const wcCut = g => (g._tour || g._nvdb)?.wc;
+const hasWc = (g, m) => (YES.has(g.toilets) || g._wc != null) && !inCut(wcCut(g), m);
 // Medals for sights (Josef 2026-12-20), only from travellers' own 1-5 star ratings given when they slept within 15 km:
 // latest per traveller in two years, five raters or more. Gold 4.5+, silver 4+, bronze 3.5+. Never seeded or guessed.
 const MEDALS = [[4.5, 'Gold', '#e8c060'], [4, 'Silver', '#c9d1d9'], [3.5, 'Bronze', '#d08a52']];
@@ -80,7 +82,7 @@ function sightNear(p) {
 const BASICS = [['Toilets', 'toilets'], ['Water', 'drinking_water'], ['Power', 'power_supply'], ['Dump', 'sanitary_dump_station']];
 function basics(p) {
   const g = p.g || {}, seen = new Set([...S.reports[p.k] || [], ...recentRs(p).filter(r => !flagged(r.id))].flatMap(r => r.has || []));
-  const cell = ([l, k]) => { const off = k === 'toilets' && inCut(g._nvdb?.wc), v = off || g[k], s = seen.has(l) || YES.has(v) || /^(\d|cee)/.test(v || '') || k === 'toilets' && hasWc(g) ? 0 : v === 'no' || off ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${off && s ? 'Toilets closed for winter' : l}</span></li>`]; };
+  const cell = ([l, k]) => { const off = k === 'toilets' && inCut(wcCut(g)), v = off || g[k], s = seen.has(l) || YES.has(v) || /^(\d|cee)/.test(v || '') || k === 'toilets' && hasWc(g) ? 0 : v === 'no' || off ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${off && s ? 'Toilets closed for winter' : l}</span></li>`]; };
   return `<ul class="basics">${BASICS.map(cell).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>`;
 }
 function facts(g, stay) {
@@ -109,6 +111,11 @@ const allYear = p => !!openMonths(p)?.every(Boolean);
 // before all of it. Nothing to say: null.
 const byMonth = c => MON[(c[1] / 100 | 0) - (c[1] % 100 < 30)];
 const cutTxt = ({g}) => inCut(g._cut) ? `Road usually closed for winter, until ${byMonth(g._cut)}` : g._nvdb.cut[2] ? 'Rest area closed for winter' : `Rest area closed for winter, until ${byMonth(g._nvdb.cut)}`;
+// When the stop's toilets are open, in the words of its own page: [answer, colour, source, quote, link], or null; nothing while the whole stop is closed.
+function wcRow(p) {
+  const v = p.g?._tour, c = v?.wc; if (!v?.q || closedNow(p)) return null;
+  return [c ? c[2] ? 'Toilets closed for winter' : `Toilets open ${byMonth([0, c[1]])} to ${MON[(c[0] / 100 | 0) - (c[0] % 100 < 3 ? 2 : 1)]}` : 'Toilets open all year', inCut(c) ? 'var(--bad)' : 'var(--good)', ['Its own website, checked', monTxt(v.t)], v.q, srcLink(v.u)];
+}
 const srcLink = u => `<a class="tap" href="${esc(u)}" target="_blank" rel="noopener">Source</a>`;
 const roadReg = v => [["The road authority's register, checked", monTxt(v.t)], '', srcLink(`https://vegkart.atlas.vegvesen.no/#valgt:${v.id}:39`)];
 function openRow(p) {
@@ -146,9 +153,9 @@ function stayTop(p) {
 const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };
 // Below Navigate: who agrees, the local rule, dogs and noise.
 function stayMore(p) {
-  const [dg, ds, dq] = dogInfo(p), nz = noiseRow(p), tw = ruleFor(p), lv = p.g?._live;
+  const [dg, ds, dq] = dogInfo(p), nz = noiseRow(p), wc = wcRow(p), tw = ruleFor(p), lv = p.g?._live;
   return `${tierOf(p)[2] && lv.q && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a> <span class="muted">· ${monTxt(tw[7])}</span></p>` : ''}
-    <ul class="stay">${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>`;
+    <ul class="stay">${wc ? answer(...wc) : ''}${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>`;
 }
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.
 let TWTR = {}; if (window.StillLang?.lang !== 'en') fetch(`data/towns.${StillLang.lang}.json`).then(r => r.json()).then(o => { TWTR = o; for (const e of document.querySelectorAll('[data-tw]')) if (o[e.textContent]) { e.textContent = o[e.textContent]; e.removeAttribute('lang'); } }).catch(() => {});

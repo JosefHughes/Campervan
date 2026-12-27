@@ -356,7 +356,7 @@ StillI18n({
     "step-free": "stegfritt",
     "verified by you": "kontrollerad av dig",
     "likely closed now": "troligen stängt nu",
-    "Closed until @": "Stängt till @", "Rest area closed for winter, until @": "Rastplatsen är vinterstängd, till @", "Rest area closed for winter": "Rastplatsen är vinterstängd", "The road authority's register, checked": "Vägmyndighetens register, kontrollerat", "Toilets closed for winter": "Toalett stängd i vinter", "Road usually closed for winter, until @": "Vägen är oftast vinterstängd, till @", "road usually closed now": "vägen är oftast stängd nu", "Usual dates. They move with the snow.": "Vanliga datum. De ändras med snön.",
+    "Closed until @": "Stängt till @", "Rest area closed for winter, until @": "Rastplatsen är vinterstängd, till @", "Rest area closed for winter": "Rastplatsen är vinterstängd", "The road authority's register, checked": "Vägmyndighetens register, kontrollerat", "Toilets open @ to @": "Toaletter öppna @ till @", "Toilets open all year": "Toaletter öppna året runt", "Toilets closed for winter": "Toalett stängd i vinter", "Road usually closed for winter, until @": "Vägen är oftast vinterstängd, till @", "road usually closed now": "vägen är oftast stängd nu", "Usual dates. They move with the snow.": "Vanliga datum. De ändras med snön.",
     "open all year": "öppet året runt",
     "# recent OK": "# färska OK",
     "checked today": "kontrollerad i dag",
