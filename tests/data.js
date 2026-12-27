@@ -132,6 +132,12 @@ keep = clean(json.load(sys.stdin))[0]; print(json.dumps([[r[3] for r in keep], [
   ['camp', 13, 59, 'Sjöbo Camping', {website: 'https://sjobocamping.se/', _web: {q: 'Hundar är välkomna'}}, 'ov']])}).toString());
 ok(wrong[0].join() === 'Bergeforsparkens Camping,Scoutscroft Touring,Jugendzeltplatz Bettenfeld,Värnamo Camping,First Camp Oknö,First Camp Kungshamn,First Camp Nora,Sjöbo Camping', 'group camps, offices and wrong-address copies go, real campsites stay: ' + wrong[0].join());
 ok(wrong[1].join() === 'Sjöbo Camping', 'only a place\'s own website counts as its website: ' + wrong[1].join());
+// Hikers' shelters are for tents: by name or by the site that lists them, in Overture's motorhome places too. Not a campsite of that name, nor one mapped for vans.
+const lean = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import tidy
+rows = json.load(sys.stdin); [tidy(r) for r in rows]; print(json.dumps([r[0] + ' ' + r[4].get('tents', '') for r in rows]))`], {input: JSON.stringify([
+  ['camp', 9.97, 56.67, 'Stinesminde Havn Shelterplads', {toilets: 'yes'}, 'osm'], ['camp', 9.83, 56.82, 'Urskoven', {website: 'https://udinaturen.dk/shelter/1392'}, 'osm'], ['mh', 12.06, 55.09, 'Privat shelterplads ved Præstø', {}, 'ov'],
+  ['camp', 4.77, 53.1, 'Texelcamping The Shelter', {}, 'ov'], ['camp', 8.92, 56.92, 'Ejerslev Havn Shelterplads', {caravans: 'yes'}, 'osm'], ['mh', 11.41, 54.63, 'Hyldtofte Østersøbad Autocamper', {website: 'https://bookenshelter.dk/naturlandet/shelter/x'}, 'osmx']])}).toString());
+ok(lean.join() === 'camp only,camp only,camp only,camp ,camp ,mh ', "hikers' shelters are no night for a van, campsites and pitches stay: " + lean);
 // A campsite listed twice by Overture a few km apart shows once (the better record, with the other's register match);
 // chains and generic names ('Camping-Car Park', 'Camping Municipal') and a club's sites on one host stay separate places.
 const rep = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import repeats

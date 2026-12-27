@@ -730,7 +730,33 @@
 {"name": "Ställplats John Ericssonparken", "lat": 59.71237, "lon": 14.17618, "by": "Filipstads kommun", "page": "https://www.filipstad.se/toppmeny/upplevaochgora/turismochkultur/stallplatser.3007.html", "t": "2026-12-27", "tags": {"fee": "yes", "charge": "200 SEK", "power_supply": "yes", "toilets": "yes", "capacity": "6"}},
 {"name": "Ställplats Kyrkviken", "lat": 59.71172, "lon": 14.17232, "by": "Filipstads kommun", "page": "https://www.filipstad.se/toppmeny/upplevaochgora/turismochkultur/stallplatser.3007.html", "t": "2026-12-27", "tags": {"fee": "yes", "charge": "200 SEK", "power_supply": "yes", "capacity": "6"}},
 {"name": "Långban ställplats", "lat": 59.8424, "lon": 14.2585, "by": "Visit Värmland", "page": "https://www.visitvarmland.com/filipstad/boende/stallplatser/stallplatser-langban", "all": 1, "within": 30, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "200 SEK", "power_supply": "yes", "capacity": "5"}},
-{"name": "Ställplats Prästbäckens rastplats", "lat": 59.62464, "lon": 14.26061, "by": "Visit Värmland", "page": "https://www.visitvarmland.com/filipstad/boende/stallplatser/stallplatser-prastbacken", "t": "2026-12-27", "tags": {"fee": "yes", "charge": "50–75 SEK", "power_supply": "yes", "toilets": "yes", "drinking_water": "yes", "sanitary_dump_station": "yes"}}
+{"name": "Ställplats Prästbäckens rastplats", "lat": 59.62464, "lon": 14.26061, "by": "Visit Värmland", "page": "https://www.visitvarmland.com/filipstad/boende/stallplatser/stallplatser-prastbacken", "t": "2026-12-27", "tags": {"fee": "yes", "charge": "50–75 SEK", "power_supply": "yes", "toilets": "yes", "drinking_water": "yes", "sanitary_dump_station": "yes"}},
+{"name": "Sandvig Familiecamping", "lat": 55.2886, "lon": 14.7748, "by": "sandvigcamping.dk", "page": "https://www.sandvigcamping.dk/priser.html", "open": [3, 10], "t": "2026-12-27", "tags": {"fee": "yes", "charge": "200–340 DKK", "toilets": "yes", "shower": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "Feriebyens Camping", "lat": 55.2507, "lon": 12.3484, "by": "feriebyenscamping.dk", "page": "https://www.feriebyenscamping.dk/camping/", "all": 1, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "150–265 DKK", "toilets": "yes", "shower": "yes", "power_supply": "yes", "drinking_water": "yes", "sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Nystrup Camping Klitmøller", "lat": 57.0331, "lon": 8.4789, "by": "nystrupcampingklitmoller.dk", "page": "https://nystrupcampingklitmoller.dk/praktisk-information/", "shut": "2027-03", "t": "2026-12-27", "tags": {"toilets": "yes", "shower": "yes", "power_supply": "yes", "sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Camp Hverringe", "lat": 55.5092, "lon": 10.712, "by": "camphverringe.dk", "page": "https://www.camphverringe.dk/saesonpriser/", "open": [3, 10], "t": "2026-12-27", "tags": {"sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Lønstrup Camping Møllebakken", "lat": 57.4736, "lon": 9.8008, "by": "campingloenstrup.dk", "page": "https://www.campingloenstrup.dk/camping/", "open": [4, 9], "t": "2026-12-27", "tags": {"fee": "yes", "charge": "235–385 DKK", "toilets": "yes", "shower": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "Sølystgård Camping", "lat": 56.1755, "lon": 10.5339, "by": "soelystgaard.dk", "page": "https://soelystgaard.dk/priser/", "open": [3, 9], "t": "2026-12-27", "tags": {"fee": "yes", "charge": "256–340 DKK", "toilets": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "Vorupør Camping", "lat": 56.9547, "lon": 8.365, "by": "vorupoercamping.dk", "page": "https://www.vorupoercamping.dk/servicebygning/", "all": 1, "t": "2026-12-27", "tags": {"toilets": "yes", "shower": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "Lakolk Strand Camping", "lat": 55.1468, "lon": 8.4917, "by": "firstcamp.dk", "page": "https://firstcamp.dk/destinationer/lakolk-strand-romo", "all": 1, "wrong": ["website"], "t": "2026-12-27", "tags": {"toilets": "yes", "shower": "yes", "power_supply": "yes", "sanitary_dump_station": "yes", "website": "https://firstcamp.dk/destinationer/lakolk-strand-romo"}, "own": 1},
+{"name": "First Camp Råbjerg Mile - Skagen", "lat": 57.6532, "lon": 10.4522, "by": "firstcamp.dk", "page": "https://firstcamp.dk/helars-camping", "all": 1, "t": "2026-12-27", "tags": {}, "own": 1},
+{"name": "First Camp Klim Strand - Nordvestkysten", "lat": 57.1345, "lon": 9.174, "by": "firstcamp.dk", "page": "https://firstcamp.dk/helars-camping", "all": 1, "wrong": ["website"], "t": "2026-12-27", "tags": {"website": "https://firstcamp.dk/destinationer/klim-strand-nordvestkysten/badeland"}, "own": 1},
+{"name": "Kaløvig Strandgård Camping", "lat": 56.2936, "lon": 10.4041, "by": "kaloevig-camping.dk", "page": "https://kaloevig-camping.dk/da/camping/", "all": 1, "t": "2026-12-27", "tags": {}, "own": 1},
+{"name": "Roskilde Camping", "lat": 55.6737, "lon": 12.0823, "by": "roskildecamping.dk", "page": "https://roskildecamping.dk/priser.aspx", "open": [3, 9], "t": "2026-12-27", "tags": {"fee": "yes", "charge": "275–360 DKK", "website": "https://roskildecamping.dk/"}, "own": 1},
+{"name": "Lyngholt Camping - Bornholm", "lat": 55.2555, "lon": 14.7623, "by": "lyngholt-camping.dk", "page": "https://lyngholt-camping.dk/index.php/faciliteter/", "t": "2026-12-27", "tags": {"toilets": "yes", "shower": "yes", "sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Bovbjerg Camping", "lat": 56.5281, "lon": 8.1256, "by": "bovbjerg-camping.dk", "page": "https://bovbjerg-camping.dk/de", "open": [3, 10], "t": "2026-12-27", "tags": {"toilets": "yes", "shower": "yes", "power_supply": "yes", "sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Stjerne Camping", "lat": 55.6184, "lon": 8.1424, "by": "stjernecamping.dk", "page": "https://stjernecamping.dk/praktisk/", "all": 1, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "180–314 DKK", "toilets": "yes", "shower": "yes", "power_supply": "yes", "drinking_water": "yes", "sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Nyrup Camping", "lat": 56.0009, "lon": 12.5158, "by": "nyrupcamping.dk", "page": "https://nyrupcamping.dk/priser/", "all": 1, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "225–285 DKK", "power_supply": "yes"}, "own": 1},
+{"name": "Thisted Camping & Hytteferie", "lat": 56.9526, "lon": 8.7132, "by": "thisted-camping.dk", "page": "https://thisted-camping.dk/camping/priser/", "all": 1, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "240–300 DKK", "shower": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "DCU Camping Aarhus Blommehaven", "lat": 56.1103, "lon": 10.2322, "by": "dcu.dk", "page": "https://www.dcu.dk/da/dcu-camping/aarhus-blommehaven", "open": [3, 10], "t": "2026-12-27", "tags": {"toilets": "yes", "shower": "yes", "power_supply": "yes", "sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Vemmetofte Strand Camping", "lat": 55.2392, "lon": 12.24, "by": "vemmetoftestrandcamping.dk", "page": "https://vemmetoftestrandcamping.dk/campingpriser/", "all": 1, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "240–280 DKK", "toilets": "yes", "shower": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "Tornby Strand Camping", "lat": 57.5531, "lon": 9.9327, "by": "tornbystrandcamping.dk", "page": "https://www.tornbystrandcamping.dk/autocampere-priser-parkering-stellplads-ved-hirtshals-i-nordjylland", "all": 1, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "200–345 DKK", "toilets": "yes", "shower": "yes", "power_supply": "yes", "drinking_water": "yes", "sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Broager Strand Camping", "lat": 54.8676, "lon": 9.7442, "by": "broagerstrandcamping.dk", "page": "https://broagerstrandcamping.dk/priser.aspx", "all": 1, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "295–400 DKK", "toilets": "yes", "shower": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "Jammerbugt Camping", "lat": 57.1091, "lon": 9.1, "by": "jammerbugtcamping.dk", "page": "https://www.jammerbugtcamping.dk/priser---tilbud", "open": [3, 11], "t": "2026-12-27", "tags": {"fee": "yes", "charge": "188–287 DKK", "toilets": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "Lægårdens Camping", "lat": 55.2709, "lon": 12.2224, "by": "laegaardenscamping.dk", "page": "https://laegaardenscamping.dk/priser", "all": 1, "t": "2026-12-27", "tags": {"fee": "yes", "charge": "240–295 DKK", "toilets": "yes", "shower": "yes", "power_supply": "yes"}, "own": 1},
+{"name": "Fynshoved Camping", "lat": 55.6073, "lon": 10.6232, "by": "fynshovedcamping.dk", "page": "https://fynshovedcamping.dk/", "t": "2026-12-27", "tags": {"fee": "yes", "charge": "239–319 DKK", "power_supply": "yes"}, "own": 1},
+{"name": "Skyttehusets Camping and Café", "lat": 56.1247, "lon": 9.6376, "by": "skyttehusetscamping.dk", "page": "https://www.skyttehusetscamping.dk/", "shut": "2027-03", "t": "2026-12-27", "tags": {"shower": "yes", "power_supply": "yes", "sanitary_dump_station": "yes"}, "own": 1},
+{"name": "Pomlerende Lejrplads", "lat": 55.0114, "lon": 12.5029, "by": "Friluftsdata", "page": "https://friluftsdata.dk/upPdfs/Pomlerende%20Lejrplads%20-%20M%C3%B8n%20-%20www.f-camping_1043.pdf", "open": [4, 10], "t": "2026-12-27", "tags": {"toilets": "yes", "drinking_water": "yes"}}
 ], "silent": {"t": "2026-12-25", "at": [
 [55.3917, 14.1099, "https://www.solans.se/stallplatser/"],
 [61.6512, 12.7598, ""],
@@ -758,7 +784,11 @@
 [65.4716, 12.3543, "https://www.skogmofamiliecamping.no/"],
 [61.8676, 6.8498, "https://www.lo-vik.no/camping"],
 [59.7549, 8.7924, "https://visittuddal.no/overnatting/overnatting-boencamping-no/"],
-[62.069, 7.2553, "https://www.dalengaard.no/priser/"]
+[62.069, 7.2553, "https://www.dalengaard.no/priser/"],
+[57.4208, 9.7607, "https://www.gl-klitgaard.dk/camping/camping-turister"],
+[55.2555, 14.7623, "https://lyngholt-camping.dk/index.php/priser-booking/"],
+[55.6199, 8.1193, "https://www.vejersstrandcamping.dk/praktisk/aabningstider-og-aktiviteter/"],
+[55.6073, 10.6232, "https://fynshovedcamping.dk/"]
 ]}, "booking": {"t": "2026-12-25", "at": [
 [63.1595, 14.6735, "https://www.ostersundscamping.se/boende/campingtomt-med-el-och-kabel-tv/", "För aktuellt pris, gå till vår onlinebokning och välj datum för ankomst och avresa."],
 [57.956, 19.2494, "https://www.sudersand.se/en/accommodations/camping-en/caravans-and-motorhomes", "See the calendar or the online booking system for prices for the different types of pitches."],
@@ -807,5 +837,8 @@
 [64.5962, 18.6985, "https://firstcamp.se/destinationer/ansia-lycksele"],
 [65.5956, 22.0721, "https://firstcamp.se/destinationer/arcus-lulea"],
 [60.3735, 5.4593, "https://lonecamping.no/nb/kategori/overnatting/bobil-campingvogn-plass/"],
-[60.4163, 7.1497, "https://finnasteinflatencamping.no/overnatting", "Prisar og ledige datoar finn du i bookinga."]
+[60.4163, 7.1497, "https://finnasteinflatencamping.no/overnatting", "Prisar og ledige datoar finn du i bookinga."],
+[56.9547, 8.365, "https://www.vorupoercamping.dk/standpladser/"],
+[57.0331, 8.4789, "https://nystrupcampingklitmoller.dk/praktisk-information/"],
+[55.6199, 8.1193, "https://www.vejersstrandcamping.dk/overnatning/autocamper/"]
 ]}}
