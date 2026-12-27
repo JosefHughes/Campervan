@@ -72,6 +72,8 @@ for (const s of sleep) {
 }
 for (const [s, o] of far) if (s.lat > 54.6 && s.lon > 4 && (s.lon < 20 || s.lat > 59.7)) fail(`${s.name} is on the map twice, at ${s.lat},${s.lon} and ${o.lat},${o.lon}: find the right one on its own page and add the pair to SAME in tools/clean_places.py`);
 if (far.length > 175) fail(`${far.length} pairs of campsites share a name and a website over 600 m apart (158 on 27 December 2026, 319 before): run python3 tools/copies.py, then python3 tools/clean_places.py`);
+// Finland (issue #301): a leirikeskus is a parish's or a club's house for groups, and a storage yard is no night, whatever the directory calls them.
+for (const s of sleep) if (/leirikesk|leirimaja|kurssikesk|seurakun|säilytysalue/i.test(s.name) && s.lat > 59.7 && s.lon > 19 && !s.g._list && s.g.caravans !== 'yes' && s.g.motorhome !== 'yes') fail(`${s.name} at ${s.lat},${s.lon} is a group camp or a storage yard, not a campsite: run python3 tools/clean_places.py`);
 const listed = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/listed.json'))).places.length;
 if (n.list !== listed) fail(`${n.list} of ${listed} places in tools/listed.json are in the data: run python3 tools/listed.py, then python3 tools/clean_places.py`);
 if (n.pub < 4000 || ['SE', 'NO', 'DK', 'FI'].some((c, i) => !(n[c] > [240, 1300, 750, 800][i]))) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,134 in December 2026: Sweden 280, Norway 1,468, Denmark 884, Finland 926): run python3 tools/rest_areas.py after a job that rebuilds places`);
