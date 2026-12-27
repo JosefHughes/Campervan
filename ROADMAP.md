@@ -202,6 +202,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] A sight says whether you may sleep in its car park: 51 sights show the local rule and its source on their own page, among them Gaustatoppen, Besseggen, Nigardsbreen and Viewpoint Snøhetta in Norway; two Norwegian rest areas the municipality closes at night no longer promise one
 - [x] Chase the sun, day by day: a trip of up to 15 days where each day goes to the sunniest place within the day's drive, on ECMWF's 50 forecasts, with the whole trip's sun at a glance, honest about far days, and a new way offered when the forecast changes
 - [x] The game where you travel: the Journal has your explored map again, lit where you drove, with the share of each country; tonight's best place, a planned trip and a check-in say how far they bring a quest line
+- [x] "May I stay the night?" is answered as plainly as we know it: "Vans can stay the night" where the place or its town says so, "A night is fine unless signed" at rest areas, a question mark only where the map is all we have; the line above says who told us and when, and no chip shows a raw map tag
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

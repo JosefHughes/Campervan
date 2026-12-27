@@ -83,6 +83,7 @@ const recentRs = (p, days = 365) => (COMM.reports.get(p.k) || []).filter(r => Da
 // Sources are lists of short pieces, each its own text node, so translations stay a handful of phrases.
 const byWho = rs => [`${rs.length} traveller${rs.length > 1 ? 's' : ''},`, agoD((Date.now() - Math.max(...rs.map(r => Date.parse(r.created_at)))) / 864e5)];
 const listTxt = l => [...l.own ? ['Its own website, checked'] : ['Listed by', l.w + ','], MON[+l.t.slice(5, 7) - 1] + ' ' + l.t.slice(0, 4)]; // a municipality, tourist board or the place itself (tools/listed.py)
+const regTxt = r => ['On the official register', `(${r.w}),`, MON[+r.t.slice(5, 7) - 1] + ' ' + r.t.slice(0, 4)];
 const edTxt = g => g._ed ? ['OpenStreetMap, edited', agoD((Date.now() - Date.parse(g._ed)) / 864e5)] : ['OpenStreetMap'];
 const tagTxt = (g, k) => g._list?.has.includes(k) ? listTxt(g._list) : edTxt(g);
 const youOn = r => ['You,', fmtDate(r.date)], newest = rs => rs.reduce((a, b) => Date.parse(b.created_at) > Date.parse(a.created_at) ? b : a);
@@ -103,7 +104,7 @@ function overnightInfo(p) {
   if (g.overnight === 'yes') return ['yes', edTxt(g)];
   // Map data alone never says "allowed": a campsite or motorhome area is likely fine, but nobody has confirmed it.
   if (p.mine && (p.t === 'camp' || p.t === 'mh')) return ['yes', ['You added it']];
-  if (g._reg) return ['likely', ['On the official register', `(${g._reg.w}),`, MON[+g._reg.t.slice(5, 7) - 1] + ' ' + g._reg.t.slice(0, 4)]]; // licensed, still not a pitch tonight
+  if (g._reg) return ['likely', regTxt(g._reg)]; // licensed, still not a pitch tonight
   if (g._list) return ['likely', listTxt(g._list)];
   if (g._dir) return ['unknown', [g._dir > 1 ? 'On the map as a campsite, but nothing says vans can stay' : 'Only in a business directory, not yet confirmed']]; // tools/clean_places.py
   if (p.t === 'camp') return ['likely', ['Campsite on the map']];

@@ -2,7 +2,7 @@
 // and notes, photos). Loaded on first use, like js/act.js: a plain script sharing app.js's top-level names; its
 // openPoi replaces the stub in app.js. communityBox/notesBox are only called while a spot sheet is open.
 // Overnight answers and family notes shown on a spot.
-const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], unknown: ['Overnight unknown', 'var(--mute)']};
+const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], likely: ['Overnight likely, not confirmed yet', 'var(--mute)'], some: ['Overnight likely', 'var(--ink)'], rule: ['A night is fine unless signed', 'var(--ink)'], van: ['Vans can stay the night', 'var(--good)'], unknown: ['Overnight unknown', 'var(--mute)']};
 const KIDTXT = {p: 'playground nearby', s: 'swimming nearby', ps: 'playground and swimming nearby'};
 // Truth tiers and the dog and price answers: used by the spot sheet, the sleep list (js/tonight.js) and verify (js/act.js), which load this file first.
 const TIERCHIP = p => { const t = TIER[tierOf(p)[0]]; return `<span class="small" style="color:${t[1]};font-weight:600">${t[0].split(':')[0]}</span>`; };
@@ -20,18 +20,34 @@ function tierOf(p) {
   return ['unchecked', 0];
 }
 const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
+// Who says a van can sleep here. van: the place's own website (a night's price for a van, or its season read with its pitches for vans in Iberia), or a
+// motorhome place's town or tourist board; rule: the country's rule for rest areas; some: a source, but not about vans; likely: the map alone.
+function nightSay(p) {
+  const [ov, src] = overnightInfo(p), g = p.g || {}, l = g._list; if (ov !== 'likely') return [...OVN[ov], src];
+  const lv = g._live, pr = g._web?.pr, van = pr || lv && !lv.gone || l && (p.t === 'mh' || ['charge', 'motorhome', 'caravans'].some(k => l.has.includes(k)));
+  const [a, col] = OVN[tierOf(p)[0] === 'unchecked' ? src[0] === 'Rest area rule:' ? 'rule' : ov : van ? 'van' : 'some'];
+  return [a, van && closedNow(p) ? 'var(--ink)' : col, ...pr ? [webTxt(g._web), g._web.pq] : [src]];
+}
+// Beside the tier: who told us and when. A place's website, a list or a register counts from the day it was read, the rest from the last check.
+function whoSaid(p) {
+  const g = p.g || {}, [tr, t, how] = tierOf(p); if (how) return ['Official register and its own website agree,', monTxt(g._live.t)];
+  const is = x => Date.parse(x?.t || '') === t; return tr !== 'likely' ? [freshOf(p)[0]] : is(g._web) ? webTxt(g._web) : is(g._list) ? listTxt(g._list) : regTxt(g._reg);
+}
+// A source's pieces; names of towns, boards and registers are left as they are.
+const pieces = src => src.map((x, i) => `<span${/^\(.+\),?$/.test(x) || src[i - 1] === 'Listed by' ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ');
 const DOG = {yes: ['Dogs allowed', 'var(--good)'], leashed: ['Dogs allowed on a lead', 'var(--good)'], no: ['No dogs', 'var(--bad)']};
 const dogNorm = v => ({yes: 'yes', permissive: 'yes', unleashed: 'yes', designated: 'yes', leashed: 'leashed', no: 'no'})[v];
-const monTxt = d => MON[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
+const webTxt = w => ['Its own website, checked', monTxt(w.t)], monTxt = d => MON[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
 // [answer or '', source, quote from the website]
 function dogInfo(p) {
   const mine = (S.reports[p.k] || []).filter(r => r.dog).at(-1); if (mine) return [mine.dog, youOn(mine)];
   const rs = recentRs(p, 730).filter(r => dogNorm(r.dog)); if (rs.length) { const r = newest(rs); return [dogNorm(r.dog), byWho([r])]; }
   const g = p.g || {}, wb = g._web;
-  if (wb?.dog) return [wb.dog, ['Its own website, checked', monTxt(wb.t)], wb.q];
+  if (wb?.dog) return [wb.dog, webTxt(wb), wb.q];
   if (dogNorm(g.dog)) return [dogNorm(g.dog), edTxt(g)];
   return ['', ['Not known yet']];
 }
+const cost = g => /[1-9]/.test(g.charge) ? g.charge : ''; // "yes", "free" and "0" are no amount
 // Older reports stored a bare number in the phone's own currency.
 const amountTxt = a => !a ? '' : /^[\d.,]+$/.test(a) ? a + ' ' + S.settings.cur : a;
 // What a van pays a night, as its own website says (tools/onsite.py): "250–350 SEK", or "from" and "250 SEK".
@@ -42,8 +58,8 @@ const askFee = g => { if (g._web?.pr) return [g._web.pr[0], g._web.cu || 'SEK'];
 function feeInfo(p) {
   const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), [amountTxt(mine.amount)]];
   const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), [r.amount]]; }
-  const g = p.g || {}, wb = g._web; if (wb?.pr) return ['paid', ['Its own website, checked', monTxt(wb.t)], [...webFee(wb), wb.two ? 'a night for two adults' : 'a night', wb.pr[2] && wb.pr[2] < new Date().getFullYear() ? `(${wb.pr[2]})` : ''], wb.pq];
-  const by = g._list?.has.some(k => k === 'fee' || k === 'charge') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee === 'yes' || g.fee === 'donation' || g.charge) return ['paid', by, [g.charge], '', +(g.fee === 'donation')];
+  const g = p.g || {}, wb = g._web; if (wb?.pr) return ['paid', webTxt(wb), [...webFee(wb), wb.two ? 'a night for two adults' : 'a night', wb.pr[2] && wb.pr[2] < new Date().getFullYear() ? `(${wb.pr[2]})` : ''], wb.pq];
+  const by = g._list?.has.some(k => k === 'fee' || k === 'charge') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee && !/^(unknown|n[oi]\b.*)$/.test(g.fee) || cost(g)) return ['paid', by, [cost(g)], '', +(g.fee === 'donation')];
   if (p.t === 'rest' && g._pub && !g.fee && overnightOf(p) !== 'day') return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }
@@ -82,21 +98,30 @@ function sightNear(p) {
 const BASICS = [['Toilets', 'toilets'], ['Water', 'drinking_water'], ['Power', 'power_supply'], ['Dump', 'sanitary_dump_station']];
 function basics(p) {
   const g = p.g || {}, seen = new Set([...S.reports[p.k] || [], ...recentRs(p).filter(r => !flagged(r.id))].flatMap(r => r.has || []));
-  const cell = ([l, k]) => { const off = k === 'toilets' && inCut(wcCut(g)), v = off || g[k], s = seen.has(l) || YES.has(v) || /^(\d|cee)/.test(v || '') || k === 'toilets' && hasWc(g) ? 0 : v === 'no' || off ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${off && s ? 'Toilets closed for winter' : l}</span></li>`]; };
+  const cell = ([l, k]) => { const off = k === 'toilets' && inCut(wcCut(g)), v = off || g[k], s = seen.has(l) || tagSays(v) || k === 'toilets' && hasWc(g) ? 0 : tagSays(v) === 0 || off ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${off && s ? 'Toilets closed for winter' : l}</span></li>`]; };
   return `<ul class="basics">${BASICS.map(cell).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>`;
 }
+// What a tag of the map says in plain words: 1 there is, 0 there is none, else nobody can tell and the page says nothing (never the tag's own value).
+const SAYS = /^(y|yes\b.*|0?\.?[1-9].*|cee.*|hot|warm|cold|indoor|outdoor|wlan|wired|terminal|customers?|designated|public|permissive|allowed|only|leashed|unleashed|unisex|flush|pitlatrine|outhouse|treated|mineral|fountain|water_tap|refill|pump|campfire|firepit)$/;
+const tagSays = v => SAYS.test(v || '') ? 1 : /^(no|none|unsafe|legal:no)$/.test(v || '') ? 0 : null;
+// "48 hours", "72h", "1 week": how long a van may stay, or '' for no limit and for what is not a plain length of time.
+function maxStay(v) {
+  const [, n, u] = /^(\d+) *(min|h|d|n|w)[a-z]*$/.exec(v || '') || [], m = n * {min: 1, h: 60}[u];
+  return !u ? '' : u === 'w' ? n * 7 + ' days' : u === 'n' ? `${n} night${n > 1 ? 's' : ''}` : u === 'd' ? `${n} day${n > 1 ? 's' : ''}` : m > 60 && m % 60 === 0 ? m / 60 + ' hours' : m + ' min';
+}
 function facts(g, stay) {
-  const out = [], yn = (k, label) => { if (g[k] == null) return; const y = YES.has(g[k]) || /^\d/.test(g[k]); out.push(`<span class="${y ? 'yes' : g[k] === 'no' ? 'no' : ''}">${label}${y ? '' : `<span>: ${g[k] === 'no' ? 'no' : esc(g[k])}</span>`}</span>`); };
-  if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes') out.push(`<span>Paid${g.charge ? ': ' + esc(g.charge) : ''}</span>`); else if (g.charge) out.push(`<span>${esc(g.charge)}</span>`);
-  for (const [l, k] of BASICS) if (!stay || !/^(no|unknown|\d.*|cee.*)$/.test(g[k] || 'no') && !YES.has(g[k])) yn(k, l === 'Dump' ? 'Dump station' : l); // a place to sleep answers these at the top (basics)
+  const out = [], yn = (k, label) => { const y = tagSays(g[k]); if (y != null) out.push(`<span class="${y ? 'yes' : 'no'}">${label}${y ? '' : '<span>: no</span>'}</span>`); };
+  if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes' || cost(g)) out.push(`<span>Paid${cost(g) ? ': ' + esc(cost(g)) : ''}</span>`);
+  if (!stay) for (const [l, k] of BASICS) yn(k, l === 'Dump' ? 'Dump station' : l); // a place to sleep answers these at the top (basics)
+  if (/^(boil|untreated)$/.test(g.drinking_water)) out.push('<span class="no">Boil the water first</span>');
   if (g._wc != null && !YES.has(g.toilets) && hasWc(g)) out.push(`<span class="yes">Toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
   yn('motorhome', 'Motorhomes'); yn('caravans', 'Caravans'); yn('tents', 'Tents'); yn('fireplace', 'Fire pit'); yn('bin', 'Bins'); yn('quiet', 'Quiet'); yn('flat', 'Flat');
   if (g.wheelchair) out.push({yes: '<span class="yes">Wheelchair accessible</span>', designated: '<span class="yes">Wheelchair accessible</span>', limited: '<span>Partly wheelchair accessible</span>', no: '<span class="no">Not wheelchair accessible</span>'}[g.wheelchair] || '');
-  if (g.camp_site) out.push(`<span>${esc({basic: 'Basic site', standard: 'Standard site', serviced: 'Serviced site', deluxe: 'Deluxe site'}[g.camp_site] || g.camp_site)}</span>`);
-  if (g.capacity || g['capacity:caravans']) out.push(`<span>${esc(g['capacity:caravans'] || g.capacity)} places</span>`);
-  if (g.maxstay) out.push(`<span><span>Max stay</span> <span translate="no">${esc(g.maxstay)}</span></span>`);
-  if (g.seasonal && g.seasonal !== 'no') out.push(`<span>Seasonal${g.seasonal !== 'yes' ? ': ' + esc(g.seasonal) : ''}</span>`);
-  if (g.at) out.push(`<span>At ${esc(g.at)}</span>`);
+  if (/^(basic|standard|serviced|deluxe)$/.test(g.camp_site)) out.push(`<span>${esc({basic: 'Basic site', standard: 'Standard site', serviced: 'Serviced site', deluxe: 'Deluxe site'}[g.camp_site])}</span>`);
+  const room = [g['capacity:caravans'], g.capacity].find(v => /^[1-9]\d*( ?[-–] ?\d+)?$/.test(v)); if (room) out.push(`<span>${room} places</span>`);
+  if (maxStay(g.maxstay)) out.push(`<span><span>Max stay</span> <span>${maxStay(g.maxstay)}</span></span>`);
+  if (g.seasonal && !/^(no|all)$/.test(g.seasonal)) out.push('<span>Seasonal</span>');
+  if (g.at && !C.TYPES[g.at]) out.push(`<span>At ${esc(g.at)}</span>`);
   if (KIDTXT[g._kid]) out.push(`<span class="yes">${KIDTXT[g._kid]}</span>`);
   return out.sort((a, b) => a.includes('class="no"') - b.includes('class="no"')).join('');
 }
@@ -114,13 +139,13 @@ const cutTxt = ({g}) => inCut(g._cut) ? `Road usually closed for winter, until $
 // When the stop's toilets are open, in the words of its own page: [answer, colour, source, quote, link], or null; nothing while the whole stop is closed.
 function wcRow(p) {
   const v = p.g?._tour || p.g?._list, c = v?.wc; if (!v?.q || closedNow(p)) return null;
-  return [c ? c[2] ? 'Toilets closed for winter' : `Toilets open ${byMonth([0, c[1]])} to ${MON[(c[0] / 100 | 0) - (c[0] % 100 < 3 ? 2 : 1)]}` : 'Toilets open all year', inCut(c) ? 'var(--bad)' : 'var(--good)', v.w ? listTxt(v) : ['Its own website, checked', monTxt(v.t)], v.q, srcLink(v.u)];
+  return [c ? c[2] ? 'Toilets closed for winter' : `Toilets open ${byMonth([0, c[1]])} to ${MON[(c[0] / 100 | 0) - (c[0] % 100 < 3 ? 2 : 1)]}` : 'Toilets open all year', inCut(c) ? 'var(--bad)' : 'var(--good)', v.w ? listTxt(v) : webTxt(v), v.q, srcLink(v.u)];
 }
 const srcLink = u => `<a class="tap" href="${esc(u)}" target="_blank" rel="noopener">Source</a>`;
 const roadReg = v => [["The road authority's register, checked", monTxt(v.t)], '', srcLink(`https://vegkart.atlas.vegvesen.no/#valgt:${v.id}:39`)];
 function openRow(p) {
   if (cutNow(p)) return [cutTxt(p), 'var(--bad)', ...inCut(p.g._cut) ? [['Usual dates. They move with the snow.'], '', srcLink(p.g._cut[2])] : roadReg(p.g._nvdb)];
-  const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w === g._list ? listTxt(w) : w.t ? ['Its own website, checked', monTxt(w.t)] : edTxt(g);
+  const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w === g._list ? listTxt(w) : w.t ? webTxt(w) : edTxt(g);
   const saw = !o && p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !communityOk(p.k) && (g._ask || g._web); // looked for the dates and found none
   if (s === null && !saw || o && !o.some(Boolean)) return null;
   const web = siteOf(g) || g._ask?.u, tel = g.phone?.split(/[;,/]/)[0].trim(), ask = s === 1 ? '' : [tel && `<a class="tap" href="tel:${esc(tel.replace(/[^+\d]/g, ''))}" translate="no">${esc(tel)}</a>`, web && `<a class="tap" href="${esc(web)}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
@@ -138,16 +163,15 @@ const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 
 const mark = (col, say) => `<i ${say ? `role="img" aria-label="${say}"` : 'aria-hidden="true"'}>${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i>`;
 // One answer: [answer, colour, source, quote, links]. The answer is always on screen; a tap opens where it comes from.
 function answer(a, col, src, q, more) {
-  const why = `${src[0] === 'Not known yet' ? '' : `<span class="muted">${src.map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span>`}${q ? `<span translate="no">"${esc(q)}"</span>` : ''}${more ? `<span>${more}</span>` : ''}`;
+  const why = `${src[0] === 'Not known yet' ? '' : `<span class="muted">${pieces(src)}</span>`}${q ? `<span translate="no">"${esc(q)}"</span>` : ''}${more ? `<span>${more}</span>` : ''}`;
   const top = `${mark(col)}<b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>`;
   return `<li style="--c:${col}">${why ? `<details><summary>${top}</summary><div class="small">${why}</div></details>` : `<div>${top}</div>`}</li>`;
 }
 // The first screen of a place to sleep: how sure we are, may I stay, is it open, what does it cost, what is there.
 function stayTop(p) {
-  const [ov, os] = overnightInfo(p), [fe, fs, fa, fq, vol] = feeInfo(p), op = openRow(p), [tr, , how] = tierOf(p), bk = fe !== 'free' && !fa?.[0] && p.g?._book; // no price on its own pages, only in its booking
-  const fresh = how ? `<span>Official register and its own website agree,</span> <span>${monTxt(p.g._live.t)}</span>` : `<span>${freshOf(p)[0]}</span>`;
-  return `<p class="small" style="margin:2px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${fresh}</span></p>
-    <ul class="stay">${answer(OVN[ov][0], OVN[ov][1], os)}${op ? answer(...op) : ''}${bk ? answer('Price: shown when you book', 'var(--ink)', ['Its own website, checked', monTxt(bk.t)], bk.q, `<a class="tap" href="${esc(bk.u)}" target="_blank" rel="noopener">Website</a>`) : answer(fe === 'free' ? 'Free' : vol ? ['Voluntary fee', ...fa.filter(Boolean)] : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq)}<li>${basics(p)}</li></ul>`;
+  const stay = answer(...nightSay(p)), [fe, fs, fa, fq, vol] = feeInfo(p), op = openRow(p) ? answer(...openRow(p)) : '', tr = tierOf(p)[0], bk = fe !== 'free' && !fa?.[0] && p.g?._book; // no price on its own pages, only in its booking
+  return `<p class="small" style="margin:2px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${pieces(whoSaid(p))}</span></p>
+    <ul class="stay">${closedNow(p) ? op + stay : stay + op}${bk ? answer('Price: shown when you book', 'var(--ink)', webTxt(bk), bk.q, `<a class="tap" href="${esc(bk.u)}" target="_blank" rel="noopener">Website</a>`) : answer(fe === 'free' ? 'Free' : vol ? ['Voluntary fee', ...fa.filter(Boolean)] : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq)}<li>${basics(p)}</li></ul>`;
 }
 // A town's rule is about its streets and car parks, so a campsite only shows one that covers a whole park.
 const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };
