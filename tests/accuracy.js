@@ -41,6 +41,8 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (g._list) { n.list++; if (!(DATE.test(g._list.t) && g._list.t <= TODAY && g._list.w && /^https:/.test(g._list.u) && (t === 'mh' || t === 'camp') && g._list.has.every(k => g[k]))) fail(`${f}: ${name} listing incomplete`); }
     // Put right by hand in December 2026: it costs 150 SEK though the map said free, and "open all year" was said of another First Camp.
     if (name === 'Vistorps hamn' && !(g.fee === 'yes' && g.charge === '150 SEK') || name === 'First Camp Vadstena' && ((g._web || {}).all || (g._list || {}).all)) fail(`${f}: ${name} has its old wrong answer back`);
+    // Norwegian and Danish for climbing holds the word latrine: nine campsites promised an emptying station for their climbing wall.
+    if (/klatring/i.test(g._web?.has?.sanitary_dump_station)) fail(`${f}: ${name} says the toilet can be emptied there because of climbing: ${g._web.has.sanitary_dump_station}`);
     if (g._n && !(g._n.length === 3 && g._n.every(m => m === 0 || m >= 10 && m <= 1000))) fail(`${f}: ${name} noise distances ${g._n}`);
     if (g._at) n.at++;
     if ((g._at || g._way) && (name || !g._near || !g._at || g._at === g._near || (g._way && !(t === 'rest' && /^[nesw]$/.test(g._way) && /^E?\d+$/.test(g._at))))) fail(`${f}: ${t} at ${lat},${lon} is told apart by ${g._near}, ${g._at}, ${g._way}`);
