@@ -772,5 +772,6 @@ StillI18n({
     "Others see your photo once we have looked at it.": "Andere sehen dein Foto, sobald wir es angesehen haben.",
     "Not shown to others: a photo must show the place, without people or number plates.": "Für andere nicht sichtbar: Ein Foto muss den Platz zeigen, ohne Personen oder Kennzeichen.",
     "This photo can't be opened": "Dieses Foto lässt sich nicht öffnen",
+    "Chase the sun": "Der Sonne nach",
   },
 });

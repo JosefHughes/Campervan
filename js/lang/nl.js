@@ -772,5 +772,6 @@ StillI18n({
     "Others see your photo once we have looked at it.": "Anderen zien je foto zodra we die hebben bekeken.",
     "Not shown to others: a photo must show the place, without people or number plates.": "Niet zichtbaar voor anderen: een foto moet de plek laten zien, zonder mensen of kentekens.",
     "This photo can't be opened": "Deze foto kan niet worden geopend",
+    "Chase the sun": "Achter de zon aan",
   },
 });

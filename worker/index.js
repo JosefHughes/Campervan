@@ -5,7 +5,7 @@
 // the app merges when two phones changed it while offline (js/account.js).
 import * as metrics from './metrics.js';
 import {preview} from './preview.js';
-const FEED = 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json';
+const FEED = 'https://raw.githubusercontent.com/JosefHughes/campervan/community/data/community.json', SUN = 'https://raw.githubusercontent.com/JosefHughes/campervan/weather/sun.json';
 const PAGES = 'https://josefhughes.github.io/Campervan';
 const MAX_DATA = 1 << 20; // 1 MB of journey per account; photos stay on the phone
 const SESSION_DAYS = 400, DAY = 864e5;
@@ -113,6 +113,8 @@ function services(url, ctx) {
     return relay(ctx, `${url.origin}/api/rev?lat=${a}&lon=${o}`, `https://photon.komoot.io/reverse?lat=${a}&lon=${o}&limit=1`, 30 * 86400);
   }
   // Shared checks, spots and pins merged by the community job, refreshed every 5 minutes.
+  // The sun forecast for Europe, 15 days (tools/sun.py on the weather branch), for trips that chase the sun.
+  if (p === '/api/sun') return relay(ctx, url.origin + '/api/sun', SUN, 1800);
   if (p === '/api/community') return relay(ctx, url.origin + '/api/community', FEED, 300);
 }
 

@@ -96,6 +96,7 @@ async function screens(page) {
     ['a place seen, rated', async () => { await nearSiljan(); await page.evaluate(() => { setBeen('siljan'); openLandmark('siljan'); }); await page.locator('#lmStars').waitFor(); await page.locator('#lmStars').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); }],
     ['trip with a place seen', async () => { await tripDays(); await page.evaluate(() => { setBeen(route.pick[0]); route.start = addDays(today(), 3); openRoute(); }); await page.locator('#tNew').waitFor(); await page.waitForTimeout(300); }],
     ['home from a trip', async () => { await tripDays(); await page.evaluate(() => { route.done = 0; route.gone = route.len; openRoute(); }); await page.locator('#oSave').waitFor(); await page.waitForTimeout(300); }],
+    ['chase the sun', async () => { await more(); await page.locator('#sunBtn').click(); await page.locator('#rgo').waitFor(); await page.evaluate(() => { route = { ...newTrip(), sun: true, n: 14, start: addDays(today(), 3), from: { name: 'Stockholm', lat: 59.33, lon: 18.06 } }; openRoute(); }); await page.locator('#rgo').click(); await page.locator('.suns').waitFor({ timeout: 15000 }); await page.locator('.suns').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
     ['plan the rest', async () => { await tripDays(); await page.locator('#tRest').click(); await page.locator('#eGo').waitFor(); }],
     ['trip one way', async () => {
       await planner();

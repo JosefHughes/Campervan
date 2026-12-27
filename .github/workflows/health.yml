@@ -4,6 +4,7 @@ name: Health
 #   offline, a spot page from the sitemap) and checks the deployed version is main's. Also the Worker's free-plan request cap.
 # - Every time this runs: the newest finished run of each workflow on main. A failure opens one issue per workflow, its next
 #   success closes it. Runs merge.yml starts wake no workflow, so the last job of Phone tests on main starts this one.
+# - The sun forecast: starts the job when today's is missing by 10:00 UTC, and says so when the one in use is over two days old.
 # - The nightly backup: starts it when GitHub's scheduler skipped it, and says so when the last good copy is over 48 hours old.
 # Problems open one GitHub issue per problem; repeats and recoveries edit its text instead of commenting, because every
 # comment is an email to the owner. The hourly improvement run fixes open issues first.
@@ -13,7 +14,7 @@ on:
     - cron: '41 */3 * * *'
   workflow_dispatch:
   workflow_run:
-    workflows: [Merge green PRs, Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for seasons and dog rules, Store apps, Travellers' photos, Nightly backup]
+    workflows: [Merge green PRs, Deploy stillspot.app (Cloudflare), Deploy to GitHub Pages, Phone tests, Community sync, Usage metrics, OSM extras, OSM edit dates and family tags, Website check for seasons and dog rules, Store apps, Travellers' photos, Nightly backup, Sun forecast]
     types: [completed]
     branches: [main]
 permissions:
@@ -85,6 +86,10 @@ jobs:
           echo "Last good backup: $good hours ago"
           [ "$tried" -lt 26 ] || gh workflow run backup.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "Could not start the backup"
           [ "$good" -le 48 ] || echo "- The last good backup of accounts and reports is $good hours old: see the runs of \"Nightly backup\" and tools/backup.py." >> problems.txt
+          run=$(curl -fsS --compressed "$SITE/api/sun" | jq -r .run) || run=""
+          echo "Sun forecast in use: ${run:-none yet}"
+          [ "$run" = "$(date -u +%F)" ] || [ "$(date -u +%-H)" -lt 10 ] || gh workflow run sun.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "Could not start the sun forecast"
+          [ -z "$run" ] || [ "$(( ($(date -u +%s) - $(date -u -d "$run" +%s)) / 86400 ))" -le 2 ] || echo "- The sun forecast for \"Chase the sun\" is from $run: see the runs of \"Sun forecast\" and tools/sun.py." >> problems.txt
           title="Health check: stillspot.app needs attention"
           open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -1)
           if [ ! -s problems.txt ]; then echo "All good"; [ -z "$open" ] || gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed >/dev/null; exit 0; fi

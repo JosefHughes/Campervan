@@ -1,0 +1,29 @@
+name: Sun forecast
+# Reads ECMWF's ensemble each morning (tools/sun.py) and keeps the newest file, a single commit, on the "weather" branch.
+# The run is whole about 08:30 UTC; the later start is for a late run or a skipped schedule, and Health starts a missed one.
+on:
+  schedule:
+    - cron: '43 8 * * *'
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sun
+jobs:
+  sun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the newest run
+        run: |
+          git fetch -q --depth=1 origin weather && git show FETCH_HEAD:sun.json > old.json || echo '{}' > old.json
+          [ "$(jq -r .run old.json)" = "$(date -u +%F)" ] && echo "Today's run is here already" && exit 0
+          pip install -q eccodes numpy
+          python3 tools/sun.py /tmp/sun.json
+          mkdir /tmp/out && cd /tmp/out && cp /tmp/sun.json . && git init -q
+          git config user.name "stillspot-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sun.json && git commit -qm "Sun forecast $(jq -r .run sun.json)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:weather
