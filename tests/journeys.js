@@ -126,6 +126,8 @@ await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (co
       await must(r.said.includes(r.km) && (l !== 'en' || r.said === r.km + ' from this place') && r.learned === !!nights && !r.top, 'the photo does not say how far the sight is from the place: ' + JSON.stringify(r));
       await must(reachable(page, '#pick .pk'), 'the best bet is not on the first screen'); await must(reachable(page, '#pick a'), 'Navigate on the best bet is not on the first screen');
     }
+    // Håverud has the tallest card of the 142 Nordic sights: two lines of name, a long answer, a price and every sign.
+    await page.evaluate(() => openTonight(Object.values(C.LM).find(L => /^Håverud/.test(L.name)))); await must(reachable(page, '#pick a'), 'Navigate is not on the first screen at Håverud');
   });
   await close();
   await journey('offline', async () => {

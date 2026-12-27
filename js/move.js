@@ -57,9 +57,9 @@ async function openMove(k) {
   if (seq !== mvseq || !$('mLoad')) return; // closed, or asked again
   const [first, ...rest] = list.slice(0, 4), far = x => x.min ? `${x.min} min drive` : kmTxt(x.d), go = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
   const late = x => x.late ? '<span class="heed">reception may be closed now</span>' : '', why = first && nightSay(first.p);
-  openSheet(`<h2>Asked to move?</h2><p class="small muted" style="margin:4px 0 0"><span>Stay calm and friendly. These are the nearest places to try.</span>${list.slice(0, 4).some(x => tierOf(x.p)[0] === 'unchecked') ? ' <span>Unchecked means no night confirmed there lately. Read the signs.</span>' : ''}</p>
-    ${first ? `<div class="card pick" id="mPick"><p class="small"><b>Best place to go now</b></p><button class="pk" data-k="${esc(first.p.k)}"><b>${nameHtml(first.p)}</b><small><span class="km">${far(first)}</span> · ${kindLine(first.p)}</small>${ansLine(first.p, late(first))}</button>
-      <p class="small" style="margin-bottom:10px"><b>${why[0]}</b> <span class="muted">${pieces(why[2])}</span></p>
+  openSheet(`<h2>Asked to move?</h2><p class="small muted" style="margin:4px 0 0"><span>Stay calm and friendly. These are the nearest places to try.</span></p>
+    ${first ? `<div class="card pick" id="mPick"><p class="small"><b>Best place to go now</b></p><button class="pk" data-k="${esc(first.p.k)}"><b>${nameHtml(first.p)}</b><small><span class="km">${far(first)}</span> · ${stayLine(first.p)}</small>${ansLine(first.p, late(first))}</button>
+      <p class="small" style="margin-bottom:10px"><span class="muted">${pieces(why[2])}</span></p>
       <div class="row"><a class="btn" id="mGo" href="${go(first.p)}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(first.p.k)}">Details</button></div></div>
     <ul class="list">${rest.map(x => nightItem(x.p, far(x), {notes: late(x)})).join('')}</ul>`
     : '<p>No place within 80 km where we can say a night is likely.</p>'}

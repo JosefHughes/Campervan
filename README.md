@@ -13,7 +13,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 ## What it does today
 
 - **Map of real places** across Europe: about 72,000 campsites and motorhome parkings, 250,000 drinking-water points, 175,000 public toilets and 50,000 viewpoints, plus fuel, EV charging, saunas and laundries in the Nordics.
-- **Sleep spots near here**: nearest places to sleep, with filters for free, dump station, showers, power, dogs and motorhomes.
+- **Sleep spots near here**: nearest places to sleep, each with its answer to "may I stay the night?", with filters for free, dump station, showers, power, dogs and motorhomes.
 - **Spot pages** with facilities, website, navigation, and plain-language overnight parking rules for each country.
 - **Can I stay here?** on every sleep spot: overnight for a van (tent-only, hike-in and private sites are marked and left out of van lists), dogs, and price, each with where the answer came from: you, travellers, the place's own website (read monthly by `tools/web_check.py`, `.github/workflows/web.yml`), or OpenStreetMap.
 - **Open now or not**: each campsite's own website is read twice a month for its season (`tools/season.py`), shown with the sentence and the date. From November to March a campsite north of the Alps that nobody says is open ranks behind places that are; its page says so and gives the number to call. Where we looked for the dates and found none, the page says that too, in every season.
