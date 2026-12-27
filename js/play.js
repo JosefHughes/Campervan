@@ -174,7 +174,7 @@ async function saveOffline(cc) {
   const f = countryFeats.find(x => x.properties.name === cc); if (!f) return;
   const [w, so, e, n] = f.bbox, ids = Object.keys(tileIndex).filter(id => { const [la, lo] = id.split('_').map(Number); return la + 1 > so && la < n && lo + 1 > w && lo < e && countryAt(la + .5, lo + .5) === cc || (la + 1 > so && la < n && lo + 1 > w && lo < e && inFeature(f, [lo + .5, la + .5])); });
   let done = 0; const out = $('offOut'); out.textContent = `Saving ${cc}: 0 of ${ids.length} areas`;
-  for (const id of ids) { try { await fetch('data/t/' + id + '.json'); } catch (e) {} done++; if (out.isConnected) out.textContent = `Saving ${cc}: ${done} of ${ids.length} areas`; }
+  for (const id of ids) { try { await fetch('data/t/' + id + '.json'); if (hasRoads(...id.split('_'))) await fetch('data/road/' + id + '.json'); } catch (e) {} done++; if (out.isConnected) out.textContent = `Saving ${cc}: ${done} of ${ids.length} areas`; }
   if (out.isConnected) out.textContent = `${cc} is saved for offline use.`;
   toast(`${esc(cc)} saved for offline`);
 }

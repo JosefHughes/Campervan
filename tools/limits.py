@@ -56,8 +56,8 @@ def limits(cls, rules, line):
     return out
 
 
-def segments(cols, pick, box=BOX):
-    """Every road or railway in the box whose columns pass pick(table) -> row numbers, as (its columns, its geometry as WKB)."""
+def segments(cols, pick, box=BOX, keep=None):
+    """Every road or railway in the box whose columns pass pick(table) -> row numbers, as (its columns, or only those in keep, its geometry as WKB)."""
     import pyarrow as pa, pyarrow.fs as pf, pyarrow.parquet as pq
     pa.set_io_thread_count(64)
     fs, top = pf.S3FileSystem(anonymous=True, region='us-west-2'), 'overturemaps-us-west-2/release/'
@@ -75,7 +75,7 @@ def segments(cols, pick, box=BOX):
             rows = f.read_row_group(g, columns=cols)
             hit = pick(rows)
             if len(hit):
-                out += zip(rows.take(hit).to_pylist(), f.read_row_group(g, columns=['geometry']).take(hit)['geometry'].to_pylist())
+                out += zip(rows.select(keep or cols).take(hit).to_pylist(), f.read_row_group(g, columns=['geometry']).take(hit)['geometry'].to_pylist())
         return out
     with ThreadPoolExecutor(16) as pool:
         for part in pool.map(one, files):

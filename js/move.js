@@ -1,5 +1,5 @@
 // Asked to move: the nearest places meant for a night, by real driving time, one tap from the drive there. The place
-// you leave gets a dated "moved on here" for the next van (knocks() in js/spot.js shows it). Works with no signal, by distance.
+// you leave gets a dated "moved on here" for the next van (knocks() in js/spot.js shows it). Works with no signal, by distance along the road (js/roads.js).
 // Shares the top-level names of js/app.js (classic scripts, one global scope).
 const KWHO = [['police', 'Police or ranger'], ['owner', 'Owner or guard'], ['other', 'Someone else']], KWHEN = [['evening', 'Evening'], ['night', 'Night'], ['morning', 'Morning']];
 const partOfDay = (h = new Date().getHours()) => h >= 17 && h < 23 ? 'evening' : h >= 23 || h < 6 ? 'night' : h < 12 ? 'morning' : '';
@@ -35,10 +35,10 @@ const lateNow = (h = new Date().getHours()) => h >= 21 || h < 7;
 // Ranked in minutes. At night a campsite counts 25 min further away (its gate or reception may be shut), a place that may be out of
 // season 15, one nobody checked 5. Left out: banned, private, closed or too small, moved on lately, only in a directory (mayStay, js/spot.js).
 function waysOut(from, skip) {
-  const late = lateNow();
+  const late = lateNow(), road = roadsFrom(from);
   return [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && p.k !== skip && hav(from, p) <= 80 && hav(from, p) > .3 && mayStay(p))
-    .map(p => ({p, d: hav(from, p), late: late && p.t === 'camp', extra: (late && p.t === 'camp' ? 25 : 0) + (openIn(p) === -1 ? 15 : 0) + (tierOf(p)[0] === 'unchecked' ? 5 : 0)}))
-    .sort((a, b) => a.d * 1.3 + a.extra - b.d * 1.3 - b.extra).slice(0, 12);
+    .map(p => ({p, d: hav(from, p), by: road ? Math.min(road(p), 999) : hav(from, p) * 1.3, late: late && p.t === 'camp', extra: (late && p.t === 'camp' ? 25 : 0) + (openIn(p) === -1 ? 15 : 0) + (tierOf(p)[0] === 'unchecked' ? 5 : 0)}))
+    .sort((a, b) => a.by + a.extra - b.by - b.extra).slice(0, 12);
 }
 let mvseq = 0;
 // k: the spot to leave. Without one it is tonight's check-in. Already driven off: the places are near you, the warning is still for that spot.
@@ -48,7 +48,7 @@ async function openMove(k) {
   if (!k && !bed && !fix()) await new Promise(r => locate(r, r, true));
   const here0 = k && getPoi(k) || (bed && !(fix() && hav(me, bed) > 3) ? bed : here());
   // On a weak signal one piece of the map can hang for ever: after 5 seconds the places already here answer.
-  const all = Promise.all([loadAround(here0.lat, here0.lon, 1), bed && loadAround(bed.lat, bed.lon, 0), countriesReady.catch(() => {})]);
+  const all = Promise.all([loadAround(here0.lat, here0.lon, 1), loadRoads(here0), bed && loadAround(bed.lat, bed.lon, 0), countriesReady.catch(() => {})]);
   await Promise.race([all, new Promise(r => setTimeout(r, 5000))]);
   if (!waysOut(here0, k || bed?.key).length) await all;
   const p = getPoi(k || bed?.key), cc = countryAt(here0.lat, here0.lon); let list = waysOut(here0, p?.k);

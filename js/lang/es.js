@@ -697,6 +697,8 @@ StillI18n({
     "Sleep near": "Dormir cerca de",
     "Sleep on the way": "Dormir en ruta",
     "# km away": "a # km",
+    "about # km by road": "unos # km por carretera",
+    "only by ferry or a long way round": "solo en ferry o dando un gran rodeo",
     "# m away": "a # m",
     "# km from this place": "a # km de este lugar",
     "# m from this place": "a # m de este lugar",

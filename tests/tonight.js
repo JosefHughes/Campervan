@@ -17,8 +17,8 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     const r = await page.evaluate(async at => {
       const t0 = performance.now(); await openTonight(at); const ms = Math.round(performance.now() - t0);
       const p = getPoi(document.querySelector('#pick .pk').dataset.k), d = hav(at, p), home = countryAt(at.lat, at.lon), tier = tierOf(p)[0];
-      const wet = overWater(at, 80), near = [...POI.values()].filter(q => C.TYPES[q.t]?.group === 'sleep' && hav(at, q) <= Math.min(80, d + 15) && tierOf(q)[0] !== 'unchecked' && openIn(q) !== -1 && mayStay(q) && countryAt(q.lat, q.lon) === home && !wet(q));
-      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), tier, land: countryAt(p.lat, p.lon), home, wet: wet(p), better: near.map(q => q.n).slice(0, 3), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && wet(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), open: openIn(p), says: document.querySelector('#pkRaw')?.textContent || '', strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
+      const over = overWater(at, 80), road = roadsFrom(at), wet = q => road ? roundabout(hav(at, q), road(q)) : over(q), near = [...POI.values()].filter(q => C.TYPES[q.t]?.group === 'sleep' && hav(at, q) <= Math.min(80, d + 15) && tierOf(q)[0] !== 'unchecked' && openIn(q) !== -1 && mayStay(q) && countryAt(q.lat, q.lon) === home && !wet(q));
+      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), tier, land: countryAt(p.lat, p.lon), home, wet: wet(p), better: near.map(q => q.n).slice(0, 3), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && over(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), open: openIn(p), says: document.querySelector('#pkRaw')?.textContent || '', strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
     }, { lat, lon });
     tiers[r.tier] = (tiers[r.tier] || 0) + 1; const raw = r.tier === 'unchecked'; if (r.open === -1) shut++;
     check(r.land === r.home && !r.wet && !r.second && !(raw && r.better.length) && r.open !== 0 && (raw || r.open === -1) === !!r.says && (r.open === -1) === /closed for winter/.test(r.says), `${town}: ${r.name} (${r.t}), ${r.km} km, ${r.tier}` + (r.says ? ', and the card says: ' + r.says : '') + (r.better.length && raw ? '; checked and near: ' + r.better : ''));
@@ -80,20 +80,25 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // One page per month, side by side.
   const months = await Promise.all([6, 9, 11].map(async m => { const pg = await ctx.newPage(); await pg.goto(BASE); await pg.waitForSelector('#modal.on'); const r = await pg.evaluate(async m => {
     await need('tonight'); await countriesReady; Date.prototype.getMonth = () => m;
-    const bad = [], twice = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
+    const bad = [], twice = [], round = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
     for (const [L, land] of ls) {
       await openTonight({ lat: L.lat, lon: L.lon }); const f = [...new Set([...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => b.dataset.k))].slice(0, 3).map(getPoi), p = f[0];
-      if (!p || closedNow(p) || overWater(L, 80)(p) || !mayStay(p) && !document.querySelector('#pkRaw')) bad.push(`${L.name} in month ${m + 1}: ${p?.n || p?.k}`);
+      if (!p || closedNow(p) || !mayStay(p) && !document.querySelector('#pkRaw')) bad.push(`${L.name} in month ${m + 1}: ${p?.n || p?.k}`);
+      // By road: never a long way round to the first place, and a long way round among the next two says so.
+      const road = roadsFrom(L), by = q => road(q), says = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')];
+      if (!road || roundabout(hav(L, p), by(p))) round.push(`${L.name} in month ${m + 1}: ${p.n || p.k}, ${road ? Math.round(by(p)) : '?'} km by road`);
+      f.forEach(q => { if (road && roundabout(hav(L, q), by(q)) !== /km by road|only by ferry/.test(says.find(b => b.dataset.k === q.k).textContent)) round.push(`${L.name}: ${q.n || q.k} does not say how far it is by road`); });
       if (land === 'Sweden') f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) twice.push(`${L.name}: ${p.n} and ${q.n}`); }));
     }
-    return { n: ls.length, bad, twice };
-  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), twice: months.flatMap(r => r.twice) };
+    return { n: ls.length, bad, twice, round };
+  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), twice: months.flatMap(r => r.twice), round: months.flatMap(r => r.round) };
   // Only closed places left: the card says so.
   const shut12 = await page.evaluate(async () => {
     Date.prototype.getMonth = () => 11; await loadAround(58.8737, 11.1355, 1); const shut = [...POI.values()].find(p => p.n === 'Bofors Camping'), says = shut && pickCard(shut, 1);
     Date.prototype.getMonth = () => 0; return /id="pkRaw"[^>]*>Likely closed in December\. Usually open May to September</.test(says);
   });
   check(sights.n >= 142 && !sights.bad.length, `the best bet is open and on the same land at ${sights.n} Nordic sights, in July, October and December: ` + (sights.bad.join('; ') || 'yes'));
+  check(!sights.round.length, 'at every Nordic sight a road leads to the best bet without a long way round, and other places say when it is one: ' + (sights.round.join('; ') || 'yes'));
   check(!sights.twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (sights.twice.join('; ') || 'yes'));
   check(shut12, 'a closed campsite on the card says when it is open');
   // Mountain roads shut for the winter: at 21 of them in January the best bet lies on none of them, and what lies on them ranks below every open place
@@ -122,5 +127,15 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // The sea test itself: a strait is across water, a road round a bay or along a coast is not.
   const sea = await page.evaluate(() => [[55.6, 13, 55.6, 12.65], [57.63, 18.3, 57.76, 16.64], [59.6, 10.75, 59.42, 10.48], [37.1, -8.67, 37.12, -8.53], [55.6, 13, 55.573, 12.908], [59.33, 18.06, 59.437, 17.972], [59.33, 18.06, 59.86, 17.64], [58.8737, 11.1355, 58.9134, 11.2036], [56.4689, 12.7075, 56.4236, 12.7225]].map(([a, b, c, d]) => overWater({ lat: a, lon: b }, 100)({ lat: c, lon: d })));
   check(sea.join() === 'true,true,true,false,false,false,false,false,false', 'Kastrup, Gotland and Horten lie across water; Portimão, Sibbarp, Rösjöbaden and Uppsala do not, nor do the campsites by Kosterhavet and Hovs Hallar, two sights on the shore: ' + sea);
+  // Kjerag in December: Songesand lies 15 km away across the Lysefjord and 200 km by road. It is not the best bet, and its row says so. With no file of roads the list still answers.
+  const fjord = await page.evaluate(async () => {
+    Date.prototype.getMonth = () => 11; const at = { lat: 59.0453, lon: 6.6502 }; await openTonight(at); const best = getPoi(document.querySelector('#pick .pk').dataset.k), song = [...POI.values()].find(p => p.n === 'Songesand' && hav(at, p) < 20), by = roadsFrom(at)(song);
+    const said = byRoad(hav(at, song), by), kept = new Map(roadCells), was = fetch; roadCells.clear(); window.fetch = u => /data\/road/.test(u) ? Promise.reject() : was(u); await openTonight(at); const bare = roadsFrom(at) === null && !!document.querySelector('#pick'); window.fetch = was; kept.forEach((v, k) => roadCells.set(k, v)); Date.prototype.getMonth = () => 0;
+    return { best: best.n || best.k, notSong: best !== song, by: Math.round(by), said, bare };
+  });
+  check(fjord.notSong && fjord.by > 160 && fjord.by < 240 && /^about \d+ km by road$/.test(fjord.said) && fjord.bare, 'Kjerag does not send a van to Songesand across the Lysefjord: ' + JSON.stringify(fjord));
+  // Real road distances: Öland has a bridge, Lysebotn to Preikestolen goes round the fjord, and Visby has no road from the mainland.
+  const ways = await page.evaluate(async () => { const o = []; for (const [a, b, c, d] of [[56.6634, 16.3568, 56.6789, 16.4757], [59.0553, 6.6469, 58.9913, 6.1363], [57.7605, 16.6383, 57.6348, 18.2948], [59.33, 18.06, 59.86, 17.64]]) { const at = { lat: a, lon: b }; await loadRoads(at); o.push(roadsFrom(at)({ lat: c, lon: d })); } return o.map(k => k === null ? 'unknown' : Math.round(k)); });
+  check(ways[0] < 20 && ways[1] > 90 && ways[2] === Infinity && ways[3] > 62 && ways[3] < 90, 'by road: Kalmar to Färjestaden, Lysebotn to Preikestolen, Västervik to Visby, Stockholm to Uppsala: ' + ways);
   await browser.close(); console.log(failed ? `${failed} failed` : 'All good'); process.exit(failed ? 1 : 0);
 })();

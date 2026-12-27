@@ -432,6 +432,8 @@ StillI18n({
     "Sleep near": "Slapen bij",
     "Sleep on the way": "Slapen onderweg",
     "# km away": "# km verderop",
+    "about # km by road": "ongeveer # km over de weg",
+    "only by ferry or a long way round": "alleen met de veerboot of via een lange omweg",
     "# m away": "# m verderop",
     "# km from this place": "# km van deze plek",
     "# m from this place": "# m van deze plek",
