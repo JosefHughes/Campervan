@@ -63,6 +63,7 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     # Norway, read by hand on 26 December 2026: a hotel of glass cabins since the campsite's own address leads there, a caravan dealer pinned twice, pitches by the
     # year with a waiting list (none for a night), and Tuddal Camping pinned a second time up the mountain.
     ('Æra', 69.8), ('Kongsberg Caravan', 59.6), ('Kongsberg Caravan', 59.7), ('Kvernavollen Camping - Kvamskogen', 60.4), ('Tuddal', 59.8),
+    ('CPH Autocamp', 55.6), ('GlampCamp.dk', 55.7),   # Denmark, 27 December 2026: Copenhagen's says "LUKKET" on its own page; the other lets only its own tents and lean-tos
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
 UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 56.1), ('Börjessongården stugby', 56.2), ('Snärjeskogen', 56.2), ('Ant City', 57.0),
@@ -329,6 +330,14 @@ def iso(v):
 
 # A name that says tents only, and hours that shut a car park at night: "06:00-22:00", not a reception's hours (those places have a name, a website or a fee).
 TENTS = re.compile(r'telt(plads|plass|lägret)|tältplats|teltta-?(ilu)?(alue|paikka)|zeltmöglichkeit', re.I)
+# Lean-tos and the simple camps beside them. Denmark's planning guidance (VEJ 9426 of 2 July 2020) says who a primitive overnight site is for: those on foot,
+# bicycle, horse or by boat, and no caravans; these websites book and list only such sites. Their own tag for vans or caravans wins (a harbour with both).
+PRIMITIVE = re.compile(r'shelter|vindskydd|gapahuk|\blaavu\b|lejrplads|primitiv\w* (overnat|telt)|(trekking|biwak)(platz|camp)|bivakzone', re.I)
+PRIMWEB = re.compile(r'udinaturen\.dk|pladsinaturen\.dk|bookenshelter\.dk|book\.naturstyrelsen\.dk|\.dk/.*shelter', re.I)
+BOTH = re.compile(r'c[aá]mping|campsite|camper|ställpl|stellpl|leirintä|parkering', re.I)
+def primitive(r):
+    g = r[4]; n = r[3] or ''
+    return r[2] > 50 and not BOTH.search(n) and 'yes' not in (g.get('motorhome'), g.get('caravans')) and bool(PRIMITIVE.search(n) or PRIMWEB.search(g.get('website', '')))
 SHUT = re.compile(r'(?:Mo-Su )?(0[5-9]):\d\d-(1[6-9]|2[0-3]):\d\d')
 
 # An unnamed campsite on the map is mostly a clearing by a trail or a lake. These words in its description say who it is for.
@@ -354,13 +363,14 @@ def tidy(r):
     """Fix fields any record can carry: unreadable check dates go, a web address used as the name moves to website, and a
     tent pitch or a car park closed at night never looks like a night for a van."""
     g = r[4] if len(r) > 4 and isinstance(r[4], dict) else None
-    if g:
+    if g is not None:
         for k in ('check_date', 'survey:date'):
             if k in g:
                 v = iso(g[k])
                 if v and v <= TODAY: g[k] = v
                 else: del g[k]
         if r[0] == 'camp' and TENTS.search(r[3] or g.get('_at') or ''): g['tents'] = 'only'
+        if r[0] in ('camp', 'mh') and primitive(r): r[0] = 'camp'; g['tents'] = 'only'
         if bare(r) and FORTENT.search(g.get('description', '')) and not BYCAR.search(g['description']): g['tents'] = 'only'
         if r[0] == 'mh' and not r[3] and not g.get('website') and g.get('fee') != 'yes' and SHUT.fullmatch(g.get('opening_hours', '')): g['overnight'] = 'no'
     if re.match(r'https?://', r[3] or ''):
