@@ -14,6 +14,7 @@ StillI18n({
     "Check in": "Checka in",
     "Add a missing spot": "Lägg till en plats som saknas",
     "Help on the road": "Hjälp på vägen",
+    "Chase the sun": "Jaga solen",
     "What to show": "Vad som visas",
     "Map": "Karta",
     "Plan a trip": "Planera en resa",

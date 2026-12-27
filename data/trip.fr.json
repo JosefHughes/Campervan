@@ -454,5 +454,19 @@
 "A newer browser can.": "Un navigateur plus récent le peut.",
 "The first picture of your video": "La première image de ta vidéo",
 "Your video": "Ta vidéo",
-"Plan your own trip, free": "Prépare ton voyage, gratuitement"
+"Plan your own trip, free": "Prépare ton voyage, gratuitement",
+"Each day goes to the sunniest place within that day's drive. The forecast reaches # days ahead.": "Chaque jour mène au lieu le plus ensoleillé à portée de la route du jour. La prévision va jusqu'à # jours.",
+"The sun forecast could not be loaded. Try again with signal.": "Impossible de charger la prévision d'ensoleillement. Réessaie avec du réseau.",
+"The forecast does not reach that far yet. Plan this trip from": "La prévision ne va pas encore si loin. Planifie ce voyage à partir du",
+"No forecast for this day yet. It comes on": "Pas encore de prévision pour ce jour. Elle arrive le",
+"#% chance of a sunny day": "#% de chances d'une journée ensoleillée",
+"# cm snow": "# cm de neige",
+"# h of sun": "# h de soleil",
+"# h more than staying where you start": "# h de plus qu'en restant au départ",
+"Faint days are an early hint. The forecast firms up as they come closer.": "Les jours pâles sont une première indication. La prévision s'affine à leur approche.",
+"The forecast has changed.": "La prévision a changé.",
+"Another way through the days ahead gets more sun.": "Un autre chemin pour les jours à venir donne plus de soleil.",
+"Follow the sun": "Suivre le soleil",
+"A sight, a town or a friend's address. The rest still follows the sun.": "Un site, une ville ou l'adresse d'un ami. Le reste suit toujours le soleil.",
+"Chosen for the sun. Forecast:": "Choisis pour le soleil. Prévision :"
 }
