@@ -259,7 +259,15 @@ SAME = [(62.5268, 7.7076, 62.5182, 7.6912),   # Trollstigen Resort, at its addre
     (55.5937, 12.9320, 55.5960, 12.9327),   # Lagunen, Malmö
     (59.4381, 17.9918, 59.4366, 17.9717),   # Rösjöbaden, Sollentuna
     (61.2483, 17.1959, 61.2573, 17.1640),   # Stenö, Söderhamn
-    (69.6483, 19.0165, 69.6479, 19.0107), (58.5317, 5.7729, 58.5301, 5.7752)]   # Tromsø Lodge & Camping; Ogna Camping
+    (69.6483, 19.0165, 69.6479, 19.0107), (58.5317, 5.7729, 58.5301, 5.7752),   # Tromsø Lodge & Camping; Ogna Camping
+    # A directory's copy 1 to 140 km from the campsite, which a mapper put in its place or whose own page names it (27 December 2026)
+    (57.4862, 18.1317, 57.4966, 18.1494), (57.4862, 18.1317, 57.6185, 18.2706),   # Tofta, Gotland: Toftavägen 362, by the beach; one copy stood in Visby
+    (58.9481, 16.0291, 58.9764, 16.2172),   # Beckershof, by the lake Tisnaren
+    (57.7071, 12.4627, 57.6538, 12.4951), (59.1857, 15.8942, 59.1368, 15.8095), (57.3956, 15.1686, 57.4055, 15.1807),   # Hindås, Fiskeboda, Kettilsås
+    (59.4946, 5.9002, 59.4967, 5.9872), (66.9869, 14.0426, 67.0349, 14.0272), (62.5333, 9.6265, 62.5922, 9.6849), (61.4921, 6.1219, 61.4293, 5.9457),   # Vikedal, Skaugvoll, Smegarden, Solrenning
+    (54.3878, 10.4207, 54.3460, 10.4565), (57.5971, 21.9654, 56.9594, 24.0039)]   # Stokendörp; Miķeļbāka, whose copy stood by Riga
+# And those tools/copies.py settles by the campsite drawn in OpenStreetMap or the postcode of its address, all over Europe.
+SAME += [tuple(p[1:5]) for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'copies.json')))]
 # Words for a motorhome place: one beside a campsite of the same name is often a cheaper place of its own ('Aire de camping-car de Bonneval').
 PITCH = re.compile(r"st[äe]ll?pl|mobil|womo|husbil|motorhome(?! club)|camper|camping-?cars?\b|autocar|\baires?\b|[áa]rea|sosta|quick|park(ing|pl|ering|stop)|parcheggio|matkailua|service|stop\b|overnight", re.I)
 CLUBS = {'and', 'club', 'holiday', 'holidays', 'leisure', 'static', 'touring', 'campground', 'camp', 'campeggio', 'kemping', 'kemp', 'the', 'ltd', 'swecamp'}
@@ -313,7 +321,7 @@ def onesite(rows, drop):
         drop.add(j); a, b = telling(o[3]), telling(r[3])
         o[0] = 'mh' if o[0] == r[0] == 'mh' or 'mh' in (o[0], r[0]) and PITCH.search(o[3]) and PITCH.search(r[3]) else 'camp'
         if len(o) > 6 and len(r) > 6: o[6] = max(o[6], r[6])
-        if _src(o) == 'ov' and _src(r) in ('osm', 'osmx') and a and b and (a <= b or b <= a) and [math.floor(v) for v in o[1:3]] == [math.floor(v) for v in r[1:3]]:
+        if _src(o) == 'ov' and _src(r) in ('osm', 'osmx') and a and b and (a <= b or b <= a) and metres(o, r) <= 600 and [math.floor(v) for v in o[1:3]] == [math.floor(v) for v in r[1:3]]:
             o[1:3] = r[1:3]; o[5] = 'osm'   # a directory's address is rough: the mapped position, and what was worked out for it, count
             for t in ('_view', '_n', '_wc'):
                 o[4].pop(t, None)
