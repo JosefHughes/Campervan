@@ -47,6 +47,7 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Ålesund bobilparkering', 62.5),   # the parking company's office; its two motorhome car parks, Hjelsetgården and Skjerva, are on the map
     ('Heddøla Rv-park', 59.6),   # only in a business directory; the tourist board names Notodden's two van places and this is neither
     ('Saltstraumen Bru', 67.2),   # a bridge
+    ('Rømø Familie Camping water point', 55.2),   # the campsite's own tap; its motorhome pitches are the place next to it
     ('Topcamp', 59.9), ('Andalnes, Norway', 62.6), ('Stellplatz Mit Feuerstelle Und Seezugang', 59.6),   # a chain's office in Oslo, a town, and a traveller's own pin at Notodden with no site, phone or name
     ('Rydsnäs Camping', 57.8),   # the map says it seems to have closed down; the harbour's pitches 370 m away are open
     # Pinned on an Alpine pass or up its road, but elsewhere (the campsite itself is on the map): in Auer, above Arêches, in Antholz and La Martinière; the refuge is a hut by a lake no road reaches.

@@ -53,6 +53,24 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     await loadAround(58.6961, 13.111, 1); return [...o, [...POI.values()].some(p => /^Naven/.test(p.n))];
   });
   check(lake.join() === 'Naturum Tåkern,yes,no,Naturum Tåkern,yes,no,false', 'Tåkern offers its free night with toilets first, summer and winter, and Naven is gone: ' + lake);
+  // Places can be compared (issue #314): every row shows, in one order, all that the place's own page says is there, its price where the page has one,
+  // no name is cut, and what could spoil the night is never left out for lack of room. The best bet says the signs in words.
+  const rows = await page.evaluate(async () => {
+    const o = { rows: 0, signs: 0, miss: [], cut: [], order: [], fee: [], quiet: [] }, ORDER = ['Toilets', 'Power', 'Water', 'Showers', 'Dump'], box = document.createElement('div');
+    for (const m of [0, 6]) for (const [lat, lon] of [[63.1482, 12.9643], [58.39, 13.85], [55.1454, 8.4936], [62.1, 7.2]]) {
+      Date.prototype.getMonth = () => m; await openTonight({ lat, lon });
+      for (const b of document.querySelectorAll('#pick .pk, #sheet .list .night')) {
+        const p = getPoi(b.dataset.k), says = [...b.querySelectorAll('.kit > span')].map(x => x.textContent), name = b.querySelector('b'), who = p.n || p.k, [f, , a] = feeInfo(p); o.rows++; o.signs += says.length;
+        box.innerHTML = basics(p); for (const x of box.querySelectorAll('.yes')) if (!says.includes(x.textContent.trim())) o.miss.push(who + ' ' + x.textContent);
+        if (name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 3) o.cut.push(who);
+        if (says.join() !== ORDER.filter(x => says.includes(x)).join()) o.order.push(who);
+        if (!!f !== !!b.querySelector('.fee')?.textContent) o.fee.push(who + ' ' + f);
+        if ((closedNow(p) || openIn(p) === -1) && !/closed/.test(b.querySelector('.notes')?.textContent)) o.quiet.push(who);
+      }
+    }
+    Date.prototype.getMonth = () => 0; const w = document.querySelector('#pick .kit span span'); o.words = !w || w.getBoundingClientRect().width > 10; return o;
+  });
+  check(rows.rows > 300 && rows.signs > 300 && rows.words && ['miss', 'cut', 'order', 'fee', 'quiet'].every(k => !rows[k].length), `${rows.rows} rows at four places, winter and summer, can be compared: ` + JSON.stringify(rows).slice(0, 400));
   // A photo of the place itself (tools/photos_pick.json) stands on the best bet instead of the sight's, and on its page with its photographer; a place without one shows none.
   const pics = await page.evaluate(async () => {
     const shown = async sel => { const i = document.querySelector(sel); return i && await i.decode().then(() => i.naturalWidth > 0, () => false); };
