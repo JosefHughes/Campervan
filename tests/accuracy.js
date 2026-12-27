@@ -43,6 +43,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (/(danmark|sverige|norge|denmark|sweden|norway):? *(\d|sek|dkk|nok)/i.test(g._web?.pq)) fail(`${f}: ${name} says a chain's price for a whole country is its own: ${g._web.pq}`);
     if (g._list) { n.list++; if (!(DATE.test(g._list.t) && g._list.t <= TODAY && g._list.w && /^https:/.test(g._list.u) && (t === 'mh' || t === 'camp') && g._list.has.every(k => g[k]) && (!g._list.wc || g._list.q && g.toilets === 'yes' && g._list.wc.every(d => d >= 101 && d <= 1231)))) fail(`${f}: ${name} listing incomplete`); }
     // Put right by hand in December 2026: it costs 150 SEK though the map said free, and "open all year" was said of another First Camp.
+    if (g._list && g.phone && g.phone[0] !== '+') fail(`${f}: the number of ${name}, ${g.phone}, can't be called from abroad`);
     if (name === 'Vistorps hamn' && !(g.fee === 'yes' && g.charge === '150 SEK') || name === 'First Camp Vadstena' && ((g._web || {}).all || (g._list || {}).all)) fail(`${f}: ${name} has its old wrong answer back`);
     // Flåm's motorhome car park shuts at 22:00: signed for motorhomes and paid, but no place for a night.
     if (t === 'mh' && !name && !g.website && g.motorhome === 'designated' && /^(Mo-Su )?0[5-9]:\d\d-(1[6-9]|2[0-3]):\d\d$/.test(g.opening_hours) && g.overnight !== 'no') fail(`${f}: the motorhome car park at ${lat},${lon} is open ${g.opening_hours} only, yet does not say no night`);

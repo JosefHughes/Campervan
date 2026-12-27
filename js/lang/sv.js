@@ -229,6 +229,7 @@ StillI18n({
     "No place matches every filter. Turn one off:": "Ingen plats matchar alla filter. Stäng av ett:",
     "# more are hidden because their length or height limit is below your vehicle.": "# till är dolda eftersom deras längd- eller höjdgräns är lägre än ditt fordon.",
     "In danger or hurt?": "I fara eller skadad?",
+    "Call": "Ring",
     "Call #": "Ring #",
     "All filters": "Alla filter",
     // sentences with any country name (%)

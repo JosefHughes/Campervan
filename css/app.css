@@ -145,7 +145,7 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 .stay i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 14px/1 var(--fh);color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}.stay i svg{width:15px;height:15px}
 .stay li+li{border-top:1px solid var(--hair)}
 .basics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:8px 2px}.stay .basics li{--c:var(--mute);display:grid;justify-items:center;align-content:start;gap:3px;border:0;font-size:12px;line-height:1.15;text-align:center;color:var(--mute);overflow-wrap:anywhere}.stay .basics .yes{--c:var(--good);color:var(--ink);font-weight:600}
-@media(max-width:340px){.stay b{font-size:15px;line-height:1.2}.stay{margin-top:8px}.stay .basics{padding:5px 2px}.stay+.btn.wide{padding:11px}}
+@media(max-width:340px){.stay b{font-size:15px;line-height:1.2}.stay{margin-top:8px}.stay .basics{padding:5px 2px}.stay+.go .btn{padding:11px}}
 .facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .facts span{font-size:13px;padding:4px 11px;border-radius:99px;background:var(--deep);border:1px solid var(--hair)}
 .facts span span{padding:0;border:0;background:none;font-size:inherit}
@@ -285,7 +285,7 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 .acts4{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:10px}
 .acts4 button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:62px;padding:8px 2px;border-radius:16px;background:var(--panel2);font-size:13px;font-weight:600;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 .acts4 svg{width:22px;height:22px;color:var(--gold)}
-.sheet>.btn.wide{margin-top:14px}
+.sheet>.btn.wide,.go{margin-top:14px}.go{align-items:stretch}.go .wide{flex:1 1 0;width:auto;margin:0;min-width:max-content}
 .step1{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--panel2)}.step1 svg{width:20px;height:20px}.step1:nth-last-child(2) svg{transform:rotate(180deg)}.step1:disabled{opacity:.35}
 .top:has(.step1) .x{margin-left:0}
 .shot.own .cap{padding:28px 14px 10px;background:linear-gradient(#0a171b00,#0a171bcc)}
