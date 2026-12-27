@@ -154,6 +154,7 @@ const looks = page => page.evaluate(() => {
   for (const el of document.querySelectorAll('body *:not(.maplibregl-map *)')) {
     if (!seen(el) || !el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())) continue;
     const s = getComputedStyle(el);
+    if (s.clipPath === 'inset(50%)' && el.clientWidth <= 1) continue; // words for a screen reader only, beside a sign (.kit in css/app.css)
     if (s.textOverflow === 'ellipsis' || s.overflow === 'visible' && s.overflowX === 'visible') continue;
     if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2 && s.overflowY === 'hidden') out.push(`text cut off "${el.innerText.trim().slice(0, 40)}"`);
   }

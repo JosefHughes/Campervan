@@ -56,12 +56,12 @@ async function openMove(k) {
   if (min) list = list.map((x, i) => ({...x, min: min[i]})).filter(x => x.min != null).sort((a, b) => a.min + a.extra - b.min - b.extra);
   if (seq !== mvseq || !$('mLoad')) return; // closed, or asked again
   const [first, ...rest] = list.slice(0, 4), far = x => x.min ? `${x.min} min drive` : kmTxt(x.d), go = p => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
-  const said = x => `${TIERCHIP(x.p)} · <span>${esc(C.TYPES[x.p.t].label)}</span>${x.late ? ' · <span>reception may be closed now</span>' : ''}${[{free: 'free', paid: 'paid'}[feeInfo(x.p)[0]], x.p.t !== 'camp' && hasWc(x.p.g || {}) && 'toilets'].filter(Boolean).map(f => ` · <span>${f}</span>`).join('')}`, why = first && overnightInfo(first.p);
+  const late = x => x.late ? '<span class="heed">reception may be closed now</span>' : '', why = first && nightSay(first.p);
   openSheet(`<h2>Asked to move?</h2><p class="small muted" style="margin:4px 0 0"><span>Stay calm and friendly. These are the nearest places to try.</span>${list.slice(0, 4).some(x => tierOf(x.p)[0] === 'unchecked') ? ' <span>Unchecked means no night confirmed there lately. Read the signs.</span>' : ''}</p>
-    ${first ? `<div class="card pick" id="mPick"><p class="small"><b>Best place to go now</b></p><button class="pk" data-k="${esc(first.p.k)}"><b>${nameHtml(first.p)}</b><small><span class="km">${far(first)}</span> · ${said(first)}</small></button>
-      <p class="small" style="margin-bottom:10px"><b>${OVN[why[0]][0]}</b> <span class="muted">${why[1].map(x => `<span${/^\(.+\),?$/.test(x) ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ')}</span></p>
+    ${first ? `<div class="card pick" id="mPick"><p class="small"><b>Best place to go now</b></p><button class="pk" data-k="${esc(first.p.k)}"><b>${nameHtml(first.p)}</b><small><span class="km">${far(first)}</span> · ${kindLine(first.p)}</small>${ansLine(first.p, late(first))}</button>
+      <p class="small" style="margin-bottom:10px"><b>${why[0]}</b> <span class="muted">${pieces(why[2])}</span></p>
       <div class="row"><a class="btn" id="mGo" href="${go(first.p)}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(first.p.k)}">Details</button></div></div>
-    <ul class="list">${rest.map(x => `<li><button data-k="${esc(x.p.k)}">${typeIcon(x.p.t)}<span><b>${nameHtml(x.p)}</b><small>${said(x)}</small></span><span class="km">${far(x)}</span></button></li>`).join('')}</ul>`
+    <ul class="list">${rest.map(x => nightItem(x.p, far(x), {notes: late(x)})).join('')}</ul>`
     : '<p>No place within 80 km where we can say a night is likely.</p>'}
     <p class="small" style="margin:14px 0 0"><b>Had a drink, or too tired?</b> <span>Do not drive. Say so, and ask to stay until morning.</span></p>
     ${p ? `<div class="card ask" id="mWarn"><p><b>Warn the next van</b><br><span class="small muted">Who asked you to move? Shared with the date, never where you go next.</span></p><div class="seg">${KWHO.map(([w, l]) => `<button data-who="${w}">${l}</button>`).join('')}</div></div>` : ''}

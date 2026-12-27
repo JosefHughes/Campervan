@@ -96,11 +96,25 @@ function sightNear(p) {
 }
 // Toilets, water, power and emptying: what is there first, then what is not, then what nobody has said yet.
 const BASICS = [['Toilets', 'toilets'], ['Water', 'drinking_water'], ['Power', 'power_supply'], ['Dump', 'sanitary_dump_station']];
-function basics(p) {
+const SHOWER = ['Showers', 'shower'], KITI = {toilets: 'wc', power_supply: 'ev', drinking_water: 'water', sanitary_dump_station: 'dump'}; // the map pins' own glyphs
+// What is known of each at a place: [label, 0 there is / 1 there is none / 2 nobody has said, true while its toilets are shut for winter].
+function kitOf(p, kit = BASICS) {
   const g = p.g || {}, seen = new Set([...S.reports[p.k] || [], ...recentRs(p).filter(r => !flagged(r.id))].flatMap(r => r.has || []));
-  const cell = ([l, k]) => { const off = k === 'toilets' && inCut(wcCut(g)), v = off || g[k], s = seen.has(l) || tagSays(v) || k === 'toilets' && hasWc(g) ? 0 : tagSays(v) === 0 || off ? 1 : 2; return [s, `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${off && s ? 'Toilets closed for winter' : l}</span></li>`]; };
-  return `<ul class="basics">${BASICS.map(cell).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>`;
+  return kit.map(([l, k]) => { const off = k === 'toilets' && inCut(wcCut(g)), v = off || g[k]; return [l, seen.has(l) || tagSays(v) || k === 'toilets' && hasWc(g) ? 0 : tagSays(v) === 0 || off ? 1 : 2, off, k]; });
 }
+const basics = p => `<ul class="basics">${kitOf(p).sort((a, b) => a[1] - b[1]).map(([l, s, off]) => `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${off && s ? 'Toilets closed for winter' : l}</span></li>`).join('')}</ul>`;
+// The same as signs, always in this order, for comparing places: with words on the best bet, which so explains the signs in the rows below it.
+const kitSigns = p => { const on = kitOf(p, [BASICS[0], BASICS[2], BASICS[1], SHOWER, BASICS[3]]).filter(x => !x[1]); return !on.length ? '' : `<span class="kit">${on.map(([l, , , k]) => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${C.TYPES[KITI[k]]?.icon || 'M4 21V7.5a4 4 0 0 1 8 0V9M7 13a5 4 0 0 1 10 0zM8 17l-.7 3M12 17v3M16 17l.7 3'}"/></svg><span>${l}</span></span>`).join('')}</span>`; };
+// What a night costs, in one or two words, or '' where nobody has said.
+const feeTag = p => { const [f, s, a, q, vol] = feeInfo(p); return vol ? '<span>Voluntary fee</span>' : q ? webFee(p.g._web).map(x => `<span>${x}</span>`).join(' ') : SITE.has(s[0]) && askFee(p.g) ? `<span>${esc(a[0])}</span>` : f && `<span${f === 'free' ? ' class="free"' : ''}>${f === 'free' ? 'Free' : 'Paid'}</span>`; };
+const SITE = new Set(['Its own website, checked', 'Listed by']); // sources whose price is an amount we can compare; a traveller's own answer goes before them
+const noteLine = notes => notes && `<small class="notes">${notes}</small>`;
+// All of it on a card, below its name.
+const ansLine = (p, notes) => { const fee = feeTag(p); return `<span class="ans">${fee && `<span class="fee">${fee}</span>`}${kitSigns(p)}${noteLine(notes)}</span>`; };
+// A place in any list of nights, each answer always at the same spot: its name and how far, how sure we are and what it costs, what is there, then notes.
+const nightItem = (p, far, {attr = 'data-k', lead = '', notes = ''} = {}) => `<li><button class="night" ${attr}="${esc(p.k)}">${picId(p) ? `<i class="ti"><img src="data/photos/${picId(p)}.webp" alt="" loading="lazy" decoding="async"></i>` : typeIcon(p.t)}<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><span class="km">${far}</span><small>${lead && `<span>${lead}</span> · `}${kindLine(p)}</small><span class="fee">${feeTag(p)}</span><span class="has">${kitSigns(p)}${noteLine(notes)}</span></button></li>`;
+// A place with no name of its own is titled by its type, so this line doesn't say it again.
+const kindLine = p => TIERCHIP(p) + (p.n ? ` · <span>${esc(C.TYPES[p.t].label)}</span>` : '');
 // What a tag of the map says in plain words: 1 there is, 0 there is none, else nobody can tell and the page says nothing (never the tag's own value).
 const SAYS = /^(y|yes\b.*|0?\.?[1-9].*|cee.*|hot|warm|cold|indoor|outdoor|wlan|wired|terminal|customers?|designated|public|permissive|allowed|only|leashed|unleashed|unisex|flush|pitlatrine|outhouse|treated|mineral|fountain|water_tap|refill|pump|campfire|firepit)$/;
 const tagSays = v => SAYS.test(v || '') ? 1 : /^(no|none|unsafe|legal:no)$/.test(v || '') ? 0 : null;

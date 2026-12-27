@@ -301,12 +301,11 @@ async function planRoute(st) {
   // Weather and sunset for every night, in one free call.
   const off = Math.max(0, Math.round((Date.parse(st.start || today()) - Date.parse(today())) / 864e5));
   let wx = null; if (off + 1 <= 16) wx = (await StillWx.daily(stops.map(x => x.pt), Math.min(16, off + days))).map(d => d && {daily: d});
-  const item = (p, sub, off) => `<li><button data-k="${esc(p.k)}">${typeIcon(p.t)}<span><b>${nameHtml(p)}</b><small>${sub} · <span>${kmTxt(off)} off</span></small></span></button></li>`;
   const lit = stops.map((x, i) => { const date = addDays(st.start || today(), i); return [[{h: x.hrs}], date, x.pt, i ? 0 : hoursLeft(date, st.from)]; });
   const rows = stops.map((x, i) => {
     const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j]} : null;
     const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
-    const row = (o, j) => item(o.p, `<span>${j ? 'Alternative' : 'Best pick'}</span> · <span>${esc(C.TYPES[o.p.t].label)}</span>${overnightOf(o.p) === 'yes' ? ' · <span>overnight OK</span>' : ''}${o.p.g?.fee === 'no' ? ' · <span>free</span>' : ''}`, o.off), last = i === days - 1;
+    const row = (o, j) => nightItem(o.p, `<span>${kmTxt(o.off)} off</span>`, {lead: j ? 'Alternative' : 'Best pick', notes: overnightOf(o.p) === 'yes' ? '<span>overnight OK</span>' : ''}), last = i === days - 1;
     return `<section class="day"><h3>${last ? 'Arrive' : 'Night ' + (i + 1)}</h3>
       <p class="small muted" style="margin:0"><span>${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</span>${w ? ` · <span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>` : ''}</p>
       ${lightRow(dayByLight(...lit[i]), 'sky' + i)}
@@ -434,7 +433,6 @@ function nightsNear(pt, mon) {
 // A night the traveller picked holds for that stretch of the trip, whatever else changes.
 const nightKey = pt => pt.id || pt.lat.toFixed(1) + ',' + pt.lon.toFixed(1);
 const nightFor = (st, pt, mon) => { const k = st.nights?.[nightKey(pt)]; return k && getPoi(k) || nightsNear(pt, mon)[0] || null; };
-const nightRow = (p, pt, attr = 'data-k') => `<li><button ${attr}="${esc(p.k)}">${typeIcon(p.t)}<span><b>${nameHtml(p)}</b><small><span>${esc(C.TYPES[p.t].label)}</span> · <span>${kmTxt(hav(pt, p))} away</span>${feeInfo(p)[0] === 'free' ? ' · <span>free</span>' : ''}${hasWc(p.g || {}) ? ' · <span>toilets</span>' : ''}</small></span></button></li>`;
 // The best tour for the days, on roads and short ferries. Long crossings stay out unless turned on: a leg that needs one is
 // struck off and the tour built again. tour is undefined when even the way there needs one.
 async function pickTour(from, end, n, dh, likes, mon, wet, lf, own = {}) {
@@ -523,7 +521,7 @@ async function planDays(st, how = st.pick ? '' : 'new') {
       <p class="small muted" style="margin:0">${d.km >= 5 ? `<span>${fmt(d.km)} km, about ${d.dh.toFixed(1)} h driving</span>` : '<span>No driving</span>'}${skyTxt ? ' · ' + skyTxt : ''}</p>${light}${boats.map(ferryNote).join('')}
       ${again.length && !light ? `<p class="small" style="margin:6px 0 0"><span>More time at</span> ${again.map(L => `<b translate="no">${esc(shortName(L))}</b>`).join(', ')}</p>` : ''}
       ${fresh.map(L => stopCard(st, L, mon)).join('')}
-      <div data-low="${i}"></div><div data-fill="${i}"></div>${last ? one && !st.to.home ? `<p class="small muted" style="margin:6px 0 0">${short ? `<span>As far as ${n} days take you towards</span> <b translate="no">${esc(st.to.name)}</b>` : `<span>Arrive in</span> <b translate="no">${esc(st.to.name)}</b>`}</p>` : `<p class="small muted" style="margin:6px 0 0">${short ? 'These days do not reach home. Give the trip more days.' : 'Back where you started.'}</p>` : night ? `<p class="small muted" style="margin:6px 0 0">${d.near ? `Sleep near <b translate="no">${esc(d.near.name)}</b>` : 'Sleep on the way'}</p><ul class="list">${nightRow(night, nights[i])}</ul><div data-fill="${i}" data-after></div>` : '<p class="small muted" style="margin:6px 0 0">No sleep spot within 15 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.</p>'}
+      <div data-low="${i}"></div><div data-fill="${i}"></div>${last ? one && !st.to.home ? `<p class="small muted" style="margin:6px 0 0">${short ? `<span>As far as ${n} days take you towards</span> <b translate="no">${esc(st.to.name)}</b>` : `<span>Arrive in</span> <b translate="no">${esc(st.to.name)}</b>`}</p>` : `<p class="small muted" style="margin:6px 0 0">${short ? 'These days do not reach home. Give the trip more days.' : 'Back where you started.'}</p>` : night ? `<p class="small muted" style="margin:6px 0 0">${d.near ? `Sleep near <b translate="no">${esc(d.near.name)}</b>` : 'Sleep on the way'}</p><ul class="list">${nightItem(night, `<span>${kmTxt(hav(nights[i], night))} away</span>`)}</ul><div data-fill="${i}" data-after></div>` : '<p class="small muted" style="margin:6px 0 0">No sleep spot within 15 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.</p>'}
       <div class="row" style="margin-top:10px">${dayLink(d, i, st.past || 0, last ? end : night || nights[i])}${night ? `<button class="btn alt small" data-night="${i}">Other nights here</button>` : ''}</div></section>`;
   });
   st.stops = spots.filter(Boolean).map(p => p.k); sentTo(st.stops); st.nightAt = nights; st.line = rt.exact ? {coords: rt.coords, at: [...stops, ...nights, ...spots.filter(Boolean)]} : null; st.gone = gone; st.drawn = today();

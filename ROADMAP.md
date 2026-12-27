@@ -13,6 +13,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] Places to sleep can be compared at a glance: every list of nights shows price, toilets, power, water, showers and emptying at the same spot in every row, warnings in yellow, and no name is cut (nightItem() in js/spot.js)
 - [x] Closed in winter, said before the drive: Trondheim's motorhome parking at Dora (April to October) and Kjerag Lysebotn Camping (7 May to 14 October) in Norway, Midttun by Bergen open all year; 40 Norwegian answers read a second time on the places' own pages, none wrong (tools/listed.json)
 - [x] Swedish motorhome places, last slice: 40 more read on their own or their town's page (Göta kanal's pitches open all year, Bergs slussar 280 SEK, Dalsland's harbours 200 SEK, Stugsund, Huskvarna, Vadstena, Halmstad, Eksjö), 17 of them new on the map (tools/listed.json)
 - [x] Motorhome places in and around Västervik from the town's own lists: Welux, Loftahammar's marina and golf club added, Blankaholm's and Helgenäs' price or facilities known, Sågen (built over) gone, Skeppsbron and Barlastudden closed until May 2027 instead of open; price or season at six more in Sweden (Nysäter, Höganäs, Påskallavik, Kurjoviken, Gislaved, Gamleby), Högsby and Båstad harbour added (tools/listed.json)
