@@ -66,6 +66,7 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     # year with a waiting list (none for a night), and Tuddal Camping pinned a second time up the mountain.
     ('Æra', 69.8), ('Kongsberg Caravan', 59.6), ('Kongsberg Caravan', 59.7), ('Kvernavollen Camping - Kvamskogen', 60.4), ('Tuddal', 59.8),
     ('CPH Autocamp', 55.6), ('GlampCamp.dk', 55.7),   # Denmark, 27 December 2026: Copenhagen's says "LUKKET" on its own page; the other lets only its own tents and lean-tos
+    ('First Camp Löttorp - Öland', 57.2),   # "driver vi inte längre", says First Camp (December 2026), and nobody else is known to
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
 UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 56.1), ('Börjessongården stugby', 56.2), ('Snärjeskogen', 56.2), ('Ant City', 57.0),
@@ -215,7 +216,8 @@ def _id(n): return {w.rstrip('s') for w in _words(n) - KIND}
 def _words(n): return {w for w in re.split(r"[\s\-'’,.()/]+", (n or '').lower()) if len(w) > 2 and w not in GENERIC}
 
 # One campsite the rule in onesite() can't see, read by hand on 25 December 2026: the place kept, then the other entry (latitude, longitude).
-SAME = [(62.5268, 7.7076, 62.5182, 7.6912),   # Trollstigen Resort, at its address and in the forest above
+SAME = [(56.1822, 12.5582, 56.1746, 12.5605),   # Lerbergets Camping, and as the First Camp it no longer is
+    (62.5268, 7.7076, 62.5182, 7.6912),   # Trollstigen Resort, at its address and in the forest above
     (65.0218, 20.1471, 65.0213, 20.1463),   # Österjörn
     (57.2384, 17.0694, 57.2369, 17.0574),   # Böda Hamns Camping
     (66.4831, 16.7789, 66.4848, 16.7643),   # Tjärnberg Stugby & Värdshus

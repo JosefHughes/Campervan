@@ -38,6 +38,9 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (g._foot && (t !== 'camp' || g._foot < 300 || g._list || g._reg || ['yes', 'designated'].includes(g.motorhome) || g.caravans === 'yes')) fail(`${f}: ${name} is said to have no road, yet takes vans`);
     if (g._ask && !(t === 'camp' && DATE.test(g._ask.t) && g._ask.t <= TODAY && (!g._ask.u || /^https:/.test(g._ask.u)))) fail(`${f}: ${name} has a wrong note that we looked for its season`);
     if (g._book && !(t === 'camp' && DATE.test(g._book.t) && g._book.t <= TODAY && /^https:/.test(g._book.u) && g.fee !== 'no')) fail(`${f}: ${name} has a wrong note that its price shows when you book`);
+    // First Camp's pass (issue #300) is a member's price: it never stands as a place's own, and two of its campsites and those run by others do not take it.
+    if (g._pass) { n.pass = (n.pass || 0) + 1; if (!/^(275 SEK|275 NOK|195 DKK)$/.test(g._pass) || /sommarland$|beitost|krono/i.test(name) && !/^Sunne /.test(name)) fail(`${f}: ${name} has a wrong pass price ${g._pass}`); }
+    if (/(danmark|sverige|norge|denmark|sweden|norway):? *(\d|sek|dkk|nok)/i.test(g._web?.pq)) fail(`${f}: ${name} says a chain's price for a whole country is its own: ${g._web.pq}`);
     if (g._list) { n.list++; if (!(DATE.test(g._list.t) && g._list.t <= TODAY && g._list.w && /^https:/.test(g._list.u) && (t === 'mh' || t === 'camp') && g._list.has.every(k => g[k]) && (!g._list.wc || g._list.q && g.toilets === 'yes' && g._list.wc.every(d => d >= 101 && d <= 1231)))) fail(`${f}: ${name} listing incomplete`); }
     // Put right by hand in December 2026: it costs 150 SEK though the map said free, and "open all year" was said of another First Camp.
     if (name === 'Vistorps hamn' && !(g.fee === 'yes' && g.charge === '150 SEK') || name === 'First Camp Vadstena' && ((g._web || {}).all || (g._list || {}).all)) fail(`${f}: ${name} has its old wrong answer back`);
@@ -56,6 +59,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     sleep.push({t, lon, lat, name, g});
   }
 }
+if (n.pass !== 64) fail(`${n.pass} campsites take First Camp's pass, not 64: run python3 tools/listed.py, then tools/clean_places.py`);
 if (n.at < 700) fail(`only ${n.at} unnamed places say their road, lake or street (747 on 27 December 2026, fewer as places get their real names): run python3 tools/near_names.py after a job that rebuilds places`);
 // One campsite at two points (issue #318): the same name and website over 600 m apart sends a van to the wrong place. None is left in the Nordic countries;
 // elsewhere what remains are chains, namesakes and pairs no sign settles (tools/copies.py prints them).

@@ -178,16 +178,23 @@ const siteOf = g => g.website && !g._gone ? (/^https?:\/\//.test(g.website) ? g.
 const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
 const mark = (col, say) => `<i ${say ? `role="img" aria-label="${say}"` : 'aria-hidden="true"'}>${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i>`;
 // One answer: [answer, colour, source, quote, links]. The answer is always on screen; a tap opens where it comes from.
-function answer(a, col, src, q, more) {
-  const why = `${src[0] === 'Not known yet' ? '' : `<span class="muted">${pieces(src)}</span>`}${q ? `<span translate="no">"${esc(q)}"</span>` : ''}${more ? `<span>${more}</span>` : ''}`;
-  const top = `${mark(col)}<b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}</b>`;
+function answer(a, col, src, q, more, sub) {
+  const why = `${src[0] === 'Not known yet' ? '' : `<span class="muted">${pieces(src)}</span>`}${q ? `<span translate="no">"${esc(q)}"</span>` : ''}${[more].flat().map(x => x ? `<span>${x}</span>` : '').join('')}`;
+  const top = `${mark(col)}<b>${[a].flat().map(x => `<span>${esc(x)}</span>`).join(' ')}${sub ? `<small>${sub}</small>` : ''}</b>`;
   return `<li style="--c:${col}">${why ? `<details><summary>${top}</summary><div class="small">${why}</div></details>` : `<div>${top}</div>`}</li>`;
+}
+// First Camp's motorhome pass (read twice on its page, December 2026): one price a night (tag _pass, tools/listed.json) all year but on these days. A member's
+// price, so it stands below the ordinary one and never counts in the list, the price filter or the ranking. Next year's terms are not known: it then disappears.
+const PASS = {y: 2027, off: [[326, 329], [506, 507], [515, 517], [625, 626], [705, 815]], u: 'https://en.firstcamp.se/motorhome-pitches/camper-card'};
+function passOf(p) {
+  const d = new Date(), day = (d.getMonth() + 1) * 100 + d.getDate(), v = p.g?._pass; if (!v || d.getFullYear() !== PASS.y || PASS.off.some(c => closedIn(c, day)) || closedNow(p)) return [[], ''];
+  return [[`<span>The pass costs 299 SEK a year, for members. Joining is free. Book in First Camp's app.</span> <span>Not valid at Easter, Ascension, Pentecost or Swedish Midsummer, nor from 5 July to 15 August.</span>`, srcLink(PASS.u)], `<span>${esc(v)}</span> <span>with First Camp's motorhome pass</span>`];
 }
 // The first screen of a place to sleep: how sure we are, may I stay, is it open, what does it cost, what is there.
 function stayTop(p) {
-  const stay = answer(...nightSay(p)), [fe, fs, fa, fq, vol] = feeInfo(p), op = openRow(p) ? answer(...openRow(p)) : '', tr = tierOf(p)[0], bk = fe !== 'free' && !fa?.[0] && p.g?._book; // no price on its own pages, only in its booking
+  const stay = answer(...nightSay(p)), [fe, fs, fa, fq, vol] = feeInfo(p), op = openRow(p) ? answer(...openRow(p)) : '', tr = tierOf(p)[0], [more, sub] = passOf(p), bk = fe !== 'free' && !fa?.[0] && p.g?._book; // no price on its own pages, only in its booking
   return `<p class="small" style="margin:2px 0 0;font-weight:600;color:${TIER[tr][1]}"><span>${TIER[tr][0]}</span> <span class="muted" style="font-weight:400">· ${pieces(whoSaid(p))}</span></p>
-    <ul class="stay">${closedNow(p) ? op + stay : stay + op}${bk ? answer('Price: shown when you book', 'var(--ink)', webTxt(bk), bk.q, `<a class="tap" href="${esc(bk.u)}" target="_blank" rel="noopener">Website</a>`) : answer(fe === 'free' ? 'Free' : vol ? ['Voluntary fee', ...fa.filter(Boolean)] : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq)}<li>${basics(p)}</li></ul>`;
+    <ul class="stay">${closedNow(p) ? op + stay : stay + op}${bk ? answer('Price: shown when you book', 'var(--ink)', webTxt(bk), bk.q, [`<a class="tap" href="${esc(bk.u)}" target="_blank" rel="noopener">Website</a>`, ...more], sub) : answer(fe === 'free' ? 'Free' : vol ? ['Voluntary fee', ...fa.filter(Boolean)] : fe === 'paid' ? (fa?.[0] ? ['Paid:', ...fa.filter(Boolean)] : 'Paid') : 'Price: not known yet', fe === 'free' ? 'var(--good)' : fe ? 'var(--ink)' : 'var(--mute)', fs, fq, more, sub)}<li>${basics(p)}</li></ul>`;
 }
 // A town's rule is about its streets and car parks, so a campsite only shows one that covers a whole park.
 const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };

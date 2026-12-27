@@ -6,7 +6,8 @@ also replaces a name that is not the local one; wrong: tags of the map this sour
 {t date read (an entry's own t, else checked), w who lists it, u its page, has: the tags that came from it, all: 1, open: [first, last month] or shut: the month it reopens,
 own: 1, wc: [first, last day the toilets are closed for winter] and q: the page's words on it}. Campsites under `silent` ([lat, lon, page or '']) were looked up by hand and nothing says when they are open: tag
 _ask: {t date, u page}, until a season turns up. Those under `booking` ([lat, lon, page, its own words if it has them]) print no price for a pitch on
-their own pages and show it in their online booking: tag _book {t, u, q}, until a price turns up. Safe to run again: it first takes back what it gave.
+their own pages and show it in their online booking: tag _book {t, u, q}, until a price turns up. Those under `pass` ([lat, lon, a night's price with it]) take
+First Camp's motorhome pass: tag _pass, the price; its terms are in js/spot.js. Safe to run again: it first takes back what it gave.
 Run after merge_osm.py and before near_names.py and clean_places.py."""
 import json, math, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,12 +16,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def main():
     book = json.load(open(os.path.join(ROOT, 'tools/listed.json'))); tiles, before, had, added, named = {}, {}, {}, 0, 0
     path = lambda la, lo: os.path.join(ROOT, 'data/t', f'{math.floor(la)}_{math.floor(lo)}.json')
-    for la, lo in [(e['lat'], e['lon']) for e in book['places']] + [x[:2] for x in book['silent']['at'] + book['booking']['at']]:
+    for la, lo in [(e['lat'], e['lon']) for e in book['places']] + [x[:2] for x in book['silent']['at'] + book['booking']['at'] + book['pass']['at']]:
         f = path(la, lo)
         if f not in tiles: before[f] = open(f).read(); tiles[f] = json.loads(before[f])
     for f, rows in tiles.items():
         for r in rows:
-            g = r[4] if len(r) > 4 and isinstance(r[4], dict) else {}; old = g.pop('_list', None); g.pop('_ask', None); g.pop('_book', None)
+            g = r[4] if len(r) > 4 and isinstance(r[4], dict) else {}; old = g.pop('_list', None); g.pop('_ask', None); g.pop('_book', None); g.pop('_pass', None)
             if not old: continue
             for k in old['has']: g.pop(k, None)
             if r[5] == 'list': had[old['u'], r[3]] = r   # keeps its view, noise and other worked out tags
@@ -47,6 +48,10 @@ def main():
             r = next((r for r in tiles[path(la, lo)] if r[0] == 'camp' and abs(r[2] - la) < 1e-3 and abs(r[1] - lo) < 1e-3), None)
             if r is None: print('no campsite at', la, lo); continue
             r[4][tag] = {'t': book[part]['t'], **({'u': page} if page else {}), **({'q': words[0]} if words else {})}
+    for la, lo, price in book['pass']['at']:
+        r = next((r for r in tiles[path(la, lo)] if r[0] in ('camp', 'mh') and abs(r[2] - la) < 1e-3 and abs(r[1] - lo) < 1e-3), None)
+        if r is None: print('no campsite at', la, lo); continue
+        r[4]['_pass'] = price
     for f, rows in tiles.items():
         new = json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
         if new != before[f]: open(f, 'w').write(new)
