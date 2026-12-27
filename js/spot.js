@@ -59,7 +59,7 @@ function feeInfo(p) {
   const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), [amountTxt(mine.amount)]];
   const rs = recentRs(p).filter(r => r.price === 'free' || r.price === 'paid'); if (rs.length) { const r = newest(rs); return [r.price, byWho([r]), [r.amount]]; }
   const g = p.g || {}, wb = g._web; if (wb?.pr) return ['paid', webTxt(wb), [...webFee(wb), wb.two ? 'a night for two adults' : 'a night', wb.pr[2] && wb.pr[2] < new Date().getFullYear() ? `(${wb.pr[2]})` : ''], wb.pq];
-  const by = g._list?.has.some(k => k === 'fee' || k === 'charge') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee && !/^(unknown|n[oi]\b.*)$/.test(g.fee) || cost(g)) return ['paid', by, [cost(g)], '', +(g.fee === 'donation')];
+  const by = g._list?.has.some(k => k === 'fee' || k === 'charge') ? listTxt(g._list) : edTxt(g); if (g.fee === 'no') return ['free', by]; if (g.fee && !/^(unknown|n[oi]\b.*)$/.test(g.fee) || cost(g)) return ['paid', by, g._list?.two && g._list.has.includes('charge') ? [cost(g), 'a night for two adults'] : [cost(g)], '', +(g.fee === 'donation')];
   if (p.t === 'rest' && g._pub && !g.fee && overnightOf(p) !== 'day') return ['free', ['Rest areas on public roads are free']];
   return ['', ['Not known yet']];
 }

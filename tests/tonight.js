@@ -145,6 +145,13 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     Date.prototype.getMonth = () => 0; return o;
   });
   check(winter.join() === 'false,true,false,true', "Trondheim's Dora and Kjerag Lysebotn are closed in January and open in July: " + winter);
+  // Finland (issue #301): a campsite the association's guide gives a base fee and a fee per person says what two adults pay, and one that shuts between its seasons is open in January, not in May.
+  const finland = await page.evaluate(async () => {
+    const o = []; await loadAround(59.8527, 22.9989, 1); await loadAround(67.607, 24.1452, 1); const [sand, ykkos] = ['Camping Silversand', 'Ylläksen Ykkös Caravan'].map(n => [...POI.values()].find(p => p.n === n));
+    o.push(feeInfo(sand)[2].join(' ')); for (const m of [0, 4]) { Date.prototype.getMonth = () => m; o.push(openIn(ykkos)); }
+    Date.prototype.getMonth = () => 0; await openTonight({ lat: 61.8, lon: 29.32 }); o.push([...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].some(b => getPoi(b.dataset.k).n === 'Punkaharju Resort Camping')); return o;
+  });
+  check(/two adults/.test(finland[0]) && finland[1] === 1 && finland[2] < 1 && finland[3], 'Hanko says what two adults pay, Ylläs is open in January and shut in May, Punkaharju offers its campsite: ' + finland.join(', '));
   // The sea test itself: a strait is across water, a road round a bay or along a coast is not.
   const sea = await page.evaluate(() => [[55.6, 13, 55.6, 12.65], [57.63, 18.3, 57.76, 16.64], [59.6, 10.75, 59.42, 10.48], [37.1, -8.67, 37.12, -8.53], [55.6, 13, 55.573, 12.908], [59.33, 18.06, 59.437, 17.972], [59.33, 18.06, 59.86, 17.64], [58.8737, 11.1355, 58.9134, 11.2036], [56.4689, 12.7075, 56.4236, 12.7225]].map(([a, b, c, d]) => overWater({ lat: a, lon: b }, 100)({ lat: c, lon: d })));
   check(sea.join() === 'true,true,true,false,false,false,false,false,false', 'Kastrup, Gotland and Horten lie across water; Portimão, Sibbarp, Rösjöbaden and Uppsala do not, nor do the campsites by Kosterhavet and Hovs Hallar, two sights on the shore: ' + sea);

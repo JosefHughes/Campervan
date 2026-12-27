@@ -25,8 +25,8 @@ CAMPW = re.compile(r"camp|kamp|kemp|c[aàá]mping|zelt|tält|telt(?!e)|leir|cara
 OTHER = re.compile(r"yayla|\btábor\b|colonie|groepsaccommodatie|gîte|köyü|\bköy\b|mahalle|piknik|picnic|\borman\w*\b|mesire|dinlenme|tesis|şelale|kulesi|alabalık|horgász|fishing|angel(see|teich)|pond\b|horgásztó|\bcommune de|\bstadt |\bgemeinde\b|ayuntamiento|comune di|kommune\b|municipality|scout|pfadfind|spejder|skaut|harcer|gilwell|jugendherberge|youth hostel|schullandheim|leirskole|kulcsosház|apartma|apartman|apartment|pokoje|\bvilla\b|cottage|bungalow\b|chalet|\bhotel\b(?!.*camp)|hostel|b&b|bed and breakfast|guest ?house|pension\b|sauna|pirts|ravintola|restaurant|pizzer|gmbh(?!.*camp)|\bsrl\b|\bltd\b(?!.*camp)|accessoir|zubehör|textile|technik|shop\b|myshopify|olx\.|airbnb|booking\.com|hot ?tub|retreat\b|academy|akademi|академ|activity cent|quads|paintball|golf|stadion|садов|dacha|дача|castle|fort\b|museum|church|kirche|cemetery|watchtower|gözetleme", re.I)
 # A listing that says it is closed (on the map or in a business directory). 'ex-Name' only means it was renamed.
 CLOSED = re.compile(r"\b(geschlossen|closed|fermée?|cerrado|chiuso|stängd|nedlagd?|lukket|suljettu)\b|\bex[ -](campeggio|camping|base)\b", re.I)
-# Camps for groups that book the whole site, by name, operator or website: scouts, guides, youth groups, Norwegian church and school camps.
-GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|cent)|pfadfind|\bpfadi|spejder|speider|skaut|harcer|\bzhp\b|gilwell|escutis|escoteir|escotis|izvi[đd]a[čc]|cserk[eé]sz|\bpartio|[ée]claireu|προσκοπ|jugendzelt|kinderzelt|jungschar|leirst[ae]d\b|leirskole", re.I)
+# Camps for groups that book the whole site, by name, operator or website: scouts, guides, youth groups, Norwegian and Finnish church, school and course camps (leirikeskus).
+GROUPS = re.compile(r"scout(?!scroft)|скаут|girl ?guid|\bguid(e|ing) (camp|cent)|pfadfind|\bpfadi|spejder|speider|skaut|harcer|\bzhp\b|gilwell|escutis|escoteir|escotis|izvi[đd]a[čc]|cserk[eé]sz|\bpartio|[ée]claireu|προσκοπ|jugendzelt|kinderzelt|jungschar|leirst[ae]d\b|leirskole|leirikesk|leirimaja|kurssikesk|seurakun", re.I)
 # Shelters, cabins and toilets on paths that the map calls a rest area; Glaskogen's are numbered lean-tos in a nature reserve.
 # Also petrol stations and their cafés (Huili is Neste's), a car wash, and a rest area that "has ceased".
 HUT = re.compile(r'^(huili|abc|ykköspesä|petrol ofisi|tamoil|opet|agip|distributore ip)\b|lopettanut|^(toalett|toilet|raststuga|gapahuk)\b|(rast|vind)skydd|raststuga\b|hyddan\b|laavu\b|\|.*glaskogen', re.I)
@@ -66,6 +66,8 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     # year with a waiting list (none for a night), and Tuddal Camping pinned a second time up the mountain.
     ('Æra', 69.8), ('Kongsberg Caravan', 59.6), ('Kongsberg Caravan', 59.7), ('Kvernavollen Camping - Kvamskogen', 60.4), ('Tuddal', 59.8),
     ('CPH Autocamp', 55.6), ('GlampCamp.dk', 55.7),   # Denmark, 27 December 2026: Copenhagen's says "LUKKET" on its own page; the other lets only its own tents and lean-tos
+    # Finland, 27 December 2026: pitches by the year only ("vuokraa vaunupaikkoja vuodeksi kerrallaan"), a yard where a caravan club stores caravans, tents hung in trees, a tent in a garden, a firm that lets tents, a campfire place
+    ('Sondby Caravan', 60.3), ('SF-C Espoo matkailuajoneuvojen säilytysalue', 60.2), ('Tentsile Experience - Eco Camping', 60.3), ('Ihana Teltta Mökin Pihalla ⛺️😌', 60.4), ('Dwt-teltat', 60.3), ('Pappilanniemi Campfire Site', 61.1),
     ('First Camp Löttorp - Öland', 57.2),   # "driver vi inte längre", says First Camp (December 2026), and nobody else is known to
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
@@ -269,7 +271,8 @@ SAME = [(56.1822, 12.5582, 56.1746, 12.5605),   # Lerbergets Camping, and as the
     (58.9481, 16.0291, 58.9764, 16.2172),   # Beckershof, by the lake Tisnaren
     (57.7071, 12.4627, 57.6538, 12.4951), (59.1857, 15.8942, 59.1368, 15.8095), (57.3956, 15.1686, 57.4055, 15.1807),   # Hindås, Fiskeboda, Kettilsås
     (59.4946, 5.9002, 59.4967, 5.9872), (66.9869, 14.0426, 67.0349, 14.0272), (62.5333, 9.6265, 62.5922, 9.6849), (61.4921, 6.1219, 61.4293, 5.9457),   # Vikedal, Skaugvoll, Smegarden, Solrenning
-    (54.3878, 10.4207, 54.3460, 10.4565), (57.5971, 21.9654, 56.9594, 24.0039)]   # Stokendörp; Miķeļbāka, whose copy stood by Riga
+    (54.3878, 10.4207, 54.3460, 10.4565), (57.5971, 21.9654, 56.9594, 24.0039),   # Stokendörp; Miķeļbāka, whose copy stood by Riga
+    (65.4687, 29.5221, 65.4677, 29.5185), (65.5853, 28.9060, 65.5828, 28.9001), (66.2722, 29.3794, 66.3042, 29.2370)]   # Karhunkainalo, Kylmäluoma, Juuma
 # And those tools/copies.py settles by the campsite drawn in OpenStreetMap or the postcode of its address, all over Europe.
 SAME += [tuple(p[1:5]) for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'copies.json')))]
 # Words for a motorhome place: one beside a campsite of the same name is often a cheaper place of its own ('Aire de camping-car de Bonneval').
@@ -349,7 +352,7 @@ def iso(v):
 TENTS = re.compile(r'telt(plads|plass|lägret)|tältplats|teltta-?(ilu)?(alue|paikka)|zeltmöglichkeit', re.I)
 # Lean-tos and the simple camps beside them. Denmark's planning guidance (VEJ 9426 of 2 July 2020) says who a primitive overnight site is for: those on foot,
 # bicycle, horse or by boat, and no caravans; these websites book and list only such sites. Their own tag for vans or caravans wins (a harbour with both).
-PRIMITIVE = re.compile(r'shelter|vindskydd|gapahuk|\blaavu\b|lejrplads|primitiv\w* (overnat|telt)|(trekking|biwak)(platz|camp)|bivakzone', re.I)
+PRIMITIVE = re.compile(r'shelter|vindskydd|gapahuk|laavu\b|lejrplads|primitiv\w* (overnat|telt)|(trekking|biwak)(platz|camp)|bivakzone', re.I)
 PRIMWEB = re.compile(r'udinaturen\.dk|pladsinaturen\.dk|bookenshelter\.dk|book\.naturstyrelsen\.dk|\.dk/.*shelter', re.I)
 BOTH = re.compile(r'c[aá]mping|campsite|camper|ställpl|stellpl|leirintä|parkering', re.I)
 def primitive(r):
@@ -441,13 +444,14 @@ def forget(g):
 
 def byhand(g):
     """A place's own page read by hand (own: 1 in tools/listed.json) goes before the website reader's price and season where
-    the two differ: the reader took a chain's price range, a fee before the extra per person, or the weeks with staff."""
+    the two differ: the reader took a chain's price range, a fee before the extra per person, or the weeks with staff. So does a
+    listed price for two adults (two: 1)."""
     l, w = g.get('_list') or {}, g.get('_web')
-    if not w or not l.get('own') or len(w) == 1: return
+    if not w or not (l.get('own') or l.get('two')) or len(w) == 1: return
     m = 'charge' in l['has'] and 'pr' in w and re.match(r'(\d+)(?:–(\d+)|(\+))?', g['charge'])
     if m and w['pr'][:2] != [int(m[1]), 0 if m[3] else int(m[2] or m[1])]:
         for k in ('pr', 'pq', 'cu', 'two', 'full'): w.pop(k, None)
-    if any(k in l and l[k] != w.get(k) for k in ('all', 'open', 'shut')):
+    if l.get('own') and any(k in l and l[k] != w.get(k) for k in ('all', 'open', 'shut')):
         for k in ('all', 'open', 'shut', 'oq'): w.pop(k, None)
     if len(w) == 1: del g['_web']   # nothing but its date left
 
