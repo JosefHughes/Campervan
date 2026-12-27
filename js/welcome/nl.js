@@ -14,6 +14,7 @@ StillI18n({
     "Check in": "Inchecken",
     "Add a missing spot": "Ontbrekende plek toevoegen",
     "Help on the road": "Hulp onderweg",
+    "Chase the sun": "Achter de zon aan",
     "What to show": "Wat je ziet",
     "Map": "Kaart",
     "Plan a trip": "Plan een reis",

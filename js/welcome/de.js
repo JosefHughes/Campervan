@@ -14,6 +14,7 @@ StillI18n({
     "Check in": "Einchecken",
     "Add a missing spot": "Fehlenden Platz hinzufügen",
     "Help on the road": "Hilfe unterwegs",
+    "Chase the sun": "Der Sonne nach",
     "What to show": "Was angezeigt wird",
     "Map": "Karte",
     "Plan a trip": "Reise planen",

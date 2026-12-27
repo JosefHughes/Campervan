@@ -16,13 +16,13 @@ async function sunCast() {
 }
 const daysTo = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 // Hours from sunrise to sunset.
-const sunUp = (lat, date) => { const d = 23.44 * Math.sin((daysTo(date.slice(0, 4) + '-01-01', date) - 80) * 2 * Math.PI / 365.25) * rad, x = (Math.sin(-.833 * rad) - Math.sin(lat * rad) * Math.sin(d)) / (Math.cos(lat * rad) * Math.cos(d)); return 24 / Math.PI * Math.acos(Math.max(-1, Math.min(1, x))); };
+const dayLong = (lat, date) => { const d = 23.44 * Math.sin((daysTo(date.slice(0, 4) + '-01-01', date) - 80) * 2 * Math.PI / 365.25) * rad, x = (Math.sin(-.833 * rad) - Math.sin(lat * rad) * Math.sin(d)) / (Math.cos(lat * rad) * Math.cos(d)); return 24 / Math.PI * Math.acos(Math.max(-1, Math.min(1, x))); };
 // How far each day of the forecast is worth following, days 0 to 14: 17 past runs against the cloud reported by 204 weather stations
 // (2025). The sunniest tenth of the map really was clearer up to a week ahead, a little to day 11, and by chance after that.
 const SKILL = [1, 1, 1, .95, .9, .8, .65, .6, .45, .4, .4, .25, .1, .1, .1], HINT = 8;
 // What a day at a place is worth, in hours of sun: the expected hours (at most 14 count, nobody is out all midsummer night), more when
 // a sunny day is likely, less for rain. An hour at the wheel has to earn over half an hour of sun.
-const sunWorth = (c, lat, date) => c ? SKILL[c.i] * (c.sun * Math.min(1, 14 / Math.max(1, sunUp(lat, date))) + 3 * c.odds - .3 * Math.min(10, c.rain)) : 0, WHEEL = .6;
+const sunWorth = (c, lat, date) => c ? SKILL[c.i] * (c.sun * Math.min(1, 14 / Math.max(1, dayLong(lat, date))) + 3 * c.odds - .3 * Math.min(10, c.rain)) : 0, WHEEL = .6;
 // Days a drive takes: one more is spent on the road for each day's hours it is over (js/trip.js lets the last bit run 10% long).
 const sunTakes = (h, dh) => 1 + Math.max(0, Math.ceil((h - Math.min(6, dh * 1.1)) / dh - 1e-9));
 // The best way through n days, tried day by day over every place at once: from each place reached so far, stay (a little less each day) or drive on, keeping the
@@ -74,7 +74,7 @@ async function sunTour(st, from, end, mon, how) {
 }
 
 // ----- a sun trip on screen -----
-const sunIcon = (c, lat, date) => { const up = sunUp(lat, date), x = c.sun / Math.max(1, up); return wxIcon(x >= .55 ? 'sun' : x >= .25 ? 'part' : c.rain >= 1 ? c.temp <= 1 ? 'snow' : 'rain' : 'cloud'); };
+const sunIcon = (c, lat, date) => { const up = dayLong(lat, date), x = c.sun / Math.max(1, up); return wxIcon(x >= .55 ? 'sun' : x >= .25 ? 'part' : c.rain >= 1 ? c.temp <= 1 ? 'snow' : 'rain' : 'cloud'); };
 const sunDate = d => `<span translate="no">${new Date(d + 'T12:00').toLocaleDateString(document.documentElement.lang || 'en', {weekday: 'short', day: 'numeric', month: 'short'})}</span>`;
 // What a day's row says of its weather (a millimetre of rain is about a centimetre of snow); for a day the forecast does not reach, when it will.
 function castTxt(c, date) {
