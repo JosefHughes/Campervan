@@ -112,6 +112,13 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     }, { lat, lon });
     check(!r.bad && !r.mixed && r.held && r.says && r.july, `${road}: January sends the van to ${r.pick}, ${r.q} says the road is closed, July offers it: ${JSON.stringify(r)}`);
   }
+  // Motorhome parking that its own page closes for the winter is no night in January, and is one in July.
+  const winter = await page.evaluate(async () => {
+    const o = []; for (const [lat, lon] of [[63.4382, 10.4195], [59.0538, 6.649]]) { await loadAround(lat, lon, 1); const p = [...POI.values()].find(p => p.g?._list && hav(p, { lat, lon }) < .05);
+      for (const m of [0, 6]) { Date.prototype.getMonth = () => m; o.push(!!p && !closedNow(p) && mayStay(p)); } }
+    Date.prototype.getMonth = () => 0; return o;
+  });
+  check(winter.join() === 'false,true,false,true', "Trondheim's Dora and Kjerag Lysebotn are closed in January and open in July: " + winter);
   // The sea test itself: a strait is across water, a road round a bay or along a coast is not.
   const sea = await page.evaluate(() => [[55.6, 13, 55.6, 12.65], [57.63, 18.3, 57.76, 16.64], [59.6, 10.75, 59.42, 10.48], [37.1, -8.67, 37.12, -8.53], [55.6, 13, 55.573, 12.908], [59.33, 18.06, 59.437, 17.972], [59.33, 18.06, 59.86, 17.64], [58.8737, 11.1355, 58.9134, 11.2036], [56.4689, 12.7075, 56.4236, 12.7225]].map(([a, b, c, d]) => overWater({ lat: a, lon: b }, 100)({ lat: c, lon: d })));
   check(sea.join() === 'true,true,true,false,false,false,false,false,false', 'Kastrup, Gotland and Horten lie across water; Portimão, Sibbarp, Rösjöbaden and Uppsala do not, nor do the campsites by Kosterhavet and Hovs Hallar, two sights on the shore: ' + sea);
