@@ -470,6 +470,8 @@ StillI18n({
     "Sleep near": "Sov nära",
     "Sleep on the way": "Sov på vägen",
     "# km away": "# km bort",
+    "about # km by road": "cirka # km på väg",
+    "only by ferry or a long way round": "bara med färja eller en lång omväg",
     "# m away": "# m bort",
     "# km from this place": "# km från platsen",
     "# m from this place": "# m från platsen",

@@ -61,7 +61,8 @@ async function keepMap(st) {
     if (style.glyphs) for (const f of new Set(['Noto Sans Bold', ...style.layers.flatMap(l => (JSON.stringify(l.layout?.['text-font'] || '').match(/Noto Sans[\w ]*/g) || []))])) for (const r of ['0-255', '256-511', '8192-8447']) urls.push(style.glyphs.replace('{fontstack}', encodeURIComponent(f)).replace('{range}', r));
     for (const t of want) { const [z, x, y] = t.split('/'); for (const [u, max] of layers) if (z <= max) urls.push(u.replace('{z}', z).replace('{x}', x).replace('{y}', y)); }
     // Places first: they are small and matter most. They stay for every map.
-    const spots = await caches.open('still-tiles'), left = [...(st.c ? nearAreas(st.c) : roadAreas(st.line.coords.map(([lon, lat]) => ({lon, lat})))).map(id => () => spots.match(`data/t/${id}.json`).then(h => h || spots.add(`data/t/${id}.json`))), ...urls.slice(0, MOST.tiles).map(u => () => take(u))];
+    const spots = await caches.open('still-tiles'), near = st.c ? nearAreas(st.c) : roadAreas(st.line.coords.map(([lon, lat]) => ({lon, lat}))), ways = new Set((st.c ? [st.c] : st.line.at).flatMap(p => roadIds(p, ROADS.reach + 30) || []));
+    const left = [...[...near.map(id => `data/t/${id}.json`), ...[...ways].map(id => `data/road/${id}.json`)].map(u => () => spots.match(u).then(h => h || spots.add(u))), ...urls.slice(0, MOST.tiles).map(u => () => take(u))];
     // What an earlier version of this map needed and this one does not.
     const now = new Set([STYLE, META, ...Object.values(style.sources).map(s => s.url), ...urls.map(plainUrl)].filter(Boolean).map(u => new URL(u).href));
     for (const r of await c.keys()) if (!now.has(r.url)) { meta.bytes -= await size(await c.match(r)); await c.delete(r); }
