@@ -227,6 +227,7 @@ SAME = [(62.5268, 7.7076, 62.5182, 7.6912),   # Trollstigen Resort, at its addre
     # Denmark, each also pinned 1 to 36 km off; the right point by the campsite's own address, the tourist board or the mappers
     (55.2075, 14.9770, 55.2637, 14.8117), (55.2555, 14.7623, 55.2644, 14.7718),   # Gudhjem and Lyngholt, Bornholm
     (54.8715, 10.0144, 54.8749, 9.4560), (55.3571, 9.6170, 55.2322, 9.7010), (56.4502, 9.9519, 56.4800, 10.0238),   # Skovmose, Anslet Strand, Randers City Camp
+    (55.4720, 12.1952, 55.4703, 12.1965),   # Køge Marina's motorhome pitches
     (64.6333, 16.3791, 64.6240, 16.6619), (58.8961, 13.2330, 59.3313, 12.7694),   # Malgovik and Ekenäs, each also pinned in the wrong place
     (63.1632, 14.6446, 63.1743, 14.6306),   # Storsjöstrand, Östersund's one motorhome place since 2024; the other was a car park of 2014
     (56.1102, 13.9126, 56.1041, 13.9167),   # Vinslövs Camping and the café in town that checks its guests in
@@ -372,6 +373,30 @@ def bare(r):
     return r[0] == 'camp' and not says(r[3] or '', r[2]) and g.get('tents') != 'no' and g.get('camp_site') not in ('standard', 'serviced', 'deluxe') and not FORVAN.search(g.get('description', '')) \
         and not has('website', 'phone', '_reg', '_list', '_web', 'fee', 'charge', 'caravans', 'motorhome', 'capacity:caravans', 'power_supply', 'shower', 'sanitary_dump_station', 'internet_access')
 
+CURS = {'€': 'EUR', 'euro': 'EUR', 'euros': 'EUR', '£': 'GBP', 'skr': 'SEK', 'isk': 'ISK', 'tl': 'TRY', 'zł': 'PLN', 'грн': 'UAH', 'грн.': 'UAH', 'руб': 'RUB', 'руб.': 'RUB', 'рублей': 'RUB'}
+CUR = r'€|£|euros?|skr|isk|tl|zł|грн\.?|рублей|руб\.?|eur|gbp|sek|nok|dkk|chf|czk|pln|huf|ron|bgn|try|uah|byn|rub|gel|bam|rsd|mkd|all|mdl'
+NUM = r'(\d+(?:[.,]\d{1,2})?)(?:\s*(?:-|–)\s*(\d+(?:[.,]\d{1,2})?))?'
+PRICE = re.compile(rf'(?P<up>ab|from|fra|fr\.|starts from)?\s*(?:(?P<c1>{CUR})\s*)?{NUM}(?:,-)?(?P<plus>\+)?\s*(?P<c2>{CUR})?(?![a-zа-я])\s*(?P<rest>.*)', re.I)
+NIGHT = re.compile(r'(?:/|per|pro|pr\.?)?\s*(?:(?:1|one)?\s*(?:day|days|night|nights|nacht|tag|d|vrk|calendar_day)|24\s*(?:h|hr|hours?|huors|std\.?)|(?:pitch|motorhome|camper|caravan|caravans|wohnmobil|xl|xxl)(?:\s*/\s*(?:day|night))?)?', re.I)
+MORE = re.compile(r'\s*\+\s*(?:(?:\d+(?:[.,]\d+)?\s*(?:€|EUR|DKK|SEK|NOK|GBP|CHF)\s*/\s*(?:pax|person|adult|erwachsener))|(?:tourist[_ ])?tax|taxe|kurtaxe|kurabgabe)(?:\s*/\s*(?:day|night|24\s*hours?))?', re.I)
+NOTE = re.compile(r'\s*(?:\(?\s*(?:incl\.?|including|inkl\.?)\s[^;]*|\(night parking\))', re.I)
+def price(text):
+    """A price written on the map in one of its hundred ways ("DKK 190", "15€/24h", "ab 12 EUR + Kurtaxe") as the app writes every
+    price: "190 DKK", "15 EUR", "12+ EUR" for the least it costs, "200–230 DKK" for sizes of van. Left as it is when it may not be a
+    van's night: an hour, 12 hours, a tent, a person, no currency, or words we do not know."""
+    seen = []
+    for part in re.split(r'\s*;\s*', text.strip()):
+        m = PRICE.fullmatch(part); cu = m and (m['c1'] or m['c2'])
+        if not cu or m['c1'] and m['c2']: return text
+        rest = NOTE.sub('', m['rest']).strip(); more = MORE.search(rest); rest = MORE.sub('', rest).strip()
+        if not NIGHT.fullmatch(rest): return text
+        lo, hi = (float(x.replace(',', '.')) if x else None for x in m.groups()[2:4])
+        seen.append((lo, hi or lo, CURS.get(cu.lower(), cu.upper()), bool(m['up'] or m['plus'] or more)))
+    seen = [x for x in seen if x[2] == seen[0][2]]; lo, hi = min(x[0] for x in seen), max(x[1] for x in seen)
+    if not lo: return text
+    say = lambda x: f'{x:.0f}' if x == int(x) else f'{x:.2f}'
+    return f"{say(lo)}{'+' if any(x[3] for x in seen) else f'–{say(hi)}' if hi > lo else ''} {seen[0][2]}"
+
 def tidy(r):
     """Fix fields any record can carry: unreadable check dates go, a web address used as the name moves to website, and a
     tent pitch or a car park closed at night never looks like a night for a van."""
@@ -382,6 +407,7 @@ def tidy(r):
                 v = iso(g[k])
                 if v and v <= TODAY: g[k] = v
                 else: del g[k]
+        if g.get('charge') and 'charge' not in (g.get('_list') or {}).get('has', ()): g['charge'] = price(g['charge'])
         if r[0] == 'camp' and TENTS.search(r[3] or g.get('_at') or ''): g['tents'] = 'only'
         if r[0] in ('camp', 'mh') and primitive(r): r[0] = 'camp'; g['tents'] = 'only'
         if bare(r) and FORTENT.search(g.get('description', '')) and not BYCAR.search(g['description']): g['tents'] = 'only'

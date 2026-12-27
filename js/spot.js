@@ -52,8 +52,9 @@ const cost = g => /[1-9]/.test(g.charge) ? g.charge : ''; // "yes", "free" and "
 const amountTxt = a => !a ? '' : /^[\d.,]+$/.test(a) ? a + ' ' + S.settings.cur : a;
 // What a van pays a night, as its own website says (tools/onsite.py): "250–350 SEK", or "from" and "250 SEK".
 const webFee = ({pr: [lo, hi], cu = 'SEK'}) => !hi ? ['from', `${lo} ${cu}`] : [`${lo === hi ? lo : `${lo}–${hi}`} ${cu}`];
-// The lowest price a night a place is known to ask, and its currency: from its website, or from a page read by hand (tools/listed.py).
-const askFee = g => { if (g._web?.pr) return [g._web.pr[0], g._web.cu || 'SEK']; const m = g._list?.has.includes('charge') && /^(\d+)(?:–\d+|\+)? ([A-Z]{3})$/.exec(g.charge); return m ? [+m[1], m[2]] : null; };
+// The lowest price a night a place is known to ask, and its currency: from its website, a page read by hand (tools/listed.py), or the map while its entry is
+// under two years old. Beside the places' own websites (27 Dec 2026) 21 of 25 such map prices were right or within a tenth, of the older ones 10 of 15.
+const askFee = g => { if (g._web?.pr) return [g._web.pr[0], g._web.cu || 'SEK']; const m = (g._list?.has.includes('charge') || Date.now() - Date.parse(g._ed) < 731 * 864e5) && /^(\d+(?:\.\d\d)?)(?:–[\d.]+|\+)? ([A-Z]{3})$/.exec(g.charge); return m ? [+m[1], m[2]] : null; };
 // [free, paid or '', source, [amount], quote, 1 when paying is up to you]
 function feeInfo(p) {
   const mine = (S.reports[p.k] || []).filter(r => r.price).at(-1); if (mine) return [mine.price, youOn(mine), [amountTxt(mine.amount)]];
@@ -106,8 +107,8 @@ const basics = p => `<ul class="basics">${kitOf(p).sort((a, b) => a[1] - b[1]).m
 // The same as signs, always in this order, for comparing places: with words on the best bet, which so explains the signs in the rows below it.
 const kitSigns = p => { const on = kitOf(p, [BASICS[0], BASICS[2], BASICS[1], SHOWER, BASICS[3]]).filter(x => !x[1]); return !on.length ? '' : `<span class="kit">${on.map(([l, , , k]) => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${C.TYPES[KITI[k]]?.icon || 'M4 21V7.5a4 4 0 0 1 8 0V9M7 13a5 4 0 0 1 10 0zM8 17l-.7 3M12 17v3M16 17l.7 3'}"/></svg><span>${l}</span></span>`).join('')}</span>`; };
 // What a night costs, in one or two words, or '' where nobody has said.
-const feeTag = p => { const [f, s, a, q, vol] = feeInfo(p); return vol ? '<span>Voluntary fee</span>' : q ? webFee(p.g._web).map(x => `<span>${x}</span>`).join(' ') : SITE.has(s[0]) && askFee(p.g) ? `<span>${esc(a[0])}</span>` : f && `<span${f === 'free' ? ' class="free"' : ''}>${f === 'free' ? 'Free' : 'Paid'}</span>`; };
-const SITE = new Set(['Its own website, checked', 'Listed by']); // sources whose price is an amount we can compare; a traveller's own answer goes before them
+const feeTag = p => { const [f, s, a, q, vol] = feeInfo(p); return vol ? '<span>Voluntary fee</span>' : q ? webFee(p.g._web).map(x => `<span>${x}</span>`).join(' ') : f === 'paid' && SITE.has(s[0]) && askFee(p.g) ? `<span>${esc(a[0])}</span>` : f && `<span${f === 'free' ? ' class="free"' : ''}>${f === 'free' ? 'Free' : 'Paid'}</span>`; };
+const SITE = new Set(['Its own website, checked', 'Listed by', 'OpenStreetMap, edited']); // sources whose price is an amount we can compare; a traveller's own answer goes before them
 const noteLine = notes => notes && `<small class="notes">${notes}</small>`;
 // All of it on a card, below its name.
 const ansLine = (p, notes) => { const fee = feeTag(p); return `<span class="ans">${fee && `<span class="fee">${fee}</span>`}${kitSigns(p)}${noteLine(notes)}</span>`; };

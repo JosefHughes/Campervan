@@ -142,6 +142,11 @@ rows = json.load(sys.stdin); [tidy(r) for r in rows]; print(json.dumps([r[0] + '
   ['camp', 9.97, 56.67, 'Stinesminde Havn Shelterplads', {toilets: 'yes'}, 'osm'], ['camp', 9.83, 56.82, 'Urskoven', {website: 'https://udinaturen.dk/shelter/1392'}, 'osm'], ['mh', 12.06, 55.09, 'Privat shelterplads ved Præstø', {}, 'ov'],
   ['camp', 4.77, 53.1, 'Texelcamping The Shelter', {}, 'ov'], ['camp', 8.92, 56.92, 'Ejerslev Havn Shelterplads', {caravans: 'yes'}, 'osm'], ['mh', 11.41, 54.63, 'Hyldtofte Østersøbad Autocamper', {website: 'https://bookenshelter.dk/naturlandet/shelter/x'}, 'osmx']])}).toString());
 ok(lean.join() === 'camp only,camp only,camp only,camp ,camp ,mh ', "hikers' shelters are no night for a van, campsites and pitches stay: " + lean);
+// A price reads the same however a mapper wrote it, and stays as written when it may not be a van's night.
+const pay = {'DKK 190': '190 DKK', '15€/24h': '15 EUR', '260 NOK/24 hours': '260 NOK', '27,50 EUR': '27.50 EUR', 'ab 12 EUR + Kurtaxe': '12+ EUR', '200 DKK;210 DKK/xl; 230 DKK/xxl': '200–230 DKK', '160 DKK;25 EUR': '160 DKK', '349–445 SEK (2023)': 0, '30 DKK/person/day': 0, '1.5 EUR/hour': 0, '10 EUR/12 hours': 0, '14 EUR for a tent': 0, '28': 0};
+const paid = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import price
+print(json.dumps([price(x) for x in json.load(sys.stdin)]))`], {input: JSON.stringify(Object.keys(pay))}).toString());
+ok(Object.entries(pay).every(([x, y], i) => paid[i] === (y || x)), 'one way to write a price: ' + paid.join(' | '));
 // A campsite listed twice by Overture a few km apart shows once (the better record, with the other's register match);
 // chains and generic names ('Camping-Car Park', 'Camping Municipal') and a club's sites on one host stay separate places.
 const rep = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import repeats
