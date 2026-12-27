@@ -774,5 +774,11 @@ StillI18n({
     "Others see your photo once we have looked at it.": "Andra ser ditt foto när vi har tittat på det.",
     "Not shown to others: a photo must show the place, without people or number plates.": "Visas inte för andra: ett foto ska visa platsen, utan människor eller nummerskyltar.",
     "This photo can't be opened": "Fotot går inte att öppna",
+    "Vans can stay the night": "Husbilar får stå över natten",
+    "A night is fine unless signed": "En natt går bra om inget skyltas",
+    "Overnight likely": "Övernattning trolig",
+    "# night": "# natt",
+    "Boil the water first": "Koka vattnet först",
+    "Seasonal": "Säsongsöppet",
   },
 });

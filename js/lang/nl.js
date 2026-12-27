@@ -772,5 +772,11 @@ StillI18n({
     "Others see your photo once we have looked at it.": "Anderen zien je foto zodra we die hebben bekeken.",
     "Not shown to others: a photo must show the place, without people or number plates.": "Niet zichtbaar voor anderen: een foto moet de plek laten zien, zonder mensen of kentekens.",
     "This photo can't be opened": "Deze foto kan niet worden geopend",
+    "Vans can stay the night": "Campers mogen hier overnachten",
+    "A night is fine unless signed": "Een nacht mag, tenzij een bord het verbiedt",
+    "Overnight likely": "Overnachten waarschijnlijk",
+    "# night": "# nacht",
+    "Boil the water first": "Kook het water eerst",
+    "Seasonal": "Seizoensgebonden",
   },
 });
