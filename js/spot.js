@@ -322,7 +322,7 @@ function viewOf(p) {
   // today's sunrise and sunset bearings from north (none in midnight sun or polar night)
   const now = new Date(), doy = (now - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5, c = Math.sin(-23.44 * Math.cos(2 * Math.PI * (doy + 10) / 365) * rad) / Math.cos(p.lat * rad);
   const rise = Math.abs(c) < 1 ? Math.acos(c) * 180 / Math.PI : null, set = rise == null ? null : 360 - rise;
-  const at = a => h[Math.round(a / 10) % 36], seaAt = a => a != null && [-10, 0, 10].some(d => sea[Math.round((a + d + 360) / 10) % 36]);
+  const at = a => h[Math.round(a / 10) % 36], seaAt = a => a != null && at(a) < 2 && [-10, 0, 10].some(d => sea[Math.round((a + d + 360) / 10) % 36]);
   // minutes the hills take off the sun there: near the horizon it climbs about 15°/h × cos(latitude) × |sin(bearing)|
   const hide = a => a == null || at(a) < .5 ? 0 : Math.round(at(a) / (15 * Math.cos(p.lat * rad) * Math.abs(Math.sin(a * rad))) * 60);
   const seaDeg = sea.filter(Boolean).length * 10, hills = h.filter(a => a >= 3).length;
