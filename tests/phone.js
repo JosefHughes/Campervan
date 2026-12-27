@@ -8,6 +8,9 @@ function meteo(u) {
     : { daily: { time: days(n), temperature_2m_min: Array(n).fill(-2), temperature_2m_max: Array(n).fill(6), precipitation_sum: Array(n).fill(0.4), wind_speed_10m_max: Array(n).fill(6), wind_gusts_10m_max: Array(n).fill(11), sunrise: days(n).map(d => d + 'T08:30'), sunset: days(n).map(d => d + 'T15:10'), sunshine_duration: Array.from({ length: n }, (_, d) => 3600 * ((i * 7 + d * 3) % 9)) } };
   return lats.length > 1 ? lats.map(one) : one(lats[0], 0);
 }
+// The sun forecast (/api/sun, tools/sun.py): ten days of sunny patches that move on each day, then little sun anywhere.
+const sky = () => { const ny = 74, nx = 89, all = f => Array.from({ length: 15 }, (_, d) => { let s = ''; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) s += String.fromCharCode(35 + f((x * 7 + y * 5 + d * 11) % 40 < 20 && d < 10)); return s; });
+  return { run: days(1)[0], days: 15, lat: 71.5, lon: -11, step: .5, ny, nx, sun: all(v => v ? 16 : 3), odds: all(v => v ? 16 : 2), rain: all(v => v ? 0 : 9), temp: all(v => v ? 24 : 16) }; };
 // MET Norway as our Worker trims it (/api/wx): hourly for 60 h, then every 6 h to 9 days.
 function met() {
   const t0 = Math.floor(Date.now() / 36e5) * 36e5, o = { t0, t: [], T: [], c: [], w: [], g: [], d: [], p: [] };
@@ -51,6 +54,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     if (u.includes('/api/geo')) return json(photon(u));
     if (u.includes('/api/rev')) return json({ features: [{ properties: { osm_key: 'place', name: 'Svolvær' } }] });
     if (u.includes('/api/posts')) return r.fulfill({ status: 200, body: '' });
+    if (u.endsWith('/api/sun')) return json(sky());
     if (u.includes('/api/wx')) return r.fallback();
     return r.fulfill({ status: 404, body: '{}' });
   });
