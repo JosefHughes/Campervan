@@ -74,7 +74,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.evaluate(k => { S.reports[k] = [{ t: Date.now(), date: today(), overnight: 'yes' }]; }, vk);
   await ask('ver');
   const vrows = await page.evaluate(() => [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))].map(k => tierOf(getPoi(k))[0]));
-  check(vrows.length >= 1 && vrows.every(t => t === 'verified') && (await page.locator('#sheet').innerText()).includes(`${vrows.length} of them verified`) && !page.errors.length, `Verified filter keeps only verified places and the count says how many (${vrows.length})`);
+  check(vrows.length >= 1 && vrows.every(t => t === 'verified') && (await page.locator('#sheet').textContent()).includes(`${vrows.length} of them verified`) && !page.errors.length, `Verified filter keeps only verified places and the count says how many (${vrows.length})`);
   await page.evaluate(k => { delete S.reports[k]; window.realTier = tierOf; tierOf = () => ['unchecked', 0]; }, vk); // as if nothing near here were checked
   await ask('ver'); await ask('ver');
   check(/No place here is verified yet/.test(await page.locator('#sheet .list').innerText()) && await page.locator('#relax [data-f=all]').count() === 1, 'no verified place here: the list says so and offers every place');
