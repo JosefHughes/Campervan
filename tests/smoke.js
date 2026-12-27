@@ -362,6 +362,11 @@ for (const [name, device] of Object.entries(PHONES)) {
   // The road authority's 24 h rule stands against a town's ban on camping, not against one that names rest areas, nor against a park's.
   const both = await page.evaluate(() => [[56.7215, 12.9049], [55.557, 14.35], [58.7162, 14.5941]].map(([lat, lon]) => { const p = {k: 'b' + lat, t: 'rest', lat, lon, g: {_pub: 'SE'}}; return [overnightOf(p), ruleFor(p)?.[0]].join('/'); }).join(' | '));
   check(both === 'likely/Halmstad | day/Simrishamn | day/Tiveden National Park', 'a rest area on a state road keeps its own rule in a town that bans camping: ' + both);
+  // Denmark: Aarhus and Kalundborg make no exception for rest areas, Bornholm limits camping only, a rule for towns alone (Norddjurs) does not close a rest area
+  // in the country, Møns Klint bans nights in its own car park (so the sight says it), and the harbour's motorhome place stays a place for the night.
+  const da = await page.evaluate(() => { const at = (t, lat, lon, g) => { const p = {k: 'd' + lat, t, lat, lon, g}; return [overnightOf(p), townAt(p)?.[0]].join('/'); };
+    return [at('rest', 56.1629, 10.2039, {_pub: 'DK'}), at('rest', 55.5606, 11.3135, {_pub: 'DK'}), at('rest', 55.1, 14.9, {_pub: 'DK'}), at('rest', 56.3886, 10.9038, {}), at('mh', 54.9642, 12.5522, {amenity: 'parking'}), at('mh', 55.18734, 14.7046, {_list: {w: 'x', t: '2026-12', has: []}})].join(' | '); });
+  check(da === 'day/Aarhus | day/Kalundborg | likely/Bornholm | unknown/Norddjurs | day/Møns Klint | likely/Bornholm', 'Danish towns\' own rules answer as their words say: ' + da);
   // Medals only from travellers' ratings: five raters or more (one each, latest wins), gold 4.5+, silver 4+, bronze 3.5+.
   const medals = await page.evaluate(() => { const d = new Date().toISOString(), g = (sight, ...st) => st.map((stars, i) => ({id: sight + i, sight, stars, device: 'd' + i, created_at: d}));
     COMM.grades = [...g('siljan', 5, 5, 4, 5, 5), ...g('tiveden', 4, 4, 5, 4, 4), ...g('smogen', 5, 5, 5, 5), ...g('kullaberg', 3, 4, 3, 4, 4), {id: 'z', sight: 'smogen', stars: 1, device: 'd0', created_at: d}];
