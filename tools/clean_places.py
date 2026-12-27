@@ -224,6 +224,7 @@ SAME = [(62.5268, 7.7076, 62.5182, 7.6912),   # Trollstigen Resort, at its addre
     (64.6333, 16.3791, 64.6240, 16.6619), (58.8961, 13.2330, 59.3313, 12.7694),   # Malgovik and Ekenäs, each also pinned in the wrong place
     (63.1632, 14.6446, 63.1743, 14.6306),   # Storsjöstrand, Östersund's one motorhome place since 2024; the other was a car park of 2014
     (56.1102, 13.9126, 56.1041, 13.9167),   # Vinslövs Camping and the café in town that checks its guests in
+    (58.4014, 15.5860, 58.4014, 15.5850),   # Valla gård, Linköping, one motorhome place on two sides of the lane
     (62.3900, 21.2318, 62.3939, 21.2342),   # Mariestrand, Kaskinen
     (61.4723, 23.7345, 61.4720, 23.7388),   # Härmälä, Tampere
     (60.8961, 22.3459, 60.8958, 22.3535),   # Valasranta

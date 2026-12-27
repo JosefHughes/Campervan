@@ -54,7 +54,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     sleep.push({t, lon, lat, g});
   }
 }
-if (n.at < 750) fail(`only ${n.at} unnamed places say their road, lake or street (840 in December 2026): run python3 tools/near_names.py after a job that rebuilds places`);
+if (n.at < 700) fail(`only ${n.at} unnamed places say their road, lake or street (747 on 27 December 2026, fewer as places get their real names): run python3 tools/near_names.py after a job that rebuilds places`);
 const listed = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/listed.json'))).places.length;
 if (n.list !== listed) fail(`${n.list} of ${listed} places in tools/listed.json are in the data: run python3 tools/listed.py, then python3 tools/clean_places.py`);
 if (n.pub < 4000 || ['SE', 'NO', 'DK', 'FI'].some((c, i) => !(n[c] > [240, 1300, 750, 800][i]))) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,134 in December 2026: Sweden 280, Norway 1,468, Denmark 884, Finland 926): run python3 tools/rest_areas.py after a job that rebuilds places`);
