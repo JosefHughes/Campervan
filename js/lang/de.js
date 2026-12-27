@@ -772,5 +772,11 @@ StillI18n({
     "Others see your photo once we have looked at it.": "Andere sehen dein Foto, sobald wir es angesehen haben.",
     "Not shown to others: a photo must show the place, without people or number plates.": "Für andere nicht sichtbar: Ein Foto muss den Platz zeigen, ohne Personen oder Kennzeichen.",
     "This photo can't be opened": "Dieses Foto lässt sich nicht öffnen",
+    "Vans can stay the night": "Camper dürfen über Nacht stehen",
+    "A night is fine unless signed": "Eine Nacht ist okay, wenn kein Schild es verbietet",
+    "Overnight likely": "Übernachten wohl möglich",
+    "# night": "# Nacht",
+    "Boil the water first": "Wasser erst abkochen",
+    "Seasonal": "Nur in der Saison",
   },
 });
