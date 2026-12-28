@@ -73,13 +73,13 @@ const browser = await chromium.launch();
   page.taps++; await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().waitFor({ timeout: 5000 });
   await tap(page, '#rres button');
   await tap(page, '#rmore summary'); await tap(page, '#rday [data-v="6"]');
-  await tap(page, '#rgo'); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 }).catch(() => {});
+  await tap(page, '#rgo'); await page.locator('.day summary').first().waitFor({ timeout: 15000 }).catch(() => {});
   await snap(page, 'maya', 'trip');
   const plan = await page.locator('#rout').innerText();
   check(await page.locator('#rout [data-k]').count() >= 5, 'trip to Montpellier has a sleep spot for each night');
   check(/vignette|toll|Crit|LEZ|sticker/i.test(plan), 'trip lists road charges and low-emission zones on the way');
   if (await page.locator('#rahead').count()) { await tap(page, '#rahead'); check(/water|dump|LPG|Fuel/i.test(await sheetText(page)), 'along-route finder lists water, dump and fuel ahead'); await tap(page, '#aBack'); }
-  await page.locator('#rout [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
+  await tap(page, '.day summary'); await page.locator('#rout [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
   await tap(page, '#pVerify');
   for (const s of ['[data-q="overnight"] [data-v="yes"]', '[data-q="price"] [data-v="free"]', '#vMore summary', '[data-q="quiet"] [data-v="4"]', '[data-q="view"] [data-v="wow"]', '[data-q="sig"] [data-v="2"]']) await tap(page, s);
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');

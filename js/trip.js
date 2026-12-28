@@ -63,7 +63,7 @@ async function sharePlan(st) {
 async function openPlan(tr) {
   const at = a => ({lat: +a[0], lon: +a[1]}), own = Object.fromEntries(Object.entries(tr.o || {}).filter(([id, a]) => /^o\w+$/.test(id) && Array.isArray(a) && isFinite(a[0]) && isFinite(a[1])).map(([id, a]) => [id, {id, name: String(a[2]).slice(0, 80), ...at(a)}])),
     hrs = Object.fromEntries(Object.entries(tr.h || {}).filter(([, h]) => h > 0 && h <= 80)), ids = tr.p.filter(id => C.LM[id] || own[id]); if (!ids.length || !tr.f?.every(isFinite)) { toast('This trip link is broken'); return; }
-  closeModal(); setView('map'); route = {...newTrip(), n: Math.min(30, Math.max(1, +tr.d || 7)), dh: DRIVE.includes(tr.dh) ? tr.dh : 4, start: /^\d{4}-\d\d-\d\d$/.test(tr.s) && tr.s > today() ? tr.s : today(), from: {name: 'Start', ...at(tr.f)}, pick: ids, own, hrs, sun: !!tr.u, ...(tr.to ? {oneway: true, to: {name: String(tr.to[2]).slice(0, 80), ...at(tr.to)}} : {})};
+  closeModal(); setView('map'); route = {...newTrip(), n: Math.min(30, Math.max(1, +tr.d || 7)), dh: DRIVE.includes(tr.dh) ? tr.dh : 4, start: /^\d{4}-\d\d-\d\d$/.test(tr.s) && tr.s > today() ? tr.s : firstDay(), from: {name: 'Start', ...at(tr.f)}, pick: ids, own, hrs, sun: !!tr.u, ...(tr.to ? {oneway: true, to: {name: String(tr.to[2]).slice(0, 80), ...at(tr.to)}} : {})};
   openSheet(`<h2>Your trip</h2><div id="rout"></div>`); await planDays(route);
 }
 function openTrip(raw) {
@@ -86,11 +86,23 @@ const KINDS = [['c', 'Coast'], ['l', 'Lakes'], ['m', 'Mountains'], ['f', 'Nature
 const tripRoad = async (st, ...ps) => { const rt = await fetchRoute(...ps); return st.round && await need('low') ? roundRoad(st, rt) : rt; };
 // The door to js/ride.js on a planned trip.
 const RIDE = `<button class="keep" id="rride">${ico('M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11')}<span><b>A guide for the road</b><small>Tells you out loud what is coming up</small></span></button>`;
-// The route's map on a planned trip; with a real road it is the door to the flight over it (js/fly.js).
-const flyMap = (st, src) => { const img = `<img class="rmap" src="${src}" alt="Map of the route" width="720" height="440">`; return st.drive ? `<button class="flyto" id="rfly">${img}<span class="btn">${ico('M8 5.5v13l10.5-6.5z')} <span>Fly over your trip</span></span></button>` : img; };
+// The route's map on a planned trip with its facts under it; with a real road the whole card is the door to the flight over it (js/fly.js).
+const flyMap = (st, src, facts) => { const body = `<img class="rmap" src="${src}" alt="Map of the route" width="720" height="440"><span class="mapsum"><span>${facts}</span>`; return st.drive ? `<button class="cover" id="rfly">${body}<span class="btn small">${ico('M8 5.5v13l10.5-6.5z')} <span>Fly over your trip</span></span></span></button>` : `<div class="cover">${body}</span></div>`; };
+const MOON = 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z';
+// One day of a trip as one line: its picture (or the road), when, where, how far, the night and the weather. A tap unfolds the rest of the day under it.
+// L: the place the day is about. num: its number on the map. sky: {sun, rain, temp} with far for an early hint. end: where a day without a night ends.
+const dayFold = (i, {when, date, L, num, name, km, p, end, sky, lat}, body) => `<details class="day fold" id="day${i}" data-day="${i}"><summary><span class="dp">${L && C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async" loading="lazy">` : ico('M7 21 10 3M17 21 14 3M12 5v2M12 11v2M12 17v2')}${num ? `<b>${num}</b>` : ''}</span>
+  <span class="dt"><small>${date === today() ? '<span class="tag now">Today</span> ' : date === addDays(today(), 1) ? '<span class="tag">Tomorrow</span> ' : ''}<span>${when}</span> · <span>${new Date(date).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'})}</span></small><h3>${name}</h3>
+  <small>${km >= 5 ? `<span>${fmt(km)} km</span>` : '<span>No driving</span>'}${p ? ` · <span class="dn">${ico(MOON)}<span${p.n ? ' translate="no"' : ''}>${esc(p.n || C.TYPES[p.t].label)}</span></span>` : end ? ' · ' + end : ''}</small></span>${sky ? `<span class="dw${sky.far ? ' far' : ''}">${sunIcon(sky, lat, date)}<b>${sky.say}</b></span>` : ''}</summary>${body}</details>`;
+const HOME = '<span>Back to the start</span>', ROAD = '<span>On the road</span>', NONIGHT = '<span class="warn">No night found yet</span>';
+// The days the traveller has unfolded stay so while the trip is changed. A trip opened again unfolds today; one just planned shows as a whole.
+let unfolded = {key: '', days: new Set()};
 // Saved trips: several trips, stops on the way and a start date, kept on this device.
-const newTrip = () => ({id: uid(), kind: 'days', n: 7, from: null, via: [], to: null, dh: 4, start: today()});
-function tripName(st) { return st.kind === 'days' && st.from ? `${st.n} days from ${st.from.name.replace(/^My location$/, 'here')}${st.oneway && st.to && !st.to.home ? ' towards ' + st.to.name : ''}` : st.to ? (st.from ? st.from.name.replace(/^My location$/, 'Here') + ' to ' : 'To ') + st.to.name : 'New trip'; }
+// From the afternoon on, a new trip starts tomorrow: too little of today is left for a day of it.
+const firstDay = () => addDays(today(), new Date().getHours() >= 15 ? 1 : 0);
+const newTrip = () => ({id: uid(), kind: 'days', n: 7, from: null, via: [], to: null, dh: 4, start: firstDay()});
+const placeName = p => `<span${/^(My location|Point in )/.test(p.name) ? '' : ' translate="no"'}>${esc(p.name)}</span>`; // a town's own name is not translated
+const tripTitle = st => st.kind === 'days' && st.from ? `${st.from.name === 'My location' ? `<span>${st.n} ${st.n === 1 ? 'day' : 'days'} from here</span>` : `<span>${st.n} ${st.n === 1 ? 'day' : 'days'} from</span> ${placeName(st.from)}`}${st.oneway && st.to && !st.to.home ? ` <span>towards</span> ${placeName(st.to)}` : ''}` : st.to ? `<span>To</span> ${placeName(st.to)}` : '<span>New trip</span>';
 function saveTrip(st) {
   const {plan, drive, fill, filling, low, on, line, stops, ahead, shown, note, wish, len, sunny, drawn, dayOf, lastOf, nightAt, gone, ...keep} = st; S.trips = (S.trips || []).filter(x => x.id !== st.id);
   if (st.from || st.to) S.trips.unshift(keep); S.trips = S.trips.slice(0, 12); S.tripId = st.id; save();
@@ -109,13 +121,13 @@ function openRoute(sun) {
   const st = route || (S.trips || []).find(x => x.id === S.tripId) || newTrip();
   st.via ||= []; st.start ||= today(); st.id ||= uid(); route = st; st.n ||= 7;
   st.dh ||= st.day ? DRIVE.reduce((a, h) => Math.abs(h - st.day / 70) < Math.abs(a - st.day / 70) ? h : a) : 4; // trips saved with km a day
+  if (!st.pick && !st.plan && (st.start < today() || !st.dated && st.start === today())) st.start = firstDay();
   if (!st.from && here() === me) st.from = {name: 'My location', lat: me.lat, lon: me.lon};
   const trips = (S.trips || []).filter(x => x.id !== st.id), likes = S.settings.likes || [];
-  const saved = trips.length ? `<select id="rtrip" aria-label="Saved trips" style="margin:8px 0 0"><option value="${esc(st.id)}">${esc(tripName(st))}</option>${trips.map(x => `<option value="${esc(x.id)}">${esc(tripName(x))}</option>`).join('')}</select>` : '';
-  const fresh = '<button class="btn small alt" id="rnew">New trip</button>';
+  const saved = trips.length ? `<details class="fold" id="rtrips"><summary>Saved trips</summary><div class="places">${trips.map(x => `<button data-trip="${esc(x.id)}"><span>${tripTitle(x)}${x.pick?.length ? `<small class="muted" translate="no">${x.pick.map(id => sightOf(x, id)).filter(Boolean).slice(0, 3).map(L => esc(shortName(L))).join(', ')}</small>` : ''}</span></button>`).join('')}</div></details>` : '';
   // A saved trip opens as the trip it was, places and changes kept.
   if (st.plan && st.kind === 'days' && st.drawn !== today()) st.plan = null; // a new day: today moves on and the forecast is fresh
-  if (st.kind === 'days' && st.pick && st.from && !st.plan) { openSheet(`<h2 class="rp">Your trip</h2>${saved}<div class="row" style="margin-top:8px">${fresh}</div><div id="rout"></div>`); bindTrips(); return planDays(st, ''); }
+  if (st.kind === 'days' && st.pick && st.from && !st.plan) { openSheet(`<h2 class="rp">${tripTitle(st)}</h2><div id="rout"></div>`); return planDays(st, ''); }
   // With a plan on screen, new wishes wait in `w` until "Update my trip", so a tap in the form never loses a trip; without one they are the trip.
   const w = st.plan ? st.wish ||= Object.fromEntries(['kind', 'n', 'dh', 'start', 'from', 'to', 'via', 'oneway', 'lf', 'sun'].map(k => [k, k === 'via' ? [...st.via] : st[k]])) : st;
   // No place to go to is a round trip. With one, the trip is either the road there or days through the best places towards it.
@@ -126,7 +138,7 @@ function openRoute(sun) {
     const a = document.activeElement, at = a?.dataset?.v != null && a.parentElement.id ? `#${a.parentElement.id} [data-v="${a.dataset.v}"]` : a?.dataset?.place ? `[data-place="${a.dataset.place}"]` : '';
     if (!st.plan) { st.pick = null; saveTrip(st); } openRoute(); if ($('redit')) $('redit').open = true; sheet.scrollTop = top; if (at) sheet.querySelector(at)?.focus({preventScroll: true});
   };
-  const loc = x => `<b${/^(My location|Point in )/.test(x.name) ? '' : ' translate="no"'}>${esc(x.name)}</b>`; // a town's own name is not translated
+  const loc = x => `<b>${placeName(x)}</b>`;
   const stop = (which, label, txt) => `<button data-place="${which}"><i></i><span><small>${label}</small>${txt}</span>${ICON.back}</button>`;
   const seg = (id, vs, on) => `<div class="seg" id="${id}">${vs.map(([v, l]) => `<button data-v="${v}" class="${on(v) ? 'on' : ''}" aria-pressed="${!!on(v)}">${l}</button>`).join('')}</div>`;
   const form = `<div class="way">${stop('from', 'From', w.from ? loc(w.from) : '<b class="muted">Choose a place</b>')}
@@ -142,8 +154,8 @@ function openRoute(sun) {
     ${days ? `<label>Ferries</label>${seg('rlf', [[0, 'Short crossings only'], [1, 'Long ones too (over 2 h)']], v => !!v === !!w.lf)}` : ''}
     ${days && seen ? `<label>Places you have been to</label>${seg('rbeen', [[0, 'Skip them'], [1, 'Gladly again']], v => !!v === !!S.settings.again)}` : ''}</details>
     <button class="btn wide" id="rgo">${st.plan ? 'Update my trip' : days ? `Plan my ${w.n} days` : 'Plan my trip'}</button>${st.plan ? '<button class="btn ghost wide" id="rclr">Delete this trip</button>' : ''}`;
-  openSheet(st.plan ? `<h2 class="rp">Your trip</h2>${saved}<div class="row" style="margin-top:8px"><details id="redit"><summary class="btn small alt">Change the trip</summary>${form}</details>${fresh}</div>${tripOver(st)}<div id="rout">${st.plan}</div>${st.kind === 'days' ? tripNote(st) : ''}`
-    : `<h2 class="rp">Plan a trip</h2>${saved}${(trips.length || st.to) && !sheetStack.length ? `<div class="row" style="margin-top:8px">${fresh}</div>` : ''}${form}<div id="rout"></div>${round ? '<div id="rideas"></div>' : ''}`);
+  openSheet(st.plan ? `<h2 class="rp">${tripTitle(st)}</h2><div class="row" style="margin-top:8px"><details id="redit"><summary class="btn small alt">Change the trip</summary>${form}</details><button class="btn small alt" id="rnew">New trip</button></div>${tripOver(st)}<div id="rout">${st.plan}</div>${saved}${st.kind === 'days' ? tripNote(st) : ''}`
+    : `<h2 class="rp">Plan a trip</h2>${form}<div id="rout"></div>${saved}${round ? '<div id="rideas"></div>' : ''}`);
   const on = (id, fn) => { if ($(id)) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { fn(b.dataset.v); edited(); } }; };
   sheet.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { const which = b.dataset.place, top = sheet.scrollTop;
     pickPlace(which, !round, pt => {
@@ -157,7 +169,7 @@ function openRoute(sun) {
   on('rlf', v => { w.lf = v === '1'; });
   on('rbeen', v => { S.settings.again = v === '1'; });
   on('rday', v => { w.dh = +v; });
-  $('rstart').onchange = e => { w.start = e.target.value || today(); edited(); };
+  $('rstart').onchange = e => { w.start = e.target.value || today(); w.dated = true; edited(); };
   $('rmore').ontoggle = e => { moreOpen = e.target.open; };
   sheet.querySelectorAll('[data-unvia]').forEach(b => b.onclick = () => { w.via.splice(+b.dataset.unvia, 1); edited(); });
   bindTrips();
@@ -171,12 +183,12 @@ function openRoute(sun) {
     const how = !['from', 'to', 'oneway', 'lf', 'sun'].every(same) || String(st.liked || '') !== String(likes) ? 'new' : w.n > st.n || w.dh > st.dh ? 'fill' : 'fit';
     tweak(st, () => Object.assign(st, w), how, 0);
   };
-  bindPlanList(); if ($('rideas') && !w.sun) tripIdeas(st); if ($('rsun') && st.plan) sunNews(st); sheet.querySelectorAll('[data-sun]').forEach(b => b.onclick = () => $('day' + b.dataset.sun)?.scrollIntoView({behavior: reduced() ? 'auto' : 'smooth'})); if ($('rshare')) $('rshare').onclick = () => sharePlan(st); bindTrip(st); paintKeep(st); if (st.drive) need('fill').then(ok => ok && paintFill(st)).then(() => need('low')).then(ok => ok && paintLow(st)).then(() => need('leave')).then(ok => ok && paintLeave(st)); if ($('rfilm')) $('rfilm').onclick = () => need('reel').then(ok => ok && openReel(st)); if ($('rfly')) $('rfly').onclick = () => need('fly').then(ok => ok && openFly(st)); if ($('rride')) $('rride').onclick = () => need('low').then(ok => ok && lowPlan(st).then(() => openRide(st)));
+  bindPlanList(); if ($('rideas') && !w.sun) tripIdeas(st); if ($('rsun') && st.plan) sunNews(st); sheet.querySelectorAll('[data-day]').forEach(d => { d.open = unfolded.days.has(d.dataset.day); d.ontoggle = () => unfolded.days[d.open ? 'add' : 'delete'](d.dataset.day); }); if ($('rshare')) $('rshare').onclick = () => sharePlan(st); bindTrip(st); paintKeep(st); if (st.drive) need('fill').then(ok => ok && paintFill(st)).then(() => need('low')).then(ok => ok && paintLow(st)).then(() => need('leave')).then(ok => ok && paintLeave(st)); if ($('rfilm')) $('rfilm').onclick = () => need('reel').then(ok => ok && openReel(st)); if ($('rfly')) $('rfly').onclick = () => need('fly').then(ok => ok && openFly(st)); if ($('rride')) $('rride').onclick = () => need('low').then(ok => ok && lowPlan(st).then(() => openRide(st)));
 }
 // Another trip on screen: a saved one or a new one, with the last one's line off the map.
 function showTrip(st) { route = st; S.tripId = st.id; save(); if (mapReady) map.getSource('plan').setData({type: 'FeatureCollection', features: []}); openRoute(); }
 function bindTrips() {
-  if ($('rtrip')) $('rtrip').onchange = e => { const x = S.trips.find(y => y.id === e.target.value); if (x) showTrip({...x}); };
+  sheet.querySelectorAll('[data-trip]').forEach(b => b.onclick = () => { const x = S.trips.find(y => y.id === b.dataset.trip); if (x) showTrip({...x}); });
   if ($('rnew')) $('rnew').onclick = () => showTrip(newTrip());
 }
 // One screen to choose a place: type it, or tap your location, the map or a place from an earlier trip.
@@ -211,7 +223,8 @@ function geoBox(q0, res, set) {
 }
 // Shows a finished plan from its top, unless the traveller has left the planner meanwhile.
 const showPlan = st => { if ($('rout') && route === st) openRoute(); };
-const working = txt => { if ($('rout')) { $('rout').innerHTML = `<p class="muted">${txt}</p>`; $('rout').scrollIntoView({block: 'nearest'}); } };
+// While a trip is worked out its shape stands alone on the screen, the form out of sight (css .plans) until there is a trip or a reason why not.
+const working = txt => { if (!$('rout')) return; sheet.querySelector('h2').innerHTML = tripTitle(route); $('rout').innerHTML = `<div class="plans"><div class="shot wait"><p role="status">${txt}</p></div>${'<i></i>'.repeat(route.kind === 'days' ? Math.min(route.n, 7) : 3)}</div>`; sheet.scrollTop = 0; };
 // Ready trips from where the traveller is, so the planner opens on places to go and not on a form: a long weekend, a week, and
 // five days of other places. One tap opens the finished plan. Location is asked for only by the button, never by the screen.
 let ideas = null; // {at, mon, list} kept while the traveller stays within 20 km
@@ -314,25 +327,24 @@ async function planRoute(st) {
   let wx = null; if (off + 1 <= 16) wx = (await StillWx.daily(stops.map(x => x.pt), Math.min(16, off + days))).map(d => d && {daily: d});
   const lit = stops.map((x, i) => { const date = addDays(st.start || today(), i); return [[{h: x.hrs}], date, x.pt, i ? 0 : hoursLeft(date, st.from)]; });
   const rows = stops.map((x, i) => {
-    const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j]} : null;
+    const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], temp: d.temperature_2m_max[j], say: Math.round(d.temperature_2m_max[j]) + '°', gust: d.wind_gusts_10m_max[j]} : null;
     const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
     const row = (o, j) => nightItem(o.p, `<span>${kmTxt(o.by)} off</span>`, {lead: j ? 'Alternative' : 'Best pick', mon}), last = i === days - 1;
-    return `<section class="day"><h3>${last ? 'Arrive' : 'Night ' + (i + 1)}</h3>
-      <p class="small muted" style="margin:0"><span>${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</span>${w ? ` · <span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>` : ''}</p>
-      ${lightRow(dayByLight(...lit[i]), 'sky' + i)}
+    return dayFold(i, {when: last ? 'Arrive' : 'Night ' + (i + 1), date: lit[i][1], L: last ? null : x.see?.L, name: last ? placeName(st.to) : x.see ? `<span translate="no">${esc(shortName(x.see.L))}</span>` : ROAD, km: x.km - x.from, p, end: NONIGHT, sky: w, lat: x.pt.lat}, `<p class="small muted" style="margin:0"><span>about ${x.hrs.toFixed(1)} h driving</span>${w ? ` · <span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>` : ''}</p>
+      <div data-when="${i}"></div>${lightRow(dayByLight(...lit[i]), 'sky' + i)}
       ${w?.gust >= 17 ? `<p class="small warn"><span>gusts ${Math.round(w.gust)} m/s</span></p>` : ''}
       ${x.see ? `<button class="shot" data-see="${x.see.L.id}"><img src="data/photos/${x.see.L.id}.webp" alt="" decoding="async" loading="lazy"><span class="cap"><small><b>On the way</b></small><b translate="no">${esc(shortName(x.see.L))}</b>${whyOf(x.see.L.id)}<small><span>${kmTxt(x.see.off)} off the road</span></small></span></button>` : ''}
       <div data-low="${i}"></div><div data-fill="${i}"></div>${x.opts.length ? `<ul class="list">${row(x.opts[0], 0)}</ul><div data-fill="${i}" data-after></div>${x.opts.length > 1 ? `<details class="fold more"><summary>Other nights here</summary><ul class="list">${x.opts.slice(1).map(o => row(o, 1)).join('')}</ul></details>` : ''}` : noNight(x.pt, last ? 40 : AWAY)}
       ${fr.filter(f => f[4] >= x.from && (f[4] < x.km || last)).map(ferryNote).join('')}
       ${x.sight && !x.see ? `<p class="small" style="margin:6px 0 0">On the way: <button class="linkbtn" data-k="${esc(x.sight.p.k)}">${nameHtml(x.sight.p)}</button>, <span>${kmTxt(x.sight.off)} off the road</span></p>` : ''}
       ${(sg => sg ? `<p class="small" style="margin:6px 0 0"><span>${SIGTXT[sg.sig]}</span>${sg.op ? ` (${esc(sg.op)})` : ''}</p>` : '')(x.opts[0] && sigOf(x.opts[0].p))}
-      <div class="row" style="margin-top:10px"><a class="btn alt small" href="https://www.google.com/maps/dir/?api=1&destination=${(+x.pt.lat).toFixed(5)},${(+x.pt.lon).toFixed(5)}" target="_blank" rel="noopener" data-go="${i}">${ICON.nav} <span>Drive day ${i + 1}</span></a></div></section>`;
+      <div class="row" style="margin-top:10px"><a class="btn alt small" href="https://www.google.com/maps/dir/?api=1&destination=${(+x.pt.lat).toFixed(5)},${(+x.pt.lon).toFixed(5)}" target="_blank" rel="noopener" data-go="${i}">${ICON.nav} <span>Drive day ${i + 1}</span></a></div>`);
   });
   st.stops = stops.map(x => x.opts[0]?.p.k).filter(Boolean); sentTo(stops.flatMap(x => x.opts.map(o => o.p.k)));
   st.line = rt.exact ? {coords: rt.coords, at: [st.from, ...st.via || [], st.to, ...stops.flatMap(x => [x.opts[0]?.p, x.see?.L].filter(Boolean))]} : null;
   st.drive = rt.exact ? {coords: rt.coords, km: rt.km, cut: stops.map(x => [x.from, x.km]), see: stops.map(() => []), way: stops.map(x => x.see?.L), nights: stops.map(x => x.opts[0]?.p), lit} : null;
-  st.plan = `<div class="cover">${flyMap(st, routeMap(rt.coords, st.from, st.via || [], st.to))}<p class="stats"><span><b>${fmt(rt.km)}</b> km</span><span><b>${rt.hours.toFixed(0)}</b> <span>h driving</span></span><span><b>${days}</b> <span>${days === 1 ? 'day' : 'days'}</span></span></p></div>
-    <div id="rwhen"></div><div id="rlow"></div>` + rows.join('');
+  st.plan = `${flyMap(st, routeMap(rt.coords, st.from, st.via || [], st.to), `<b>${fmt(rt.km)}</b> km<span> · </span><b>${rt.hours.toFixed(0)}</b> <span>h driving</span>`)}<div id="rlow"></div><div class="days">${rows.join('')}</div>`;
+  if (unfolded.key !== st.id) unfolded = {key: st.id, days: new Set()};
   // Stickers, vignettes and tolls for every country the route crosses.
   const crossed = [...new Set(route5.filter((q, i) => i % 6 === 0 || i === route5.length - 1).map(q => countryAt(q.lat, q.lon)).filter(c => C.ROAD[c]))];
   if (crossed.length) st.plan += `<div class="card" style="margin-top:14px;padding:12px"><b>Stickers, vignettes and tolls</b>${crossed.map(c => `<p class="small" style="margin:6px 0 0"><b>${esc(c)}:</b> ${esc(C.ROAD[c][0])} <a href="${C.ROAD[c][1]}" target="_blank" rel="noopener">Official site</a></p>`).join('')}</div>`;
@@ -531,6 +543,7 @@ function fitDays(st, tour, fits) {
 // how: '' draws the trip with the places it has, 'new' picks them, 'fill' adds what fits, 'rest' does both in the best order from here, 'fit' drops what does not, 'add' puts the
 // last one where it costs the least driving. True when the plan is on screen.
 async function planDays(st, how = st.pick ? '' : 'new') {
+  const made = how === 'new' || !st.road;
   if (!$('rout')?.classList.contains('busy')) working('Choosing places and nights…'); await Promise.all([countriesReady.catch(() => {}), C.photos, C.why]);
   const from = st.from, n = st.n || 7, likes = S.settings.likes || [], start = st.start || today(), mon = new Date(start).getMonth() + 1, sun = st.sun, picks = !sun && /^(new|fill|rest)$/.test(how);
   // Forecast for the nearest sights when the trip starts within two weeks: sunnier sights weigh more (one free call).
@@ -580,29 +593,28 @@ async function planDays(st, how = st.pick ? '' : 'new') {
   const where = days.map(d => d.near || d.see.at(-1) || d.to || end); if (sun) st.at = days.map(d => d.see.at(-1)?.id || null);
   const lit = days.map((d, i) => [d.acts || [], addDays(start, i), nights[i] || end, i ? 0 : hoursLeft(start, from)]);
   const rows = days.map((d, i) => {
-    const w = fc?.[i], j = off + i, skyTxt = sun ? castTxt(cast?.at(where[i], addDays(start, i)), addDays(start, i)) : w && w.sunshine_duration[j] != null ? `<span>${Math.round(w.sunshine_duration[j] / 3600)} h sun</span>, <span>${w.precipitation_sum[j] ? w.precipitation_sum[j].toFixed(1) + ' mm rain' : 'dry'}</span>` : '';
+    const w = fc?.[i], j = off + i, c = sun ? cast?.at(where[i], addDays(start, i)) : null, skyTxt = sun ? castTxt(c, addDays(start, i)) : w && w.sunshine_duration[j] != null ? `<span>${Math.round(w.sunshine_duration[j] / 3600)} h sun</span>, <span>${w.precipitation_sum[j] ? w.precipitation_sum[j].toFixed(1) + ' mm rain' : 'dry'}</span>` : '';
     const night = spots[i], last = i === days.length - 1, boats = fr.filter(f => !shown.has(f) && (d.parts || []).some(([l, a, b]) => l === f[0] && f[3] >= a - 1e-6 && f[3] <= b + 1e-6)); boats.forEach(f => shown.add(f));
     // A place shows its photo the day it is first reached; a later day there only names it.
     const fresh = d.see.filter(L => !met.has(L)), again = d.see.filter(L => met.has(L)); d.see.forEach(L => { st.lastOf[L.id] = i; }); fresh.forEach(L => { met.add(L); st.dayOf[L.id] = i; });
     const light = lightRow(dayByLight(...lit[i]), 'sky' + i, L => st.pick.indexOf(L.id) + 1);
-    return `<section class="day" id="day${i}"><h3>${i === -off ? '<span class="tag now">Today</span> ' : ''}<span>Day ${i + 1 + (st.past || 0)}</span> · <span>${new Date(Date.parse(start) + i * 864e5).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'})}</span></h3>
-      <p class="small muted" style="margin:0">${d.km >= 5 ? `<span>${fmt(d.km)} km, about ${d.dh.toFixed(1)} h driving</span>` : '<span>No driving</span>'}${skyTxt ? ' · ' + skyTxt : ''}</p>${light}${boats.map(ferryNote).join('')}
+    const seen = fresh.length ? fresh : again, there = short ? st.to.home ? ROAD : `<span>towards</span> ${placeName(st.to)}` : one && !st.to.home ? placeName(st.to) : HOME;
+    const sky = c ? {...c, far: c.i >= HINT, say: Math.round(c.sun) + ' h'} : w?.sunshine_duration[j] != null ? {sun: w.sunshine_duration[j] / 3600, rain: w.precipitation_sum[j] || 0, temp: w.temperature_2m_max[j], say: Math.round(w.temperature_2m_max[j]) + '°'} : null;
+    return dayFold(i, {when: `Day ${i + 1 + (st.past || 0)}`, date: addDays(start, i), L: seen[0], num: seen[0] && st.pick.indexOf(seen[0].id) + 1, name: seen.length ? `<span translate="no">${seen.map(L => esc(shortName(L))).join(', ')}</span>` : last ? there : ROAD, km: d.km, p: last ? null : night, end: !last ? NONIGHT : seen.length ? there : '', sky, lat: where[i].lat}, `<p class="small muted" style="margin:0">${d.km >= 5 ? `<span>about ${d.dh.toFixed(1)} h driving</span>` : ''}${d.km >= 5 && skyTxt ? ' · ' : ''}${skyTxt}</p><div data-when="${i}"></div>${light}${boats.map(ferryNote).join('')}
       ${again.length && !light ? `<p class="small" style="margin:6px 0 0"><span>More time at</span> ${again.map(L => `<b translate="no">${esc(shortName(L))}</b>`).join(', ')}</p>` : ''}
       ${fresh.map(L => stopCard(st, L, mon)).join('')}
       <div data-low="${i}"></div><div data-fill="${i}"></div>${last ? one && !st.to.home ? `<p class="small muted" style="margin:6px 0 0">${short ? `<span>As far as ${n} days take you towards</span> <b translate="no">${esc(st.to.name)}</b>` : `<span>Arrive in</span> <b translate="no">${esc(st.to.name)}</b>`}</p>` : `<p class="small muted" style="margin:6px 0 0">${short ? 'These days do not reach home. Give the trip more days.' : 'Back where you started.'}</p>` : night ? `<p class="small muted" style="margin:6px 0 0">${d.near ? `Sleep near <b translate="no">${esc(d.near.name)}</b>` : 'Sleep on the way'}</p><ul class="list">${nightRow(nights[i], night, {mon: m0})}</ul><div data-fill="${i}" data-after></div>` : noNight(nights[i], AWAY)}
-      <div class="row" style="margin-top:10px">${dayLink(d, i, st.past || 0, last ? end : night || nights[i])}${night ? `<button class="btn alt small" data-night="${i}">Other nights here</button>` : ''}</div></section>`;
+      <div class="row" style="margin-top:10px">${dayLink(d, i, st.past || 0, last ? end : night || nights[i])}${night ? `<button class="btn alt small" data-night="${i}">Other nights here</button>` : ''}</div>`);
   });
   st.stops = spots.filter(Boolean).map(p => p.k); sentTo(st.stops); st.nightAt = nights; st.line = rt.exact ? {coords: rt.coords, at: [...stops, ...nights, ...spots.filter(Boolean)]} : null; st.gone = gone; st.drawn = today();
   st.drive = rt.exact ? {coords: rt.coords, stops, legs: legKm, plan: days, see: days.map(d => d.see), nights: spots, lit} : null;
   st.sunny = fc ? sunnier(st, tour, days, sky, off, end) : null;
-  const top = [...tour].sort((a, b) => !!C.PH[b.L.id] - !!C.PH[a.L.id] || a.see[0] - b.see[0] || b.h - a.h)[0]?.L, resume = off <= 0 && gone < days.length ? '<button class="btn alt wide" id="tRest">Plan the rest from here</button>' : '';
-  const strip = sun ? `${sunStrip({...st, start}, where)}<div id="rsun"></div>` : '';
+  const key = st.id + today(); if (unfolded.key !== key || how === 'new') unfolded = {key, days: new Set(live || !made && !off ? [String(gone)] : [])};
   const note = `<p class="small muted" style="margin:10px 0 0">${one && !st.to.home ? `<span>towards</span> <span translate="no">${esc(st.to.name)}</span>. ` : ''}<span>${sun ? 'Chosen for the sun. Forecast:' : likes.length ? 'Chosen for what you love and the season.' : 'Chosen for the season.'}</span>${sun ? ' ECMWF.' : ''}${wet ? ' <span>Sunnier places weigh more in the forecast.</span>' : ''} <span>Driving times are road times for a van.</span>${fr.length ? ` <span>${fr.length === 1 ? 'One ferry on the way, shown on its day.' : fr.length + ' ferries on the way, each shown on its day.'}</span>` : st.lf ? '' : ' <span>No crossing over 2 hours.</span>'} <span>Fuel about</span> ${fmt(rt.km * S.settings.l100 / 100 * S.settings.fuel)} ${esc(S.settings.cur)} <span>at ${S.settings.l100} L/100 km.</span></p>`;
   // On the road the trip opens on today; the days behind fold away.
-  st.plan = `${live ? rows[gone] + '<div id="rwhen"></div>' + (st.drive ? RIDE : '') + resume : ''}${top ? `<div class="cover"${live ? ' style="margin-top:28px"' : ''}>${shot(top, `<b translate="no">${tour.map(x => `<span>${esc(shortName(x.L))}</span>`).join(' · ')}</b>`, 'big')}` : '<div>'}<p class="stats"><span><b>${days.length}</b> <span>${days.length === 1 ? 'day' : 'days'}</span></span><span><b>${tour.length}</b> <span>${tour.length === 1 ? 'place' : 'places'}</span></span><span><b>${fmt(rt.km)}</b> km</span></p></div>${strip}${questLine(tour.map(x => x.L.id), 'After this trip')}
-    ${flyMap(st, routeMap(rt.coords, from, tour.map(x => x.L), end))}${live ? '' : '<div id="rwhen"></div>'}<div id="rlow"></div>${st.sunny ? `<div class="card" style="margin-top:14px;padding:14px"><b><span>Rain is on its way to</span> <span translate="no">${esc(shortName(st.sunny.wet))}</span>.</b><p class="small muted" style="margin:4px 0 10px">The same places in another order get more sun, by the forecast.</p><button class="btn small" id="tSun">Use the sunnier order</button></div>` : ''}
-    ${rows.filter((x, i) => i >= gone && !(live && i === gone)).join('')}
-    ${live ? '' : resume}<button class="btn alt wide" id="tAdd">Add a place</button>
+  st.plan = `${live ? `<div class="days">${rows[gone]}</div>${st.drive ? RIDE : ''}<button class="btn alt wide" id="tRest">Plan the rest from here</button>` : ''}${flyMap(st, routeMap(rt.coords, from, tour.map(x => x.L), end), `<b>${tour.length}</b> <span>${tour.length === 1 ? 'place' : 'places'}</span> · <b>${fmt(rt.km)}</b> km`)}${sun ? `${sunSum({...st, start}, where)}<div id="rsun"></div>` : ''}<div id="rlow"></div>
+    ${st.sunny ? `<div class="card" style="margin-top:14px;padding:14px"><b><span>Rain is on its way to</span> <span translate="no">${esc(shortName(st.sunny.wet))}</span>.</b><p class="small muted" style="margin:4px 0 10px">The same places in another order get more sun, by the forecast.</p><button class="btn small" id="tSun">Use the sunnier order</button></div>` : ''}
+    <div class="days">${rows.slice(live ? gone + 1 : gone).join('')}</div><button class="btn alt wide" id="tAdd">Add a place</button>${questLine(tour.map(x => x.L.id), 'After this trip')}
     <h3 class="prep">Before you set off</h3><div id="rfill"></div><div id="rkeep"></div>${st.drive && !live ? RIDE : ''}
     <div class="row"><button class="btn alt" id="rshare">Share this trip</button>${st.drive && 'VideoEncoder' in window ? '<button class="btn alt" id="rfilm">Make a video</button>' : ''}</div>${note}${gone ? `<details class="fold"><summary>Days behind you</summary>${rows.slice(0, gone).join('')}</details>` : ''}${credits(tour.map(x => x.L.id))}`;
   st.shown = st.pick; showPlan(st); return true;
