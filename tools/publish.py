@@ -15,6 +15,8 @@ Each published place carries _ok: {by: its sources, t: the newest date among the
 
 What a published place says about others must be verified as well: the toilet nearby (_wc) is worked out again from published toilets, and "near a beach" and
 playgrounds (_scenic, _kid), known from one source only, stay in base/.
+A campsite with showers has toilets too, also where nobody wrote it down: of 1,191 published campsites where both are known, 1,190 have them, and so had
+all 17 of the others whose own pages told (28 December 2026). It gets toilets=yes with _wcs: 1, and the app says why. A motorhome place does not: its showers may be a pool's.
 Writes data/t, data/index.json, data/sleep.json, data/ov.json and data/ov/. tools/clean_places.py calls it last; --check fails when data/ is not what base/ gives.
 Usage: python3 tools/publish.py [--check | --selftest]"""
 import collections, datetime, glob, json, math, os, re, sys
@@ -28,6 +30,7 @@ pack = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 # Named for the huts, yurts or cottages it lets, and nothing on the map says a van or tent may stay: real, but not a night for a traveller. A town's list of places for vans settles it.
 HUTS = re.compile(r"\b(yurts?|lodges?|glamping|pods|tree ?houses?|cabins?|bungalows?|chalets?|holiday homes?|cottages?|huts|tipis?|gîtes?|cabanes?|hytter|stugby|ferienwohnung(en)?|ferienhaus|ferienhäuser|apartments?)\b", re.I)
 VANS = re.compile(r"c[aà]mping|campsite|campground|caravan|touring|motorhome|kamp|kemp|\bcamp\b|\bcl\b|stellpl|ställpl|bobil|\baire|camper|zelt|husbil|(?<!home )park\b", re.I)
+SHOWER = re.compile(r'(yes|y|hot|warm|customers?)\b|[\d.]+ ?(€|[A-Z]{3})')  # a building's shower, not one outdoors or cold
 tags = lambda r: r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
 checked = lambda g: max(g.get('check_date') or '', g.get('survey:date') or '')
 
@@ -57,6 +60,9 @@ def huts(r): return bool(HUTS.search(r[3] or '')) and not VANS.search(r[3]) and 
 def verified(by): return len(by) >= 2 or 'person' in by
 
 
+def by_showers(r): return r[0] == 'camp' and 'toilets' not in r[4] and '_wc' not in r[4] and bool(SHOWER.match(r[4].get('shower') or ''))
+
+
 def publish(tiles, today):
     """{tile: its verified rows, as travellers get them} from {tile: every row}."""
     same_day = collections.Counter((r[0], checked(tags(r)), math.floor(r[2]), math.floor(r[1])) for rows in tiles.values() for r in rows if checked(tags(r)))
@@ -78,6 +84,7 @@ def publish(tiles, today):
     for rows in out.values():
         for r in rows:
             if r[0] in SLEEP and (m := toilet(r)) is not None: r[4]['_wc'] = m
+            if by_showers(r): r[4].update(toilets='yes', _wcs=1)
     return out
 
 
@@ -122,6 +129,7 @@ def selftest():
     assert ok({'_nv': '2026-12-28'}, 'osm', 'wc') and not ok({'_nv': '2024-12-01'}, 'osm', 'wc')
     assert ok({'_trv': {'t': '2026-10-31'}, '_osm': '2020-01-01'}, 'trv', 'rest') and not ok({'_trv': {'t': '2026-10-31'}}, 'trv', 'rest')
     assert ok({'check_date': '2025-06-01'}) and ok({'survey:date': '2025-01'}, 'osm', 'wc') and not ok({'check_date': '2024-06-01'}) and ok({'check_date': '2024-12-28'})
+    camp = lambda t='camp', **g: by_showers([t, 18, 60, 'X', g]); assert camp(shower='yes') and camp(shower='0.50 EUR') and not any((camp(), camp(shower='no'), camp(shower='outdoor'), camp(shower='yes', toilets='no'), camp(shower='yes', _wc=40), camp('mh', shower='yes')))
     rows = [['camp', 18.1, 60.1, 'A', {'_site': '2026-12-24', '_wc': 40, '_scenic': 'near a beach'}, 'osm', 50], ['dump', 18.1, 60.1, 'A', {'at': 'A'}], ['camp', 18.2, 60.2, 'B', {}, 'osm', 50], ['dump', 18.2, 60.2, 'B', {'at': 'B'}],
             ['wc', 18.1, 60.1004, ''], ['wc', 18.1, 60.1009, '', {'check_date': '2026-05-01'}]] + [['water', 18.3, 60.3 + i / 1e4, '', {'check_date': '2026-01'}] for i in range(IMPORT + 1)]
     out = publish({'60_18': rows, '61_18': [['view', 18, 61, 'V']]}, today); assert list(out) == ['60_18'] and [r[0] for r in out['60_18']] == ['camp', 'wc', 'dump'], out

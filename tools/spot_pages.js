@@ -8,6 +8,7 @@ const LABEL = {camp: 'Campsite', mh: 'Motorhome parking'};
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
 // [tag, en, sv, de, nl, fr]
 const FAC = [['sanitary_dump_station', 'Dump station', 'Tömningsstation', 'Entsorgungsstation', 'Lozingspunt', 'Aire de vidange'], ['drinking_water', 'Drinking water', 'Dricksvatten', 'Trinkwasser', 'Drinkwater', 'Eau potable'], ['toilets', 'Toilets', 'Toaletter', 'Toiletten', 'Toiletten', 'Toilettes'], ['shower', 'Showers', 'Duschar', 'Duschen', 'Douches', 'Douches'], ['power_supply', 'Electricity', 'El', 'Strom', 'Stroom', 'Électricité'], ['internet_access', 'Wi-Fi', 'Wi-Fi', 'WLAN', 'Wifi', 'Wi-Fi'], ['wheelchair', 'Wheelchair accessible', 'Tillgänglig för rullstol', 'Rollstuhlgerecht', 'Rolstoeltoegankelijk', 'Accessible en fauteuil roulant']];
+const facOf = g => FAC.filter(([k]) => (YES.has(g[k]) || /^\d/.test(g[k] || '')) && !(k === 'toilets' && g._wcs)); // toilets worked out from the showers (tools/publish.py) are explained in the app, not claimed here
 const FI = {en: 1, sv: 2, de: 3, nl: 4, fr: 5};
 const LEN = {type: LABEL, free: 'Free', paid: 'Paid', ok: 'Overnight stays allowed', day: 'Day parking only, no overnight stays', unk: 'Motorhome parking. Overnight stays not confirmed yet: check the signs.', tent: 'Tents only: no vans, motorhomes or caravans', likely: 'Overnight stays likely (campsite or motorhome area on the map), not confirmed by a traveller yet.', private: 'Private: not open to the public', dogs: {yes: 'Dogs allowed', leashed: 'Dogs allowed on a lead', no: 'No dogs'}, site: 'its own website', src: 'Source', maxstay: 'max stay', fac: 'Facilities', open: 'Open', web: 'Website',
   reg: w => `On the official tourism register (${w}). Overnight stays likely, not confirmed by a traveller yet.`,
@@ -132,7 +133,7 @@ const sunPages = [];
 // German, Dutch or French page for a spot in Spain or Portugal, linked to the English one with hreflang.
 function sunPage(s, lang, st, ld) {
   const L = SUNL[lang], g = s.g, label = L.type[s.t], ccn = CNAME[lang][s.cc] || s.cc, file = lang + '-' + s.file, canon = BASE + 's/' + file;
-  const fac = FAC.filter(([k]) => YES.has(g[k]) || /^\d/.test(g[k] || '')).map(x => x[FI[lang]]), fee = g.fee === 'no' ? L.free : g.fee === 'yes' ? L.paid : '';
+  const fac = facOf(g).map(x => x[FI[lang]]), fee = g.fee === 'no' ? L.free : g.fee === 'yes' ? L.paid : '';
   const title = lang === 'fr' ? `${s.n} : ${label} ${inC(ccn)} | Stillspot` : `${s.n}: ${label} in ${ccn} | Stillspot`;
   const desc = lang === 'de' ? `${s.n} ist ein ${label} in ${ccn}.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} Ist Übernachten erlaubt? Aktuelle Prüfungen von Reisenden, Wetter und Plätze in der Nähe.`
     : lang === 'fr' ? `${s.n} : ${label.toLowerCase()} ${inC(ccn)}.${fee ? ' ' + fee + '.' : ''}${fac.length ? ' ' + fac.join(', ') + '.' : ''} La nuit est-elle autorisée ? Vérifications récentes de voyageurs, météo et lieux à proximité.`
@@ -180,7 +181,7 @@ fs.writeFileSync(path.join(dir, 's.css'), '.bad{color:#ff8a7a;font-weight:600}bo
 const feeOf = (g, L, from) => { const [lo, hi] = g._web?.pr || []; return lo ? `${L.paid}: ${hi === 0 ? from + ' ' + lo : lo === hi ? lo : lo + '–' + hi} ${g._web.cu || 'SEK'}` : g.fee === 'no' ? L.free : g.fee === 'yes' ? L.paid : ''; };
 const byCountry = new Map();
 for (const s of spots) {
-  const g = s.g, sv = s.cc === 'Sweden', L = sv ? LSV : LEN, label = L.type[s.t], fac = FAC.filter(([k]) => YES.has(g[k]) || /^\d/.test(g[k] || '')).map(x => sv ? x[2] : x[1]);
+  const g = s.g, sv = s.cc === 'Sweden', L = sv ? LSV : LEN, label = L.type[s.t], fac = facOf(g).map(x => sv ? x[2] : x[1]);
   const fee = feeOf(g, L, sv ? 'från' : 'from'), st = s.st, cc = sv ? 'Sverige' : s.cc;
   const app = `${BASE}?s=${s.t},${s.lat},${s.lon}`, canon = BASE + 's/' + s.file;
   const title = sv ? `${s.n}: ${s.t === 'mh' ? 'ställplats för husbil' : 'camping'} i Sverige | Stillspot` : `${s.n}: ${s.t === 'mh' ? 'motorhome overnight parking' : 'campsite'} in ${s.cc} | Stillspot`;
