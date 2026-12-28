@@ -218,7 +218,7 @@
   "camp_6.7966_58.0673": {"file": "File:Lomsesanden Familiecamping.jpg"},
   "camp_28.1583_61.5406": {"file": "File:Koskenselkä Camping uimaranta.jpg"},
   "konigsstuhl": {"w": ["de:Königsstuhl (Rügen)"]},
-  "lubeck": {"w": ["en:Holstentor"], "skip": ["File:BehnAntilope.jpg"]},
+  "lubeck": {"w": ["en:Holstentor"], "file": "File:Holstentor in Lübeck 2015.jpg"},
   "schwerin": {"w": ["de:Schweriner Schloss"]},
   "muritz": {"w": ["de:Müritz"]},
   "sanssouci": {"w": ["de:Schloss Sanssouci"]},
@@ -236,7 +236,7 @@
   "vianden": {"w": ["de:Burg Vianden"]},
   "monschau": {"w": ["en:Monschau", "fr:Montjoie (Allemagne)", "nl:Monschau"], "skip": ["File:Alf Lechner Verforming 14, 17-1.JPG"]},
   "externsteine": {"w": ["de:Externsteine"]},
-  "ording": {"w": ["en:Sankt Peter-Ording", "de:Westerheversand", "nl:Sankt Peter-Ording"], "skip": ["File:DünebeiStPeter.JPG"]},
+  "ording": {"w": ["de:St. Peter-Ording", "de:Sankt Peter-Ording", "da:Sankt Peter-Ording", "fr:Sankt Peter-Ording", "de:Pfahlbau"], "skip": ["File:DünebeiStPeter.JPG", "File:Leuchtturm in Westerheversand crop.jpg", "File:St Peter Dorf Rathaus Jan und Gret.jpg"]},
   "undeloh": {"w": ["en:Lüneburg Heath", "de:Wilseder Berg", "de:Totengrund"], "skip": ["File:Arnold Lyongrün, Auf blühender Heide.jpg"]},
   "dinant": {"w": ["fr:Citadelle de Dinant"]}
 }
