@@ -1,6 +1,6 @@
 """Read each campsite's and motorhome area's own website and note whether it says dogs are welcome, welcome
 on a lead, or not allowed, when it is open (tools/season.py) and, in the countries of LANDS, what a night costs and what is there
-(tools/onsite.py: "pr", "pq", "cu", "two", "has"). Stores {"t": date, "dog": "yes"|"leashed"|"no",
+(tools/onsite.py: "pr", "pq", "cu", "two", "has"). The number to call (tools/phones.py) becomes the tag "_tel": [number, date]. Stores {"t": date, "dog": "yes"|"leashed"|"no",
 "q": the sentence it says it in, "all": 1 or "open": [first month, last month], "oq": the sentence} as tag "_web"
 on the spot in data/t, and what is there as the map's own tags where the map does not say, so the app can show "Its own website, checked <month>" with the quote.
 A website that is gone (no such name, no such page, a parked or resold domain) gets the tag "_gone": the date. The app then leaves the link out and
@@ -15,6 +15,7 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
+from phones import phone
 from clean_places import forget
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -165,16 +166,17 @@ KINDS = [re.compile(x, re.I) for x in (
     r'(öppet|öppettid|oppettid|åpning|åbning|öffnung|opening|säsong|sesong|sæson|season|saison|aukiolo|openings|ouvert)',
     r'(dog|pet|hund|chien|animaux|hond|huisdier|perro|mascota|cani|koira|lemmik|haustier|rules|regler|regeln|règlement|reglement|faq|vanliga|praktisk|practical|info)')]
 MOST = 6  # pages of one site that is about one place
+CONTACT = re.compile(r'kontakt|contact|contatt|yhteys|ota yhteyttä|hitta oss|find us', re.I)  # read as well when the others give no number
 
 
-def pages(links, final):
+def pages(links, final, kinds=KINDS):
     """The addresses to read next on the same site, best first."""
-    host, by, seen = urllib.parse.urlsplit(final).netloc, [[] for _ in KINDS], {final.rstrip('/')}
+    host, by, seen = urllib.parse.urlsplit(final).netloc, [[] for _ in kinds], {final.rstrip('/')}
     for href, txt in links:
         try: v = urllib.parse.urljoin(final, html.unescape(href or '').strip()).split('#')[0]; u = urllib.parse.urlsplit(v)
         except ValueError: continue
         if u.netloc != host or v.rstrip('/') in seen or re.search(r'\.(pdf|jpe?g|png|webp|gif|zip|docx?|xlsx?)$', u.path, re.I): continue
-        k = next((i for i, r in enumerate(KINDS) if r.search(urllib.parse.unquote(u.path) + ' ' + txt)), None)
+        k = next((i for i, r in enumerate(kinds) if r.search(urllib.parse.unquote(u.path) + ' ' + txt)), None)
         if k is not None: seen.add(v.rstrip('/')); by[k].append(v)
     return [v for n in range(MOST) for vs in by for v in vs[n:n + 1]]
 
@@ -204,10 +206,10 @@ def own_words(text, about):
 
 
 # Where a night's price and what is there are read, by the language and the money tools/onsite.py knows.
-LANDS = {'Sweden': ('se', 'SEK'), 'Norway': ('no', 'NOK'), 'Denmark': ('dk', 'DKK'), 'Finland': ('fi', 'EUR')}
+LANDS = {'Sweden': ('se', 'SEK', 46), 'Norway': ('no', 'NOK', 47), 'Denmark': ('dk', 'DKK', 45), 'Finland': ('fi', 'EUR', 358)}
 
 
-def check_host(host, urls, names, today, onsite={}):
+def check_host(host, urls, names, today, onsite={}, codes={}):
     """{url: what it says, {} when nothing, {'gone': 1} when there is no such site or page, or None when it could not be read}"""
     out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme; front = f'{scheme}://{host}/'; home = None
     if host.removeprefix('www.') in RESOLD or nameless(host): return {u: {'gone': 1} for u in urls}
@@ -231,12 +233,12 @@ def check_host(host, urls, names, today, onsite={}):
             time.sleep(PAUSE); down = 0
         except urllib.error.HTTPError as e: out[u] = {'gone': 1} if moved and e.code in (404, 410) else None; down = 0; continue
         except Exception: out[u] = None; down += 1; continue
-        pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
+        pg = Page(); pg.feed(body); texts = [''.join(pg.out)]; links = [[h for h, _ in pg.links]]
         if PARKED.search(body[:3000]) or PARKED.search(texts[0][:3000]) or moved and not all(its_site(texts[0], n, urllib.parse.urlsplit(final).netloc) for n in names[u]): out[u] = {'gone': 1}; continue
-        for v in pages(pg.links, final)[:MOST - 1] if deep else ():
-            if not rp.can_fetch(UA, v): continue
+        for v in pages(pg.links, final)[:MOST - 1] + pages(pg.links, final, [CONTACT])[:1] if deep else ():
+            if not rp.can_fetch(UA, v) or CONTACT.search(v) and phone([*zip(texts, links)], codes.get(u)): continue
             try:
-                b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); time.sleep(PAUSE)
+                b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); links.append([h for h, _ in p2.links]); time.sleep(PAUSE)
             except Exception: pass
         texts = [own_words(x, ' '.join([*names[u], u, final])) for x in texts]
         txt = '\n'.join(texts); a, q = verdict(txt) if deep or not moved else (None, ''); out[u] = {**({'dog': a, 'q': quote(q)} if a else {}), **({'site': final} if moved else {})}
@@ -245,11 +247,13 @@ def check_host(host, urls, names, today, onsite={}):
             out[u].update(season(txt, today) or {})
             # A town's or a chain's site has pages about much else: there only those that name the place count.
             own = texts if urllib.parse.urlsplit(u).path.strip('/') == '' else [x for x in texts if names_it(x, *names[u])]
+            if n := phone([(x, l) for x, l in zip(texts, links) if x in own], codes.get(u)): out[u]['tel'] = n
             if u in onsite: out[u].update({**(price(own, today, onsite[u]) or {}), **(facilities(own, onsite[u]) or {})})
     if len(urls) > 1:  # a chain's or a town's site: a sentence that stands on several of its pages, or on the only page read, is about no one place
-        n = Counter(q for v in out.values() if v for q in (v.get('oq'), v.get('pq'))); lone = sum(v is not None for v in out.values()) < 2
+        n = Counter(q for v in out.values() if v for q in (v.get('oq'), v.get('pq'))); lone = sum(v is not None for v in out.values()) < 2; t = Counter(v.get('tel') for v in out.values() if v)
         for v in out.values():
             if v and v.get('oq') and (lone or n[v['oq']] > 1): [v.pop(k, None) for k in ('open', 'all', 'oq')]
+            if v and v.get('tel') and not deep and t[v['tel']] > 1: del v['tel']  # the switchboard of a town or a chain
             if v and v.get('pq') and n[v['pq']] > 1: [v.pop(k, None) for k in ('pr', 'pq', 'cu', 'two')]
     return out
 
@@ -258,7 +262,7 @@ OUT = os.environ.get('WEB_OUT', '/tmp/web_answers.json')
 
 
 def main(limit, box):
-    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); where = defaultdict(set); inside, onsite = {c: outline(c) for c in LANDS}, {}
+    files = sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))); where = defaultdict(set); inside, onsite, codes = {c: outline(c) for c in LANDS}, {}, {}
     for f in files:
         la, lo = map(int, os.path.basename(f)[:-5].split('_'))
         if not (box[0] <= la < box[1] and box[2] <= lo < box[3]): continue
@@ -267,7 +271,7 @@ def main(limit, box):
                 w = r[4]['website'].split(';')[0].strip(); w = w if re.match(r'https?://', w) else 'https://' + w
                 where[w].add(r[3])
                 c = next((c for c in LANDS if urllib.parse.urlsplit(w).netloc.endswith('.' + LANDS[c][0])), None) or next((c for c in LANDS if inside[c](r[1], r[2])), None)
-                if c: onsite[w] = LANDS[c][1]
+                if c: onsite[w], codes[w] = LANDS[c][1:]
     hosts = defaultdict(list)
     for u in list(where)[:limit]:
         h = urllib.parse.urlsplit(u).netloc.lower()
@@ -275,11 +279,11 @@ def main(limit, box):
     print('urls', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)
     res, t0, today = {}, time.time(), date.today()
     with cf.ThreadPoolExecutor(WORKERS) as ex:
-        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us, where, today, onsite) for h, us in hosts.items()])):
+        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us, where, today, onsite, codes) for h, us in hosts.items()])):
             try: res.update(r.result())
             except Exception as e: print('host failed', e)
             if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
-    got = Counter(k for v in res.values() for k in ([v.get('dog') and 'dogs ' + v['dog'], v.get('all') and 'open all year', v.get('open') and 'open for a season', v.get('pr') and 'price', v.get('gone') and 'gone', v.get('site') and 'page moved', *v.get('has', ())] if v else ['nothing' if v is not None else 'not read']) if k)
+    got = Counter(k for v in res.values() for k in ([v.get('dog') and 'dogs ' + v['dog'], v.get('all') and 'open all year', v.get('open') and 'open for a season', v.get('pr') and 'price', v.get('tel') and 'number to call', v.get('gone') and 'gone', v.get('site') and 'page moved', *v.get('has', ())] if v else ['nothing' if v is not None else 'not read']) if k)
     print('done', dict(got), round(time.time() - t0), 's')
     # Kept apart from the tiles, so a push that clashes with other data changes can re-apply them to fresh tiles.
     json.dump({'t': today.isoformat(), 'res': res}, open(OUT, 'w'))
@@ -299,6 +303,7 @@ def apply(path):
             site = v.pop('site', None) if (v := dict(v)) else None
             if site: r[4]['website'] = site
             if v.pop('gone', None): r[4]['_gone'] = today
+            if (tel := v.pop('tel', None)) and not (r[4].get('_list') and r[4].get('phone')): r[4]['_tel'] = [tel, today]  # a number read by hand stays
             if v:
                 new = {k: q for k, q in v.get('has', {}).items() if k not in r[4]}  # the map's own answer stays
                 r[4].update(dict.fromkeys(new, 'yes')); r[4]['_web'] = {'t': today, **{k: x for k, x in v.items() if k != 'has'}, **({'has': new} if new else {})}; n += 1
@@ -334,7 +339,10 @@ def selftest():
     hear = lambda t, about: own_words(t, about).strip()
     assert hear('First Camp Glyttinge – Linköping är öppen året om.', 'Vätterviksbadet firstcamp.se/vadstena-vattern') == '' and hear('First Camp Åhus – Kristianstad har öppet året om.', 'First Camp Ahus') and hear('Hos First Camp är hundar välkomna.', 'Sunne')
     got = [ask(u) for u in ('https://a.se/', 'https://a.se/old', 'https://b.se/', 'https://c.se/', 'https://d.se/old', 'https://f.se/', 'https://e.se/')]
+    web |= {'https://g.se/': '<p>Rörbäcks Camping<a href="/kontakt">Kontakt</a>', 'https://g.se/kontakt': '<p>Växel <a href="tel:0250-62310">Ring</a>'}
+    call = check_host('g.se', ['https://g.se/'], {'https://g.se/': {'Rörbäcks Camping'}}, date(2026, 12, 25), {}, {'https://g.se/': 46})['https://g.se/']
     get, nameless, robots, PAUSE = real
+    assert call == {'tel': '+46 25062310'}, call
     assert got == [{}, {'site': 'https://a.se/'}, {'gone': 1}, {'gone': 1}, {'gone': 1}, {'gone': 1}, None], got
     print('web_check selftest ok', len(cases))
 
