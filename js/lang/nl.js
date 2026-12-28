@@ -103,7 +103,7 @@ StillI18n({
     'to build your journal, clear the fog and finish quests.': 'om je dagboek te vullen, de mist op te trekken en quests te voltooien.', "Your van's name": 'Naam van je camper',
     // place types and facts
     'Campsite': 'Camping', 'Motorhome parking': 'Camperplaats', 'Campsite · free': 'Camping · gratis', 'Campsite · paid': 'Camping · betaald', 'Motorhome parking · free': 'Camperplaats · gratis',
-    'Unnamed motorhome parking': 'Camperplaats zonder naam', 'Free or wild spot': 'Gratis of vrije plek', 'Water': 'Water', 'Dump': 'Lozen', 'Showers': 'Douches', 'Power': 'Stroom',
+    'Free or wild spot': 'Gratis of vrije plek', 'Water': 'Water', 'Dump': 'Lozen', 'Showers': 'Douches', 'Power': 'Stroom',
     'Bins': 'Afvalbakken', 'Wi-Fi': 'Wifi', 'Dogs OK': 'Honden welkom', 'Wheelchair accessible': "Rolstoeltoegankelijk", 'Partly wheelchair accessible': "Deels rolstoeltoegankelijk", 'Not wheelchair accessible': "Niet rolstoeltoegankelijk", 'Step-free': "Drempelvrij", '# km off the road · step-free': "# km van de weg · drempelvrij", '# m off the road · step-free': "# m van de weg · drempelvrij", 'Motorhomes OK': 'Campers welkom', 'Free': 'Gratis', 'Paid': 'Betaald', 'Top spots': 'Topplekken', 'Website': 'Website',
     'Overnight allowed': 'Overnachten toegestaan', 'Day parking only': 'Alleen overdag parkeren', 'Overnight unknown': 'Overnachten onbekend', 'Not checked yet': 'Nog niet gecontroleerd',
     'Checked today': 'Vandaag gecontroleerd', 'Checked yesterday': 'Gisteren gecontroleerd', 'Checked # days ago': '# dagen geleden gecontroleerd', 'Checked # months ago': '# maanden geleden gecontroleerd',
@@ -450,7 +450,7 @@ StillI18n({
     "# m away": "# m verderop",
     "# km from this place": "# km van deze plek",
     "# m from this place": "# m van deze plek",
-    "No sleep spot within 15 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Nog geen slaapplek binnen 15 km op onze kaart. Rustplaatsen mogen in Noorwegen, Zweden en Finland tenzij anders aangegeven.",
+    "No sleep spot within 40 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Nog geen slaapplek binnen 40 km op onze kaart. Rustplaatsen mogen in Noorwegen, Zweden en Finland tenzij anders aangegeven.",
     "# places": "# plekken",
     "Chosen for what you love and the season.": "Gekozen op wat je mooi vindt en het seizoen.",
     "Chosen for the season.": "Gekozen op het seizoen.",

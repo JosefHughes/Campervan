@@ -350,7 +350,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   // A place without a name says its road and side, or the lake it is at; a name of its own always wins.
   const named = await page.evaluate(() => [['', {_near: 'Uppsala', _at: '70', _way: 's'}], ['', {_near: 'Umeå', _at: 'E4'}], ['', {_near: 'Särna', _at: 'Drevsjön'}], ['', {}], ['Tönnebro', {_near: 'Gävle'}]]
     .map(([n, g]) => { const e = document.createElement('p'); e.innerHTML = nameHtml({t: 'rest', n, g}); return e.textContent; }).join(' | '));
-  check(named === 'Rest stop near Uppsala · Road 70 southbound | Rest stop near Umeå · E4 | Rest stop near Särna · Drevsjön | Unnamed rest stop | Tönnebro', 'a place without a name says where it is: ' + named);
+  check(named === 'Rest stop near Uppsala · Road 70 southbound | Rest stop near Umeå · E4 | Rest stop near Särna · Drevsjön | Rest stop | Tönnebro', 'a place without a name says where it is: ' + named);
   // Free nights: a Swedish rastplats on a state road is likely OK by Trafikverket's 24 h rule and free; one on a path or a town street, and the same rest area in Spain stays unknown.
   const rest = await page.evaluate(() => { const se = {k: 'r1', t: 'rest', lat: 59.3, lon: 18.1, g: {_wc: 60, _pub: 'SE'}}, off = {k: 'r3', t: 'rest', lat: 59.3, lon: 18.1, g: {}}, es = {k: 'r2', t: 'rest', lat: 40.4, lon: -3.5, g: {_pub: 1}};
     return [overnightInfo(se)[0], overnightInfo(se)[1].join(' '), feeInfo(se)[0], overnightOf(off), feeInfo(off)[0] || '-', overnightOf(es)].join('|'); });

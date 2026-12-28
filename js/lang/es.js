@@ -176,7 +176,7 @@ StillI18n({
     "Campsite · free": "Camping · gratis",
     "Campsite · paid": "Camping · de pago",
     "Motorhome parking · free": "Área de autocaravanas · gratis",
-    "Unnamed motorhome parking": "Área de autocaravanas sin nombre",
+    
     "Free or wild spot": "Lugar libre o salvaje",
     "Water": "Agua",
     "Dump": "Vaciado",
@@ -715,7 +715,7 @@ StillI18n({
     "# m away": "a # m",
     "# km from this place": "a # km de este lugar",
     "# m from this place": "a # m de este lugar",
-    "No sleep spot within 15 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Aún no hay sitio para dormir a menos de 15 km en nuestro mapa. Las áreas de descanso están permitidas en Noruega, Suecia y Finlandia salvo señal contraria.",
+    "No sleep spot within 40 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Aún no hay sitio para dormir a menos de 40 km en nuestro mapa. Las áreas de descanso están permitidas en Noruega, Suecia y Finlandia salvo señal contraria.",
     "# places": "# lugares",
     "Chosen for what you love and the season.": "Elegido según tus gustos y la temporada.",
     "Chosen for the season.": "Elegido según la temporada.",
