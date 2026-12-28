@@ -4,7 +4,7 @@
 const { chromium, devices } = require('playwright');
 
 const BASE = process.env.BASE || 'https://stillspot.app/';
-const SUN_COAST = { latitude: 37.09, longitude: -8.25 }; // Algarve, the winter launch zone
+const STOCKHOLM = { latitude: 59.33, longitude: 18.06 }; // where the most places are verified first
 const problems = [];
 const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) problems.push(what); };
 const get = async (path, type) => { try { const r = await fetch(new URL(path, BASE), { headers: { 'user-agent': 'stillspot-health' } }); const ok = r.ok && (!type || (r.headers.get('content-type') || '').includes(type)); return { ok, status: r.status, text: ok ? await r.text() : '' }; } catch (e) { return { ok: false, status: e.message, text: '' }; } };
@@ -23,16 +23,16 @@ const get = async (path, type) => { try { const r = await fetch(new URL(path, BA
   const firstSpot = sub ? ((await get(sub)).text.match(/<loc>([^<]+\/s\/[^<]+)<\/loc>/) || [])[1] : null;
   const spotPage = firstSpot ? await get(firstSpot, 'html') : { ok: false, status: 'no spot URL in sitemap' };
   check(spotPage.ok && /Stillspot/.test(spotPage.text), `a spot page from the sitemap opens (${spotPage.status})`);
-  const wx = await get(`api/wx?lat=${SUN_COAST.latitude}&lon=${SUN_COAST.longitude}`, 'json');
+  const wx = await get(`api/wx?lat=${STOCKHOLM.latitude}&lon=${STOCKHOLM.longitude}`, 'json');
   check(wx.ok && /"T":\[/.test(wx.text), `weather forecast answers (${wx.status})`);
 
   // Photos wait for somebody to look at them (tools/look.py): two days is too long for the traveller who sent one.
   const pics = await get('api/photos', 'json'), ph = pics.ok ? JSON.parse(pics.text) : {};
   check(pics.ok && !(ph.since && ph.since < Date.now() - 2 * 864e5), `travellers' photos are looked at within two days (${pics.ok ? `${ph.wait} waiting: python3 tools/look.py look` : pics.status})`);
 
-  // 2. A traveller on the sun coast finds somewhere to sleep tonight.
+  // 2. A traveller in Stockholm finds somewhere to sleep tonight.
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ ...devices['Pixel 5'], geolocation: SUN_COAST, permissions: ['geolocation'], locale: 'en-GB' });
+  const ctx = await browser.newContext({ ...devices['Pixel 5'], geolocation: STOCKHOLM, permissions: ['geolocation'], locale: 'en-GB' });
   await ctx.route(/\/api\/(m|post)(\?|$)|ntfy\.sh/, r => r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 204 }));
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
