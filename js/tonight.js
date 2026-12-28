@@ -51,12 +51,15 @@ function overWater(c, r) {
   for (const at of q) round(at % n, at / n | 0, k => { if (far[k] < 0 && (land[k] || round(k % n, k / n | 0, m => land[m]))) { far[k] = far[at] + 1; q.push(k); } });
   return p => { const x = Math.round(X(p.lon)), y = Math.round(Y(p.lat)), km = Math.max(Math.abs(x - h), Math.abs(y - h)); return !(x >= 0 && y >= 0 && x < n && y < n) || !round(x, y, k => far[k] >= 0 && far[k] <= km * 1.6 + 8, 2); }; // the outlines are up to 2 km off
 }
+const priced = p => { const [f, , a] = feeInfo(p); return f === 'free' || !!a?.[0]; };
 // The place put first is one we have evidence for (Likely or Verified) whenever one is at most 15 km further than the best-ranked one, else
 // one meant for a night. Never across water or a border, and never a kind of night other than the one learned from you. rows: ranked [place, km, km by road, km it counts as].
 function bestBet(rows, home, wet) {
   const here = x => home(x[0]) && !wet(x), top = rows.find(here); if (!top) return rows[0];
   const ok = x => x[3] <= top[3] + 15 && mayStay(x[0]) && (!fits(top[0]) || fits(x[0])) && here(x);
-  return rows.find(x => tierOf(x[0])[0] !== 'unchecked' && openIn(x[0]) !== -1 && ok(x)) || rows.find(ok) || top;
+  const told = x => tierOf(x[0])[0] !== 'unchecked' && openIn(x[0]) !== -1 && ok(x), bet = rows.find(told); if (!bet) return rows.find(ok) || top;
+  // A night we only think likely gives way to a nearer one that says it takes vans and what it costs, unless that one is loud or a campsite nobody says is open.
+  return !vanSaid(bet[0]) && rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) && priced(x[0]) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1)) || bet;
 }
 // The photographed sights within 100 km that you have not seen, nearest first, none out of season or by boat only. With none that near,
 // those within 250 km, and the title says so.

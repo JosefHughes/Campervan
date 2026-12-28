@@ -107,7 +107,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // One page per month, side by side.
   const months = await Promise.all([6, 9, 11].map(async m => { const pg = await ctx.newPage(); await pg.goto(BASE); await pg.waitForSelector('#modal.on'); const r = await pg.evaluate(async m => {
     await need('tonight'); await need('trip'); await countriesReady; Date.prototype.getMonth = () => m;
-    const bad = [], trip = [], twice = [], round = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
+    const bad = [], trip = [], twice = [], round = [], passed = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
     for (const [L, land] of ls) {
       await openTonight({ lat: L.lat, lon: L.lon }); const f = [...new Set([...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => b.dataset.k))].slice(0, 3).map(getPoi), p = f[0];
       if (!p || closedNow(p) || !mayStay(p) && !document.querySelector('#pkRaw')) bad.push(`${L.name} in month ${m + 1}: ${p?.n || p?.k}`);
@@ -115,18 +115,28 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
       const road = roadsFrom(L), by = q => road(q), says = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')];
       if (!road || roundabout(hav(L, p), by(p))) round.push(`${L.name} in month ${m + 1}: ${p.n || p.k}, ${road ? Math.round(by(p)) : '?'} km by road`);
       f.forEach(q => { if (road && roundabout(hav(L, q), by(q)) !== /km by road|only by ferry/.test(says.find(b => b.dataset.k === q.k).textContent)) round.push(`${L.name}: ${q.n || q.k} does not say how far it is by road`); });
+      // A nearer place that says it takes vans and what it costs, quiet enough and open, is never passed over for one we only think likely (issue #344).
+      if (!vanSaid(p)) for (const q of says.slice(0, 20).map(b => getPoi(b.dataset.k))) if (vanSaid(q) && priced(q) && mayStay(q) && tierOf(q)[0] !== 'unchecked' && noiseOf(q)?.lvl !== 2 && (openIn(q) === 1 || q.t === 'mh' && openIn(q) === null) && Math.max(hav(L, q), by(q) / 1.4) < Math.max(hav(L, p), by(p) / 1.4) && countryAt(q.lat, q.lon) === land && !roundabout(hav(L, q), by(q))) { passed.push(`${L.name} in month ${m + 1}: ${p.n} before ${q.n}`); break; }
       // The night a trip takes at the sight: there is one, a van may stay, and the road there is no long way round.
       await nightLoad(L); const t = nightsNear(L, m)[0]; if (!(C.WINTER[L.id] && closedIn(C.WINTER[L.id], m + 1)) && (!t || !mayStay(t) || roundabout(hav(L, t), by(t)))) trip.push(`${L.name} in month ${m + 1}: ${t ? `${t.n || t.k}, ${Math.round(by(t))} km by road` : 'none'}`);
       if (land === 'Sweden') f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) twice.push(`${L.name}: ${p.n} and ${q.n}`); }));
     }
-    return { n: ls.length, bad, trip, twice, round };
-  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), trip: months.flatMap(r => r.trip), twice: months.flatMap(r => r.twice), round: months.flatMap(r => r.round) };
+    return { n: ls.length, bad, trip, twice, round, passed };
+  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), trip: months.flatMap(r => r.trip), twice: months.flatMap(r => r.twice), round: months.flatMap(r => r.round), passed: months.flatMap(r => r.passed) };
   // Only closed places left: the card says so.
   const shut12 = await page.evaluate(async () => {
     Date.prototype.getMonth = () => 11; await loadAround(58.8737, 11.1355, 1); const shut = [...POI.values()].find(p => p.n === 'Bofors Camping'), says = shut && pickCard(shut, 1);
     Date.prototype.getMonth = () => 0; return /id="pkRaw"[^>]*>Likely closed in December\. Usually open May to September</.test(says);
   });
   check(sights.n >= 142 && !sights.bad.length, `the best bet is open and on the same land at ${sights.n} Nordic sights, in July, October and December: ` + (sights.bad.join('; ') || 'yes'));
+  check(!sights.passed.length, 'no nearer place that says it takes vans and what it costs is passed over at a Nordic sight: ' + (sights.passed.join('; ') || 'yes'));
+  // The same in two towns in December: Karlstad's free pitches before a campsite 6 km out. In Sundsvall and Göteborg the towns' own pages speak of parking only, so nobody is told that a van can stay there.
+  const town = await page.evaluate(async () => {
+    Date.prototype.getMonth = () => 11; const first = async at => { await openTonight(at); return getPoi(document.querySelector('#pick .pk').dataset.k).n; };
+    const o = [await first({ lat: 59.38, lon: 13.5 }), await first({ lat: 60.39, lon: 5.32 })]; await loadAround(62.39, 17.31, 1); await loadAround(57.7076, 11.947, 1); const P = [...POI.values()];
+    o.push(P.filter(p => /Alliero|Norra Kajen/.test(p.n)).length, nightSay(P.find(p => p.n === 'Husbilsparkering Lindholmen'))[0]); Date.prototype.getMonth = () => 0; return o;
+  });
+  check(town.join() === 'Ställplats Mariebergsskogen,Midttun Motell & Camping,0,Overnight likely', 'Karlstad and Bergen offer the nearer place that takes vans, and parking is not called a night in Sundsvall and Göteborg: ' + town);
   check(!sights.round.length, 'at every Nordic sight a road leads to the best bet without a long way round, and other places say when it is one: ' + (sights.round.join('; ') || 'yes'));
   check(!sights.trip.length, 'a trip finds a night a van can drive to and stay at, near every Nordic sight: ' + (sights.trip.join('; ') || 'yes'));
   check(!sights.twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (sights.twice.join('; ') || 'yes'));
