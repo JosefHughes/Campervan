@@ -282,21 +282,24 @@ async function planRoute(st) {
   const onRoute = (p, maxOff) => { let best = null; for (const q of route5) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = fast(q, p); if (d <= maxOff && (!best || d < best.off)) best = {km: q.km, off: d}; } return best; };
   const mon = new Date(st.start || Date.now()).getMonth();
   const near = (grp, maxOff) => [...POI.values(), ...userPois()].filter(p => grp(p)).map(p => ({p, ...onRoute(p, maxOff)})).filter(x => x.km != null);
-  const sleepers = near(p => C.TYPES[p.t]?.group === 'sleep', 12), sights = near(p => p.t === 'view' && p.n, 4);
+  const sleepers = near(p => C.TYPES[p.t]?.group === 'sleep' && canSleep(p, mon), 12), sights = near(p => p.t === 'view' && p.n, 4);
   // Beautiful places within 15 km of the road, open in the month of the trip.
   const lms = Object.keys(C.PH).map(id => C.LM[id]).filter(L => L && C.SEE[L.id] && inSeason(C.SEE[L.id], mon + 1)).map(L => ({L, ...onRoute(L, 15)})).filter(x => x.km != null);
-  const score = x => { const p = x.p, g = p.g || {}, ov = overnightOf(p); let s = (p.q || 0) * .6 + communityOk(p.k) * 10 + freshOf(p)[2] - x.off * 1.5; if (ov === 'yes') s += 25; else if (ov === 'likely') s += 12; if (ov === 'day') s -= 80; if (ov === 'tent' || ov === 'private') s -= 200; if (noFit(p)) s -= 200; const o = openIn(p, mon); if (o === 0 && !communityOk(p.k)) s -= 150; else if (o === -1) s -= 20; else if (allYear(p) && (mon >= 10 || mon <= 2)) s += 6; if (g.fee === 'no') s += 5; if (YES.has(g.sanitary_dump_station)) s += 4; if (YES.has(g.drinking_water)) s += 3; if (g._scenic) s += 8; if (S.favs.includes(p.k) || p.mine) s += 15; return s; };
   const dk = (st.dh || 4) * rt.km / Math.max(rt.hours, .1); // a day's driving in km at this route's van speed
   const stops = []; let pos = 0;
-  while (pos < rt.km - dk * .35 && stops.length < 30) {
+  while ((pos < rt.km - 20 || !stops.length) && stops.length < 30) {
     const last = rt.km - pos <= dk * 1.1, lo = last ? rt.km - 15 : pos + dk * .75, hi = last ? rt.km + 1 : pos + dk, target = last ? rt.km : pos + dk;
-    const opts = sleepers.filter(x => x.km >= lo && x.km <= hi).map(x => [x, score(x) - Math.abs(x.km - target) * .08]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const c = at(Math.max(0, (lo + hi) / 2)), line = pts.filter((p, i) => cum[i] * scale > lo - 15 && cum[i] * scale < hi + 15); if (rt.exact) await loadRoads(c);
+    const way = rt.exact ? roadsFrom(c, line) : null, beside = (p, km) => { const off = onRoad(line, p)?.off ?? hav(c, p), by = way?.(p) ?? off; return {p, km, off, by: by > off + 1 ? by : off}; };
+    // How far off is by road: 9 km across a fjord can be 84 on the road. Where the roads are not known, the line has to do.
+    let opts = sleepers.filter(x => x.km >= lo && x.km <= hi).map(x => beside(x.p, x.km)).filter(x => !roundabout(x.off, x.by)).map(x => [x, x.by + nightCost(x.p, mon) + Math.abs(x.km - target) * .08]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    // None by the road here: the nearest that takes a van, up to 40 km off.
+    if (!opts.length && way) { const pt = at(Math.min(rt.km, target)); await nightLoad(pt); opts = nightsNear(pt, mon).map(p => beside(p, Math.min(rt.km, target))).filter(x => x.by <= 40 && !roundabout(x.off, x.by)); }
     const end = opts[0]?.km ?? Math.min(rt.km, target), seg = x => x.km > pos && x.km <= end;
     const sight = sights.filter(seg).sort((a, b) => (b.p.q || 0) + (b.p.n ? 20 : 0) - a.off * 5 - ((a.p.q || 0) + (a.p.n ? 20 : 0) - b.off * 5))[0];
     const see = lms.filter(seg).sort((a, b) => sightTier(a.L) - sightTier(b.L) || a.off - b.off)[0];
     stops.push({from: pos, km: end, opts: opts.slice(0, 3), sight, see, pt: opts[0]?.p || at(end), hrs: rt.hours * (end - pos) / rt.km}); pos = end;
   }
-  if (!stops.length || stops.at(-1).km < rt.km - 20) stops.push({from: pos, km: rt.km, opts: [], pt: st.to, hrs: rt.hours * (rt.km - pos) / rt.km});
   const days = stops.length, fr = await ferriesOn([st.from, ...(st.via || []), st.to]) || [];
   // Weather and sunset for every night, in one free call.
   const off = Math.max(0, Math.round((Date.parse(st.start || today()) - Date.parse(today())) / 864e5));
@@ -305,7 +308,7 @@ async function planRoute(st) {
   const rows = stops.map((x, i) => {
     const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], gust: d.wind_gusts_10m_max[j]} : null;
     const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
-    const row = (o, j) => nightItem(o.p, `<span>${kmTxt(o.off)} off</span>`, {lead: j ? 'Alternative' : 'Best pick', mon}), last = i === days - 1;
+    const row = (o, j) => nightItem(o.p, `<span>${kmTxt(o.by)} off</span>`, {lead: j ? 'Alternative' : 'Best pick', mon}), last = i === days - 1;
     return `<section class="day"><h3>${last ? 'Arrive' : 'Night ' + (i + 1)}</h3>
       <p class="small muted" style="margin:0"><span>${fmt(x.km - x.from)} km, about ${x.hrs.toFixed(1)} h</span>${w ? ` · <span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>` : ''}</p>
       ${lightRow(dayByLight(...lit[i]), 'sky' + i)}
@@ -430,12 +433,14 @@ function buildTour(from, n, dh, likes, mon, wet, end = from, lf = false, {st = {
 const roadBy = new WeakMap(), roadFrom = pt => { if (!roadBy.has(pt)) { const by = roadsFrom(pt); if (!by) return null; roadBy.set(pt, by); } return roadBy.get(pt); };
 const nightLoad = pt => Promise.all([...roadAreas([pt], .37).map(id => loadTile(...id.split('_').map(Number))), loadRoads(pt)]).then(refreshDetail);
 const offRoad = (pt, p) => pt.line ? onRoad(pt.line, p).off : hav(pt, p);
+const canSleep = (p, mon) => !NOGO.has(overnightOf(p)) && !closedNow(p, mon) && !noFit(p), sureNight = p => overnightOf(p) !== 'unknown' && !p.g?._dir && !knocks(p).length;
+// What speaks against a night, in km of driving. Every trip weighs its nights with this.
+const nightCost = (p, mon) => nightK(p) + (sureNight(p) ? 0 : 15) + (openIn(p, mon) === -1 ? 12 : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}, mon) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6 - (S.favs.includes(p.k) || p.mine ? 10 : 0);
 function nightsNear(pt, mon) {
-  const road = roadFrom(pt), all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && Math.abs(p.lat - pt.lat) < .37 && !NOGO.has(overnightOf(p)) && !closedNow(p, mon) && !noFit(p)).map(p => { const d = hav(pt, p); return {p, d, by: d <= 40 ? road?.(p) ?? d : 0}; }).filter(x => x.d <= 40);
-  const sure = x => overnightOf(x.p) !== 'unknown' && !x.p.g?._dir && !knocks(x.p).length, far = x => roundabout(x.d, x.by), near = all.filter(x => x.d <= 15), ok = near.some(x => sure(x) && !far(x)) ? near : all;
+  const road = roadFrom(pt), all = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && Math.abs(p.lat - pt.lat) < .37 && canSleep(p, mon)).map(p => { const d = hav(pt, p); return {p, d, by: d <= 40 ? road?.(p) ?? d : 0}; }).filter(x => x.d <= 40);
+  const far = x => roundabout(x.d, x.by), near = all.filter(x => x.d <= 15), ok = near.some(x => sureNight(x.p) && !far(x)) ? near : all;
   const way = x => { const w = Math.max(x.d, Math.min(x.by, 300) / 1.4); return pt.line ? Math.max(offRoad(pt, x.p), w * .4) : w; };
-  const sc = x => { const p = x.p; return way(x) + (far(x) ? 10 : 0) + nightK(p) + (sure(x) ? 0 : 15) + (openIn(p, mon) === -1 ? 12 : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}, mon) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6; };
-  return ok.map(x => [x.p, sc(x)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  return ok.map(x => [x.p, way(x) + (far(x) ? 10 : 0) + nightCost(x.p, mon)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
 }
 // A night in a trip, its distance from the place of the day, or in words how far off the road it is on the way. A long way round is said in yellow.
 const nightRow = (pt, p, o) => { const by = roadFrom(pt)?.(p), say = by == null ? '' : byRoad(hav(pt, p), by);
