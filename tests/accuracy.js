@@ -97,7 +97,7 @@ const shown = {}, KIND = new Set(['map', 'site', 'town', 'reg', 'road', 'person'
 for (const f of fs.readdirSync(path.join(D, 't'))) {
   const rows = JSON.parse(fs.readFileSync(path.join(D, 't', f))); shown.SE = (shown.SE || 0) + rows.filter(r => r[0] === 'rest' && r[4]._pub === 'SE').length; const at = new Set(rows.filter(r => r[4]?._ok).map(r => r[1] + '_' + r[2]));
   for (const [t, lon, lat, name, g = {}] of rows) {
-    shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || []; if (by.includes('town')) shown.vs = (shown.vs || 0) + 1; if (g._list?.also && by.includes('site') && by.includes('town')) shown.also = (shown.also || 0) + 1;
+    shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || []; if (by.includes('town')) shown.vs = (shown.vs || 0) + 1; if (g._list?.also && by.includes('site') && by.includes('town')) shown.also = (shown.also || 0) + 1; if (g._list) shown.listed = (shown.listed || 0) + 1;
     if (t === 'dump' && 'at' in g ? !at.has(lon + '_' + lat) : !(by.every(x => KIND.has(x)) && new Set(by).size === by.length && (by.length > 1 || by[0] === 'person'))) fail(`data/t/${f}: ${name || t} at ${lat},${lon} is published but not verified (${by}): run python3 tools/publish.py`);
     if (t === 'wc' && by.includes('reg')) shown.nature = (shown.nature || 0) + 1;
     if (g._scenic || g._kid || g._site || g._osm || g._vs || g._nv) fail(`data/t/${f}: ${name || t} carries what only one source says`);
@@ -108,6 +108,8 @@ if (!(shown.SE >= 290)) fail(`only ${shown.SE} Swedish rest areas are published 
 // A second page read by hand (`also` in tools/listed.json: the town's for a place's own entry, the place's own for a town's) is what gets these places published.
 for (const e of book) if (e.also && !(/^https:/.test(e.also[0]) && DATE.test(e.also[1]) && e.also[1] <= TODAY && e.also[0] !== e.page)) fail(`tools/listed.json: ${e.name} needs [another page, the date it was read] as "also"`);
 const both = book.filter(e => e.also).length; if (shown.also !== both) fail(`${shown.also} of the ${both} places with a second page in tools/listed.json are published with both: is a page over a year old? Read it again, then python3 tools/listed.py and python3 tools/clean_places.py`);
+// Pages read by hand (tools/listed.json) are the second source of these places, the club, the town or the tourist board: 55 Swedish places to sleep got theirs on 28 December 2026.
+if (!(shown.listed >= 850)) fail(`only ${shown.listed} published places have a page read by hand (873 on 28 December 2026): are the pages in tools/listed.json over a year old? Read them again, then python3 tools/listed.py and python3 tools/clean_places.py`);
 // Sweden's own tourist boards vouch for its campsites and motorhome places (tools/visitsweden.py): without them 110 of these go into hiding.
 if (!(shown.vs >= 700)) fail(`only ${shown.vs} published places have their town's or tourist board's word (730 on 28 December 2026, 371 before the national tourism database): is tools/visitsweden.json over a year old? Read the database again, then python3 tools/visitsweden.py and python3 tools/clean_places.py`);
 // The register of what stands in Sweden's nature reserves (tools/nature.py): without it over 400 toilets and viewpoints go into hiding.
