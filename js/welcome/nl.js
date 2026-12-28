@@ -26,7 +26,6 @@ StillI18n({
     "Toilets": "Toiletten",
     "Fuel and EV": "Brandstof en laden",
     "Views": "Uitzichten",
-    "Sauna and laundry": "Sauna en wasserette",
     "The most beautiful places on the road, and where to sleep near them.": "De mooiste plekken onderweg, en waar je er vlakbij slaapt.",
     "Plan a trip from here": "Plan een reis vanaf hier",
     "Find sleep spots near me": "Slaapplekken bij mij in de buurt",

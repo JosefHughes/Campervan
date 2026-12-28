@@ -138,7 +138,7 @@ if __name__ == '__main__':
     if '--selftest' in sys.argv: selftest(); sys.exit()
     REL = sys.argv[1] if len(sys.argv) > 1 else max(f.base_name for f in FS.get_file_info(pf.FileSelector(TOP)))
     grid, tiles, spots = localities(), {}, []
-    for f in glob.glob(os.path.join(ROOT, 'data', 't', '*.json')):
+    for f in glob.glob(os.path.join(ROOT, 'base', 't', '*.json')):
         old = open(f).read(); tiles[f] = old, json.loads(old)
         for r in tiles[f][1]:
             if r[0] not in ('camp', 'mh', 'rest') or r[3] or len(r) < 5 or not isinstance(r[4], dict): continue

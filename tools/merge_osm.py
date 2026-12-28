@@ -1,4 +1,4 @@
-"""Merge OSM finds from tools/osm_scan.py into data/t tiles, data/index.json and data/sleep.json.
+"""Merge OSM finds from tools/osm_scan.py into base/t tiles.
 Adds dump stations, motorhome water points, LPG refills, and sleep spots Overture misses: caravan sites
 (aires, ställplatser), car parks tagged for motorhomes or overnight stays, and road rest areas (type 'rest', often free
 with toilets) inside the countries tools/reach.py has reached so far. Skips anything within 60 m
@@ -32,7 +32,6 @@ for lon, lat, g in found:
     name = g.get('name', '')[:80]
     rec = [t, round(lon, 4), round(lat, 4), name, tags, 'osmx'] + ([quality(name, tags)] if t in SLEEP else [])
     add.setdefault(f'{math.floor(lat)}_{math.floor(lon)}', []).append(rec)
-idx = json.load(open(os.path.join(ROOT, 'data/index.json')))
 def near(a, b, m): return abs(a[1] - b[1]) * math.cos(math.radians(a[2])) * 111e3 < m and abs(a[2] - b[2]) * 111e3 < m
 def dup(r, pool):
     if r[0] not in SLEEP: return any(o[0] == r[0] and near(o, r, 60) for o in pool)
@@ -41,24 +40,16 @@ def dup(r, pool):
     for o in hits:
         if ed and len(o) > 5 and isinstance(o[4], dict) and (not o[4].get('_ed') or o[5] == 'ov' and o[4]['_ed'] < ed): o[4]['_ed'] = ed; stamped.append(o)
     return bool(hits)
-n, sleep, stamped, dated = {}, [], [], 0
-for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT, 'data/t/*.json'))}:
-    path = os.path.join(ROOT, 'data/t', tid + '.json')
+n, stamped, dated = {}, [], 0
+for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT, 'base/t/*.json'))}:
+    path = os.path.join(ROOT, 'base/t', tid + '.json')
     before = json.load(open(path)) if os.path.exists(path) else []
     recs = [r for r in before if not (len(r) > 5 and r[5] == 'osmx')]
+    read = {(r[0], r[1], r[2]): r[4]['_site'] for r in before if len(r) > 5 and r[5] == 'osmx' and '_site' in r[4]}   # its website still vouches for it
     for r in add.get(tid, []):
+        if tuple(r[:3]) in read: r[4]['_site'] = read[tuple(r[:3])]
         if not dup(r, recs): recs.append(r); n[r[0]] = n.get(r[0], 0) + 1
-    sleep += [[r[0], round(r[1], 3), round(r[2], 3), r[6] if len(r) > 6 else 0] for r in recs if r[0] in SLEEP]
     if recs == before and not stamped: continue
     dated += len(stamped); stamped.clear()
     json.dump(recs, open(path, 'w'), separators=(',', ':'), ensure_ascii=False)
-    c = {}
-    for r in recs: c[r[0]] = c.get(r[0], 0) + 1
-    idx['tiles'][tid] = c
-json.dump(idx, open(os.path.join(ROOT, 'data/index.json'), 'w'), separators=(',', ':'))
-with open(os.path.join(ROOT, 'data/sleep.json'), 'w') as f: json.dump(sleep, f, separators=(',', ':'))
-__import__('overview').write(os.path.join(ROOT, 'data'))
-tot = {}
-for c in idx['tiles'].values():
-    for k, v in c.items(): tot[k] = tot.get(k, 0) + v
-print('added', n, 'dated', dated, 'totals', {k: tot.get(k) for k in ('dump', 'water', 'lpg', 'camp', 'mh', 'rest')})
+print('added', n, 'dated', dated)

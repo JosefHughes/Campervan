@@ -61,8 +61,12 @@ function addPoi(t, lon, lat, n, g, src, q) { const k = keyOf(t, lon, lat); if (!
 function loadTile(la, lo) {
   const id = la + '_' + lo, v = tiles.get(id); if (v) return v.then ? v.then(() => false) : false; if (!tileIndex[id]) return false;
   const job = (async () => {
-    try { const r = await fetch('data/t/' + id + '.json'); if (!r.ok) throw 0; const arr = await r.json(); tiles.set(id, arr.map(([t, lon, lat, n, g, src, q]) => addPoi(t, lon, lat, n, g, src, q))); return true; }
-    catch (e) {
+    try {
+      const url = 'data/t/' + id + '.json', get = async o => { const r = await fetch(url, o); if (!r.ok) throw 0; return r.json(); }; let arr = await get();
+      // A phone may still hold this square from before only verified places were published (28 December 2026, tag _ok): it goes, and the new one is fetched.
+      if (window.caches && !arr.some(r => r[4]?._ok)) { await (await caches.open('still-tiles')).delete(url); arr = await get({cache: 'reload'}); }
+      tiles.set(id, arr.map(([t, lon, lat, n, g, src, q]) => addPoi(t, lon, lat, n, g, src, q))); return true;
+    } catch (e) {
       // preview builds ship every tile in one bundle instead of separate files
       try { bundle ||= fetch('data/all.json').then(r => r.ok ? r.json() : null).catch(() => null); const all = await bundle; if (all && all[id]) { tiles.set(id, all[id].map(([t, lon, lat, n, g, src, q]) => addPoi(t, lon, lat, n, g, src, q))); return true; } } catch (e2) {}
       tiles.delete(id); return false;
@@ -76,7 +80,9 @@ async function loadAround(lat, lon, rTiles = 1) {
 }
 const COMM = {reports: new Map(), spots: new Map(), pins: [], boxes: new Set()};
 const flagged = id => (S.flags || []).includes(id);
-const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat, n: a.n, g: a.g || {}, src: 'you', mine: true, q: 0})).concat([...COMM.spots.values()].filter(c => !S.added.some(a => a.k === c.k)));
+// A place another traveller added shows once a second one has checked it or added the same kind of place within 150 m.
+const agreed = c => (COMM.reports.get(c.k) || []).some(r => (r.device || r.author) !== c.by && !flagged(r.id)) || [...COMM.spots.values()].some(o => o.by !== c.by && o.t === c.t && hav(o, c) < .15);
+const userPois = () => S.added.map(a => ({k: a.k, t: a.t, lon: a.lon, lat: a.lat, n: a.n, g: a.g || {}, src: 'you', mine: true, q: 0})).concat([...COMM.spots.values()].filter(c => !S.added.some(a => a.k === c.k) && agreed(c)));
 // Can a van sleep here, and may the dog come? Every answer says where it came from, strongest first:
 // you, travellers in the last year, the place's own website, OpenStreetMap, then what is usual for the type.
 const recentRs = (p, days = 365) => (COMM.reports.get(p.k) || []).filter(r => Date.now() - Date.parse(r.created_at) < days * 864e5);
@@ -229,7 +235,7 @@ async function loadCommunity() {
   if (COMM.boxes.has(id)) return; COMM.boxes.add(id); setTimeout(() => COMM.boxes.delete(id), 5 * 60e3);
   const bx = {s: b.getSouth() - .2, n: b.getNorth() + .2, w: b.getWest() - .3, e: b.getEast() + .3};
   const [, sp, pins] = await Promise.all([reportsIn(bx), StillSync.spotsIn(bx), StillSync.pinsIn(bx)]);
-  for (const x of sp) COMM.spots.set(x.key, {k: x.key, t: x.type, lat: x.lat, lon: x.lon, n: x.name || '', g: x.tags || {}, src: 'community', author: x.author, q: 0});
+  for (const x of sp) COMM.spots.set(x.key, {k: x.key, t: x.type, lat: x.lat, lon: x.lon, n: x.name || '', g: x.tags || {}, src: 'community', author: x.author, by: x.device || x.author, q: 0});
   const seen = new Set(COMM.pins.map(p => p.id)); for (const p of pins) if (!seen.has(p.id)) COMM.pins.push(p);
   refreshDetail(); refreshPins();
   if (selKey && $('notesBox')) paintSaid(selKey);

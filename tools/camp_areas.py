@@ -54,7 +54,7 @@ def areas():
 
 
 def main():
-    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'data/t/*.json')))}
+    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'base/t/*.json')))}
     cell = lambda x, y: (math.floor(x * 10), math.floor(y * 20)); beds, added, moved = {}, 0, 0
     for f, rows in tiles.items():
         for r in rows:
@@ -72,7 +72,7 @@ def main():
             for a in set((tags.get('_web') or {}).get('has', ())) & old_osm: del tags['_web']['has'][a]   # the map says it itself
         added += not old
         r = [t, *spot, n, {a: b for a, b in tags.items() if b}, 'osm', quality(n, tags)]
-        f = os.path.join(ROOT, 'data/t', f'{math.floor(spot[1])}_{math.floor(spot[0])}.json'); tiles.setdefault(f, []).append(r); beds.setdefault(cell(*spot), []).append((f, r))
+        f = os.path.join(ROOT, 'base/t', f'{math.floor(spot[1])}_{math.floor(spot[0])}.json'); tiles.setdefault(f, []).append(r); beds.setdefault(cell(*spot), []).append((f, r))
     for f, rows in tiles.items():
         with open(f, 'w') as o: json.dump(rows, o, ensure_ascii=False, separators=(',', ':'))
     print(added, 'campsites added,', moved, 'moved to where they really are')

@@ -43,7 +43,7 @@ for b in d.to_batches(columns={**mid, 'src': pc.field('source_tags')}, filter=in
             site[(round((x + x2) / 2, 4), round((y + y2) / 2, 4))] = f
 print('playgrounds', sum(len(v) for k, v in grid.items() if k[0] == 'p'), 'swim', sum(len(v) for k, v in grid.items() if k[0] == 's'), 'sites', len(site), round(time.time() - t0), 's')
 n = collections.Counter()
-for f in glob.glob(os.path.join(ROOT, 'data', 't', '*.json')):
+for f in glob.glob(os.path.join(ROOT, 'base', 't', '*.json')):
     recs, ch = json.load(open(f)), False
     for r in recs:
         if r[0] not in ('camp', 'mh') or not isinstance(r[4], dict):

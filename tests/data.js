@@ -4,15 +4,14 @@
 const fs = require('fs'), path = require('path'), os = require('os'), {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'stillspot-data-'));
 const cp = f => { fs.mkdirSync(path.dirname(path.join(T, f)), {recursive: true}); fs.copyFileSync(path.join(ROOT, f), path.join(T, f)); };
-['tools/merge_osm.py', 'tools/reach.py', 'tools/toilets.py', 'tools/clean_places.py', 'tools/winter.json', 'tools/copies.json', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
+['tools/merge_osm.py', 'tools/reach.py', 'tools/toilets.py', 'tools/clean_places.py', 'tools/publish.py', 'tools/winter.json', 'tools/copies.json', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
 const tile = [
   ['camp', 18.1, 59.3, 'Overture camp', {}, 'ov', 50],          // gets the caravan site's date
   ['mh', 18.2, 59.3, 'Quiet aire', {}, 'ov', 40],               // only a car park nearby: stays undated
   ['camp', 18.3, 59.3, 'Mapped camp', {_ed: '2025-06-01'}, 'osm', 60],
 ];
-fs.mkdirSync(path.join(T, 'data/t'), {recursive: true});
-fs.writeFileSync(path.join(T, 'data/t/59_18.json'), JSON.stringify(tile));
-fs.writeFileSync(path.join(T, 'data/index.json'), JSON.stringify({tiles: {'59_18': {camp: 2, mh: 1}}}));
+fs.mkdirSync(path.join(T, 'base/t'), {recursive: true});
+fs.writeFileSync(path.join(T, 'base/t/59_18.json'), JSON.stringify(tile));
 fs.writeFileSync(path.join(T, 'found.json'), JSON.stringify([
   [18.1003, 59.3002, {tourism: 'caravan_site', name: 'Same camp', _ed: '2026-08-14'}],
   [18.2003, 59.3002, {amenity: 'parking', motorhome: 'yes', _ed: '2026-09-01'}],
@@ -21,9 +20,9 @@ fs.writeFileSync(path.join(T, 'found.json'), JSON.stringify([
   [18.9, 59.45, {highway: 'rest_area', _ed: '2026-05-01'}],                  // gets the public toilet next to it
   [-3.5, 40.4, {highway: 'rest_area', _ed: '2026-05-01'}],                   // Spain: not in reach yet
 ]));
-fs.writeFileSync(path.join(T, 'data/t/59_18.json'), JSON.stringify([...tile, ['wc', 18.9008, 59.4503, ''], ['wc', 18.3008, 59.3003, ''], ['wc', 18.1008, 59.3003, '', {access: 'private'}]]));
+fs.writeFileSync(path.join(T, 'base/t/59_18.json'), JSON.stringify([...tile, ['wc', 18.9008, 59.4503, ''], ['wc', 18.3008, 59.3003, ''], ['wc', 18.1008, 59.3003, '', {access: 'private'}]]));
 execFileSync('python3', [path.join(T, 'tools/merge_osm.py'), path.join(T, 'found.json')], {stdio: 'inherit'});
-const out = JSON.parse(fs.readFileSync(path.join(T, 'data/t/59_18.json')));
+const out = JSON.parse(fs.readFileSync(path.join(T, 'base/t/59_18.json')));
 const fails = [], ok = (c, m) => c || fails.push(m);
 ok(out[0][4]._ed === '2026-08-14', 'duplicate caravan site dates the Overture camp');
 ok(!out[1][4]._ed, 'a car park does not date the aire next to it');
@@ -31,16 +30,24 @@ ok(out[2][4]._ed === '2025-06-01', 'an OSM spot keeps its own date');
 ok(out.some(r => r[0] === 'dump' && r[5] === 'osmx' && r[4]._ed === '2024-03-02'), 'new dump station keeps its edit date');
 ok(out.filter(r => r[0] === 'camp' || r[0] === 'mh').length === 3, 'duplicates are not added twice');
 ok(out.filter(r => r[0] === 'rest').length === 2 && out.find(r => r[0] === 'rest').at(-1) > 0, 'rest areas in reach are added as sleep spots with a rank');
-ok(!fs.existsSync(path.join(T, 'data/t/40_-4.json')), 'rest areas outside the reached countries wait');
+ok(!fs.existsSync(path.join(T, 'base/t/40_-4.json')), 'rest areas outside the reached countries wait');
 execFileSync('python3', [path.join(T, 'tools/toilets.py')], {stdio: 'ignore'});
-const wct = JSON.parse(fs.readFileSync(path.join(T, 'data/t/59_18.json'))), wcd = wct.filter(r => r[0] === 'rest').map(r => r[4]._wc), wcc = n => wct.find(r => r[3] === n)[4]._wc;
+const wct = JSON.parse(fs.readFileSync(path.join(T, 'base/t/59_18.json'))), wcd = wct.filter(r => r[0] === 'rest').map(r => r[4]._wc), wcc = n => wct.find(r => r[3] === n)[4]._wc;
 ok(wcd.includes(60) && wcd.includes(undefined), 'a rest area 60 m from a public toilet is marked, one without stays unmarked');
 ok(wcc('Mapped camp') === 60 && wcc('Overture camp') === undefined, 'a campsite is marked too, but never for a private toilet');
+// The pages show only what two sources or a visit vouch for, and say which (tools/publish.py).
+const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
+fs.writeFileSync(path.join(T, 'data/index.json'), '{}');
+fs.writeFileSync(path.join(T, 'base/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent, _n: [80, 0, 20]}, 'osm', 70],
+  ['camp', -8.66, 37.1, 'Website camp', {_site: recent, _web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {_site: recent}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50],
+  ['camp', -8.62, 37.1, 'Directory camp', {_site: recent, website: 'https://x.pt'}, 'ov', 90]]));
+execFileSync('python3', [path.join(T, 'tools/publish.py')], {stdio: 'ignore'});
+ok(!fs.existsSync(path.join(T, 'data/t/59_18.json')) && fs.readdirSync(path.join(T, 'data/t')).join() === '37_-9.json', 'only squares with a verified place are published');
 // The map's zoomed-out spots (data/ov.json) say exactly what data/sleep.json says, in the fixture and in the real data.
 const unpack = ({t, a, o, g}) => { let la = 0, lo = 0; const gs = new Set(g); return a.map((d, i) => [{m: 'mh', r: 'rest'}[t[i]] || 'camp', (lo += o[i]) / 1000, (la += d) / 1000, gs.has(i)]); };
 const same = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 'data', f))), key = r => [r[0], Math.round(r[1] * 1000), Math.round(r[2] * 1000), !!r[3]].join();
   const a = rd('sleep.json').map(r => key([r[0], r[1], r[2], r[4] >= 50])).sort(), b = unpack(rd('ov.json')).map(key).sort(); return a.length > 0 && a.join('|') === b.join('|'); };
-ok(same(T), 'merge writes data/ov.json with the same spots as data/sleep.json');
+ok(same(T), 'publishing writes data/ov.json with the same spots as data/sleep.json');
 ok(same(ROOT), 'data/ov.json matches data/sleep.json (run python3 tools/overview.py)');
 // The other kinds of place (data/ov/<group>.json) count every place in the tiles, group by group as the map menu names them.
 const farOk = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 'data', f))), tiles = Object.values(rd('index.json').tiles), sum = a => a.reduce((x, y) => x + (y || 0), 0);
@@ -56,28 +63,18 @@ const lims = fs.readdirSync(path.join(ROOT, 'data/limit')).map(f => [f.endsWith(
 ok(lims.length === 80 && count('high') > 40000 && count('wide') > 20000 && count('long') > 10000 && count('heavy') > 80000 && lims.every(([over, l]) => Object.keys(l).join() === (over ? 'heavy' : 'high,wide,long,heavy') && Object.entries(l).every(([k, x]) => x.a.length === x.m.length && x.o.length === x.m.length && x.b.length === x.m.length && x.b.every(b => b >= 0 && b < 60)
   && x.m.every(m => m >= span[k][0] && m <= span[k][1] && (k !== 'heavy' || over === m >= 350)))), 'road limits are complete, in range, and weight from 3.5 t up is kept apart');
 // Roads (js/roads.js): every tile of places in the Nordic box has its squares, 40,000 bits each, and most of them hold a road.
-const roadBox = JSON.parse(fs.readFileSync(path.join(ROOT, 'js/roads.js'), 'utf8').match(/const ROADS = (\{[^}]*\})/)[1].replace(/(\w+):/g, '"$1":').replace(/: \./g, ': 0.')), north = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/index.json'))).tiles).map(k => k.split('_').map(Number)).filter(([a, o]) => a >= roadBox.s && a < roadBox.n && o >= roadBox.w && o < roadBox.e);
+const roadBox = JSON.parse(fs.readFileSync(path.join(ROOT, 'js/roads.js'), 'utf8').match(/const ROADS = (\{[^}]*\})/)[1].replace(/(\w+):/g, '"$1":').replace(/: \./g, ': 0.')), north = fs.readdirSync(path.join(ROOT, 'base/t')).map(k => k.slice(0, -5).split('_').map(Number)).filter(([a, o]) => a >= roadBox.s && a < roadBox.n && o >= roadBox.w && o < roadBox.e);
 const cells = north.map(([a, o]) => { try { return Buffer.from(JSON.parse(fs.readFileSync(path.join(ROOT, `data/road/${a}_${o}.json`))), 'base64'); } catch (e) { return Buffer.alloc(0); } });
 ok(north.length > 400 && cells.every(b => b.length === roadBox.up * roadBox.across / 4) && cells.filter(b => b.some(Boolean)).length > north.length * .97, `every Nordic tile of places has its roads (python3 tools/roads.py): ${cells.filter(b => b.length).length} of ${north.length}`);
-// Truth tiers on the pages: a recent OSM survey is Verified, a recent read of its own website is Likely, map data only is Unchecked.
-const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
-fs.writeFileSync(path.join(T, 'data/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent, _n: [80, 0, 20]}, 'osm', 70],
-  ['camp', -8.66, 37.1, 'Website camp', {_web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50]]));
 fs.writeFileSync(path.join(T, 'data/community.json'), JSON.stringify({reports: [{spot_key: 'camp:-8.6400:37.1000', overnight: 'yes', quiet: 4, device: 'd1', created_at: new Date(Date.now() - 5 * 864e5).toISOString()}]}));
 execFileSync('node', [path.join(T, 'tools/spot_pages.js'), path.join(T, '_site'), 'https://stillspot.app/'], {stdio: 'ignore'});
 const pages = fs.readdirSync(path.join(T, '_site/s'), {recursive: true}).filter(f => /\.html$/.test(f)).map(f => fs.readFileSync(path.join(T, '_site/s', f), 'utf8'));
 const page = n => pages.find(p => p.includes(`<h1>${n}`)) || '';
-ok(/Kartuppgifterna ändrades senast i OpenStreetMap|Map details last edited in OpenStreetMap/.test(page('Overture camp')), 'spot page shows the OSM edit date');
-ok(/Inte kontrollerad av en resenär än|Not checked by a traveller yet/.test(page('Quiet aire')) && !/OpenStreetMap (\d|för|[a-z]+ ago)/.test(page('Quiet aire').replace(/Place data ©[^<]*/, '')), 'undated spot page says not checked');
 const sp = (n, pre = '') => pages.find(p => p.includes(`<h1>${n}`) && p.includes(`<html lang="${pre || 'en'}"`)) || '';
-ok(sp('Surveyed camp').includes('class="t-verified">Verified</b>'), 'surveyed spot page says Verified');
-ok(sp('Website camp').includes('class="t-likely">Likely</b>'), 'website-checked spot page says Likely');
-ok(/Railway about 80 m away, trains may pass/.test(sp('Surveyed camp')) && /Likely quiet at night/.test(sp('Website camp')) && !/quiet at night|Railway/.test(sp('Old aire')) && /Bahnlinie etwa 80 m/.test(sp('Surveyed camp', 'de')), 'a page says how near the railway is, or that it is likely quiet, and nothing when nobody measured');
-ok(sp('Old aire').includes('class="t-unchecked">Unchecked: map data only</b>'), 'a survey older than a year is Unchecked');
-ok(sp('Surveyed camp', 'de').includes('>Bestätigt</b>') && sp('Old aire', 'nl').includes('>Niet gecontroleerd: alleen kaartgegevens</b>'), 'German and Dutch pages carry the tier');
-ok(sp('Surveyed camp', 'fr').includes('>Vérifié</b>') && sp('Old aire', 'fr').includes('>Non vérifié : données cartographiques seulement</b>') && /hreflang="fr"/.test(sp('Surveyed camp')), 'French pages carry the tier and are linked from the English one');
-ok(/Website camp<\/a> · [\d.]+ km · <span class="t-likely">Likely/.test(sp('Surveyed camp')), 'nearby rows carry the tier');
-ok(page('Overture camp').includes('class="t-unchecked">Okontrollerad: bara kartdata</b>'), 'Swedish spot page carries the tier');
+ok(!page('Old aire') && !page('Directory camp') && !page('Overture camp') && !pages.some(p => /Old aire|Directory camp|Quiet aire/.test(p)), 'no page, and no row on one, for a place only the map or a directory knows');
+ok(sp('Surveyed camp').includes('Verified</b>: OpenStreetMap, someone who was there (') && sp('Website camp').includes('Verified</b>: OpenStreetMap, its own website (') && /Not checked by a traveller yet/.test(sp('Website camp')), 'a page says who verified the place');
+ok(/Railway about 80 m away, trains may pass/.test(sp('Surveyed camp')) && /Likely quiet at night/.test(sp('Website camp')) && !/quiet at night|Railway/.test(sp('Pretty camp')) && /Bahnlinie etwa 80 m/.test(sp('Surveyed camp', 'de')), 'a page says how near the railway is, or that it is likely quiet, and nothing when nobody measured');
+ok(sp('Surveyed camp', 'de').includes('Bestätigt</b>: OpenStreetMap, jemand, der dort war') && sp('Website camp', 'nl').includes('Geverifieerd</b>: OpenStreetMap, de eigen website') && sp('Website camp', 'fr').includes('Vérifié</b>: OpenStreetMap, son propre site') && /hreflang="fr"/.test(sp('Surveyed camp')), 'German, Dutch and French pages say it in their own words');
 ok(!pages.some(p => /spots checked by travellers|platser kontrollerade av resenärer|(Plätze|Übernachtungsplätze), von Reisenden geprüft|(plekken|overnachtingsplekken), gecontroleerd door reizigers|place is checked by travellers/.test(p)), 'no page claims every spot is checked by travellers');
 // Top spot only when cross-checked (as in the app): never from the facilities score alone.
 ok(sp('Cross camp').includes('Stillspot top spot: 3 independent sources agree'), 'cross-checked spot is a top spot');

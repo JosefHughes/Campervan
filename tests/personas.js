@@ -105,10 +105,10 @@ const browser = await chromium.launch();
   page.taps += 2; await page.locator('#meSet summary').click(); await page.fill('#sVL', '7.4'); await page.locator('#sVL').dispatchEvent('change'); await page.fill('#sVH', '3.1'); await page.locator('#sVH').dispatchEvent('change');
   await tap(page, 'nav button[data-v="map"]'); page.taps++; await page.fill('#q', 'familie dusche strom hund'); await tap(page, '#qres button'); await page.locator('#tfil').waitFor({ timeout: 10000 });
   const filters = await page.locator('#tfil button.on').allInnerTexts();
-  check([/famil/i, /dusch/i, /strom/i, /hund/i].every(re => filters.some(f => re.test(f))), 'they ask in their own words, and the list understands ' + filters);
+  check([/dusch/i, /strom/i, /hund/i].every(re => filters.some(f => re.test(f))), 'they ask in their own words, and the list understands ' + filters);
   await snap(page, 'schmidt', 'filters');
   let n = await page.locator('#sheet [data-k]').count();
-  check(n > 0 || /Nichts|Nothing|Kein Platz|No place/.test(await sheetText(page)), `sleep list answers with families, showers, power and dogs filters on (${n} places)`);
+  check(n > 0 || /Nichts|Nothing|Kein Platz|No place/.test(await sheetText(page)), `sleep list answers with showers, power and dogs filters on (${n} places)`);
   if (n === 0) {
     check(await page.locator('#relax button').count() > 0, 'empty list offers which single filter to turn off');
     await tap(page, '#relax button'); n = await page.locator('#sheet [data-k]').count();

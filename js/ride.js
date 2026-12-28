@@ -42,7 +42,7 @@ function rideCues(st, day) {
 }
 // What a stop for the tanks is for (js/fill.js).
 const FILLS = {both: 'Fill water and empty the toilet', fresh: 'Fill water', wc: 'Empty the toilet'}, fillKind = x => x.water && x.wc ? 'both' : x.water ? 'fresh' : 'wc';
-const KIND = {...FILLS, low: 'Not for your van', stop: 'Your stop', see: 'Worth a look', view: 'Viewpoint', land: 'New country', water: 'Last drinking water before tonight', night: 'Tonight\'s place'};
+const KIND = {...FILLS, low: 'Not for your van', stop: 'Your stop', see: 'Worth a look', view: 'Viewpoint', land: 'New country', water: 'Drinking water before tonight', night: 'Tonight\'s place'};
 // A sentence is a list of parts: a phrase to translate, {n, cc} a name in its own language, {w} text already in yours.
 const cueName = c => c.lim ? [limName(c.lim)] : c.L ? [{n: shortName(c.L), cc: countryAt(c.p.lat, c.p.lon)}] : c.p?.n ? [{n: c.p.n, cc: countryAt(c.p.lat, c.p.lon)}] : c.cc ? [c.cc] : c.kind === 'night' ? [C.TYPES[c.p.t].label] : [];
 const cueSide = c => c.off > .15 ? [c.side > 0 ? 'on the right' : 'on the left', ...c.off >= 1.5 ? [`${kmFar(c.off)} off the road`] : []] : [];

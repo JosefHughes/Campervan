@@ -26,7 +26,6 @@ StillI18n({
     "Toilets": "Bagni",
     "Fuel and EV": "Carburante e ricarica",
     "Views": "Panorami",
-    "Sauna and laundry": "Sauna e lavanderia",
     "The most beautiful places on the road, and where to sleep near them.": "I posti più belli lungo la strada, e dove dormire lì vicino.",
     "Plan a trip from here": "Pianifica un viaggio da qui",
     "Find sleep spots near me": "Trova posti per dormire vicino a me",

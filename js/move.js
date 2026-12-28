@@ -37,7 +37,7 @@ const lateNow = (h = new Date().getHours()) => h >= 21 || h < 7;
 function waysOut(from, skip) {
   const late = lateNow(), road = roadsFrom(from);
   return [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && p.k !== skip && hav(from, p) <= 80 && hav(from, p) > .3 && mayStay(p))
-    .map(p => ({p, d: hav(from, p), by: road ? Math.min(road(p), 999) : hav(from, p) * 1.3, late: late && p.t === 'camp', extra: (late && p.t === 'camp' ? 25 : 0) + (openIn(p) === -1 ? 15 : 0) + (tierOf(p)[0] === 'unchecked' ? 5 : 0)}))
+    .map(p => ({p, d: hav(from, p), by: road ? Math.min(road(p), 999) : hav(from, p) * 1.3, late: late && p.t === 'camp', extra: (late && p.t === 'camp' ? 25 : 0) + (openIn(p) === -1 ? 15 : 0)}))
     .sort((a, b) => a.by + a.extra - b.by - b.extra).slice(0, 12);
 }
 let mvseq = 0;

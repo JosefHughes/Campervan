@@ -2,7 +2,7 @@
 // Outside hosts (map tiles, weather, ntfy) are blocked so the run is fast, repeatable and proves the app copes without them.
 const { chromium, devices } = require('playwright');
 
-const BASE = process.env.BASE || 'http://localhost:8765/';
+let BASE = process.env.BASE || 'http://localhost:8765/'; // the phones below see the published places, the later parts every known one (tests/serve.py)
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
 const SCRIPT_KB = 102; // lower this as app.js is split further (ROADMAP: under 100 KB)
 const fs = require('fs');
@@ -67,19 +67,8 @@ for (const [name, device] of Object.entries(PHONES)) {
   for (const f of ['free', 'power']) { await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); }
   // The rest is behind More, and answers to words in the search field; a filter that is on shows in the row, and leaves it when turned off.
   const ask = async f => { await page.evaluate(f => { tf.has(f) ? tf.delete(f) : tf.add(f); openTonight(here()); }, f); await page.waitForTimeout(400); };
-  for (const f of ['acc', 'kids', 'sig']) { await ask(f); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works when asked for`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(!await page.locator(`#tfil [data-f=${f}]`).count(), `${f} leaves the row again`); }
-  await page.locator('#tfil [data-f=more]').click(); await page.waitForTimeout(200); check(await page.locator('#tfil button').count() > 12 && !await page.locator('#tfil [data-f=more]').count(), 'More shows every filter'); await page.evaluate(() => { tmore = false; openTonight(here()); }); await page.waitForTimeout(400);
-  // Trust: the Verified filter keeps only places checked in the last 12 months; with none here it says so and offers every place.
-  const vk = await page.locator('#sheet [data-k]').nth(1).getAttribute('data-k');
-  await page.evaluate(k => { S.reports[k] = [{ t: Date.now(), date: today(), overnight: 'yes' }]; }, vk);
-  await ask('ver');
-  const vrows = await page.evaluate(() => [...new Set([...document.querySelectorAll('#sheet [data-k]')].map(b => b.dataset.k))].map(k => tierOf(getPoi(k))[0]));
-  check(vrows.length >= 1 && vrows.every(t => t === 'verified') && (await page.locator('#sheet').textContent()).includes(`${vrows.length} of them verified`) && !page.errors.length, `Verified filter keeps only verified places and the count says how many (${vrows.length})`);
-  await page.evaluate(k => { delete S.reports[k]; window.realTier = tierOf; tierOf = () => ['unchecked', 0]; }, vk); // as if nothing near here were checked
-  await ask('ver'); await ask('ver');
-  check(/No place here is verified yet/.test(await page.locator('#sheet .list').innerText()) && await page.locator('#relax [data-f=all]').count() === 1, 'no verified place here: the list says so and offers every place');
-  await page.locator('#relax [data-f=all]').click(); await page.waitForTimeout(300); await page.evaluate(() => { tierOf = realTier; });
-  check(await page.locator('#tfil button.on').count() === 0 && await page.locator('#sheet [data-k]').count() > 1, 'All places turns the Verified filter off');
+  for (const f of ['acc', 'sig']) { await ask(f); check(await page.locator(`#tfil [data-f=${f}][aria-pressed=true]`).count() === 1 && !page.errors.length, `${f} filter works when asked for`); await page.locator(`#tfil [data-f=${f}]`).click(); await page.waitForTimeout(200); check(!await page.locator(`#tfil [data-f=${f}]`).count(), `${f} leaves the row again`); }
+  await page.locator('#tfil [data-f=more]').click(); await page.waitForTimeout(200); check(await page.locator('#tfil button').count() > 10 && !await page.locator('#tfil [data-f=more]').count(), 'More shows every filter'); await page.evaluate(() => { tmore = false; openTonight(here()); }); await page.waitForTimeout(400);
   // Wake-up views (tools/views.py): the Great view filter keeps only spots whose view scores 50+, best view first.
   await ask('view');
   const vs = await page.evaluate(() => [...document.querySelectorAll('#sheet [data-k]')].map(b => viewS(getPoi(b.dataset.k))));
@@ -304,8 +293,9 @@ for (const [name, device] of Object.entries(PHONES)) {
   // "May I stay?" says what the evidence is worth, and the line above it who said it and when; the two never disagree (issue #307).
   const night = await page.evaluate(() => { const t = new Date().toISOString().slice(0, 10), m = new Date().getMonth(), web = { t, pr: [250, 250, 0], pq: 'q' }, list = has => ({ t, w: 'x', u: 'https://x.org/', has, all: 1 }), shut = { ...web, open: [(m + 3) % 12 + 1, (m + 7) % 12 + 1], oq: 'q' };
     const at = (g, k = 'camp') => { const d = document.createElement('div'); d.innerHTML = stayTop({ k: 'n1', t: k, lat: 40, lon: 15, g }); const li = d.querySelector('.stay li'); return `${d.querySelector('p').textContent.replace(/@|[A-Z][a-z]+ 20\d\d$/, 'now')} > ${li.querySelector('i').textContent}${li.querySelector('b').textContent}`; };
-    return [at({ _web: web }), at({ _list: list([]) }, 'mh'), at({ _list: list([]) }), at({ _list: list(['charge']), charge: '200 SEK' }), at({ _web: { t, dog: 'yes', q: 'q' }, _ed: '2015-01-01' }), at({ check_date: t }), at({}), at({ _pub: 'NO' }, 'rest'), at({ _web: shut }).split(' > ')[1].slice(0, 13)]; });
-  check(night.join(' | ') === 'Likely · Its own website, checked now > Vans can stay the night | Likely · Listed by x, now > Vans can stay the night | Likely · Listed by x, now > Overnight likely | Likely · Listed by x, now > Vans can stay the night | Likely · Its own website, checked now > Overnight likely | Verified · Checked today > Overnight likely | Unchecked: map data only · Not checked yet > ?Overnight likely, not confirmed yet | Unchecked: map data only · Not checked yet > A night is fine unless signed | Likely closed', 'may I stay, and who says so: ' + night.join(' | '));
+    const ok = (...by) => ({ _ok: { by, t } });
+    return [at({ _web: web, ...ok('map', 'site') }), at({ _list: list([]), ...ok('map', 'town') }, 'mh'), at({ _list: list([]), ...ok('site', 'town') }), at({ _list: list(['charge']), charge: '200 SEK', ...ok('map', 'town') }), at({ check_date: t, ...ok('map', 'person') }), at({ _pub: 'NO', ...ok('map', 'road') }, 'rest'), at({}), at({ _web: shut, ...ok('map', 'site') }).split(' > ')[1].slice(0, 13)]; });
+  check(night.join(' | ') === 'Verified · OpenStreetMap, its own website · now > Vans can stay the night | Verified · OpenStreetMap, the town or tourist board · now > Vans can stay the night | Verified · its own website, the town or tourist board · now > Overnight likely | Verified · OpenStreetMap, the town or tourist board · now > Vans can stay the night | Verified · OpenStreetMap, someone who was there · now > Overnight likely | Verified · OpenStreetMap, the road authority · now > A night is fine unless signed | Not verified yet: only you see it > Overnight likely | Likely closed', 'may I stay, and who says so: ' + night.join(' | '));
   // No chip shows a tag of the map as it stands (issue #304): it is said in plain words or left out.
   const chips = await page.evaluate(() => { const say = (g, stay) => { const d = document.createElement('div'); d.innerHTML = facts(g, stay); return [...d.children].map(x => x.textContent).join(); }, keys = ['internet_access', 'shower', 'toilets', 'drinking_water', 'power_supply', 'sanitary_dump_station', 'dog', 'motorhome', 'caravans', 'tents', 'fireplace', 'bin', 'wheelchair', 'camp_site', 'capacity', 'capacity:caravans', 'maxstay', 'seasonal', 'charge'], raw = Object.fromEntries(keys.map(k => [k, 'raw_tag']));
     return [say({ internet_access: 'wlan', shower: 'hot', drinking_water: 'boil', maxstay: '72h', capacity: '12' }, true), say({ internet_access: 'no', maxstay: 'no', at: 'mh', capacity: '0' }, true), ['1 week', '120 min', '1 night', '3 hours', 'unlimited'].map(maxStay).join('/'), say({ ...raw, _wc: null }, false), say(raw, true)].join(' | '); });
@@ -333,29 +323,29 @@ for (const [name, device] of Object.entries(PHONES)) {
     const cases = [['c1', {_reg: {t: y}, _web: {t: y}}, [r('a')]], ['c2', {_reg: {t: y}, _web: {t: y}}, []], ['c3', {}, [r('a'), r('b'), r('c')]], ['c4', {_reg: {t: y}}, [r('a'), r('b'), r('c', 'no')]], ['c5', {}, [r('a', 'yes', 2), r('b', 'yes', 2), r('c', 'yes', 2)]], ['c6', {}, [r('a'), r('a'), r('a')]]];
     const out = cases.map(([k, g, rs]) => { COMM.reports.set(k, rs); const v = isTop({k, t: 'camp', g}) ? 1 : 0; COMM.reports.delete(k); return v; }); return out.join(); });
   check(top === '1,0,1,0,0,0', `top spots need three agreeing sources incl. a traveller (got ${top})`);
-  // Trust: an unchecked place is never scored "better than N% of spots"; the map's facts are labelled as map data.
+  // Trust: a place is never scored "better than N% of spots"; the map's facts are labelled as map data.
   const honest = await page.evaluate(() => [scoreBox({k: 'x6', t: 'camp', q: 97, g: {toilets: 'yes', shower: 'yes', drinking_water: 'yes', website: 'x'}}), scoreBox({k: 'x7', t: 'camp', q: 90, g: {}})].join('|'));
   check(/^<p[^>]*><b>From the map:<\/b> <span>good facilities<\/span>, <span>website or phone listed<\/span><\/p>\|$/.test(honest) && !/better than|score/i.test(await page.locator('#sheet').innerText()), 'no spot is scored against others, map facts are labelled: ' + honest);
   if (name === 'Pixel 5') {
-    await page.locator('#moreBtn').click(); check(await page.locator('#filters button').count() === 6 && await page.locator('#dial > button, #dial .tools button').count() <= 4, 'the map menu: six kinds of place, three tools');
+    await page.locator('#moreBtn').click(); check(await page.locator('#filters button').count() === await page.evaluate(() => C.GROUPS.length) && await page.locator('#dial > button, #dial .tools button').count() <= 4, 'the map menu: the kinds of place we have, three tools');
     await page.locator('#filters button').first().click(); await page.waitForTimeout(300); check(await page.locator('#moreBtn.on').count() === 1, 'a dot on the button says the map is filtered');
     // With Sleep off, every other kind of place shows from any distance; beside Sleep, turning one on says to zoom in.
     const was = await page.evaluate(() => { const c = map.getCenter(), z = map.getZoom(); map.jumpTo({center: [18.03, 59.32], zoom: 7.3}); return [c.lng, c.lat, z]; });
     const only = g => page.evaluate(g => { for (const b of document.querySelectorAll('#filters [aria-pressed=true]')) document.querySelector(`#filters [data-g=${b.dataset.g}]`).click(); document.querySelector(`#filters [data-g=${g}]`).click(); }, g);
-    const bubbles = () => page.waitForFunction(() => map.queryRenderedFeatures({layers: ['clusters', 'ov-pts']}).length > 2, null, {timeout: 8000}).then(() => true, () => false), bare = [];
-    for (const g of ['water', 'wc', 'fuel', 'view', 'extra']) { await only(g); if (!await bubbles()) bare.push(g); await page.evaluate(() => map.jumpTo({zoom: 9.6})); if (g !== 'extra' && !await bubbles()) bare.push(g + ' closer'); await page.evaluate(() => map.jumpTo({zoom: 7.3})); }
-    check(!bare.length, 'every kind of place shows on the zoomed-out map: ' + (bare.join() || 'all five'));
+    const bubbles = (n = 2) => page.waitForFunction(n => map.queryRenderedFeatures({layers: ['clusters', 'ov-pts']}).length > n, n, {timeout: 8000}).then(() => true, () => false), bare = [];
+    for (const g of (await page.evaluate(() => C.GROUPS.map(x => x[0]))).slice(1)) { await only(g); if (!await bubbles()) bare.push(g); await page.evaluate(g => { const [lon, lat] = [...FAR[g]].sort((a, b) => b[2] - a[2])[0]; map.jumpTo({center: [lon, lat], zoom: 9.6}); }, g); if (!await bubbles(0)) bare.push(g + ' closer'); await page.evaluate(() => map.jumpTo({center: [18.03, 59.32], zoom: 7.3})); }
+    check(!bare.length, 'every kind of place shows on the zoomed-out map: ' + (bare.join() || 'all of them'));
     await only('sleep'); await page.locator('#filters [data-g=wc]').click(); check(/Zoom in to see these/.test(await page.locator('#toasts').innerText()), 'a kind that needs a closer look says so'); await page.locator('#filters [data-g=wc]').click(); await page.locator('#filters [data-g=water]').click();
     await page.evaluate(([lon, lat, z]) => map.jumpTo({center: [lon, lat], zoom: z}), was); check(await page.locator('#moreBtn.on').count() === 0, 'back to the usual kinds, the dot is gone');
     await page.locator('#dialX').click(); await page.waitForTimeout(400);
     await page.locator('#moreBtn').click(); await page.locator('nav [data-v=journal]').click(); await page.waitForTimeout(500); check(await page.locator('#v-journal.on').count() === 1 && !await page.locator('#dial.open').count(), 'a tab tapped with the menu open opens at once'); await page.locator('nav [data-v=map]').click(); await page.waitForTimeout(400);
   }
-  const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
-  check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
+  const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), ].join('|'); });
+  check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}$/.test(reg), 'a campsite on an official register likely takes a van, with the register named: ' + reg);
   // A motorhome place on a municipality's or tourist board's own page: likely, also where the map only knows a car park, with the lister, price and season it gave.
   const list = await page.evaluate(() => { const p = {k: 'x8', t: 'mh', lat: 57, lon: 17, g: {amenity: 'parking', fee: 'yes', charge: '150 SEK', _list: {t: new Date().toISOString().slice(0, 10), w: 'Ölands Turistcenter', u: 'https://x.se/', has: ['fee', 'charge'], open: [4, 9]}}};
-    return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0], feeInfo(p)[1][0], feeInfo(p)[2][0], openIn(p, 0), openIn(p, 6)].join('|'); });
-  check(/^likely\|Listed by Ölands Turistcenter, \w+ \d{4}\|likely\|Listed by\|150 SEK\|0\|1$/.test(list), 'a place a tourist board lists is Likely, with the list named, its price and its season: ' + list);
+    return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), feeInfo(p)[1][0], feeInfo(p)[2][0], openIn(p, 0), openIn(p, 6)].join('|'); });
+  check(/^likely\|Listed by Ölands Turistcenter, \w+ \d{4}\|Listed by\|150 SEK\|0\|1$/.test(list), 'a place a tourist board lists likely takes a van, with the list named, its price and its season: ' + list);
   // Will it be quiet: a railway or motorway close by is loud, a main road only may be, nothing about is likely quiet, unmeasured says
   // nothing; travellers who stayed know better than the map, and a loud place counts as further away.
   const loud = await page.evaluate(() => { const at = (n, q) => { const p = {k: 'n1', t: 'mh', lat: 59, lon: 18, g: n ? {_n: n} : {}}; if (q) COMM.reports.set('n1', [{device: 'a', id: 'a', overnight: 'yes', quiet: q, created_at: new Date().toISOString()}]);
@@ -427,6 +417,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   await ctx.close();
 }
 
+BASE = BASE.replace('8765', '8766');
 console.log('Finding your way like a native app');
 {
   const { ctx, page } = await open(browser, PHONES['Pixel 5']);
@@ -490,8 +481,6 @@ console.log('Finding your way like a native app');
   await page.locator('#q').fill('lugar tranquilo cerca de Guia'); await page.locator('#qres button:has-text("Quiet")').first().waitFor({ timeout: 5000 }); await page.locator('#qres button').first().click(); await page.locator('#pick .pk').waitFor({ timeout: 10000 }); await page.waitForTimeout(300);
   check(await page.locator('#tfil button.on').innerText() === 'Quiet' && /likely quiet/.test(await page.locator('#pick .pk').innerText()) && await page.evaluate(() => [...document.querySelectorAll('#sheet .list [data-k], #pick .pk')].every(b => noiseOf(getPoi(b.dataset.k)).lvl === 0)), 'asking for a quiet place lists only places with no railway, motorway or main road near');
   await page.evaluate(() => { tf.clear(); closeSheet(); });
-  await page.locator('#q').fill('verificados'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
-  check(/Verified/.test(await page.locator('#qres button').first().innerText()), 'asking for verified places (in any app language) turns the Verified filter on');
   // Rows never move under the finger: our own town shows first when the place lookup is slow, places only join below it.
   await ctx.route(/\/api\/geo\?/, async r => { await new Promise(s => setTimeout(s, 2200)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [
     { properties: { name: 'Roquetas de Mar', state: 'Andalusia', country: 'Spain', type: 'town' }, geometry: { coordinates: [-2.614, 36.765] } },
@@ -929,7 +918,7 @@ console.log('Driven on without signal');
 
 // Water and toilet on a planned trip: every stop comes before the tank is empty, lies by the road, and is counted for this van.
 { console.log('Fill up before you run out');
-  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06] }); await page.locator('#modal #oGo').click();
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06], base: BASE }); await page.locator('#modal #oGo').click();
   const plan = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); route = { ...newTrip(), n: 10, start: '2027-06-10', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, ...opts }; openRoute(); await planDays(route, 'new'); await need('fill'); await paintFill(route); }, opts || {});
   // Replays the trip without the planner's own sums: use per day from the kit, back to full at every stop.
   const replay = () => page.evaluate(async () => { while (!route.fill) await new Promise(ok => setTimeout(ok, 50)); const F = route.fill, k = vanKit(), low = {}, days = rideDays(route);
