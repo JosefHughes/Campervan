@@ -212,6 +212,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Every list of nights answers "may I stay?" itself, in the words of the place's own page: until now "Unchecked" stood both on rest areas where a night is fine and on car parks nobody knows, side by side at 133 of the 142 Nordic must-sees
 - [x] One tap beside Navigate calls the place, or opens its website: "ask before you drive there" now has something to ask with
 - [x] Finland, third slice: a paid night with power at 18 service stations along the main roads, and nobody is sent to a park of the bankrupt chain BestPark any more
+- [x] Call a campsite on the number its own website gives, read again twice a month; first 2,400 places in the Nordic and Baltic countries
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
