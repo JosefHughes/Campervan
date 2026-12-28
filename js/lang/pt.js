@@ -997,6 +997,7 @@ StillI18n({
     "Main road about # m away": "Estrada principal a cerca de # m",
     "railway # m away": "linha de comboio a # m",
     "motorway # m away": "autoestrada a # m",
+  "main road # m away": "estrada principal a # m",
     "Trains may pass at night.": "Podem passar comboios à noite.",
     "You will probably hear it all night.": "É provável que a ouça toda a noite.",
     "How loud depends on its traffic.": "O ruído depende do trânsito.",

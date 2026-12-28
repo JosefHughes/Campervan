@@ -763,6 +763,7 @@ StillI18n({
     "Main road about # m away": "Hoofdweg op ongeveer # m",
     "railway # m away": "spoorlijn op # m",
     "motorway # m away": "snelweg op # m",
+  "main road # m away": "hoofdweg op # m",
     "Trains may pass at night.": "Er kunnen 's nachts treinen rijden.",
     "You will probably hear it all night.": "Je hoort hem waarschijnlijk de hele nacht.",
     "How loud depends on its traffic.": "Hoe luid het is, hangt van het verkeer af.",
