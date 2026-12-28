@@ -2,8 +2,8 @@
 // before a tank is empty or the cassette is full. A night at a place with a tap or a dump counts by itself. Worked out on the phone from
 // the trip's road and the places kept with it, so it needs no signal. Loaded once a trip is on screen (js/trip.js).
 // Shares the top-level names of js/app.js (classic scripts, one global scope).
-// Of a day's use, DRIVEN is gone when the drive is over and the evening begins. spare: the share left when it is time to stop. off: the most km a stop may lie beside the road.
-const FILL = {off: 8, still: 15, driven: .7, spare: .08, near: .15};
+// Of a day's use, DRIVEN is gone when the drive is over and the evening begins. spare: the share left when it is time to stop. off: the most km a stop may lie beside the road. worth: a night with a tap or a dump counts once less than this share is left.
+const FILL = {off: 8, still: 15, driven: .7, spare: .08, near: .15, worth: .7};
 
 // The places that fill or empty along one day: {p, f: share of the drive, off: km beside the road, water, wc, tap, ask}.
 async function fillPlaces(st, day, before, mon) {
@@ -39,7 +39,7 @@ async function fillPlan(st, kit, levels) {
     let {d, u, m} = state[r]; const line = [[d + u, (m - u * use(r)) / room(r)]];
     for (; d < n; d++) {
       const left = m - last(d) * use(r); if (left < FILL.spare * room(r)) { const u1 = Math.max(d === state[r].d ? state[r].u : 0, (m - FILL.spare * room(r)) / use(r)); line.push([d + u1, (m - u1 * use(r)) / room(r)]); return {d, u: u1, from: {d: state[r].d, u: state[r].u, ...line.from}, line}; }
-      line.push([d + last(d), left / room(r)]); if (here(r, d)) { line.push([d + 1, 1]); line.from = {d: d + 1, u: 0}; m = room(r); } else m = left;
+      line.push([d + last(d), left / room(r)]); if (here(r, d) && left < FILL.worth * room(r)) { line.push([d + 1, 1]); line.from = {d: d + 1, u: 0}; m = room(r); } else m = left;
     }
     return {d: n, u: 0, line};
   };
@@ -59,8 +59,8 @@ async function fillPlan(st, kit, levels) {
     stops.push({d, u, p: x.p, off: x.off, ask: x.ask, tap: does.water && x.tap, late, ...does});
   }
   for (const r of all) lines[r].push(...follow(r).line);
-  // Nights that fill or empty by themselves are worth a word when there is something to do.
-  nights.forEach((_, d) => { const does = Object.fromEntries(all.filter(r => here(r, d) && lines[r].length && lines[r][0][0] <= d + 1 && leftAt(lines[r], d + .99) < .7).map(r => [r, true])); if (does.water || does.wc) stops.push({d, u: 1, p: days[d].night, ask: nights[d].ask, night: true, ...does}); });
+  // The nights counted as a fill are named, so nobody drives on with less than the plan thinks.
+  nights.forEach((_, d) => { const does = Object.fromEntries(all.filter(r => here(r, d) && lines[r].length && lines[r][0][0] <= d + 1 && leftAt(lines[r], d + 1) < FILL.worth).map(r => [r, true])); if (does.water || does.wc) stops.push({d, u: 1, p: days[d].night, ask: nights[d].ask, night: true, ...does}); });
   return {stops: stops.sort((a, b) => a.d + a.u - b.d - b.u), out, lines, n, told: Object.keys(told).length > 0};
 }
 

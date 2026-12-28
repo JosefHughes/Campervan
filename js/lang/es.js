@@ -714,7 +714,8 @@ StillI18n({
     "# m away": "a # m",
     "# km from this place": "a # km de este lugar",
     "# m from this place": "a # m de este lugar",
-    "No sleep spot within 40 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Aún no hay sitio para dormir a menos de 40 km en nuestro mapa. Las áreas de descanso están permitidas en Noruega, Suecia y Finlandia salvo señal contraria.",
+    "No sleep spot within # km on our map yet.": "Aún no hay sitio para dormir a menos de # km en nuestro mapa.",
+    "Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Las áreas de descanso están permitidas en Noruega, Suecia y Finlandia salvo señal contraria.",
     "# places": "# lugares",
     "Chosen for what you love and the season.": "Elegido según tus gustos y la temporada.",
     "Chosen for the season.": "Elegido según la temporada.",
@@ -916,7 +917,6 @@ StillI18n({
     "night #°": "noche #°",
     "gusts # m/s": "rachas de # m/s",
     "sunset": "atardecer",
-    "No sleep spot found near this stretch. Add one when you find it.": "No hay sitio para dormir en este tramo. Añade uno cuando lo encuentres.",
     // road charges on the trip plan
     "Low-emission zones (ZFE) in Paris, Lyon, Grenoble, Strasbourg and other cities need a Crit'Air sticker. Order it only from the official site, it takes days to arrive. Many motorways are tolled, pay at the booth.": "Las zonas de bajas emisiones (ZFE) de París, Lyon, Grenoble, Estrasburgo y otras ciudades exigen la pegatina Crit'Air. Pídela solo en la web oficial, tarda días en llegar. Muchas autopistas son de peaje, se paga en la cabina.",
     "Brussels, Antwerp and Ghent have low-emission zones. Foreign vehicles must register for free before driving in.": "Bruselas, Amberes y Gante tienen zonas de bajas emisiones. Los vehículos extranjeros deben registrarse gratis antes de entrar.",

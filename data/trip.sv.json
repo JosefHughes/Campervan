@@ -111,7 +111,7 @@
 "Days behind you": "Dagar bakom dig",
 "Other nights here": "Andra nätter här",
 "Tap one to sleep there instead.": "Tryck på en för att sova där i stället.",
-"No other night within 40 km on our map yet.": "Ingen annan natt inom 40 km på vår karta än.",
+"No other night within # km on our map yet.": "Ingen annan natt inom # km på vår karta än.",
 "Now in your trip": "Nu i din resa",
 "Late, early or somewhere else? We plan the days you have left from where you are now.": "Sen, tidig eller någon annanstans? Vi planerar dagarna du har kvar från där du är nu.",
 "Tap what you have already seen": "Tryck på det du redan har sett",
