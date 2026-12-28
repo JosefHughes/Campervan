@@ -24,7 +24,7 @@ from clean_places import CAMPW, forget
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = 'StillspotBot/1.0 (+https://stillspot.app/legal.html#bot)'
 CAP, PAUSE, CREWS, WORKERS, TIMEOUT, MAXB = 250, 1.0, 4, 40, 12, 1_500_000
-SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter|husbil)\.')
+SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter|husbil|promobil|alpacacamping|hinterland|avtokampi|roadsurfer|goedkamp|campingfrance|farmcamps|camping\.info)\.')
 
 # ---------- reading what a page says about dogs ----------
 DOGW = r"(dogs?|pets?|hund(?:ar|e|en|er|ene)?|husdjur|husdyr|haustiere?|chiens?|animaux|hond(?:en)?|huisdier(?:en)?|perros?|mascotas?|cani|cane|animali|koira(?:t)?|lemmik(?:it|ki)|cães|cão|animais)"
@@ -233,7 +233,7 @@ LANDS = {'Sweden': ('se', 'SEK', 46), 'Norway': ('no', 'NOK', 47), 'Denmark': ('
 
 
 # Clubs and chains that take caravans and motorhomes on every pitch site they have, and lists that say it of each place (read by hand, 2026-12-28).
-EVERY = {'caravanclub.co.uk', 'campingandcaravanningclub.co.uk', 'knauscamp.de', 'firstcamp.se', 's-kaupat.fi', 'hinterland.camp'}
+EVERY = {'caravanclub.co.uk', 'campingandcaravanningclub.co.uk', 'knauscamp.de', 'firstcamp.se', 's-kaupat.fi'}
 
 
 def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):

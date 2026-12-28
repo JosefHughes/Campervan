@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'stillspot-data-'));
 const cp = f => { fs.mkdirSync(path.dirname(path.join(T, f)), {recursive: true}); fs.copyFileSync(path.join(ROOT, f), path.join(T, f)); };
-['tools/merge_osm.py', 'tools/reach.py', 'tools/toilets.py', 'tools/clean_places.py', 'tools/publish.py', 'tools/winter.json', 'tools/copies.json', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
+['tools/merge_osm.py', 'tools/reach.py', 'tools/toilets.py', 'tools/stays.py', 'tools/clean_places.py', 'tools/publish.py', 'tools/winter.json', 'tools/copies.json', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
 const tile = [
   ['camp', 18.1, 59.3, 'Overture camp', {}, 'ov', 50],          // gets the caravan site's date
   ['mh', 18.2, 59.3, 'Quiet aire', {}, 'ov', 40],               // only a car park nearby: stays undated
@@ -39,8 +39,8 @@ ok(wcc('Mapped camp') === 60 && wcc('Overture camp') === undefined, 'a campsite 
 const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
 fs.writeFileSync(path.join(T, 'data/index.json'), '{}');
 fs.writeFileSync(path.join(T, 'base/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent, _n: [80, 0, 20]}, 'osm', 70],
-  ['camp', -8.66, 37.1, 'Website camp', {_site: recent, _sq: 'Tents welcome', _web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {_site: recent, _sq: 'Tents welcome'}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50],
-  ['camp', -8.61, 37.1, 'Chalet camp', {_site: recent}, 'osm', 60], ['camp', -8.62, 37.1, 'Directory camp', {_site: recent, _sq: 'Tents welcome', website: 'https://x.pt'}, 'ov', 90]]));
+  ['camp', -8.66, 37.1, 'Website camp', {_site: recent, _sq: 'Caravans welcome', _web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {_site: recent, _sq: 'Caravans welcome'}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50],
+  ['camp', -8.61, 37.1, 'Chalet camp', {_site: recent}, 'osm', 60], ['camp', -8.62, 37.1, 'Directory camp', {_site: recent, _sq: 'Caravans welcome', website: 'https://x.pt'}, 'ov', 90]]));
 execFileSync('python3', [path.join(T, 'tools/publish.py')], {stdio: 'ignore'});
 ok(!fs.existsSync(path.join(T, 'data/t/59_18.json')) && fs.readdirSync(path.join(T, 'data/t')).join() === '37_-9.json', 'only squares with a verified place are published');
 // The map's zoomed-out spots (data/ov.json) say exactly what data/sleep.json says, in the fixture and in the real data.

@@ -14,7 +14,7 @@ const MET = {
 };
 const METI = {
   gale: 'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5', snow: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9', ice: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9',
-  rain: 'M7 14a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 7.5a3.3 3.3 0 0 1-.5 6.5M8 17l-1 3M12.5 17l-1 3M17 17l-1 3', glare: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M19.4 4.6 18 6M6 18l-1.4 1.4', dark: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',
+  rain: 'M7 14a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 7.5a3.3 3.3 0 0 1-.5 6.5M8 17l-1 3M12.5 17l-1 3M17 17l-1 3', glare: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 1.5v2M12 20.5v2M1.5 12h2M20.5 12h2M4.6 4.6 6 6M18 18l1.4 1.4M19.4 4.6 18 6M6 18l-1.4 1.4', dark: MOON,
 }; METI.side = METI.gale;
 
 // ----- one day -----
@@ -82,13 +82,15 @@ const GOI = ico('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7.5V12l3 2');
 const leaveSay = P => P.gale ? 'Too much wind at any hour' : `Leave at ${clock(P.best.t)}`;
 let leaveAt = null; // the trip on screen and its slots; they are kept while another screen lies over it
 async function paintLeave(st) {
-  if ($('rwhen')) leaveAt = {st, box: $('rwhen'), days: [...sheet.querySelectorAll('[data-low]')]};
+  if ($('rlow')) leaveAt = {st, days: [...sheet.querySelectorAll('[data-when]')]};
   const at = leaveAt, days = leaveDays(st); if (at?.st !== st || !days.length) return;
-  const all = (await Promise.all(days.map(d => leaveOf(st, d)))).filter(Boolean), P = all[0]; if (!P || leaveAt !== at) return;
-  at.box.innerHTML = `<button class="keep${P.gale ? ' low' : ''}">${GOI}<span><b>${leaveSay(P)}</b><small>${leaveDay(P.date)} · ${P.gale ? '<span>tap to see other days</span>' : P.miss.length ? `<span>avoids:</span> ${kinds(P.miss.slice(0, 1))}` : P.meet.length ? `<span>on the road:</span> ${kinds(P.meet.slice(0, 1))}` : P.known ? '<span>good on the road all day</span>' : '<span>for the light alone, no forecast now</span>'}</small></span></button>`;
-  at.box.firstChild.onclick = () => openLeave(st, P.i);
+  const all = (await Promise.all(days.map(d => leaveOf(st, d)))).filter(Boolean), P = all[0], of = i => at.days.find(b => +b.dataset.when === i); if (!P || leaveAt !== at) return;
+  const box = of(P.i); box.innerHTML = `<button class="keep${P.gale ? ' low' : ''}">${GOI}<span><b>${leaveSay(P)}</b><small>${leaveDay(P.date)} · ${P.gale ? '<span>tap to see other days</span>' : P.miss.length ? `<span>avoids:</span> ${kinds(P.miss.slice(0, 1))}` : P.meet.length ? `<span>on the road:</span> ${kinds(P.meet.slice(0, 1))}` : P.known ? '<span>good on the road all day</span>' : '<span>for the light alone, no forecast now</span>'}</small></span></button>`;
+  box.firstChild.onclick = () => openLeave(st, P.i);
+  // Too much wind is said on the day's own line too, folded or not.
+  for (const x of all) if (x.gale) of(x.i)?.closest('.day').querySelector('.dt').insertAdjacentHTML('beforeend', `<small class="warn"><span>${MET.gale[0]}</span></small>`);
   // The day's own line of light and hours follows the weather too.
-  for (const x of all) at.days.find(b => +b.dataset.low === x.i)?.closest('.day').querySelector('.light')?.replaceWith(document.createRange().createContextualFragment(lightRow(x.best.day, 'sky' + x.i, L => (st.pick || []).indexOf(L.id) + 1)));
+  for (const x of all) of(x.i)?.closest('.day').querySelector('.light')?.replaceWith(document.createRange().createContextualFragment(lightRow(x.best.day, 'sky' + x.i, L => (st.pick || []).indexOf(L.id) + 1)));
 }
 
 // ----- its own screen: the best hour, a slider over all the others, and what each one meets -----
