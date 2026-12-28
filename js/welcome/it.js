@@ -24,7 +24,7 @@ StillI18n({
     "Sleep": "Dormire",
     "Water and dump": "Acqua e scarico",
     "Toilets": "Bagni",
-    "Fuel and EV": "Carburante e ricarica",
+    "LPG and EV": "GPL e ricarica",
     "Views": "Panorami",
     "The most beautiful places on the road, and where to sleep near them.": "I posti più belli lungo la strada, e dove dormire lì vicino.",
     "Plan a trip from here": "Pianifica un viaggio da qui",

@@ -24,7 +24,7 @@ StillI18n({
     "Sleep": "Sova",
     "Water and dump": "Vatten och tömning",
     "Toilets": "Toaletter",
-    "Fuel and EV": "Bränsle och laddning",
+    "LPG and EV": "Gasol och laddning",
     "Views": "Utsikter",
     "The most beautiful places on the road, and where to sleep near them.": "De vackraste platserna längs vägen, och var du sover nära dem.",
     "Plan a trip from here": "Planera en resa härifrån",

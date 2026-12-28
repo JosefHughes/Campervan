@@ -337,6 +337,8 @@ for (const [name, device] of Object.entries(PHONES)) {
     check(!bare.length, 'every kind of place shows on the zoomed-out map: ' + (bare.join() || 'all of them'));
     await only('sleep'); await page.locator('#filters [data-g=wc]').click(); check(/Zoom in to see these/.test(await page.locator('#toasts').innerText()), 'a kind that needs a closer look says so'); await page.locator('#filters [data-g=wc]').click(); await page.locator('#filters [data-g=water]').click();
     await page.evaluate(([lon, lat, z]) => map.jumpTo({center: [lon, lat], zoom: z}), was); check(await page.locator('#moreBtn.on').count() === 0, 'back to the usual kinds, the dot is gone');
+    const kinds = f => page.evaluate(f => { const o = loadStateFrom({filters: f}).filters; return Object.keys(o).filter(k => o[k]).join(); }, f);
+    check(await kinds({sleep: false, water: false, extra: true}) === 'sleep,water' && await kinds({sleep: false, water: false, wc: true, extra: true}) === 'wc', 'a kind saved on that no longer has a button is switched off, and never leaves an empty map');
     await page.locator('#dialX').click(); await page.waitForTimeout(400);
     await page.locator('#moreBtn').click(); await page.locator('nav [data-v=journal]').click(); await page.waitForTimeout(500); check(await page.locator('#v-journal.on').count() === 1 && !await page.locator('#dial.open').count(), 'a tab tapped with the menu open opens at once'); await page.locator('nav [data-v=map]').click(); await page.waitForTimeout(400);
   }
