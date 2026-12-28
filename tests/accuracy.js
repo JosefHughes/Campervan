@@ -60,6 +60,7 @@ for (const f of fs.readdirSync(B)) {
     if (g._at) n.at++;
     if ((g._at || g._way) && (name || !g._near || !g._at || g._at === g._near || (g._way && !(t === 'rest' && /^[nesw]$/.test(g._way) && /^E?\d+$/.test(g._at))))) fail(`${f}: ${t} at ${lat},${lon} is told apart by ${g._near}, ${g._at}, ${g._way}`);
     if (g._nvdb) { n.nvdb++; const v = g._nvdb, day = c => !c || c.slice(0, 2).every(d => d >= 101 && d <= 1231); if (!(t === 'rest' && DATE.test(v.t) && v.t <= TODAY && v.id > 0 && day(v.cut) && day(v.wc) && !(v.all && (v.cut || g._cut)) && (v.has || []).every(k => g[k]))) fail(`${f}: ${name} road authority's answer incomplete`); }
+    if (g._trv) { n.trv = (n.trv || 0) + (t === 'rest'); const v = g._trv; if (!(['rest', 'wc', 'dump'].includes(t) && DATE.test(v.t) && v.t <= TODAY && (t !== 'rest' || g._pub === 'SE' && name && v.has.every(k => g[k])) && !v.wc === !v.q)) fail(`${f}: ${name || t} at ${lat},${lon}: Trafikverket's answer incomplete`); } // tools/trafikverket.py
     if (g._tour) { n.tour++; const v = g._tour, day = d => d >= 101 && d <= 1231; if (!(DATE.test(v.t) && v.t <= TODAY && /^https:\/\/www\.nasjonaleturistveger\.no\/en\/routes\/.+\/$/.test(v.u) && (v.q || g.toilets === 'no') && (!v.wc || v.q && v.wc.slice(0, 2).every(day)) && (!v.shut || v.oq) && (v.has || []).every(k => g[k]))) fail(`${f}: ${name} scenic route's answer incomplete`); }
     if (t === 'rest') { n.rest++; if (g._pub) { n.pub++; n[g._pub] = (n[g._pub] || 0) + 1; } if (g._pub && BARE.some(([y, x]) => hav({lat: y, lon: x}, {lat, lon}) < .1)) fail(`${f}: ${name} at ${lat},${lon} is only an old point on the map, no night is likely there: run python3 tools/rest_areas.py`); if (OFF_ROAD.some(([y, x]) => hav({lat: y, lon: x}, {lat, lon}) < .1)) fail(`${f}: ${name || t} at ${lat},${lon} is a shelter or toilet no van can use`); }
     if (t !== 'camp' && t !== 'mh') continue;
@@ -89,11 +90,12 @@ if (n.list !== listed) fail(`${n.list} of ${listed} places in tools/listed.json 
 if (n.pub < 4000 || ['SE', 'NO', 'DK', 'FI'].some((c, i) => !(n[c] > [240, 1300, 750, 800][i]))) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,134 in December 2026: Sweden 280, Norway 1,468, Denmark 884, Finland 926): run python3 tools/rest_areas.py after a job that rebuilds places`);
 if (!(n.tour > 40)) fail(`only ${n.tour} scenic route stops have their own page's answer (45 in December 2026): run python3 tools/nvdb.py`);
 if (!(n.nvdb > 850)) fail(`only ${n.nvdb} Norwegian rest areas have the road authority's answer (936 in December 2026): run python3 tools/nvdb.py, then python3 tools/clean_places.py`);
+if (!(n.trv > 310)) fail(`only ${n.trv} Swedish rest areas are on the road authority's list (316 in December 2026): run python3 tools/trafikverket.py, then python3 tools/clean_places.py`);
 // ---- only verified places are published (Josef, 28 December 2026) ----
 // data/ is what a traveller sees anywhere: each place carries the sources that agree on it, two or a visit, and nothing else is in there.
 const shown = {}, KIND = new Set(['map', 'site', 'town', 'reg', 'road', 'person']);
 for (const f of fs.readdirSync(path.join(D, 't'))) {
-  const rows = JSON.parse(fs.readFileSync(path.join(D, 't', f))), at = new Set(rows.filter(r => r[4]?._ok).map(r => r[1] + '_' + r[2]));
+  const rows = JSON.parse(fs.readFileSync(path.join(D, 't', f))); shown.SE = (shown.SE || 0) + rows.filter(r => r[0] === 'rest' && r[4]._pub === 'SE').length; const at = new Set(rows.filter(r => r[4]?._ok).map(r => r[1] + '_' + r[2]));
   for (const [t, lon, lat, name, g = {}] of rows) {
     shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || [];
     if (t === 'dump' && 'at' in g ? !at.has(lon + '_' + lat) : !(by.every(x => KIND.has(x)) && new Set(by).size === by.length && (by.length > 1 || by[0] === 'person'))) fail(`data/t/${f}: ${name || t} at ${lat},${lon} is published but not verified (${by}): run python3 tools/publish.py`);
@@ -101,6 +103,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
   }
 }
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/publish.py'), '--check']).toString().trim()); } catch (e) { fail((e.stdout || e.message).toString().trim()); }
+if (!(shown.SE >= 290)) fail(`only ${shown.SE} Swedish rest areas are published (294 on 28 December 2026, 0 before Trafikverket's list): is tools/trafikverket.json over a year old? Read the list again, then python3 tools/trafikverket.py --drawn`);
 // A kind has its button on the map only when there is something to see: saunas and laundries wait for the first verified ones.
 if (((shown.sauna || 0) + (shown.laundry || 0) > 20) !== C.GROUPS.some(g => g[0] === 'extra')) fail(`${shown.sauna || 0} saunas and ${shown.laundry || 0} laundries are published: their button (GROUPS in js/content.js) should ${C.GROUPS.some(g => g[0] === 'extra') ? 'go' : 'come back'}`);
 // Closed, non-camp, twin and repeat listings, and sleep.json/index.json in step with the tiles.

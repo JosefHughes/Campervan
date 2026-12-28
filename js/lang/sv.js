@@ -445,7 +445,7 @@ StillI18n({
     "On the official register": "I det officiella registret",
     "Local rule:": "Lokal regel:",
     "Rest area rule:": "Rastplatsregel:",
-    "Trafikverket, up to 24 h unless signed": "Trafikverket, högst 24 timmar om inget annat är skyltat",
+    "Trafikverket, up to 24 h unless signed; meant for short stops": "Trafikverket, högst 24 timmar om inget annat är skyltat; främst avsedda för korta stopp",
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, att sova i en parkerad bil är tillåtet om inget annat är skyltat",
     "Autoliitto, the Finnish motoring club: evening to morning is fine unless signed; meant for short stops": "Autoliitto, Finlands motorförbund: kväll till morgon går bra om inget annat är skyltat; avsedd för korta stopp",
     "Statens vegvesen, one night is allowed unless signed; meant for short stops": "Statens vegvesen, en natt är tillåten om inget annat är skyltat; avsedda för korta stopp",

@@ -7,7 +7,7 @@ A place is verified when two of these sources agree that it is there and is what
   site    its own website, read in the last year, names it and speaks as such a place does (_site, tools/web_check.py; _live, tools/verify.py; or read by hand, _list.own).
   town    its municipality or tourist board lists it on its own page (_list, tools/listed.py), read in the last year.
   reg     an official register of campsites has it (_reg), read in the last two years.
-  road    the road authority's register (_nvdb) or the scenic routes' own page about the stop (_tour, _nvdb) has it.
+  road    the road authority's register (_nvdb, _trv) or the scenic routes' own page about the stop (_tour) has it.
   person  somebody stood there and noted the day on OpenStreetMap (check_date, survey:date), in the last two years. Enough by itself, except where one day's
           date sits on more than 20 places of a kind in one square of a degree: that is an import, not a visit.
 A business directory (Overture's places: src 'ov') is no source at all: anybody can enter a place there, and it asks the owner to claim it.
@@ -39,7 +39,7 @@ def sources(r, today, imported=()):
     l = g.get('_list') or {}
     if fresh(l.get('t'), YEAR): out['site' if l.get('own') else 'town'] = l['t']
     if fresh((g.get('_reg') or {}).get('t'), 2 * YEAR): out['reg'] = g['_reg']['t']
-    for t in ('_nvdb', '_tour'):
+    for t in ('_nvdb', '_tour', '_trv'):
         if fresh((g.get(t) or {}).get('t'), YEAR): out['road'] = max(out.get('road', ''), g[t]['t'])
     if fresh(checked(g), 2 * YEAR) and (r[0], checked(g), math.floor(r[2]), math.floor(r[1])) not in imported: out['person'] = checked(g)
     return out
@@ -105,6 +105,7 @@ def selftest():
     assert ok({'_site': '2026-12-24'}) and ok({'_site': '2026-12-24', '_osm': '2024-01-01'}, 'ov') and not ok({'_site': '2025-11-24'}) and not ok({'_site': '2026-12-24', '_gone': '2026-12-25'})
     town = {'_list': {'t': '2026-12-24'}}; assert ok(town) and not ok(town, 'list') and ok({**town, '_site': '2026-12-24'}, 'list') and not ok({'_list': {'t': '2026-12-24', 'own': 1}, '_site': '2026-12-24'}, 'ov')
     assert ok({'_reg': {'t': '2025-12-24'}}) and not ok({'_reg': {'t': '2025-12-24'}}, 'reg') and ok({'_nvdb': {'t': '2026-12-24'}}, 'osmx', 'rest')
+    assert ok({'_trv': {'t': '2026-10-31'}, '_osm': '2020-01-01'}, 'trv', 'rest') and not ok({'_trv': {'t': '2026-10-31'}}, 'trv', 'rest')
     assert ok({'check_date': '2025-06-01'}) and ok({'survey:date': '2025-01'}, 'osm', 'wc') and not ok({'check_date': '2024-06-01'}) and ok({'check_date': '2024-12-28'})
     rows = [['camp', 18.1, 60.1, 'A', {'_site': '2026-12-24', '_wc': 40, '_scenic': 'near a beach'}, 'osm', 50], ['dump', 18.1, 60.1, 'A', {'at': 'A'}], ['camp', 18.2, 60.2, 'B', {}, 'osm', 50], ['dump', 18.2, 60.2, 'B', {'at': 'B'}],
             ['wc', 18.1, 60.1004, ''], ['wc', 18.1, 60.1009, '', {'check_date': '2026-05-01'}]] + [['water', 18.3, 60.3 + i / 1e4, '', {'check_date': '2026-01'}] for i in range(IMPORT + 1)]

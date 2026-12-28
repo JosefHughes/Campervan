@@ -127,13 +127,13 @@ function overnightInfo(p) {
   return ['unknown', by || ['Not known yet']];
 }
 // Rest areas: countries whose road authority (or national motoring club) says a night is fine unless signed. Checked 2026-12-20:
-// trafikverket.se/rastplatser ("högst 24 timmar"), Statens vegvesen to bobilverden.no, 16 Jun 2024
+// trafikverket.se/rastplatser (again 2026-12-28: "främst avsedda för tillfällig rast och vila, inte för övernattning", "dock i grunden tillåtet att stå högst 24 timmar"), Statens vegvesen to bobilverden.no, 16 Jun 2024
 // ("lov å stoppe om kvelden på en rasteplass, sove til neste morgen" unless a time limit is signed), though "beregnet på korte opphold"; NAF agrees.
 // Denmark, checked 2026-12-25: Plan- og Landdistriktsstyrelsen's motorhome leaflet (plst.dk, "permitted, while parked, to rest in the
 // sleeping area"; same parking rules as any car, no tables or awnings) and the transport minister's answer REU 1343 (7 Jul 2025).
 // Finland, checked 2026-12-26: Autoliitto, 26 May 2026 ("yleensä illasta aamuun", rest areas "jos pysäköinti sen sallii"); the state's road
 // manager in Uusimaa says its areas have as a rule no time limit (2.2.4, 2011), the 1997 design guide that they are not meant for nights.
-const REST = {SE: 'Trafikverket, up to 24 h unless signed', NO: 'Statens vegvesen, one night is allowed unless signed; meant for short stops', DK: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed',
+const REST = {SE: 'Trafikverket, up to 24 h unless signed; meant for short stops', NO: 'Statens vegvesen, one night is allowed unless signed; meant for short stops', DK: 'Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed',
   FI: 'Autoliitto, the Finnish motoring club: evening to morning is fine unless signed; meant for short stops'};
 // Local overnight rules (data/towns.json, loaded at start): [town, lat, lon, radius km, kind, rule, official source, checked,
 // border]. Border: a municipality's or national park's own outline, [lon, lat] corners (tools/town_borders.py); without one the circle counts.

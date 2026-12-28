@@ -328,7 +328,7 @@ def onesite(rows, drop):
                 if van[0] != van[1] or not page and (van[0] or own[0] != own[1]): continue   # a town can have two motorhome places, both named after it
                 if {w for w in a ^ b if re.fullmatch(r'\d+|i+|iv|vi*', w)} or closed_to_vans(r) != closed_to_vans(o): continue
                 pairs.append((metres(r, o), i, j))
-    order = lambda i: ('_list' not in rows[i][4], ('osm', 'reg', 'ov', 'list', 'osmx').index(_src(rows[i])), rows[i][0] != 'camp', -len(rows[i][4]), i)
+    order = lambda i: ('_list' not in rows[i][4], ('osm', 'reg', 'ov', 'list', 'osmx', 'trv').index(_src(rows[i])), rows[i][0] != 'camp', -len(rows[i][4]), i)
     todo = [sorted(p[1:], key=order) for p in sorted(pairs)]
     for y, x, v, u in SAME:
         k, d = (min((j for j in near(b, a) if metres(rows[j], (0, b, a)) < 60), key=lambda j: metres(rows[j], (0, b, a)), default=None) for a, b in ((y, x), (v, u)))
