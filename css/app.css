@@ -224,9 +224,18 @@ button:active,.btn:active{transform:scale(.97)}
 .cap>b{display:block;font:600 24px/1.15 var(--fh);text-wrap:balance}.cap small{display:block;font-size:14px;color:#f6efe2}.cap>small:first-child:not(:last-child) b{color:var(--gold)}.cap .btn{margin-top:12px}
 .shot.wait::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,#fff0 30%,#ffffff2e 50%,#fff0 70%) 0 0/220% 100%;animation:sheen 1.3s infinite linear}
 .cap small.why{font-size:16px;margin:3px 0 2px}p.why{margin:0 0 8px}
-.cover .shot{border-radius:22px 22px 0 0}
-.stats{display:flex;justify-content:space-around;gap:8px;margin:0;padding:12px 8px;background:var(--deep);border-radius:0 0 22px 22px;font-size:14px;color:var(--mute)}.stats b{font:600 22px var(--fh);color:var(--ink)}
-.rmap{display:block;width:100%;height:auto;margin-top:12px;border-radius:22px}
+.rmap{display:block;width:100%;height:auto}
+.cover{display:grid;width:100%;margin-top:14px;padding:0;border-radius:22px;overflow:hidden;background:var(--deep);text-align:left;font-weight:400}
+.mapsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:60px;padding:8px 8px 8px 16px;font-size:14px;color:var(--mute)}.mapsum b{font:600 20px var(--fh);color:var(--ink)}.mapsum .btn svg{fill:currentColor}
+/* A trip's days, one line each; a tap unfolds the day */
+.days{margin-top:10px}.day.fold{margin:0}.day.fold>summary{gap:12px;min-height:84px;padding:12px 0}.day.fold>summary::after{margin:0 4px 0 2px}
+.dp{position:relative;flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:var(--deep);color:var(--mute)}.dp img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.dp svg{width:26px;height:26px}
+.dp b{position:absolute;right:-5px;bottom:-5px;min-width:24px;height:24px;padding:0 4px;border-radius:12px;background:var(--accb);box-shadow:0 0 0 3px var(--panel);color:#fff;font-size:13px;line-height:24px;text-align:center}
+.dt{flex:1;overflow-wrap:anywhere}.dt h3{margin:2px 0;font-size:19px;line-height:1.15}.dt .warn{margin:0}.dt .tag{padding:1px 8px}.dn svg{width:13px;height:13px;margin-right:4px;vertical-align:-1px}
+.dw{flex:none;display:grid;justify-items:center;min-width:38px}.dw svg{width:28px;height:28px}.dw b{font:600 15px var(--fh)}.dw.far{opacity:.6}
+/* A trip being worked out */
+.sheet:has(.plans)>:not(.top,h2,#rout),.sheet:has(#redit[open])>:not(.top,h2,.row){display:none}
+.plans .shot{min-height:260px;background:var(--deep)}.plans p{position:relative;z-index:1;place-self:center;margin:0;padding:0 24px;text-align:center;font:600 20px/1.3 var(--fh)}.plans i{display:block;height:60px;margin-top:18px;border-radius:18px;background:var(--deep);opacity:.7}.plans i+i{opacity:.5}.plans i+i+i{opacity:.3}
 .day{margin-top:26px}.day h3{font-size:22px;margin:0 0 4px}
 .light{margin:10px 0 2px}.light svg{display:block;width:100%;max-width:520px}.light p{margin:4px 0 0}.bit{display:inline-block;margin-right:10px}
 /* a screen's answer in one line */
@@ -239,7 +248,7 @@ button:active,.btn:active{transform:scale(.97)}
 #redit>summary{list-style:none}#redit[open]{flex-basis:100%;order:1}
 /* Folds: a quiet row that opens where it stands. Used for everything that is not the main answer of a screen. */
 .folds{margin-top:20px}
-.prep{margin:30px 0 10px}#sky:empty{display:none}
+.prep{margin:30px 0 10px}.prep~.row{margin-top:14px}#sky:empty{display:none}
 .fold{border-bottom:1px solid var(--hair)}.fold[open]{padding-bottom:18px}
 .fold>summary,button.fold{display:flex;width:100%;align-items:center;gap:10px;min-height:56px;padding:8px 2px;font-weight:600;text-align:left;list-style:none;cursor:pointer}
 .fold>summary::-webkit-details-marker{display:none}
@@ -249,7 +258,7 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 .fold>p{margin:4px 0 0}.fold .fold:last-of-type{border:0}
 /* The planner and its place search keep one height, so nothing moves while choosing */
 .sheet:has(.rp),.sheet:has(#rquick){height:100%}
-.row:has(#redit[open]) #rnew{display:none}
+#redit[open]~#rnew{display:none}
 .acts3{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acts3 .btn{min-height:50px}.acts3 .btn{white-space:nowrap;min-width:max-content}.acts3 a{flex:1}.been{margin-top:22px;padding:16px}
 /* Trip planner: where from and where to as two rows joined by a road */
 .way{margin-top:14px;border-radius:20px;background:var(--deep);box-shadow:0 0 0 1px var(--hair) inset;overflow:hidden}
@@ -262,7 +271,7 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 .step{display:flex;align-items:center;gap:8px;margin-top:12px;padding-left:2px}.step span{flex:1;font-weight:600}.step b{min-width:76px;text-align:center;font:600 18px var(--fh)}
 .step button{width:46px;height:46px;border-radius:50%;background:var(--panel2);font-size:22px;line-height:1}.step button:disabled{opacity:.4}
 #rmore+.btn{margin-top:16px}
-.places button{display:flex;width:100%;align-items:center;gap:14px;min-height:56px;padding:8px 2px;border-bottom:1px solid var(--hair);text-align:left;font-weight:500}.places svg{width:20px;height:20px;color:var(--gold)}.places h3{margin:22px 0 4px}.places .muted{margin-left:auto;font-weight:400}
+.places button{display:flex;width:100%;align-items:center;gap:14px;min-height:56px;padding:8px 2px;border-bottom:1px solid var(--hair);text-align:left;font-weight:500}.places svg{width:20px;height:20px;color:var(--gold)}.places h3{margin:22px 0 4px}.places span>small{display:block;font-size:14px}.places .muted{margin-left:auto;font-weight:400}
 .app:has(#v-map.on .trip.on) nav [data-v=map]{color:var(--mute);font-weight:500}.app:has(#v-map.on .trip.on) nav [data-v=map] svg{background:none}
 .app:has(#v-map.on .trip.on) nav [data-go]{color:var(--gold);font-weight:600}.app:has(#v-map.on .trip.on) nav [data-go] svg{background:#ffd16624}
 .edit{position:absolute;top:12px;right:12px;padding:6px 14px;border-radius:99px;background:#0a171bd9;font-size:14px;font-weight:600}
@@ -293,11 +302,7 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 .shot.near{min-height:0;margin:16px 0 4px}.shot.near .shot{margin:0;min-height:150px}.shot.near .cap{padding:44px 16px 12px}.shot.near .cap>b{font-size:20px}
 .wx3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
 .wx3 div{display:grid;justify-items:center;gap:2px;padding:12px 4px;border-radius:18px;background:var(--deep);text-align:center;font-size:13px;color:var(--mute)}
-.suns{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;max-width:440px;margin-top:14px}
-.suns button{display:grid;justify-items:center;gap:2px;padding:8px 0;min-height:76px;border-radius:14px;background:var(--deep);font-size:14px}
-.suns small{font-size:12px;color:var(--mute)}.suns svg,.suns i{width:28px;height:28px}.suns b{font:600 15px var(--fh)}.suns .far{background:none;box-shadow:inset 0 0 0 1px var(--hair)}.suns .far svg{opacity:.45}.suns .far b{color:var(--mute)}
 .wx3 b{color:var(--ink);font-weight:600}.wx3 svg{width:38px;height:38px}.wx3 strong{font:600 22px var(--fh);color:var(--ink)}.wx3 small{font-size:15px;color:var(--mute)}
-.cover .rmap{margin-top:14px;border-radius:22px 22px 0 0}.stats>span{text-align:center}
 .fold.more{border:0}.fold.more>summary{min-height:48px;font-size:14px;color:var(--mute)}
 .pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.places .pics button{padding:0;border:0;display:block}.pics .shot{margin:0;height:100%;min-height:150px}.pics .cap{padding:44px 12px 10px}.pics .cap>b{font-size:17px}
 .stars{gap:2px!important}.stars button{width:50px;min-height:50px;padding:0;border:0;background:none;box-shadow:none;font-size:32px;line-height:1;color:var(--line)}.stars button.on{background:none;color:var(--gold)}
@@ -335,7 +340,7 @@ input[type=file]{padding:8px}input::file-selector-button{margin-right:12px;paddi
 
 @media(max-width:340px){.acts4 button{font-size:11.5px;padding:8px 0}}
 /* A map on the phone (js/keep.js): one line, the bar at its foot is the download */
-#rwhen:not(:empty),#rfill:not(:empty),#rlow:not(:empty),#rkeep:not(:empty),#akeep:not(:empty),#rride{margin-top:14px}.shot.rd{min-height:min(260px,34vh)}.rd .cap>b{display:block;font-size:26px;line-height:1.15;margin:4px 0}.rd .cap small{font-size:16px}#rdDay{margin-top:12px}#rdList .now{box-shadow:0 0 0 2px var(--gold) inset}#rdList .past b{color:var(--mute);font-weight:400}
+[data-when]:not(:empty),#rfill:not(:empty),#rlow:not(:empty),#rkeep:not(:empty),#akeep:not(:empty),#rride{margin-top:14px}.shot.rd{min-height:min(260px,34vh)}.rd .cap>b{display:block;font-size:26px;line-height:1.15;margin:4px 0}.rd .cap small{font-size:16px}#rdDay{margin-top:12px}#rdList .now{box-shadow:0 0 0 2px var(--gold) inset}#rdList .past b{color:var(--mute);font-weight:400}
 .keep{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;border-radius:18px;background:var(--deep);box-shadow:0 0 0 1px var(--hair) inset;text-align:left;overflow:hidden}
 .keep>svg{flex:none;width:24px;height:24px;color:var(--gold)}div.keep>svg{color:var(--good)}.keep>span{flex:1}.keep b,.keep small{display:block;overflow-wrap:anywhere}.list .keep b{white-space:normal}.keep b{font-weight:600}.keep b span{display:inline}.keep small{font-size:13px;color:var(--mute)}
 .keep.nav{margin-top:10px}.keep.low>svg{color:var(--bad)}#lwOn div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
@@ -344,7 +349,7 @@ input[type=file]{padding:8px}input::file-selector-button{margin-right:12px;paddi
 #gwDay{margin-bottom:14px}#gwBars{display:flex;align-items:flex-end;gap:2px;height:56px;margin:6px 0 0;padding:0 2px}#gwBars i{flex:1;border-radius:4px 4px 0 0;opacity:.45;transition:opacity .15s}#gwBars i.on{opacity:1;box-shadow:0 0 0 2px var(--ink)}
 #gwOut .list b{white-space:normal}#gwAt,#tKm{height:44px;margin:0;padding:0;border:0;background:none;accent-color:var(--gold)}.gwok{margin:10px 0 0;color:var(--good);font-weight:600}
 /* Fly over a trip (js/fly.js): the film fills the screen, its card and buttons sit at the bottom in thumb reach. */
-.flyto{position:relative;display:block;width:100%;padding:0}.flyto .btn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px)}.flyto .btn svg{fill:currentColor}
+
 .app:has(#fly) nav{display:none}.app:has(#fly) #sheet{inset:0;width:auto;height:100%;max-height:none!important;padding:0;border-radius:0;overflow:hidden}.app:has(#fly) #sheet::before{display:none}
 #fly,#fly .fmap,#fly .veil{position:absolute;inset:0}#fly .fmap{background:#6db3e8}#fly .veil{mix-blend-mode:multiply;opacity:0;pointer-events:none}
 #sheet:has(#fly) .top{position:absolute;left:0;right:0;top:0;margin:0;padding:calc(14px + env(safe-area-inset-top)) 12px 0;background:none;box-shadow:none;z-index:2}#sheet:has(#fly) .top .back{margin:0;padding:0 14px 0 8px;border-radius:99px;background:#0a171bcc}

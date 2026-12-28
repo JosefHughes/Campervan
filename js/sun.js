@@ -81,12 +81,11 @@ function castTxt(c, date) {
   if (!c) return date > today() ? `<span>No forecast for this day yet. It comes on</span> ${sunDate(addDays(date, 1 - (cast?.days || 15)))}` : '';
   return `<span>${Math.round(c.sun)} h sun</span>, <span>${c.rain < 1 ? 'dry' : c.temp <= 1 ? Math.round(c.rain) + ' cm snow' : c.rain.toFixed(1) + ' mm rain'}</span>, ${c.temp}°${c.i ? ` · <span>${Math.round(c.odds * 20) * 5}% chance of a sunny day</span>` : ''}`;
 }
-// The whole trip at a glance, a week to a row, and what the chase wins over staying where you start.
-function sunStrip(st, where) {
-  const ds = where.map((p, i) => { const date = addDays(st.start, i); return {date, c: cast?.at(p, date), lat: p.lat, home: cast?.at(st.from, date)}; }), sum = f => Math.round(ds.reduce((a, d) => a + (d.c ? f(d) : 0), 0));
+// What the chase wins over staying where you start; the days themselves show their sun in the list (js/trip.js dayFold).
+function sunSum(st, where) {
+  const ds = where.map((p, i) => { const date = addDays(st.start, i); return {c: cast?.at(p, date), home: cast?.at(st.from, date)}; }), sum = f => Math.round(ds.reduce((a, d) => a + (d.c ? f(d) : 0), 0));
   const all = sum(d => d.c.sun), more = ds.every(d => !d.c || d.home) ? all - sum(d => d.home.sun) : 0; if (!ds.some(d => d.c)) return '';
-  return `<div class="suns">${ds.map(({date, c, lat}, i) => `<button data-sun="${i}"${!c || c.i >= HINT ? ' class="far"' : ''}><small translate="no">${new Date(date + 'T12:00').toLocaleDateString(document.documentElement.lang || 'en', {weekday: 'short'})}</small>${c ? sunIcon(c, lat, date) : '<i></i>'}<b>${c ? Math.round(c.sun) + ' h' : '–'}</b></button>`).join('')}</div>
-    <p class="small" style="margin:10px 0 0"><b>${all} h of sun</b>${more >= 2 && !st.oneway ? `, <span>${more} h more than staying where you start</span>` : ''}</p>${ds.some(d => !d.c || d.c.i >= HINT) ? '<p class="small muted" style="margin:4px 0 0">Faint days are an early hint. The forecast firms up as they come closer.</p>' : ''}`;
+  return `<p class="small" id="rsum" style="margin:12px 0 0"><b>${all} h of sun</b>${more >= 2 && !st.oneway ? `, <span>${more} h more than staying where you start</span>` : ''}</p>${ds.some(d => !d.c || d.c.i >= HINT) ? '<p class="small muted" style="margin:4px 0 0">Faint days are an early hint. The forecast firms up as they come closer.</p>' : ''}`;
 }
 // A newer forecast may know a sunnier way for the days ahead. It is offered, never taken unasked, and today's place stays.
 async function sunNews(st) {
