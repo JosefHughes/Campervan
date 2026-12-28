@@ -20,13 +20,14 @@ function tierOf(p) {
 }
 const TIER = {verified: ['Verified', 'var(--good)'], likely: ['Likely', 'var(--gold)'], unchecked: ['Unchecked: map data only', 'var(--mute)']};
 // Who says a van can sleep here. van: the place's own website (a night's price for a van, or its season read with its pitches for vans in Iberia), or a
-// motorhome place's town or tourist board; rule: the country's rule for rest areas; some: a source, but not about vans; likely: the map alone.
+// motorhome place's town or tourist board, unless its page speaks only of parking (_list.park); rule: the country's rule for rest areas; some: a source, but not about vans; likely: the map alone.
 function nightSay(p) {
   const [ov, src] = overnightInfo(p), g = p.g || {}, l = g._list; if (ov !== 'likely') return [...OVN[ov], src];
-  const lv = g._live, pr = g._web?.pr, van = pr || lv && !lv.gone || l && (p.t === 'mh' || ['charge', 'motorhome', 'caravans'].some(k => l.has.includes(k)));
+  const lv = g._live, pr = g._web?.pr, van = pr || lv && !lv.gone || l && !l.park && (p.t === 'mh' || ['charge', 'motorhome', 'caravans'].some(k => l.has.includes(k)));
   const [a, col] = OVN[tierOf(p)[0] === 'unchecked' ? src[0] === 'Rest area rule:' ? 'rule' : ov : van ? 'van' : 'some'];
   return [a, van && closedNow(p) ? 'var(--ink)' : col, ...pr ? [webTxt(g._web), g._web.pq] : [src]];
 }
+const vanSaid = p => [OVN.yes, OVN.van].some(o => o[0] === nightSay(p)[0]);
 // Beside the tier: who told us and when. A place's website, a list or a register counts from the day it was read, the rest from the last check.
 function whoSaid(p) {
   const g = p.g || {}, [tr, t, how] = tierOf(p); if (how) return ['Official register and its own website agree,', monTxt(g._live.t)];
