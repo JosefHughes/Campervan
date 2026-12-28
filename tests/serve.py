@@ -9,11 +9,12 @@ h.SimpleHTTPRequestHandler.log_message = lambda *a: None
 
 
 class Known(h.SimpleHTTPRequestHandler):
-    def translate_path(self, path): return super().translate_path(path.replace('/data/t/', '/base/t/', 1))
-
     def send_head(self):
-        if self.path.split('?')[0] != '/data/index.json': return super().send_head()
-        body = json.dumps({'tiles': {f[:-5]: {} for f in os.listdir('base/t')}}).encode()
+        path = self.path.split('?')[0]; tile = path.startswith('/data/t/') and 'base/t/' + os.path.basename(path)
+        if path != '/data/index.json' and not (tile and os.path.exists(tile)): return super().send_head()
+        if tile: out = [[*r[:4], {**(r[4] if len(r) > 4 else {}), '_ok': {'by': ['map', 'site'], 't': '2026-12-28'}}, *r[5:]] for r in json.load(open(tile))]  # as if all were verified
+        else: out = {'tiles': {f[:-5]: {} for f in os.listdir('base/t')}}
+        body = json.dumps(out).encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(body))); self.end_headers()
         return io.BytesIO(body)
 

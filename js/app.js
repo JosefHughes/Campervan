@@ -61,8 +61,12 @@ function addPoi(t, lon, lat, n, g, src, q) { const k = keyOf(t, lon, lat); if (!
 function loadTile(la, lo) {
   const id = la + '_' + lo, v = tiles.get(id); if (v) return v.then ? v.then(() => false) : false; if (!tileIndex[id]) return false;
   const job = (async () => {
-    try { const r = await fetch('data/t/' + id + '.json'); if (!r.ok) throw 0; const arr = await r.json(); tiles.set(id, arr.map(([t, lon, lat, n, g, src, q]) => addPoi(t, lon, lat, n, g, src, q))); return true; }
-    catch (e) {
+    try {
+      const url = 'data/t/' + id + '.json', get = async o => { const r = await fetch(url, o); if (!r.ok) throw 0; return r.json(); }; let arr = await get();
+      // A phone may still hold this square from before only verified places were published (28 December 2026, tag _ok): it goes, and the new one is fetched.
+      if (window.caches && !arr.some(r => r[4]?._ok)) { await (await caches.open('still-tiles')).delete(url); arr = await get({cache: 'reload'}); }
+      tiles.set(id, arr.map(([t, lon, lat, n, g, src, q]) => addPoi(t, lon, lat, n, g, src, q))); return true;
+    } catch (e) {
       // preview builds ship every tile in one bundle instead of separate files
       try { bundle ||= fetch('data/all.json').then(r => r.ok ? r.json() : null).catch(() => null); const all = await bundle; if (all && all[id]) { tiles.set(id, all[id].map(([t, lon, lat, n, g, src, q]) => addPoi(t, lon, lat, n, g, src, q))); return true; } } catch (e2) {}
       tiles.delete(id); return false;
