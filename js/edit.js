@@ -97,7 +97,7 @@ function openAdd(st) {
 function openNights(st, i) {
   const pt = st.nightAt[i], mon = new Date(st.start).getMonth(), now = nightFor(st, pt, mon), list = nightsNear(pt, mon).filter(p => p.k !== now?.k).slice(0, 8);
   drill();
-  openSheet(`<h2>Other nights here</h2><p class="small muted" style="margin:4px 0 8px">${list.length ? 'Tap one to sleep there instead.' : 'No other night within 15 km on our map yet.'}</p><ul class="list">${list.map(p => nightItem(p, kmTxt(hav(pt, p)), {attr: 'data-take', mon})).join('')}</ul>${now ? `<h3 style="margin:18px 0 4px">Now in your trip</h3><ul class="list">${nightItem(now, kmTxt(hav(pt, now)), {mon})}</ul>` : ''}`);
+  openSheet(`<h2>Other nights here</h2><p class="small muted" style="margin:4px 0 8px">${list.length ? 'Tap one to sleep there instead.' : 'No other night within 40 km on our map yet.'}</p><ul class="list">${list.map(p => nightRow(pt, p, {attr: 'data-take', mon})).join('')}</ul>${now ? `<h3 style="margin:18px 0 4px">Now in your trip</h3><ul class="list">${nightRow(pt, now, {mon})}</ul>` : ''}`);
   bindPlanList();
   sheet.querySelectorAll('[data-take]').forEach(b => b.onclick = () => tweak(st, () => { st.nights = {...st.nights, [nightKey(pt)]: b.dataset.take}; }));
 }

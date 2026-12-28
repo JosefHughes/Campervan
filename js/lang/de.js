@@ -103,7 +103,7 @@ StillI18n({
     'to build your journal, clear the fog and finish quests.': 'und fülle so dein Tagebuch, lichte den Nebel und schaffe Aufgaben.', "Your van's name": 'Name deines Wohnmobils',
     // place types and facts
     'Campsite': 'Campingplatz', 'Motorhome parking': 'Stellplatz', 'Campsite · free': 'Campingplatz · kostenlos', 'Campsite · paid': 'Campingplatz · kostenpflichtig', 'Motorhome parking · free': 'Stellplatz · kostenlos',
-    'Unnamed motorhome parking': 'Stellplatz ohne Namen', 'Free or wild spot': 'Kostenloser oder freier Platz', 'Water': 'Wasser', 'Dump': 'Entsorgung', 'Showers': 'Duschen', 'Power': 'Strom',
+    'Free or wild spot': 'Kostenloser oder freier Platz', 'Water': 'Wasser', 'Dump': 'Entsorgung', 'Showers': 'Duschen', 'Power': 'Strom',
     'Bins': 'Müll', 'Wi-Fi': 'WLAN', 'Dogs OK': 'Hunde erlaubt', 'Wheelchair accessible': "Rollstuhlgerecht", 'Partly wheelchair accessible': "Teilweise rollstuhlgerecht", 'Not wheelchair accessible': "Nicht rollstuhlgerecht", 'Step-free': "Stufenlos", '# km off the road · step-free': "# km abseits der Straße · stufenlos", '# m off the road · step-free': "# m abseits der Straße · stufenlos", 'Motorhomes OK': 'Wohnmobile erlaubt', 'Free': 'Kostenlos', 'Paid': 'Kostenpflichtig', 'Top spots': 'Top-Plätze', 'Website': 'Website',
     'Overnight allowed': 'Übernachtung erlaubt', 'Day parking only': 'Nur Tagesparken', 'Overnight unknown': 'Übernachtung unklar', 'Not checked yet': 'Noch nicht geprüft',
     'Checked today': 'Heute geprüft', 'Checked yesterday': 'Gestern geprüft', 'Checked # days ago': 'Vor # Tagen geprüft', 'Checked # months ago': 'Vor # Monaten geprüft',
@@ -450,7 +450,7 @@ StillI18n({
     "# m away": "# m entfernt",
     "# km from this place": "# km von diesem Platz",
     "# m from this place": "# m von diesem Platz",
-    "No sleep spot within 15 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Noch kein Schlafplatz im Umkreis von 15 km auf unserer Karte. Rastplätze sind in Norwegen, Schweden und Finnland erlaubt, wenn nichts anderes ausgeschildert ist.",
+    "No sleep spot within 40 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Noch kein Schlafplatz im Umkreis von 40 km auf unserer Karte. Rastplätze sind in Norwegen, Schweden und Finnland erlaubt, wenn nichts anderes ausgeschildert ist.",
     "# places": "# Orte",
     "Chosen for what you love and the season.": "Gewählt nach deinen Vorlieben und der Saison.",
     "Chosen for the season.": "Gewählt nach der Saison.",

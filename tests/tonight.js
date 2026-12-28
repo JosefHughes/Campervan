@@ -106,8 +106,8 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // or the card says nobody confirmed it. At the Swedish ones no campsite takes two of the first three places (two within 600 m with the same website).
   // One page per month, side by side.
   const months = await Promise.all([6, 9, 11].map(async m => { const pg = await ctx.newPage(); await pg.goto(BASE); await pg.waitForSelector('#modal.on'); const r = await pg.evaluate(async m => {
-    await need('tonight'); await countriesReady; Date.prototype.getMonth = () => m;
-    const bad = [], twice = [], round = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
+    await need('tonight'); await need('trip'); await countriesReady; Date.prototype.getMonth = () => m;
+    const bad = [], trip = [], twice = [], round = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
     for (const [L, land] of ls) {
       await openTonight({ lat: L.lat, lon: L.lon }); const f = [...new Set([...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => b.dataset.k))].slice(0, 3).map(getPoi), p = f[0];
       if (!p || closedNow(p) || !mayStay(p) && !document.querySelector('#pkRaw')) bad.push(`${L.name} in month ${m + 1}: ${p?.n || p?.k}`);
@@ -115,10 +115,12 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
       const road = roadsFrom(L), by = q => road(q), says = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')];
       if (!road || roundabout(hav(L, p), by(p))) round.push(`${L.name} in month ${m + 1}: ${p.n || p.k}, ${road ? Math.round(by(p)) : '?'} km by road`);
       f.forEach(q => { if (road && roundabout(hav(L, q), by(q)) !== /km by road|only by ferry/.test(says.find(b => b.dataset.k === q.k).textContent)) round.push(`${L.name}: ${q.n || q.k} does not say how far it is by road`); });
+      // The night a trip takes at the sight: there is one, a van may stay, and the road there is no long way round.
+      await nightLoad(L); const t = nightsNear(L, m)[0]; if (!(C.WINTER[L.id] && closedIn(C.WINTER[L.id], m + 1)) && (!t || !mayStay(t) || roundabout(hav(L, t), by(t)))) trip.push(`${L.name} in month ${m + 1}: ${t ? `${t.n || t.k}, ${Math.round(by(t))} km by road` : 'none'}`);
       if (land === 'Sweden') f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) twice.push(`${L.name}: ${p.n} and ${q.n}`); }));
     }
-    return { n: ls.length, bad, twice, round };
-  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), twice: months.flatMap(r => r.twice), round: months.flatMap(r => r.round) };
+    return { n: ls.length, bad, trip, twice, round };
+  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), trip: months.flatMap(r => r.trip), twice: months.flatMap(r => r.twice), round: months.flatMap(r => r.round) };
   // Only closed places left: the card says so.
   const shut12 = await page.evaluate(async () => {
     Date.prototype.getMonth = () => 11; await loadAround(58.8737, 11.1355, 1); const shut = [...POI.values()].find(p => p.n === 'Bofors Camping'), says = shut && pickCard(shut, 1);
@@ -126,6 +128,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   });
   check(sights.n >= 142 && !sights.bad.length, `the best bet is open and on the same land at ${sights.n} Nordic sights, in July, October and December: ` + (sights.bad.join('; ') || 'yes'));
   check(!sights.round.length, 'at every Nordic sight a road leads to the best bet without a long way round, and other places say when it is one: ' + (sights.round.join('; ') || 'yes'));
+  check(!sights.trip.length, 'a trip finds a night a van can drive to and stay at, near every Nordic sight: ' + (sights.trip.join('; ') || 'yes'));
   check(!sights.twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (sights.twice.join('; ') || 'yes'));
   check(shut12, 'a closed campsite on the card says when it is open');
   // Mountain roads shut for the winter: at 21 of them in January the best bet lies on none of them, and what lies on them ranks below every open place
@@ -168,6 +171,19 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     return { best: best.n || best.k, notSong: best !== song, by: Math.round(by), said, bare };
   });
   check(fjord.notSong && fjord.by > 160 && fjord.by < 240 && /^about \d+ km by road$/.test(fjord.said) && fjord.bare, 'Kjerag does not send a van to Songesand across the Lysefjord: ' + JSON.stringify(fjord));
+  // A trip from Göteborg to Grenen drives round the sea (issue #332): the straight line between them led to a campsite on the island of Anholt. Every night on the
+  // way lies by the road, says how far off it, and stays the same when the trip is opened without signal.
+  const way = await page.evaluate(async () => {
+    await need('trip'); const kept = [fetchLegs, fetchRoute, ferriesOn], km = { grenen: 520 }, road = [[57.7, 11.97], [56.9, 12.55], [56.05, 12.75], [55.6, 13.05], [55.63, 12.55], [55.45, 11.8], [55.35, 11.1], [55.3, 10.8], [55.4, 10.35], [55.5, 9.75], [55.86, 9.8], [56.17, 10.1], [56.46, 10.03], [57.05, 9.95], [57.45, 10.5], [57.73, 10.6]];
+    const line = road.slice(1).flatMap(([a, b], i) => Array.from({ length: 100 }, (_, k) => [road[i][1] + (b - road[i][1]) * k / 100, road[i][0] + (a - road[i][0]) * k / 100]));
+    fetchLegs = async ps => { const t = f => ps.map(a => ps.map(b => (a.id === b.id ? 0 : f))); legs = { ids: new Map(ps.map((p, i) => [p, i])), km: t(km.grenen), h: t(7.5) }; }; ferriesOn = async () => [];
+    fetchRoute = async () => ({ coords: [...line, ...[...line].reverse()], km: 1040, hours: 15, exact: true });
+    const st = { ...newTrip(), n: 6, dh: 4, start: '2027-07-05', from: { name: 'Göteborg', lat: 57.7, lon: 11.97 }, pick: ['grenen'] }, off = p => Math.min(...line.map(([lon, lat]) => hav({ lat, lon }, p)));
+    openRoute(); showTrip(st); await planDays(st, ''); const n = st.drive.nights, on = st.nightAt.map((p, i) => p.id ? -1 : i).filter(i => i >= 0), said = [...document.querySelectorAll('#rout .day .night .notes')].map(x => x.textContent);
+    fetchRoute = async () => ({ coords: [[11.97, 57.7], [10.6, 57.73], [11.97, 57.7]], km: 170, hours: 3, exact: false }); const was = [...st.stops]; await planDays(st, '');
+    const o = { ways: on.length, far: on.map(i => n[i] ? Math.round(off(n[i])) : 99), same: String(st.stops) === String(was), said: on.map(i => said[i]), names: on.map(i => n[i]?.n) }; [fetchLegs, fetchRoute, ferriesOn] = kept; legs = route = null; S.trips = []; save(); return o;
+  });
+  check(way.ways >= 2 && Math.max(...way.far) <= 12 && way.same && way.said.every(x => /\d k?m off the road$/.test(x)), 'nights on the way from Göteborg to Grenen lie by the road, not on Anholt, and hold without signal: ' + JSON.stringify(way));
   // Real road distances: Öland has a bridge, Lysebotn to Preikestolen goes round the fjord, and Visby has no road from the mainland.
   const ways = await page.evaluate(async () => { const o = []; for (const [a, b, c, d] of [[56.6634, 16.3568, 56.6789, 16.4757], [59.0553, 6.6469, 58.9913, 6.1363], [57.7605, 16.6383, 57.6348, 18.2948], [59.33, 18.06, 59.86, 17.64]]) { const at = { lat: a, lon: b }; await loadRoads(at); o.push(roadsFrom(at)({ lat: c, lon: d })); } return o.map(k => k === null ? 'unknown' : Math.round(k)); });
   check(ways[0] < 20 && ways[1] > 90 && ways[2] === Infinity && ways[3] > 62 && ways[3] < 90, 'by road: Kalmar to Färjestaden, Lysebotn to Preikestolen, Västervik to Visby, Stockholm to Uppsala: ' + ways);

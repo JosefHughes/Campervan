@@ -12,29 +12,9 @@ let ride = null; // the guide on screen: {st, i, road, cues, el, on, s, watch, l
 // st.drive (js/trip.js) has the trip's road line and its days. Each day is a stretch of that line, from a to b km.
 function rideDays(st) {
   const D = st.drive; if (D.days) return D.days;
-  const pts = []; let km = 0;
-  D.coords.forEach(([lon, lat], i) => { if (i) km += hav({lat: D.coords[i - 1][1], lon: D.coords[i - 1][0]}, {lat, lon}); if (!i || i === D.coords.length - 1 || km - pts.at(-1).km > .12) pts.push({lat, lon, km}); });
-  let cut = D.cut?.map(([a, b]) => [a * km / D.km, b * km / D.km]);
-  if (!cut) {
-    // Where each stop lies along the line: the road passes some places twice, so the leg's length decides which pass it is.
-    const all = D.legs.reduce((a, x) => a + x, 0) || 1, at = [0]; let sum = 0;
-    D.legs.forEach((l, i) => { sum += l; const L = D.stops[i + 1], want = sum / all * km; let best = null; for (const p of pts) { if (p.km < at[i]) continue; const c = hav(p, L) + Math.abs(p.km - want) * .05; if (!best || c < best.c) best = {c, km: p.km}; } at.push(i === D.legs.length - 1 ? km : best.km); });
-    const on = ([l, f]) => at[l] + (at[l + 1] - at[l]) * f;
-    cut = D.plan.map(d => d.parts?.length ? [on(d.parts[0]), on([d.parts.at(-1)[0], d.parts.at(-1)[2]])] : [0, 0]);
-  }
+  const pts = roadPts(D.coords), km = pts.at(-1).km, on = D.cut ? null : legsOn(pts, D.stops, D.legs);
+  const cut = D.cut?.map(([a, b]) => [a * km / D.km, b * km / D.km]) || D.plan.map(d => d.parts?.length ? [on(...d.parts[0]), on(d.parts.at(-1)[0], d.parts.at(-1)[2])] : [0, 0]);
   return D.days = cut.map(([a, b], i) => ({i, a, km: b - a, see: D.see[i], night: D.nights[i], pts: pts.filter(p => p.km >= a && p.km <= b).map(p => ({...p, km: p.km - a}))}));
-}
-// The point of the road nearest to p: {km along it, off: km beside it, side: 1 right, -1 left}. With a guess, a road driven twice gives the right pass.
-function onRoad(pts, p, max = 1e9, guess = null) {
-  const cx = 111.2 * Math.cos(p.lat * rad), cy = 111.2; let best = null;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i]; if (Math.min(Math.abs(a.lat - p.lat), Math.abs(b.lat - p.lat)) * cy > max + 5) continue;
-    const ax = (a.lon - p.lon) * cx, ay = (a.lat - p.lat) * cy, dx = (b.lon - a.lon) * cx, dy = (b.lat - a.lat) * cy, l2 = dx * dx + dy * dy, f = l2 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / l2)) : 0;
-    const x = ax + dx * f, y = ay + dy * f, off = Math.hypot(x, y); if (off > max) continue;
-    const km = a.km + (b.km - a.km) * f, c = off + (guess == null ? 0 : Math.abs(km - guess) * .02);
-    if (!best || c < best.c) best = {c, km, off, side: Math.sign(x * dy - y * dx) * -1};
-  }
-  return best;
 }
 
 // ----- what there is to say -----

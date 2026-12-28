@@ -103,7 +103,7 @@ StillI18n({
     'to build your journal, clear the fog and finish quests.': 'för att bygga din dagbok, skingra dimman och klara uppdrag.', "Your van's name": 'Bilens namn',
     // place types and facts
     'Campsite': 'Camping', 'Motorhome parking': 'Ställplats', 'Campsite · free': 'Camping · gratis', 'Campsite · paid': 'Camping · betald', 'Motorhome parking · free': 'Ställplats · gratis',
-    'Unnamed motorhome parking': 'Namnlös ställplats', 'Free or wild spot': 'Gratis eller fri plats', 'Water': 'Vatten', 'Dump': 'Tömning', 'Showers': 'Duschar', 'Power': 'El',
+    'Free or wild spot': 'Gratis eller fri plats', 'Water': 'Vatten', 'Dump': 'Tömning', 'Showers': 'Duschar', 'Power': 'El',
     'Bins': 'Sopkärl', 'Wi-Fi': 'Wi-Fi', 'Dogs OK': 'Hundar OK', 'Wheelchair accessible': "Rullstolsanpassad", 'Partly wheelchair accessible': "Delvis rullstolsanpassad", 'Not wheelchair accessible': "Inte rullstolsanpassad", 'Step-free': "Utan trappsteg", '# km off the road · step-free': "# km från vägen · utan trappsteg", '# m off the road · step-free': "# m från vägen · utan trappsteg", 'Motorhomes OK': 'Husbilar OK', 'Free': 'Gratis', 'Paid': 'Betald', 'Top spots': 'Toppställen', 'Website': 'Webbplats',
     'Overnight allowed': 'Övernattning tillåten', 'Day parking only': 'Bara dagparkering', 'Overnight unknown': 'Övernattning okänd', 'Not checked yet': 'Inte kontrollerad än',
     'Checked today': 'Kontrollerad i dag', 'Checked yesterday': 'Kontrollerad i går', 'Checked # days ago': 'Kontrollerad för # dagar sedan', 'Checked # months ago': 'Kontrollerad för # månader sedan',
@@ -488,7 +488,7 @@ StillI18n({
     "# m away": "# m bort",
     "# km from this place": "# km från platsen",
     "# m from this place": "# m från platsen",
-    "No sleep spot within 15 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Ingen sovplats inom 15 km på vår karta än. Rastplatser och parkeringar går bra i Norge, Sverige och Finland om inget annat är skyltat.",
+    "No sleep spot within 40 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Ingen sovplats inom 40 km på vår karta än. Rastplatser och parkeringar går bra i Norge, Sverige och Finland om inget annat är skyltat.",
     "# places": "# platser",
     "Chosen for what you love and the season.": "Valt efter det du gillar och säsongen.",
     "Chosen for the season.": "Valt efter säsongen.",
