@@ -286,8 +286,15 @@ for (const [name, device] of Object.entries(PHONES)) {
   // A website that is gone is no longer offered anywhere on the spot page; the page says so instead.
   const gone = await page.evaluate(() => { const at = g => { const p = { k: 'gone1', t: 'camp', lat: 62, lon: 15, n: 'Gone camp', g }; POI.set('gone1', p); openPoi('gone1'); POI.delete('gone1');
       const s = document.getElementById('sheet'), out = [!!s.querySelector('a[href^="https://gone.example"]'), /no longer works/.test(s.textContent), /tel|\+46 8/.test(s.textContent)].join(); closeSheet(); return out; };
-    return at({ website: 'https://gone.example/', phone: '+46 8 1' }) + ' | ' + at({ website: 'https://gone.example/', phone: '+46 8 1', _gone: '2026-12-25' }); });
-  check(gone === 'true,false,true | false,true,true', 'a dead website is not linked, and the page says so: ' + gone);
+    return at({ website: 'https://gone.example/', phone: '+46 8 1' }) + ' | ' + at({ website: 'https://gone.example/', phone: '+46 8 1', _gone: '2026-12-25' })
+      + ' | ' + at({ website: 'https://old.example/', phone: '+46 8 1', _gone: '2026-12-25', _list: { t: '2026-12-24', w: 'x', u: 'https://gone.example/new', has: [], own: 1 } }); });
+  check(gone === 'true,false,true | false,true,true | true,false,true', 'a dead website is not linked, and the page says so, unless we read the place\'s new page: ' + gone);
+  // A municipality's rule for its streets (issue #340) never stands under an answer it does not concern: where the place's own page or town takes vans, or the road authority's yes meets
+  // a general camping ban, it waits in the fold "Overnight rules". It stands open where the map alone answers, by a rest area in a town that bans nights or names rest areas, and for one very spot.
+  const told = await page.evaluate(() => { const l = { _list: { t: new Date().toISOString().slice(0, 10), w: 'x', u: 'https://x.se/', has: [] } }, at = (t, lat, lon, g) => { const p = { k: 'told', t, lat, lon, n: 'Told', g }; POI.set('told', p); openPoi('told'); POI.delete('told');
+      const e = [...document.querySelectorAll('#sheet [data-tw]')], out = e.length !== 1 ? e.length + ' rules' : e[0].closest('.fold') ? 'fold' : 'open'; closeSheet(); return out; };
+    return [at('mh', 58.98, 14.62, l), at('mh', 56.2, 12.558, l), at('rest', 58.98, 14.62, { _pub: 'SE' }), at('mh', 58.98, 14.62, {}), at('rest', 56.7215, 12.9049, { _pub: 'SE' }), at('rest', 57.5, 18.45, { _pub: 'SE' }), at('mh', 61.6632, 6.8215, l)].join(); });
+  check(told === 'fold,fold,fold,open,open,open,open', 'a town\'s camping ban stands open only where it can change the answer: ' + told);
   // Ask before you drive (issue #326): one tap beside Navigate calls the place, or opens its website where no number is known. An unknown price opens to both.
   const askPlace = await page.evaluate(() => { const at = g => { POI.set('ask1', { k: 'ask1', t: 'camp', lat: 62, lon: 15, n: 'Ask camp', g }); openPoi('ask1'); POI.delete('ask1');
       const b = document.getElementById('pAsk'), n = document.querySelector('#sheet .go .wide'), side = b && b.getBoundingClientRect().top === n.getBoundingClientRect().top, price = [...document.querySelectorAll('#sheet .stay li')].find(l => /Price/.test(l.textContent)), fold = [...document.querySelectorAll('#sheet .fold')].at(-1);

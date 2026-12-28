@@ -175,7 +175,8 @@ function openRow(p) {
 }
 // The sentences its website says it in, for the facilities only the website told us about.
 const saidBox = w => w?.has ? `<details class="small muted said"><summary><span>What its own website says</span> · <span>${monTxt(w.t)}</span></summary>${[...new Set(Object.values(w.has))].map(q => `<p translate="no">"${esc(q)}"</p>`).join('')}</details>` : '';
-const siteOf = g => g.website && !g._gone ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : '';
+// Its website. Where the map's no longer works (_gone) the page that lists the place stands in, and where the map has none its own page we read (_list).
+const siteOf = g => g.website && !g._gone ? (/^https?:\/\//.test(g.website) ? g.website : 'https://' + g.website) : (g._gone || g._list?.own) && g._list?.u || '';
 // How to ask the place itself: the number on its own website (tools/phones.py), else the map's first, "+44 (0)1235" dialled without the 0, and its own website or the page it takes bookings on. As links
 // in the answers nobody knows and in the last fold; as one button beside Navigate, a call before a website.
 const telOf = g => (g._tel?.[0] || g.phone || '').split(/[;,/]/)[0].trim(), telTo = t => 'tel:' + esc(t.replace(/\(0\)|[^+\d]/g, '')), webOf = g => siteOf(g) || g._ask?.u || g._book?.u || '';
@@ -205,11 +206,14 @@ function stayTop(p) {
 }
 // A town's rule is about its streets and car parks, so a campsite only shows one that covers a whole park.
 const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !== 'park' ? null : tw; };
+// A municipality's rule for its streets stands open only where it can change the answer above it. Where the place's own page, its town or a register already takes vans, or
+// a general camping ban meets the road authority's yes, it waits in the fold "Overnight rules". A rule for that very spot (no border) or one that names rest areas stays open.
+const ruleShut = (p, tw) => { if (!tw?.[8]) return false; const a = nightSay(p)[0]; return a === OVN.van[0] || tw[4] === 'cap' && (a === OVN.yes[0] || a === OVN.rule[0]) && !/rest areas/i.test(tw[5]); };
 // The rule in words with its source, here and on a sight's page (js/play.js).
 const ruleLine = tw => tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a> <span class="muted">· ${monTxt(tw[7])}</span></p>` : '';
-// Below Navigate: who agrees, the local rule, dogs and noise.
-function stayMore(p) {
-  const [dg, ds, dq] = dogInfo(p), nz = noiseRow(p), wc = wcRow(p), tw = ruleFor(p), lv = p.g?._live;
+// Below Navigate: who agrees, the local rule (tw), dogs and noise.
+function stayMore(p, tw) {
+  const [dg, ds, dq] = dogInfo(p), nz = noiseRow(p), wc = wcRow(p), lv = p.g?._live;
   return `${tierOf(p)[2] && lv.q && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${ruleLine(tw)}
     <ul class="stay">${wc ? answer(...wc) : ''}${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>`;
 }
@@ -304,16 +308,17 @@ function openPoi(k) {
   // The spots of the list this one was opened from: step to the next without going back and scrolling to where you were.
   const row = [...new Set((sheetStack.at(-1)?.nodes || []).flatMap(n => [...n.querySelectorAll?.('[data-k]') || []].map(b => b.dataset.k)))].filter(getPoi), at = row.indexOf(k), sn = isSleep && sightNear(p)?.[0];
   const fit = noFit(p) ? `<p style="margin:10px 0 0;font-weight:600;color:var(--bad)">${esc(noFit(p))}</p>` : '', bed = bedNow()?.key === k;
+  const tw = isSleep && ruleFor(p), shut = C.RULES[cc] && ruleShut(p, tw);
   openSheet(`<h2 style="margin:0 0 2px">${nameHtml(p)}</h2>
     <p class="muted small" style="margin:0"><span>${esc(T.label)}</span> · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}<span id="pRated">${ratedLine(p)}</span></p>
     ${isSleep ? stayTop(p) + knockBox(p) : ''}${fit}
     <div class="row go"><a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>${askBtn(g)}</div>
     <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
-    <div id="pPic"></div>${bed ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : ''}${sleptBox(p)}${isSleep ? stayMore(p) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}
-    <div class="facts">${facts(g, isSleep) || (isSleep ? '' : '<span class="muted">No details yet. Be the first to verify it.</span>')}</div>${saidBox(g._web)}${g._gone ? '<p class="small" style="margin:8px 0 0">Its website no longer works. Check that the place is still open before you drive there.</p>' : ''}
+    <div id="pPic"></div>${bed ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : ''}${sleptBox(p)}${isSleep ? stayMore(p, !shut && tw) : `<p style="margin:14px 0 0;font-weight:600"><span style="color:${freshOf(p)[1]}">${freshOf(p)[0]}</span></p>`}
+    <div class="facts">${facts(g, isSleep) || (isSleep ? '' : '<span class="muted">No details yet. Be the first to verify it.</span>')}</div>${saidBox(g._web)}${g._gone && !g._list ? '<p class="small" style="margin:8px 0 0">Its website no longer works. Check that the place is still open before you drive there.</p>' : ''}
     ${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`)}</button>` : ''}
     <div id="wx"></div><p class="small" id="sky"></p><div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div><div class="wph" id="wph"></div>
-    <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc, C.OFFICER?.[cc] ? '<button class="btn small alt" id="pCop">Show an officer</button>' : '') : ''}
+    <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc, C.OFFICER?.[cc] ? '<button class="btn small alt" id="pCop">Show an officer</button>' : '', shut ? ruleLine(tw) : '') : ''}
     <details class="fold"><summary>Contact, owner and source</summary>${askLinks(g) || hours ? `<p class="small">${[askLinks(g), g._tel && webTxt({ t: g._tel[1] }).map(x => `<span>${x}</span>`).join(' '), hours && `<span>Open</span> ${hours}`].filter(Boolean).join(' · ')}</p>` : ''}${scoreBox(p)}${g._list ? `<p class="small"><span>Listed by</span> <a class="tap" href="${esc(g._list.u)}" target="_blank" rel="noopener" translate="no">${esc(g._list.w)}</a></p>` : ''}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
     <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : p.src === 'list' ? 'Is something wrong? Verify it.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
