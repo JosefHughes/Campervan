@@ -39,4 +39,4 @@ function roadsFrom(c, line, most = line ? 40 : ROADS.most) {
 }
 // A long way round for how near it looks: across a fjord, a sound or a mountain.
 const roundabout = (d, by) => by > 2 * d + 5;
-const byRoad = (d, by) => !roundabout(d, by) ? '' : by === Infinity ? 'only by ferry or a long way round' : `about ${Math.round(by / 5) * 5} km by road`;
+const byRoad = (d, by) => by === 'water' ? 'across water: a bridge, a ferry or a long way round' : !roundabout(d, by) ? '' : by === Infinity ? 'only by ferry or a long way round' : `about ${Math.round(by / 5) * 5} km by road`;
