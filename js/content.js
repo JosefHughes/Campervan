@@ -17,7 +17,8 @@ window.StillContent = (() => {
   };
   const GROUPS = [
     ['sleep','Sleep','#ff5d3a'],['water','Water and dump','#3aa0ff'],['wc','Toilets','#9b7bff'],
-    ['fuel','Fuel and EV','#8d99ae'],['view','Views','#7fd17a'],['extra','Sauna and laundry','#e07a5f'],
+    ['fuel','Fuel and EV','#8d99ae'],['view','Views','#7fd17a'],
+  // Saunas and laundries (group 'extra') get their button back when the first of them are verified (tools/publish.py): none is yet.
   ];
   // Quest landmarks and quest lines live in js/quests.js, fetched after the first screen (LM and QUESTS stay empty until then).
   const levels = [[1,'Parking Lot Dreamer'],[3,'Weekend Warrior'],[5,'Road Rookie'],[8,'Van Dweller'],[12,'Spot Scout'],[16,'Trusted Local'],[20,'Full-Time Nomad'],[25,'Trailblazer'],[30,'Road Legend'],[40,'Mythic Wanderer']];

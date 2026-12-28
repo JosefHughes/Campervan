@@ -20,9 +20,11 @@ const OFF_ROAD = [[67.0213, 17.077], [67.0053, 17.2369], [58.9702, 18.3248], [60
 // Norwegian rest areas neither the road authority's register nor anything drawn vouches for (tools/rest_areas.py): Olabakken on Sognefjellet, Rustand.
 const BARE = [[61.5614, 7.9879], [60.1829, 9.0164]];
 const keys = new Set(), sleep = [], n = {all: 0, sleep: 0, osm: 0, ov: 0, dir: 0, bare: 0, dated: 0, reg: 0, web: 0, survey: 0, at: 0, rest: 0, pub: 0, list: 0, gone: 0, nvdb: 0, tour: 0};
-for (const f of fs.readdirSync(path.join(D, 't'))) {
+// base/t: every place we know of. data/t: the verified ones a traveller sees (tools/publish.py).
+const B = path.join(ROOT, 'base/t');
+for (const f of fs.readdirSync(B)) {
   const [la, lo] = f.slice(0, -5).split('_').map(Number), lms = lmByTile[f.slice(0, -5)] || [];
-  for (const r of JSON.parse(fs.readFileSync(path.join(D, 't', f)))) {
+  for (const r of JSON.parse(fs.readFileSync(path.join(B, f)))) {
     const [t, lon, lat, name, g = {}, src = 'osm'] = r; n.all++; if (C.TYPES[t]?.group === 'sleep') keys.add([t, lon.toFixed(4), lat.toFixed(4)].join('_'));
     for (const L of lms) if (Math.abs(lat - L.lat) < .02) lmGap[L.id] = Math.min(lmGap[L.id] ?? 1e9, hav(L, {lat, lon}));
     if (!C.TYPES[t]) fail(`${f}: unknown type ${t}`);
@@ -89,6 +91,20 @@ if (n.list !== listed) fail(`${n.list} of ${listed} places in tools/listed.json 
 if (n.pub < 4000 || ['SE', 'NO', 'DK', 'FI'].some((c, i) => !(n[c] > [240, 1300, 750, 800][i]))) fail(`only ${n.pub} of ${n.rest} rest areas are tied to a main public road (4,134 in December 2026: Sweden 280, Norway 1,468, Denmark 884, Finland 926): run python3 tools/rest_areas.py after a job that rebuilds places`);
 if (!(n.tour > 40)) fail(`only ${n.tour} scenic route stops have their own page's answer (45 in December 2026): run python3 tools/nvdb.py`);
 if (!(n.nvdb > 850)) fail(`only ${n.nvdb} Norwegian rest areas have the road authority's answer (936 in December 2026): run python3 tools/nvdb.py, then python3 tools/clean_places.py`);
+// ---- only verified places are published (Josef, 28 December 2026) ----
+// data/ is what a traveller sees anywhere: each place carries the sources that agree on it, two or a visit, and nothing else is in there.
+const shown = {}, KIND = new Set(['map', 'site', 'town', 'reg', 'road', 'person']);
+for (const f of fs.readdirSync(path.join(D, 't'))) {
+  const rows = JSON.parse(fs.readFileSync(path.join(D, 't', f))), at = new Set(rows.filter(r => r[4]?._ok).map(r => r[1] + '_' + r[2]));
+  for (const [t, lon, lat, name, g = {}] of rows) {
+    shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || [];
+    if (t === 'dump' && 'at' in g ? !at.has(lon + '_' + lat) : !(by.every(x => KIND.has(x)) && new Set(by).size === by.length && (by.length > 1 || by[0] === 'person'))) fail(`data/t/${f}: ${name || t} at ${lat},${lon} is published but not verified (${by}): run python3 tools/publish.py`);
+    if (g._scenic || g._kid || g._site || g._osm) fail(`data/t/${f}: ${name || t} carries what only one source says`);
+  }
+}
+try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/publish.py'), '--check']).toString().trim()); } catch (e) { fail((e.stdout || e.message).toString().trim()); }
+// A kind has its button on the map only when there is something to see: saunas and laundries wait for the first verified ones.
+if (((shown.sauna || 0) + (shown.laundry || 0) > 20) !== C.GROUPS.some(g => g[0] === 'extra')) fail(`${shown.sauna || 0} saunas and ${shown.laundry || 0} laundries are published: their button (GROUPS in js/content.js) should ${C.GROUPS.some(g => g[0] === 'extra') ? 'go' : 'come back'}`);
 // Closed, non-camp, twin and repeat listings, and sleep.json/index.json in step with the tiles.
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/clean_places.py'), '--check']).toString().trim()); }
 catch (e) { fail('tools/clean_places.py --check: ' + (e.stdout || e.message).toString().trim() + '\n  Run python3 tools/clean_places.py and commit data/.'); }
@@ -114,10 +130,10 @@ for (const [cc, o] of Object.entries(C.OFFICER || {})) if (!/^https:\/\//.test(o
 // ---- quests: every landmark is a real stop a van can reach and sleep near ----
 const tentOnly = g => (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans);
 const canSleep = s => !s.g._dir && !['private', 'no', 'members'].includes(s.g.access) && s.g.overnight !== 'no' && !(s.t === 'camp' && tentOnly(s.g)) && s.g.amenity !== 'parking';
-// Every Nordic sight stands where a van arrives at the thing itself (issue #342: Den Gamle By was 1.7 km off, Santa's village 7 km, Fårö's sea stacks 9 km).
-// tools/sights.json: [id, lat, lon, what stands there (Overture 2026-12-16, or the site named), why the pin is further off]. A new sight needs its row.
+// Every sight stands where a van arrives at the thing itself (issue #342: Den Gamle By was 1.7 km off, Santa's village 7 km, Fårö's sea stacks 9 km).
+// tools/sights.json: [id, lat, lon, what stands there (Overture 2026-12-16, or the site named, a second source beside the pin itself), why the pin is further off]. A new sight needs its row.
 const thing = new Map(JSON.parse(fs.readFileSync(path.join(__dirname, '../tools/sights.json'), 'utf8')).map(r => [r[0], r]));
-for (const L of Object.values(C.LM).filter(L => L.lat > 54.5 && L.lon > 4.5)) {
+for (const L of LMS) {
   const r = thing.get(L.id), d = r ? hav(L, {lat: r[1], lon: r[2]}) : 0;
   if (!r) fail(`quest landmark ${L.id} (${L.name}): no checked position in tools/sights.json`);
   else if (d > (r[4] ? 11 : .6)) fail(`quest landmark ${L.id} (${L.name}): ${d.toFixed(1)} km from ${r[3]}`);
@@ -158,7 +174,7 @@ for (const [id, w] of Object.entries(C.WINTER || {})) {
 
 // ---- scorecard ----
 const pct = x => (100 * x / n.sleep).toFixed(1) + '%';
-const card = [`Sleep spots: ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)}); on the map with nothing that says vans can stay: ${n.bare}`,
+const card = [`Published, verified: ${Object.entries(shown).sort((a, b) => b[1] - a[1]).map(x => x.join(' ')).join(', ')}`, `Known, not shown until verified: sleep spots ${n.sleep} (OpenStreetMap ${n.osm}, business directory ${n.ov}, of which unconfirmed ${n.dir} = ${pct(n.dir)}); on the map with nothing that says vans can stay: ${n.bare}`,
   `Dated by OpenStreetMap edit: ${pct(n.dated)}; surveyed date: ${n.survey}; official register: ${n.reg}; listed by a municipality or tourist board: ${n.list}; own website read: ${n.web}, gone: ${n.gone}`,
   ...execFileSync('python3', ['tools/verify.py', '--count']).toString().trim().split('\n'),
   `Town rules with official source: ${towns.length}; quest landmarks: ${lmRows.length}, farthest from a mapped point: ${Object.entries(lmGap).sort((a, b) => b[1] - a[1])[0].map(x => x.toFixed ? x.toFixed(2) + ' km' : x).join(' ')}, fewest sleep spots within 15 km: ${lmRows.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x.join(' ')).join(', ')}`];

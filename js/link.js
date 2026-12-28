@@ -14,6 +14,6 @@ async function openLink() {
   history.replaceState(null, '', location.pathname + location.hash);
   const waitMap = () => new Promise(r => mapReady ? r() : map.once('load', r));
   await Promise.all([loadAround(+lat, +lon, 0), waitMap()]); const k = keyOf(t, +lon, +lat);
-  if (!getPoi(k)) { flyTo(+lon, +lat, 13); return true; }
+  if (!getPoi(k)) { closeModal(); flyTo(+lon, +lat, 11); openTonight({lat: +lat, lon: +lon}); return true; } // a place we no longer show: the verified ones around it
   setView('map'); closeModal(); map.once('moveend', () => openPoi(k)); flyTo(+lon, +lat, 13); return true;
 }

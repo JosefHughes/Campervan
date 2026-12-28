@@ -26,7 +26,6 @@ StillI18n({
     "Toilets": "Toaletter",
     "Fuel and EV": "Bränsle och laddning",
     "Views": "Utsikter",
-    "Sauna and laundry": "Bastu och tvätt",
     "The most beautiful places on the road, and where to sleep near them.": "De vackraste platserna längs vägen, och var du sover nära dem.",
     "Plan a trip from here": "Planera en resa härifrån",
     "Find sleep spots near me": "Hitta sovplatser nära mig",
