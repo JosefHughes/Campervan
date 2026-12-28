@@ -97,13 +97,15 @@ const shown = {}, KIND = new Set(['map', 'site', 'town', 'reg', 'road', 'person'
 for (const f of fs.readdirSync(path.join(D, 't'))) {
   const rows = JSON.parse(fs.readFileSync(path.join(D, 't', f))); shown.SE = (shown.SE || 0) + rows.filter(r => r[0] === 'rest' && r[4]._pub === 'SE').length; const at = new Set(rows.filter(r => r[4]?._ok).map(r => r[1] + '_' + r[2]));
   for (const [t, lon, lat, name, g = {}] of rows) {
-    shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || [];
+    shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || []; if (by.includes('town')) shown.vs = (shown.vs || 0) + 1;
     if (t === 'dump' && 'at' in g ? !at.has(lon + '_' + lat) : !(by.every(x => KIND.has(x)) && new Set(by).size === by.length && (by.length > 1 || by[0] === 'person'))) fail(`data/t/${f}: ${name || t} at ${lat},${lon} is published but not verified (${by}): run python3 tools/publish.py`);
-    if (g._scenic || g._kid || g._site || g._osm) fail(`data/t/${f}: ${name || t} carries what only one source says`);
+    if (g._scenic || g._kid || g._site || g._osm || g._vs) fail(`data/t/${f}: ${name || t} carries what only one source says`);
   }
 }
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/publish.py'), '--check']).toString().trim()); } catch (e) { fail((e.stdout || e.message).toString().trim()); }
 if (!(shown.SE >= 290)) fail(`only ${shown.SE} Swedish rest areas are published (294 on 28 December 2026, 0 before Trafikverket's list): is tools/trafikverket.json over a year old? Read the list again, then python3 tools/trafikverket.py --drawn`);
+// Sweden's own tourist boards vouch for its campsites and motorhome places (tools/visitsweden.py): without them 110 of these go into hiding.
+if (!(shown.vs >= 600)) fail(`only ${shown.vs} published places have their town's or tourist board's word (648 on 28 December 2026, 371 before the national tourism database): is tools/visitsweden.json over a year old? Read the database again, then python3 tools/visitsweden.py and python3 tools/clean_places.py`);
 // A kind has its button on the map only when there is something to see: saunas and laundries wait for the first verified ones.
 if (((shown.sauna || 0) + (shown.laundry || 0) > 20) !== C.GROUPS.some(g => g[0] === 'extra')) fail(`${shown.sauna || 0} saunas and ${shown.laundry || 0} laundries are published: their button (GROUPS in js/content.js) should ${C.GROUPS.some(g => g[0] === 'extra') ? 'go' : 'come back'}`);
 // Closed, non-camp, twin and repeat listings, and sleep.json/index.json in step with the tiles.

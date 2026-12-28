@@ -279,8 +279,9 @@ for (const [name, device] of Object.entries(PHONES)) {
   const gone = await page.evaluate(() => { const at = g => { const p = { k: 'gone1', t: 'camp', lat: 62, lon: 15, n: 'Gone camp', g }; POI.set('gone1', p); openPoi('gone1'); POI.delete('gone1');
       const s = document.getElementById('sheet'), out = [!!s.querySelector('a[href^="https://gone.example"]'), /no longer works.*Navigate/s.test(s.textContent), /tel|\+46 8/.test(s.textContent)].join(); closeSheet(); return out; };
     return at({ website: 'https://gone.example/', phone: '+46 8 1' }) + ' | ' + at({ website: 'https://gone.example/', phone: '+46 8 1', _gone: '2026-12-25' })
-      + ' | ' + at({ website: 'https://old.example/', phone: '+46 8 1', _gone: '2026-12-25', _list: { t: '2026-12-24', w: 'x', u: 'https://gone.example/new', has: [], own: 1 } }); });
-  check(gone === 'true,false,true | false,true,true | true,false,true', 'a dead website is not linked, and the page says so above Navigate, unless we read the place\'s new page: ' + gone);
+      + ' | ' + at({ website: 'https://old.example/', phone: '+46 8 1', _gone: '2026-12-25', _list: { t: '2026-12-24', w: 'x', u: 'https://gone.example/new', has: [], own: 1 } })
+      + ' | ' + at({ website: 'https://gone.example/', _gone: '2026-12-25', _ok: { by: ['map', 'town'], t: '2026-12-28' } }); });
+  check(gone === 'true,false,true | false,true,true | true,false,true | false,false,false', 'a dead website is not linked, and the page says so above Navigate, unless we read the place\'s new page or its tourist board still lists it: ' + gone);
   // A municipality's rule for its streets (issue #340) never stands under an answer it does not concern: where the place's own page or town takes vans, or the road authority's yes meets
   // a general camping ban, it waits in the fold "Overnight rules". It stands open where the map alone answers, by a rest area in a town that bans nights or names rest areas, and for one very spot.
   const told = await page.evaluate(() => { const l = { _list: { t: new Date().toISOString().slice(0, 10), w: 'x', u: 'https://x.se/', has: [] } }, at = (t, lat, lon, g) => { const p = { k: 'told', t, lat, lon, n: 'Told', g }; POI.set('told', p); openPoi('told'); POI.delete('told');
