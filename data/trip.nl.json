@@ -111,7 +111,7 @@
 "Days behind you": "Dagen achter je",
 "Other nights here": "Andere nachten hier",
 "Tap one to sleep there instead.": "Tik er een aan om daar te slapen.",
-"No other night within 40 km on our map yet.": "Nog geen andere nacht binnen 40 km op onze kaart.",
+"No other night within # km on our map yet.": "Nog geen andere nacht binnen # km op onze kaart.",
 "Now in your trip": "Nu in je reis",
 "Late, early or somewhere else? We plan the days you have left from where you are now.": "Laat, vroeg of ergens anders? We plannen de dagen die je nog hebt vanaf waar je nu bent.",
 "Tap what you have already seen": "Tik aan wat je al hebt gezien",

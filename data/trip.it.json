@@ -111,7 +111,7 @@
 "Days behind you": "Giorni alle spalle",
 "Other nights here": "Altre notti qui",
 "Tap one to sleep there instead.": "Toccane una per dormire lì.",
-"No other night within 40 km on our map yet.": "Nessun'altra notte entro 40 km sulla nostra mappa per ora.",
+"No other night within # km on our map yet.": "Nessun'altra notte entro # km sulla nostra mappa per ora.",
 "Now in your trip": "Ora nel tuo viaggio",
 "Late, early or somewhere else? We plan the days you have left from where you are now.": "In ritardo, in anticipo o altrove? Pianifichiamo i giorni rimasti da dove sei ora.",
 "Tap what you have already seen": "Tocca ciò che hai già visto",

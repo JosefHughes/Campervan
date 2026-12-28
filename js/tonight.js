@@ -68,11 +68,6 @@ function sightStrip(c) {
   const all = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && !been(L.id); }).map(L => [L, hav(c, L)]).filter(x => x[1] <= 250).sort((a, b) => a[1] - b[1]), near = all.filter(x => x[1] <= 100), ls = (near.length ? near : all).slice(0, 8);
   return !ls.length ? '' : `<h3 style="margin:20px 0 0">${near.length ? 'Beautiful places near here' : 'Worth a longer drive'}</h3><div class="strip">${ls.map(([L, d]) => `<button data-lm="${L.id}">${shot(L, `{name}<small>${kmTxt(d)} away</small>`)}</button>`).join('')}</div>`;
 }
-// The degrees with places within km of c, nearest first. A degree of longitude is 40 km in Lofoten and 90 in Provence, so never a fixed number of them.
-function areasIn(c, km) {
-  const kx = 111.2 * Math.cos(c.lat * rad), off = (x, a) => Math.max(0, a - x, x - a - 1);
-  return Object.keys(tileIndex).map(id => { const [a, o] = id.split('_').map(Number); return [id, Math.hypot(off(c.lat, a) * 111.2, off(c.lon, o) * kx)]; }).filter(x => x[1] <= km).sort((x, y) => x[1] - y[1]).map(x => x[0]);
-}
 // A day's drive on there may be no signal: once the list is up, the places and roads that far ahead are saved quietly (in the Nordics 0.2 to 0.5 MB, at most about 1.6),
 // so the next list is as whole as this one. A phone that saves data keeps only what this list used. Saved ones are renewed after a month.
 const DAY_ON = 300;
