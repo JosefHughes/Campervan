@@ -1026,5 +1026,6 @@ StillI18n({
     "Boil the water first": "Hierve el agua primero",
     "Seasonal": "De temporada",
     "Not on this phone yet: about # more, the nearest # km away. They come with signal.": "Aún no están en este teléfono: unos # más, el más cercano a # km. Llegan cuando tengas cobertura.",
+    "Zoom in to see these, or turn Sleep off": "Acerca el mapa para verlos o desactiva Dormir",
   },
 });

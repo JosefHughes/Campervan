@@ -339,7 +339,15 @@ for (const [name, device] of Object.entries(PHONES)) {
   if (name === 'Pixel 5') {
     await page.locator('#moreBtn').click(); check(await page.locator('#filters button').count() === 6 && await page.locator('#dial > button, #dial .tools button').count() <= 4, 'the map menu: six kinds of place, three tools');
     await page.locator('#filters button').first().click(); await page.waitForTimeout(300); check(await page.locator('#moreBtn.on').count() === 1, 'a dot on the button says the map is filtered');
-    await page.locator('#filters button').first().click(); await page.locator('#dialX').click(); await page.waitForTimeout(400);
+    // With Sleep off, every other kind of place shows from any distance; beside Sleep, turning one on says to zoom in.
+    const was = await page.evaluate(() => { const c = map.getCenter(), z = map.getZoom(); map.jumpTo({center: [18.03, 59.32], zoom: 7.3}); return [c.lng, c.lat, z]; });
+    const only = g => page.evaluate(g => { for (const b of document.querySelectorAll('#filters [aria-pressed=true]')) document.querySelector(`#filters [data-g=${b.dataset.g}]`).click(); document.querySelector(`#filters [data-g=${g}]`).click(); }, g);
+    const bubbles = () => page.waitForFunction(() => map.queryRenderedFeatures({layers: ['clusters', 'ov-pts']}).length > 2, null, {timeout: 8000}).then(() => true, () => false), bare = [];
+    for (const g of ['water', 'wc', 'fuel', 'view', 'extra']) { await only(g); if (!await bubbles()) bare.push(g); await page.evaluate(() => map.jumpTo({zoom: 9.6})); if (g !== 'extra' && !await bubbles()) bare.push(g + ' closer'); await page.evaluate(() => map.jumpTo({zoom: 7.3})); }
+    check(!bare.length, 'every kind of place shows on the zoomed-out map: ' + (bare.join() || 'all five'));
+    await only('sleep'); await page.locator('#filters [data-g=wc]').click(); check(/Zoom in to see these/.test(await page.locator('#toasts').innerText()), 'a kind that needs a closer look says so'); await page.locator('#filters [data-g=wc]').click(); await page.locator('#filters [data-g=water]').click();
+    await page.evaluate(([lon, lat, z]) => map.jumpTo({center: [lon, lat], zoom: z}), was); check(await page.locator('#moreBtn.on').count() === 0, 'back to the usual kinds, the dot is gone');
+    await page.locator('#dialX').click(); await page.waitForTimeout(400);
     await page.locator('#moreBtn').click(); await page.locator('nav [data-v=journal]').click(); await page.waitForTimeout(500); check(await page.locator('#v-journal.on').count() === 1 && !await page.locator('#dial.open').count(), 'a tab tapped with the menu open opens at once'); await page.locator('nav [data-v=map]').click(); await page.waitForTimeout(400);
   }
   const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });

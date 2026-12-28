@@ -64,6 +64,7 @@ js/trip.js, js/sun.js, js/play.js, js/act.js, js/tonight.js, js/link.js, js/spot
                        their functions replace the stubs in app.js (no build step)
 data/index.json        tile index and counts
 data/sleep.json        all sleep spots, for the zoomed-out clusters
+data/ov/{group}.json   water, toilets, fuel, views and extras counted per small cell, for the zoomed-out map with Sleep off
 data/t/{lat}_{lon}.json  1x1 degree tiles with every place type
 data/road/{lat}_{lon}.json  which 500 m squares a road joins, Nordic countries (tools/roads.py, js/roads.js)
 tools/                 scripts that rebuild data/ from Overture Maps

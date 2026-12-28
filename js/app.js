@@ -364,7 +364,7 @@ function onMapClick(e) {
   if (!f.length) { if ($('sheet').classList.contains('on') && !draft) closeSheet(); return; }
   const top = f.find(x => x.layer.id === 'pins') || f.find(x => /^poi/.test(x.layer.id)) || f.find(x => x.layer.id === 'lm') || f[0];
   const p = top.properties;
-  if (top.layer.id === 'clusters') { map.easeTo({center: top.geometry.coordinates, zoom: Math.min(map.getZoom() + 2.2, 9.5)}); return; }
+  if (top.layer.id === 'clusters') { map.easeTo({center: top.geometry.coordinates, zoom: Math.min(map.getZoom() + 2.2, S.filters.sleep ? 9.5 : 10.7)}); return; }
   if (top.layer.id === 'ov-pts') { map.easeTo({center: top.geometry.coordinates, zoom: 12}); return; }
   if (top.layer.id === 'lm') return openLandmark(p.id);
   if (top.layer.id === 'pins') return openPin(p.id);
@@ -381,11 +381,6 @@ function onMoveEnd() {
 let overviewData = [];
 // data/ov.json (tools/overview.py) to [type, lon, lat]
 const unpackOv = ({t, a, o}) => { let la = 0, lo = 0; return a.map((d, i) => [{m: 'mh', r: 'rest'}[t[i]] || 'camp', (lo += o[i]) / 1e3, (la += d) / 1e3]); };
-function refreshOverview() {
-  if (!mapReady) return;
-  const on = S.filters.sleep;
-  map.getSource('overview').setData({type: 'FeatureCollection', features: on ? overviewData.map(([t, lon, lat]) => ({type: 'Feature', properties: {t}, geometry: {type: 'Point', coordinates: [lon, lat]}})) : []});
-}
 function refreshDetail() {
   if (!mapReady) return;
   const on = g => S.filters[g];
@@ -501,7 +496,7 @@ function renderFilters() {
   $('filters').innerHTML = C.GROUPS.map(([g, l, col]) => `<button data-g="${g}" aria-pressed="${!!S.filters[g]}"><i style="background:${col}"></i>${l}</button>`).join('');
   const usual = fresh().filters; $('moreBtn').classList.toggle('on', C.GROUPS.some(([k]) => !!S.filters[k] !== !!usual[k])); // a dot says the map is filtered
 }
-$('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); refreshDetail(); if (b.dataset.g === 'sleep') refreshOverview(); };
+$('filters').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.filters[b.dataset.g] = !S.filters[b.dataset.g]; save(); renderFilters(); if (!mapReady) return; refreshDetail(); refreshOverview(); if (S.filters.sleep && b.dataset.g !== 'sleep' && S.filters[b.dataset.g] && map.getZoom() < 10) toast('Zoom in to see these, or turn Sleep off'); };
 
 // ----- screens loaded on first use (js/trip.js, js/play.js, js/act.js) -----
 // Most visits only need the map and a spot. These stubs fetch the screen file once; its real functions then replace them.
@@ -670,7 +665,7 @@ async function boot(hot) {
   // The map's 1 MB of code waits until that answer shows (max 0.9 s), so they never fight over a slow phone.
   if (soon) await Promise.race([tonightOnOpen(), new Promise(r => setTimeout(r, 900))]);
   const mapUp = initMap();
-  try { overviewData = await pOv; refreshOverview(); await countriesReady; refresh(); renderAll(); } catch (e) { console.error(e); toast('Could not load place data'); }
+  try { overviewData = await pOv; if (mapReady) refreshOverview(); await countriesReady; refresh(); renderAll(); } catch (e) { console.error(e); toast('Could not load place data'); }
   await mapUp;
   load('quests').catch(() => {});
   if (!soon && !(await openLink()) && !(await morningAfter()) && back) tonightOnOpen(); communityStats();

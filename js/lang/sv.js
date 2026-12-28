@@ -792,5 +792,6 @@ StillI18n({
     "Boil the water first": "Koka vattnet först",
     "Seasonal": "Säsongsöppet",
     "Not on this phone yet: about # more, the nearest # km away. They come with signal.": "Finns inte i telefonen än: omkring # till, den närmaste # km bort. De kommer när du har täckning.",
+    "Zoom in to see these, or turn Sleep off": "Zooma in för att se dem, eller stäng av Sova",
   },
 });

@@ -41,6 +41,21 @@ function pin(id) {
   map.addImage(id, g.getImageData(0, 0, cv.width, cv.height), {pixelRatio: k});
 }
 // Water, toilets and fuel wait until the map is close enough to use them: zoomed out, the map is only places to sleep.
+// Further out, bubbles count places to sleep or, with Sleep off, everything else that is on (data/ov/, tools/overview.py): never both, so the map stays calm.
+const FAR = {}, OV = ['cluster-halo', 'clusters', 'cluster-count', 'ov-pts'], MANY = ['>', ['get', 'n'], 1];
+const unpackFar = ({a, o, n}) => { let la = 0, lo = 0; return a.map((d, i) => [(lo += o[i]) / 1e3, (la += d) / 1e3, n[i]]); };
+async function refreshOverview() {
+  const sleep = S.filters.sleep, on = sleep ? [] : C.GROUPS.filter(([g]) => S.filters[g]);
+  const pt = (t, lon, lat, n) => ({type: 'Feature', properties: {t, n}, geometry: {type: 'Point', coordinates: [lon, lat]}});
+  map.getSource('overview').setData({type: 'FeatureCollection', features: sleep ? overviewData.map(([t, lon, lat]) => pt(t, lon, lat, 1)) : on.flatMap(([g]) => (FAR[g] || []).map(([lon, lat, n]) => pt(g === 'extra' ? 'sauna' : g, lon, lat, n)))});
+  const col = sleep ? '#ff5d3a' : on.length === 1 ? on[0][2] : '#b9c9cd'; // one kind in its own colour, a mix in grey
+  for (const l of OV) if (map.getLayer(l)) map.setLayerZoomRange(l, 0, sleep ? 8.5 : 10);
+  for (const l of ['cluster-halo', 'clusters']) map.setPaintProperty(l, 'circle-color', col);
+  if (map.getLayer('cluster-count')) map.setPaintProperty('cluster-count', 'text-color', sleep ? '#fff' : '#0b1a1f');
+  const need = on.filter(([g]) => !FAR[g]); if (!need.length) return;
+  try { await Promise.all(need.map(async ([g]) => { FAR[g] = unpackFar(await (await fetch(`data/ov/${g}.json`)).json()); })); refreshOverview(); }
+  catch (e) { toast('Could not load place data'); }
+}
 const CLOSE = ['any', ['==', ['get', 'grp'], 'sleep'], ['>=', ['zoom'], 10]];
 async function startMap() {
   const style = await pickStyle();
@@ -58,7 +73,7 @@ async function startMap() {
   map.on('styleimagemissing', e => pin(e.id));
   map.on('load', () => {
     mapReady = true;
-    map.addSource('overview', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 42, clusterMaxZoom: 8});
+    map.addSource('overview', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 42, clusterMaxZoom: 9, clusterProperties: {n: ['+', ['get', 'n']]}});
     map.addSource('detail', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addSource('lm', {type: 'geojson', data: lmGeo()});
@@ -68,10 +83,10 @@ async function startMap() {
     map.addSource('sel', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addLayer({id: 'plan-line', type: 'line', source: 'plan', paint: {'line-color': '#3aa0ff', 'line-width': 5, 'line-opacity': .8}, layout: {'line-cap': 'round', 'line-join': 'round'}});
     map.addLayer({id: 'route-line', type: 'line', source: 'route', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-color': '#ff5d3a', 'line-width': 3, 'line-opacity': .85}, layout: {'line-cap': 'round', 'line-join': 'round'}});
-    map.addLayer({id: 'cluster-halo', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-opacity': .22, 'circle-radius': ['step', ['get', 'point_count'], 19, 20, 24, 100, 30, 500, 37]}});
-    map.addLayer({id: 'clusters', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], paint: {'circle-color': '#ff5d3a', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5, 'circle-radius': ['step', ['get', 'point_count'], 13, 20, 17, 100, 22, 500, 28]}});
-    if (hasGlyphs) map.addLayer({id: 'cluster-count', type: 'symbol', source: 'overview', maxzoom: 8.5, filter: ['has', 'point_count'], layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-font': ['Noto Sans Bold']}, paint: {'text-color': '#fff'}});
-    map.addLayer({id: 'ov-pts', type: 'circle', source: 'overview', maxzoom: 8.5, filter: ['!', ['has', 'point_count']], paint: {'circle-color': typeColor, 'circle-radius': 5.5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2}});
+    map.addLayer({id: 'cluster-halo', type: 'circle', source: 'overview', filter: MANY, paint: {'circle-color': '#ff5d3a', 'circle-opacity': .22, 'circle-radius': ['step', ['get', 'n'], 19, 20, 24, 100, 30, 500, 37]}});
+    map.addLayer({id: 'clusters', type: 'circle', source: 'overview', filter: MANY, paint: {'circle-color': '#ff5d3a', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5, 'circle-radius': ['step', ['get', 'n'], 13, 20, 17, 100, 22, 500, 28]}});
+    if (hasGlyphs) map.addLayer({id: 'cluster-count', type: 'symbol', source: 'overview', filter: MANY, layout: {'text-field': ['case', ['<', ['get', 'n'], 1000], ['to-string', ['get', 'n']], ['concat', ['to-string', ['/', ['round', ['/', ['get', 'n'], 100]], 10]], 'k']], 'text-size': 13, 'text-font': ['Noto Sans Bold']}, paint: {'text-color': '#fff'}});
+    map.addLayer({id: 'ov-pts', type: 'circle', source: 'overview', filter: ['!', MANY], paint: {'circle-color': typeColor, 'circle-radius': 5.5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2}});
     map.addLayer({id: 'poi-shadow', type: 'circle', source: 'detail', minzoom: 7, filter: CLOSE, paint: {'circle-color': '#0b1a1f', 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['get', 'off'], .1, .28], 10.6, 0], 'circle-blur': .8, 'circle-translate': [0, 2], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 8, 6], 13, ['match', ['get', 'grp'], 'sleep', 14, 11]]}});
     map.addLayer({id: 'pois', type: 'circle', source: 'detail', minzoom: 7, filter: CLOSE, paint: {'circle-color': typeColor, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['match', ['get', 'grp'], 'sleep', 5.5, 4], 13, ['match', ['get', 'grp'], 'sleep', 10, 7.5]], 'circle-stroke-color': ['case', ['get', 'top'], '#ffd166', ['get', 'ver'], '#7fd17a', ['get', 'gem'], '#ff8a5b', '#ffffff'], 'circle-stroke-width': ['case', ['get', 'top'], 3.5, ['get', 'ver'], 3.2, ['get', 'gem'], 3, 2.2], 'circle-opacity': FADE, 'circle-stroke-opacity': FADE}});
     map.addLayer({id: 'poi-icons', type: 'symbol', source: 'detail', minzoom: 10, layout: {'icon-image': ['concat', 'pin-', ['get', 't'], '-', ['case', ['get', 'top'], 'top', ['get', 'ver'], 'ver', ['get', 'gem'], 'gem', 'n']], 'icon-anchor': ['case', ['==', ['get', 'grp'], 'sleep'], 'bottom', 'center'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, .7, 14, 1], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['case', ['get', 'top'], 2, ['==', ['get', 'grp'], 'sleep'], 1, 0]}, paint: {'icon-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0, 10.6, ['case', ['get', 'off'], .4, 1]]}});
