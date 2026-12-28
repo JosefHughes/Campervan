@@ -228,6 +228,8 @@ StillI18n({
     "Your message reached the team.": "Ditt meddelande har kommit fram.",
     "Not sent": "Inte skickat",
     "No signal right now. Your text is still here, try again soon.": "Ingen täckning just nu. Texten finns kvar, försök snart igen.",
+    "across water: a bridge, a ferry or a long way round": "över vatten: bro, färja eller en lång omväg",
+    "How far away": "Hur långt bort", "No verified place this near. Slide to look further away.": "Ingen verifierad plats så nära. Dra reglaget för att leta längre bort.",
     "No place matches every filter. Turn one off:": "Ingen plats matchar alla filter. Stäng av ett:",
     "# more are hidden because their length or height limit is below your vehicle.": "# till är dolda eftersom deras längd- eller höjdgräns är lägre än ditt fordon.",
     "In danger or hurt?": "I fara eller skadad?",

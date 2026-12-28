@@ -27,7 +27,7 @@ function rowNotes(p, d, by, best) {
 // behind its name, as tall as the screen has room for; the photo of a sight nearby comes after Navigate. So the answer fits the first screen of a small phone. The sight's distance is from the place, not from you.
 const pickCard = (p, d, by) => { const you = fits(p), pic = picId(p), sn = !pic && sightNear(p)?.[0], notes = rowNotes(p, d, by, 'card');
   const say = cutNow(p) ? cutTxt(p) : closedNow(p) ? openRow(p)?.[0] || '' : openIn(p) === -1 ? 'It may be closed for winter. Ask before you drive there.' : !mayStay(p) ? 'No night confirmed here lately. Read the signs.' : '', raw = say && `<p class="small muted" id="pkRaw" style="margin:10px 0 0">${say}</p>`;
-  const top = `<span class="bet">${you ? 'Picked for you tonight' : 'Best bet tonight'}</span>`, name = `<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b>`;
+  const top = `<span class="bet">${you ? 'Picked for you tonight' : d > 100 ? 'Worth a longer drive' : 'Best bet tonight'}</span>`, name = `<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b>`;
   return `<div class="card pick" id="pick">${pic ? '' : top}
   <button class="pk" data-k="${esc(p.k)}">${pic ? `<span class="own"><img src="data/photos/${pic}.webp" alt="Photo of this place" decoding="async">${top}${name}</span>` : name}<small><span class="km">${kmTxt(d)}</span> · ${stayLine(p, shutTxt(p))}</small>${ansLine(p, notes)}</button>
   <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div>${you ? `<p class="small muted" style="margin:10px 0 0">learned from your ${tst.n} check-ins</p>` : ''}${questLine([sightNear(p)?.[0].id], 'After a night here')}${sn && C.PH[sn.id] ? shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`) : ''}</div>${raw}`; };
@@ -62,10 +62,10 @@ function bestBet(rows, home, wet) {
   return !vanSaid(bet[0]) && rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1)) || bet;
 }
 // The photographed sights within 100 km that you have not seen, nearest first, none out of season or by boat only. With none that near,
-// those within 250 km, and the title says so.
-function sightStrip(c) {
+// those within 250 km, and the title says so. With a distance chosen, those within it; over 100 km the must-sees first.
+function sightStrip(c, r) {
   const m = new Date().getMonth() + 1;
-  const all = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && !been(L.id); }).map(L => [L, hav(c, L)]).filter(x => x[1] <= 250).sort((a, b) => a[1] - b[1]), near = all.filter(x => x[1] <= 100), ls = (near.length ? near : all).slice(0, 8);
+  const all = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && !been(L.id); }).map(L => [L, hav(c, L)]).filter(x => x[1] <= (r || 250)).sort((a, b) => (r > 100 ? C.SEE[a[0].id][0] - C.SEE[b[0].id][0] : 0) || a[1] - b[1]), near = r > 100 ? [] : all.filter(x => x[1] <= 100), ls = (near.length ? near : all).slice(0, 8);
   return !ls.length ? '' : `<h3 style="margin:20px 0 0">${near.length ? 'Beautiful places near here' : 'Worth a longer drive'}</h3><div class="strip">${ls.map(([L, d]) => `<button data-lm="${L.id}">${shot(L, `{name}<small>${kmTxt(d)} away</small>`)}</button>`).join('')}</div>`;
 }
 // A day's drive on there may be no signal: once the list is up, the places and roads that far ahead are saved quietly (in the Nordics 0.2 to 0.5 MB, at most about 1.6),
@@ -88,14 +88,17 @@ async function notHere(c, km) {
   const ds = all.filter(([, lon, lat]) => gone.has(Math.floor(lat) + '_' + Math.floor(lon))).map(([, lon, lat]) => hav(c, {lon, lat})).filter(d => d <= km);
   return ds.length ? [ds.length, Math.max(1, Math.round(ds.reduce((a, b) => Math.min(a, b))))] : null;
 }
-let tf = new Set(), tbest = false, tmore = false, tscroll = 0, tseq = 0;
+// How far the traveller is ready to go: the stops of the slider, finer where it matters most. null until it is moved: 80 km, or 150 when nothing is that near.
+const KM_STOPS = [5, 10, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 400, 500, 600, 700, 800];
+let tkm = null, tf = new Set(), tbest = false, tmore = false, tscroll = 0, tseq = 0;
 // A searched place is named in the title; its name sits in its own element so translations swap the words around it.
 const nearTitle = (at, c) => `<h2>${at?.name ? `Sleep spots near <span>${esc(at.name)}</span>` : `Sleep spots near ${at && !at.self ? 'there' : me && (c === me || at?.self) ? 'you' : 'here'}`}</h2>`;
-async function openTonight(at) {
-  const c = at || here(), R = at?.r || 80, seq = ++tseq; draft = null; selKey = null; setSel();
+// stay: the distance was changed, so the list stands until the new one is ready.
+async function openTonight(at, stay) {
+  const c = at || here(), R = at?.r || tkm || 80, seq = ++tseq; draft = null; selKey = null; setSel();
   // A plain-words ask from the search bar arrives with its filters; they apply once, then the chips take over.
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
-  openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
+  if (stay) $('tCnt').innerHTML = '<span id="tLoad">Loading places…</span>'; else openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
   // On a weak signal one piece of the map can hang for ever: after 5 seconds the places already here answer.
   let full = false; const places = Promise.all([...areasIn(c, R).map(id => loadTile(...id.split('_').map(Number))), loadRoads(c)]).then(() => { full = true; refreshDetail(); });
   // The sheet shows first (within a frame of the tap), then the list is built: places, the country (it names its overnight rule) and a paint.
@@ -105,9 +108,10 @@ async function openTonight(at) {
   // Closed with Back, another screen opened, or a newer list asked for (a town searched while the last one loaded): this answer is stale.
   if (seq !== tseq || !sheet.classList.contains('on') || !$('tLoad')) return;
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
-  if (!near.length && !miss && !at?.r) return openTonight({...at || {...c, self: true}, r: 150}); // nothing verified within 80 km: look further once
+  if (!near.length && !miss && !at?.r && !tkm) return openTonight({...at || {...c, self: true}, r: 150}); // nothing verified within 80 km: look further once
   // Sorted by the road, not the line: a detour counts for what it is longer than usual (a road is about 1.4 times the line).
-  const road = roadsFrom(c), all = near.filter(p => !noFit(p)).map(p => { const d = hav(c, p), by = road?.(p); return [p, d, by, road ? Math.max(d, Math.min(by, 300) / 1.4) : d]; }), tooBig = near.length - all.length;
+  // Whoever is ready to go further than 80 km cares less about each km: a night by a must-see far away then beats a plain one near by. The roads are known up to ROADS.reach.
+  const ease = Math.min(1, 80 / (tkm || 80)) ** 2, road = roadsFrom(c), all = near.filter(p => !noFit(p)).map(p => { const d = hav(c, p), by = road && d <= ROADS.reach ? road(p) : undefined; return [p, d, by, ease * (by === undefined ? d : Math.max(d, Math.min(by, 300) / 1.4))]; }), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
   const winter = mon >= 10 || mon <= 2, sea = p => (closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0) + (p.g?._dir ? 12 : 0); // unconfirmed listings after confirmed ones
   // Places that more sources agree on come first: each agreeing source is worth 4 km, a top spot 15 km more.
@@ -119,10 +123,13 @@ async function openTonight(at) {
   // A night within 15 km of a must-see counts 12 km closer, of a smaller gem 8 km: the trip is the places, not the car parks.
   const sightK = p => { const s = sightNear(p); return s ? (s[1] === 1 ? 12 : 8) : 0; };
   // A place abroad across the sea (Copenhagen seen from Malmö) counts 40 km further: a toll bridge or a ferry lies between.
-  const cc = countryAt(c.lat, c.lon), home = p => !cc || (p._cc ||= countryAt(p.lat, p.lon)) === cc, abroad = overWater(c, R), wet = ([p, d, by]) => road ? roundabout(d, by) : abroad(p);
+  const cc = countryAt(c.lat, c.lon), home = p => !cc || (p._cc ||= countryAt(p.lat, p.lon)) === cc, abroad = overWater(c, R), wet = ([p, d, by]) => by !== undefined ? roundabout(d, by) : abroad(p);
   const rank = ([p, , , d]) => d + (!home(p) && abroad(p) ? 40 : 0) + nightK(p) - freeK(p) - sightK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
   const rows = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-  const bet = bestBet(rows, home, wet), list = rows.length ? [bet, ...rows.filter(x => x !== bet).slice(0, 49)] : [];
+  const bet = bestBet(rows, home, wet), list = rows.length ? [bet] : [];
+  // Over a long distance the list is for choosing where to go, so it names one place per 20 km, not five on the same bay.
+  for (const x of rows) if (list.length < 50 && x !== bet && (ease === 1 || !list.some(y => hav(x[0], y[0]) < 20))) list.push(x);
+  for (const x of list) if (x[1] > ROADS.reach && abroad(x[0])) x[2] = 'water';
   // An empty list says which single filter to turn off, and how many places that brings back.
   const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
   const relax = list.length ? [] : [...fl, ...(tbest ? ['best'] : [])].map(f => [f === 'best' ? 'best' : f[0], f === 'best' ? 'Top spots' : f[1], all.filter(([p]) => ok(p, f)).length]).filter(x => x[2]);
@@ -131,10 +138,10 @@ async function openTonight(at) {
   const mis = inSunCoast(c) && sunMission() ? `<li style="padding:10px 0">${sunMission()}</li>` : '';
   window.StillMetrics?.country(cc); if (!list.length) window.StillMetrics?.hit('tonight-empty');
   const bed = at && !at.self ? null : bedNow();
-  const around = `${sightStrip(c)}${cc && C.RULES[cc] ? `<p class="small" style="margin:14px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}<div id="akeep"></div>`;
-  openSheet(`${nearTitle(at, c)}<p class="small muted${me && list.length ? ' cnt' : ''}" style="margin:4px 0 8px"><span>${all.length} within ${R} km${cc && !C.RULES[cc] ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>${miss ? `<p class="small heed" id="tMiss" style="margin:0 0 8px">Not on this phone yet: about ${miss[0]} more, the nearest ${miss[1]} km away. They come with signal.</p>` : ''}
+  const around = `${sightStrip(c, tkm)}${cc && C.RULES[cc] ? `<p class="small" style="margin:14px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}<div id="akeep"></div>`;
+  openSheet(`${nearTitle(at, c)}<div class="far"><p class="small muted${me && list.length ? ' cnt' : ''}" id="tCnt"><span>${all.length} within ${R} km${cc && !C.RULES[cc] ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${me ? '' : '<span>Tap the location button to search around you.</span>'}</p><input id="tKm" type="range" min="0" max="${KM_STOPS.length - 1}" value="${KM_STOPS.findIndex(k => k >= R)}" aria-label="How far away" aria-valuetext="0–${R} km"></div>${miss ? `<p class="small heed" id="tMiss" style="margin:0 0 8px">Not on this phone yet: about ${miss[0]} more, the nearest ${miss[1]} km away. They come with signal.</p>` : ''}
     <div class="seg" id="tfil">${tbest ? '<button data-f="best" class="on" aria-pressed="true">Top spots</button>' : ''}${TFILTERS.filter(([id]) => tmore || MAIN.has(id) || tf.has(id)).map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}${tmore ? '' : '<button data-f="more">More</button>'}</div>
-    ${bed ? `<div class="card ask"><p><span>You sleep here tonight:</span> <b translate="no">${esc(bed.name)}</b></p><button class="btn small alt" id="tMove">Asked to move?</button></div>` : ''}${list.length ? pickCard(...list[0]) : ''}<ul class="list">${list.slice(1).map(([p, d, by], i) => `${i === 2 ? mis : ''}${i === 3 ? `<li style="padding-bottom:16px">${around}</li>` : ''}${nightItem(p, kmTxt(d), {shut: shutTxt(p), notes: rowNotes(p, d, by, i < 2)})}`).join('') || (list.length ? '' : miss && !all.length ? '' : '<li class="muted" style="padding:12px 0">' + (!all.length ? 'No verified place here yet. We show a place only when two sources agree on it, or someone was there.' : relax.length ? `No place matches every filter. Turn one off:<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : (tbest && !fl.length ? 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.' : 'Nothing matches. Remove a filter, or add a spot you know.')) + '</li>')}${list.length <= 3 ? mis : ''}</ul>${list.length <= 4 ? around : ''}${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
+    ${bed ? `<div class="card ask"><p><span>You sleep here tonight:</span> <b translate="no">${esc(bed.name)}</b></p><button class="btn small alt" id="tMove">Asked to move?</button></div>` : ''}${list.length ? pickCard(...list[0]) : ''}<ul class="list">${list.slice(1).map(([p, d, by], i) => `${i === 2 ? mis : ''}${i === 3 ? `<li style="padding-bottom:16px">${around}</li>` : ''}${nightItem(p, kmTxt(d), {shut: shutTxt(p), notes: rowNotes(p, d, by, i < 2)})}`).join('') || (list.length ? '' : miss && !all.length ? '' : '<li class="muted" style="padding:12px 0">' + (!all.length && tkm && R < 800 ? 'No verified place this near. Slide to look further away.' : !all.length ? 'No verified place here yet. We show a place only when two sources agree on it, or someone was there.' : relax.length ? `No place matches every filter. Turn one off:<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : (tbest && !fl.length ? 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.' : 'Nothing matches. Remove a filter, or add a spot you know.')) + '</li>')}${list.length <= 3 ? mis : ''}</ul>${list.length <= 4 ? around : ''}${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
   sheet.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { const L = C.LM[b.dataset.lm]; flyTo(L.lon, L.lat, 9); drill(); openLandmark(L.id); });
   if (bed) $('tMove').onclick = () => { drill(); openMove(); };
   if (list.length) navSafe(list[0][0]);
@@ -146,6 +153,10 @@ async function openTonight(at) {
   if (navigator.serviceWorker?.controller) Promise.all([need('been'), need('keep')]).then(ok => ok.every(Boolean) && offerArea(c, at?.name)); // been.js brings the line's words
   sheet.insertAdjacentHTML('beforeend', credits([...sheet.querySelectorAll('img[src^="data/photos/"]')].map(i => i.getAttribute('src').slice(12, -5))));
   $('tfb').onclick = () => feedback('tonight');
+  // The distance shows while the thumb moves; the list follows when it is let go, also when it ends where it began. An answer still on its way is dropped, so it never takes the slider from under the finger.
+  const kmAt = $('tKm'), go = async () => { if (!kmAt.dataset.moved) return; delete kmAt.dataset.moved; const f = document.activeElement === kmAt; tkm = KM_STOPS[kmAt.value]; await openTonight(at && {...at, r: 0}, true); if (f) $('tKm')?.focus({preventScroll: true}); };
+  kmAt.oninput = () => { tseq++; kmAt.dataset.moved = 1; const t = `0–${KM_STOPS[kmAt.value]} km`; $('tCnt').innerHTML = `<b>${t}</b>`; kmAt.setAttribute('aria-valuetext', t); };
+  kmAt.onchange = go; kmAt.onpointerup = () => setTimeout(go);
   if ($('relax')) $('relax').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'best' || b.dataset.f === 'all') tbest = false; if (b.dataset.f === 'all') tf.clear(); else tf.delete(b.dataset.f); openTonight(at); };
   // Filters are one row that scrolls sideways, so places show first; it keeps its scroll when a filter is tapped.
   $('tfil').scrollLeft = tscroll;
