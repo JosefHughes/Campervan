@@ -12,7 +12,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   await ctx.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort());
   const page = await ctx.newPage(), tiers = {}; let shut = 0; page.on('pageerror', e => check(false, e.message));
   await page.goto(BASE); await page.waitForSelector('#modal.on'); await page.evaluate(() => need('tonight'));
-  await page.evaluate(() => { Date.prototype.getMonth = () => 0; }); // January, when a wrong answer is a closed gate
+  await page.evaluate(() => { window.realMonth = Date.prototype.getMonth; Date.prototype.getMonth = () => 0; }); // January, when a wrong answer is a closed gate
   for (const [town, [lat, lon]] of Object.entries(TOWNS)) {
     const r = await page.evaluate(async at => {
       const t0 = performance.now(); await openTonight(at); const ms = Math.round(performance.now() - t0);
@@ -184,6 +184,23 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     const o = { ways: on.length, far: on.map(i => n[i] ? Math.round(off(n[i])) : 99), same: String(st.stops) === String(was), said: on.map(i => said[i]), names: on.map(i => n[i]?.n) }; [fetchLegs, fetchRoute, ferriesOn] = kept; legs = route = null; S.trips = []; save(); return o;
   });
   check(way.ways >= 2 && Math.max(...way.far) <= 12 && way.same && way.said.every(x => /\d k?m off the road$/.test(x)), 'nights on the way from Göteborg to Grenen lie by the road, not on Anholt, and hold without signal: ' + JSON.stringify(way));
+  // A trip from A to B (issue #334) weighs its nights by road too. Five real roads (tests/ways.json, shortest ways over data/road): every best night in January and July
+  // can be driven to without a long way round, takes a van and is open, and the way ends with a night. Amlesanden lies 9 km from the road across the Sognefjord and 84 km by road.
+  const to = await page.evaluate(async ways => {
+    const kept = [fetchRoute, ferriesOn, Date.prototype.getMonth], o = { nights: 0, bad: [] }; ferriesOn = async () => []; Date.prototype.getMonth = realMonth;
+    for (const [name, { km, line }] of Object.entries(ways)) for (const start of ['2027-01-05', '2027-07-05']) {
+      const coords = line.slice(1).flatMap(([a, b], i) => { const [c, d] = line[i], n = Math.ceil(hav({ lat: c, lon: d }, { lat: a, lon: b }) / .3); return Array.from({ length: n }, (_, k) => [d + (b - d) * k / n, c + (a - c) * k / n]); }), end = ([lat, lon], name) => ({ lat, lon, name });
+      const road = coords.filter((_, i) => i % 5 === 0).map(([lon, lat]) => ({ lat, lon })), mon = new Date(start).getMonth(); fetchRoute = async () => ({ coords, km, hours: km / 65, exact: true });
+      const st = { ...newTrip(), kind: 'to', dh: 4, start, from: end(line[0], 'A'), to: end(line.at(-1), 'B') }; route = st; openRoute(); await planRoute(st);
+      for (const day of document.querySelectorAll('#rout .day')) {
+        const p = getPoi(day.querySelector('.night')?.dataset.k); if (!p) { o.bad.push(`${name} ${start}: a day without a night`); continue; }
+        await loadRoads(p); const by = roadsFrom(p), off = Math.min(...road.map(q => hav(q, p))), way = Math.min(...road.filter(q => hav(q, p) < 50).map(by)); o.nights++;
+        if (roundabout(off, way) || !sureNight(p) || !canSleep(p, mon)) o.bad.push(`${name} ${start}: ${p.n || p.k}, ${Math.round(off)} km off, ${Math.round(way)} by road, ${overnightOf(p)}`);
+      }
+    }
+    [fetchRoute, ferriesOn, Date.prototype.getMonth] = kept; route = null; S.trips = []; save(); return o;
+  }, require('./ways.json'));
+  check(to.nights >= 20 && !to.bad.length, `all ${to.nights} best nights on five ways from A to B can be driven to, are open and take a van: ` + (to.bad.join('; ') || 'yes'));
   // Real road distances: Öland has a bridge, Lysebotn to Preikestolen goes round the fjord, and Visby has no road from the mainland.
   const ways = await page.evaluate(async () => { const o = []; for (const [a, b, c, d] of [[56.6634, 16.3568, 56.6789, 16.4757], [59.0553, 6.6469, 58.9913, 6.1363], [57.7605, 16.6383, 57.6348, 18.2948], [59.33, 18.06, 59.86, 17.64]]) { const at = { lat: a, lon: b }; await loadRoads(at); o.push(roadsFrom(at)({ lat: c, lon: d })); } return o.map(k => k === null ? 'unknown' : Math.round(k)); });
   check(ways[0] < 20 && ways[1] > 90 && ways[2] === Infinity && ways[3] > 62 && ways[3] < 90, 'by road: Kalmar to Färjestaden, Lysebotn to Preikestolen, Västervik to Visby, Stockholm to Uppsala: ' + ways);
