@@ -71,6 +71,7 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     # Closed: "Leirintäpalvelut suljettu toistaiseksi" (saarituvat.fi), no campsite since 2019 (caravan-lehti.fi; espoo.fi calls it the former one in 2026), the buildings out of use
     # since 2021 (itavayla.fi); and one whose shortest stay is a week (tvarminne-caravan.fi).
     ('Napapiirin Saarituvat', 66.5), ('Espoo Camping Oittaa', 60.2), ('Porvoo Camping Kokonniemi', 60.4), ('Tvärminne-Caravan', 59.8),
+    ('BestPark Kontiomäki', 64.3),   # the chain went bankrupt in June 2026 (akaanseutu.fi) and nobody is known to have taken this park over
     ('First Camp Löttorp - Öland', 57.2),   # "driver vi inte längre", says First Camp (December 2026), and nobody else is known to
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.

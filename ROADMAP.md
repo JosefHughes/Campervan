@@ -211,6 +211,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] One campsite at one point: 302 copies at a wrong place are gone all over Europe, some hundreds of kilometres from the campsite; none is left in the Nordic countries (Tofta on Gotland stood in Visby, Misvær in the hills south of Bodø), and a check fails if one returns (tools/copies.py)
 - [x] Every list of nights answers "may I stay?" itself, in the words of the place's own page: until now "Unchecked" stood both on rest areas where a night is fine and on car parks nobody knows, side by side at 133 of the 142 Nordic must-sees
 - [x] One tap beside Navigate calls the place, or opens its website: "ask before you drive there" now has something to ask with
+- [x] Finland, third slice: a paid night with power at 18 service stations along the main roads, and nobody is sent to a park of the bankrupt chain BestPark any more
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
