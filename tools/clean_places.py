@@ -233,6 +233,7 @@ SAME = [(56.1822, 12.5582, 56.1746, 12.5605),   # Lerbergets Camping, and as the
     (64.7614, 20.9753, 64.7613, 20.9804),   # Vidden, a part of Skellefteå Camping
     (64.0019, 20.8960, 64.0024, 20.8922),   # Storsand, Ratan
     (62.9157, 15.1911, 62.9144, 15.1880),   # Mid Sweden 365
+    (67.2946, 14.4073, 67.2930, 14.4010),   # Bodø's motorhome pitches, at Rønvik harbour's car park
     # Denmark, each also pinned 1 to 36 km off; the right point by the campsite's own address, the tourist board or the mappers
     (55.2075, 14.9770, 55.2637, 14.8117), (55.2555, 14.7623, 55.2644, 14.7718),   # Gudhjem and Lyngholt, Bornholm
     (54.8715, 10.0144, 54.8749, 9.4560), (55.3571, 9.6170, 55.2322, 9.7010), (56.4502, 9.9519, 56.4800, 10.0238),   # Skovmose, Anslet Strand, Randers City Camp
