@@ -3,7 +3,7 @@ on a lead, or not allowed, when it is open (tools/season.py) and, in the countri
 (tools/onsite.py: "pr", "pq", "cu", "two", "has"). The number to call (tools/phones.py) becomes the tag "_tel": [number, date]. Stores {"t": date, "dog": "yes"|"leashed"|"no",
 "q": the sentence it says it in, "all": 1 or "open": [first month, last month], "oq": the sentence} as tag "_web"
 on the spot in base/t, and what is there as the map's own tags where the map does not say, so the app can show "Its own website, checked <month>" with the quote.
-Where the pages name the place and speak as a campsite does (proves()), the spot gets "_site": the date, and "_sq": the words that say a traveller's own van or tent may stay (tools/stays.py). That is one of the two sources
+Where the pages name the place and speak as a campsite does (proves()), the spot gets "_site": the date, and "_sq": the words that say a traveller's own van or tent may stay (tools/stays.py), or "_shut": the words that say it has closed or takes nobody for a night. The first is one of the two sources
 tools/publish.py asks for before anybody sees a place; an answer about dogs alone proves nothing. Viewpoints with a website are read for this only.
 A website that is gone (no such name, no such page, a parked or resold domain) gets the tag "_gone": the date. The app then leaves the link out and
 says so. When only the page is gone and the site's front page names the place, "website" becomes the front page.
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
 from phones import phone
-from stays import stays
+from stays import over, stays
 from clean_places import CAMPW, forget
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -272,6 +272,7 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
                 try: pm = Page(); pm.feed((home or rp.can_fetch(UA, front) and get(front))[0]); menu = {x.strip() for x in ''.join(pm.out).split('\n')}; time.sleep(PAUSE)
                 except Exception: menu = set()
             whole = deep and len(urls) == 1 and urllib.parse.urlsplit(u).path.strip('/') == ''
+            if deep and (no := over('\n'.join(x for x in texts if whole or names_it(x, next(iter(names[u])))))): out[u]['shut'] = no
             if is_ := {n: q for n in names[u] if (q := proves(txt if whole else '\n'.join(x for x in texts if names_it(x, n)), n, kinds.get(u, 'camp'), menu or ()))}: out[u]['is'] = is_
         # A season only from a page about this one place that names it.
         if (deep or not moved) and len(names[u]) == 1 and names_it(txt, *names[u]):
@@ -332,12 +333,13 @@ def apply(path):
             if r[0] not in ('camp', 'mh', 'view') or len(r) < 5 or not isinstance(r[4], dict) or not r[4].get('website'): continue
             w = r[4]['website'].split(';')[0].strip(); v = res.get(w if re.match(r'https?://', w) else 'https://' + w)
             if v is None: continue  # not checked, or unreadable now: keep what we knew
-            q = v.get('is', {}).get(r[3]); r[4].pop('_site', None); r[4].pop('_sq', None)
+            q = v.get('is', {}).get(r[3]); r[4].pop('_site', None); r[4].pop('_sq', None); r[4].pop('_shut', None)
+            if v.get('shut') and r[0] != 'view': r[4]['_shut'] = v['shut']
             if q: r[4]['_site'] = today
             if q and r[0] != 'view': r[4]['_sq'] = q
             if r[0] == 'view': hit = True; continue
             forget(r[4]); r[4].pop('_gone', None)  # what the site no longer says goes
-            v = dict(v); v.pop('is', None); site = v.pop('site', None)
+            v = dict(v); v.pop('is', None); v.pop('shut', None); site = v.pop('site', None)
             if site: r[4]['website'] = site
             if v.pop('gone', None): r[4]['_gone'] = today
             if (tel := v.pop('tel', None)) and not (r[4].get('_list') and r[4].get('phone')): r[4]['_tel'] = [tel, today]  # a number read by hand stays

@@ -45,12 +45,19 @@ def near(x):
     return len({w[:5].lower() for i, w in enumerate(ws) if own(w) and any(abs(i - j) <= 8 and i != j for j in at)})
 
 
-def stays(text):
-    """The words that say a traveller's own van, caravan or tent may stay here: of all sentences that do, the one that names most of them. '' when none does."""
-    text = text.replace('’', "'")[:600_000]; best = (0, '')
+def over(text):
+    """The words that say it has closed, is sold, or takes nobody for a night with their own van or tent, or ''."""
+    text = text.replace('’', "'")[:600_000]
     for m in OVER.finditer(text):
-        a = max(text.rfind(c, 0, m.start()) for c in '.!?\n') + 1
-        if not DATED.search(text[a:m.end() + 60].split('\n')[0]): return ''
+        a = max(text.rfind(c, 0, m.start()) for c in '.!?\n') + 1; x = text[a:m.end() + 60].split('\n')[0]
+        if not DATED.search(x): return re.sub(r'\s+', ' ', x).strip()[:160]
+    return ''
+
+
+def stays(text):
+    """The words that say a traveller's own van, caravan or tent may stay here: of all sentences that do, the one that names most of them. '' when none does, or when it is over()."""
+    text = text.replace('’', "'")[:600_000]; best = (0, '')
+    if over(text): return ''
     for x in dict.fromkeys(re.split(r'\n|(?<=[.!?]) ', text)):
         if len(x) > 1500 or not any(map(own, WORD.findall(x))) and not PLAIN.search(x): continue
         x = NOT.sub(' ', LET.sub(' — ', re.sub(r'\s+', ' ', x).strip())); found = PLAIN.search(x); n = near(x) + 1.5 * bool(found)
@@ -69,6 +76,7 @@ def selftest():
           "Tente Lodge 4 personnes, 80 € par nuit", "Der Platz hat für Touristik geschlossen. Zeltplätze.", "Nur Dauercamper. Wohnwagen Stellplatz.", "Dauerstellplätze frei", "Aire de services pour camping-cars. Borne gratuite : vidange, eau, électricité.", "Static caravans for sale and hire, 11 months a year", "Sorry, we do not take touring caravans, motorhomes or tents.", "Holiday homes for sale. No touring.",
           "Safari tents from £90 per night", "Bell tents and pods, £80 per night", "Uitsluitend verhuur van chalets", "Stacaravans te koop", "This campsite is permanently closed. Pitches for tents.", "Vermietung von Wohnwagen", "Location de caravanes", "Bienvenue dans notre camping 4 étoiles à Les Vans", "Nous n'avons pas sur le camping d'emplacement camping-car, caravane ou tente.", "Garage mort pour caravane 25 € par mois", "Acheter un emplacement de camping pour mobil-home", "Nuit roulotte, jusqu'à 5 personnes", "Les tentes sont interdites sur les emplacements"]
     for s in yes: assert stays(s), s
+    assert over('Le Bois du Barde a été vendu.') and not over('Geschlossen für Touristen bis 21.03.2027') and not over('Tentes et caravanes')
     for s in no: assert not stays(s), (s, stays(s))
     print('stays: self-test passes', len(yes) + len(no))
 

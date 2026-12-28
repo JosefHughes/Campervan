@@ -6,7 +6,7 @@ A place is verified when two of these sources agree that it is there and is what
   map     OpenStreetMap has it (the base map, or tools/mapped.py found it drawn there too). However many copies, one source.
   site    its own website, read in the last year, names it and, for a place to sleep, says that a traveller's own van or tent may stay (_site, and the words in _sq, tools/web_check.py; or read by hand, _list.own).
   town    its municipality or tourist board lists it on its own page (_list, tools/listed.py; its `also` is the date the other of the two was read), or the tourist boards' national database has it (_vs, tools/visitsweden.py), read in the last year.
-  reg     an official register of campsites has it (_reg), read in the last two years.
+  reg     an official register has it: of campsites (_reg), or of what stands in Sweden's nature reserves (_nv, tools/nature.py), read in the last two years.
   road    the road authority's register (_nvdb, _trv) or the scenic routes' own page about the stop (_tour) has it.
   person  somebody stood there and noted the day on OpenStreetMap (check_date, survey:date), in the last two years. Enough by itself, except where one day's
           date sits on more than 20 places of a kind in one square of a degree: that is an import, not a visit.
@@ -22,7 +22,7 @@ from toilets import near_toilet
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE, DATA = os.path.join(ROOT, 'base/t'), os.path.join(ROOT, 'data')
-SLEEP, IMPORT, HIDE = ('camp', 'mh', 'rest'), 20, ('_scenic', '_kid', '_osm', '_site', '_sq', '_vs', '_wc')
+SLEEP, IMPORT, HIDE = ('camp', 'mh', 'rest'), 20, ('_scenic', '_kid', '_osm', '_site', '_sq', '_shut', '_vs', '_nv', '_wc')
 YEAR, KINDS = 365, ('map', 'site', 'town', 'reg', 'road', 'person')
 pack = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 # Named for the huts, yurts or cottages it lets, and nothing on the map says a van or tent may stay: real, but not a night for a traveller. A town's list of places for vans settles it.
@@ -43,13 +43,14 @@ def sources(r, today, imported=()):
         if fresh(d, YEAR): out['site' if own else 'town'] = d
     if fresh(g.get('_vs'), YEAR): out['town'] = max(out.get('town', ''), g['_vs'])
     if fresh((g.get('_reg') or {}).get('t'), 2 * YEAR): out['reg'] = g['_reg']['t']
+    if fresh(g.get('_nv'), 2 * YEAR): out['reg'] = max(out.get('reg', ''), g['_nv'])
     for t in ('_nvdb', '_tour', '_trv'):
         if fresh((g.get(t) or {}).get('t'), YEAR): out['road'] = max(out.get('road', ''), g[t]['t'])
     if fresh(checked(g), 2 * YEAR) and (r[0], checked(g), math.floor(r[2]), math.floor(r[1])) not in imported: out['person'] = checked(g)
     return out
 
 
-def shut(r): return tags(r).get('access') in ('private', 'no', 'members') or tags(r).get('tents') == tags(r).get('caravans') == 'no' and tags(r).get('motorhome') not in ('yes', 'designated')   # the map says nobody may, or only its huts may be slept in
+def shut(r): return tags(r).get('access') in ('private', 'no', 'members') or tags(r).get('tents') == tags(r).get('caravans') == 'no' and tags(r).get('motorhome') not in ('yes', 'designated')   # the map says nobody may stay, or only in its huts
 
 
 def huts(r): return bool(HUTS.search(r[3] or '')) and not VANS.search(r[3]) and not any(tags(r).get(k) in ('yes', 'designated') for k in ('caravans', 'motorhome', 'tents'))
@@ -67,7 +68,7 @@ def publish(tiles, today):
         for r in rows:
             by = sources(r, today, imported)
             if r[0] == 'dump' and 'at' in tags(r): continue   # a campsite's own emptying point stands or falls with the campsite
-            if not verified(by): continue
+            if not verified(by) or '_shut' in tags(r): continue   # its own website says it has closed or takes nobody for a night
             if r[0] in ('camp', 'mh') and 'town' not in by and (huts(r) or shut(r)): continue
             if r[0] == 'view' and re.search(r'\b20\d\d\b', r[3] or ''): continue   # an event's or award's page, not a viewpoint's
             at.add((r[1], r[2])); g = {k: v for k, v in tags(r).items() if k not in HIDE}
@@ -121,10 +122,12 @@ def selftest():
     also = lambda **l: ok({'_list': {'t': '2026-12-24', **l}}, 'list'); assert also(also='2026-12-28') and also(also='2026-12-28', own=1) and not also(also='2025-12-01') and not also(own=1)
     assert ok({'_vs': '2026-12-28'}) and not ok({'_vs': '2025-12-01'}) and not ok({**town, '_vs': '2026-12-28'}, 'list') and ok({'_vs': '2026-12-28', **SITE}, 'ov')
     assert ok({'_reg': {'t': '2025-12-24'}}) and not ok({'_reg': {'t': '2025-12-24'}}, 'reg') and ok({'_nvdb': {'t': '2026-12-24'}}, 'osmx', 'rest')
+    assert ok({'_nv': '2026-12-28'}, 'osm', 'wc') and not ok({'_nv': '2024-12-01'}, 'osm', 'wc')
     assert ok({'_trv': {'t': '2026-10-31'}, '_osm': '2020-01-01'}, 'trv', 'rest') and not ok({'_trv': {'t': '2026-10-31'}}, 'trv', 'rest')
     assert ok({'check_date': '2025-06-01'}) and ok({'survey:date': '2025-01'}, 'osm', 'wc') and not ok({'check_date': '2024-06-01'}) and ok({'check_date': '2024-12-28'})
     rows = [['camp', 18.1, 60.1, 'A', {**SITE, '_wc': 40, '_scenic': 'near a beach'}, 'osm', 50], ['dump', 18.1, 60.1, 'A', {'at': 'A'}], ['camp', 18.2, 60.2, 'B', {}, 'osm', 50], ['dump', 18.2, 60.2, 'B', {'at': 'B'}],
             ['wc', 18.1, 60.1004, ''], ['wc', 18.1, 60.1009, '', {'check_date': '2026-05-01'}]] + [['water', 18.3, 60.3 + i / 1e4, '', {'check_date': '2026-01'}] for i in range(IMPORT + 1)]
+    rows.insert(2, ['camp', 18.15, 60.1, 'Sold', {**SITE, '_vs': '2026-12-28', '_shut': 'The campsite has been sold'}, 'osm', 50])
     out = publish({'60_18': rows, '61_18': [['view', 18, 61, 'V']]}, today); assert list(out) == ['60_18'] and [r[0] for r in out['60_18']] == ['camp', 'wc', 'dump'], out
     a = out['60_18'][0]; assert a[4]['_ok'] == {'by': ['map', 'site'], 't': '2026-12-24'} and a[4]['_wc'] == 100 and '_scenic' not in a[4] and '_scenic' in rows[0][4]
     print('publish: self-test passes')

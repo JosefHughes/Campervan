@@ -57,9 +57,10 @@ const priced = p => { const [f, , a] = feeInfo(p); return f === 'free' || !!a?.[
 function bestBet(rows, home, wet) {
   const here = x => home(x[0]) && !wet(x), top = rows.find(here); if (!top) return rows[0];
   const ok = x => x[3] <= top[3] + 15 && mayStay(x[0]) && (!fits(top[0]) || fits(x[0])) && here(x);
-  const told = x => x[0].t !== 'rest' && openIn(x[0]) !== -1 && ok(x), bet = rows.find(told); if (!bet) return rows.find(ok) || top;
-  // A night we only think likely gives way to a nearer one that says it takes vans, unless only the farther one says what it costs, or the nearer one is loud or a campsite nobody says is open.
-  return !vanSaid(bet[0]) && rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1)) || bet;
+  const told = x => x[0].t !== 'rest' && openIn(x[0]) !== -1 && ok(x); let bet = rows.find(told), b; if (!bet) return rows.find(ok) || top;
+  // A night gives way to a nearer one that is surer to take vans (its own word before the map's, the map's before none), unless only the farther one says what it costs, or the nearer one is loud or a campsite nobody says is open.
+  while (b = rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) > vanSaid(bet[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1))) bet = b;
+  return bet;
 }
 // The photographed sights within 100 km that you have not seen, nearest first, none out of season or by boat only. With none that near,
 // those within 250 km, and the title says so. With a distance chosen, those within it; over 100 km the must-sees first.
