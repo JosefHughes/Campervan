@@ -5,7 +5,7 @@ are verified"). base/t/ holds every place we know of, with all its tags; nothing
 A place is verified when two of these sources agree that it is there and is what we say, or when a person has checked it on the spot:
   map     OpenStreetMap has it (the base map, or tools/mapped.py found it drawn there too). However many copies, one source.
   site    its own website, read in the last year, names it and speaks as such a place does (_site, tools/web_check.py; _live, tools/verify.py; or read by hand, _list.own).
-  town    its municipality or tourist board lists it on its own page (_list, tools/listed.py), or the tourist boards' national database has it (_vs, tools/visitsweden.py), read in the last year.
+  town    its municipality or tourist board lists it on its own page (_list, tools/listed.py; its `also` is the date the other of the two was read), or the tourist boards' national database has it (_vs, tools/visitsweden.py), read in the last year.
   reg     an official register of campsites has it (_reg), read in the last two years.
   road    the road authority's register (_nvdb, _trv) or the scenic routes' own page about the stop (_tour) has it.
   person  somebody stood there and noted the day on OpenStreetMap (check_date, survey:date), in the last two years. Enough by itself, except where one day's
@@ -40,7 +40,8 @@ def sources(r, today, imported=()):
     if fresh(g.get('_site'), YEAR) and not g.get('_gone'): out['site'] = g['_site']
     if fresh((g.get('_live') or {}).get('t'), YEAR) and not (g['_live'].get('gone') or g.get('_gone')): out['site'] = max(out.get('site', ''), g['_live']['t'])
     l = g.get('_list') or {}
-    if fresh(l.get('t'), YEAR): out['site' if l.get('own') else 'town'] = l['t']
+    for d, own in (l.get('t'), l.get('own')), (l.get('also'), not l.get('own')):
+        if fresh(d, YEAR): out['site' if own else 'town'] = d
     if fresh(g.get('_vs'), YEAR): out['town'] = max(out.get('town', ''), g['_vs'])
     if fresh((g.get('_reg') or {}).get('t'), 2 * YEAR): out['reg'] = g['_reg']['t']
     for t in ('_nvdb', '_tour', '_trv'):
@@ -114,6 +115,7 @@ def selftest():
     assert not ok({}) and not ok({}, 'ov') and not ok({'_site': '2026-12-24'}, 'ov') and not ok({'website': 'https://x.se'})
     assert ok({'_site': '2026-12-24'}) and ok({'_site': '2026-12-24', '_osm': '2024-01-01'}, 'ov') and not ok({'_site': '2025-11-24'}) and not ok({'_site': '2026-12-24', '_gone': '2026-12-25'})
     town = {'_list': {'t': '2026-12-24'}}; assert ok(town) and not ok(town, 'list') and ok({**town, '_site': '2026-12-24'}, 'list') and not ok({'_list': {'t': '2026-12-24', 'own': 1}, '_site': '2026-12-24'}, 'ov')
+    also = lambda **l: ok({'_list': {'t': '2026-12-24', **l}}, 'list'); assert also(also='2026-12-28') and also(also='2026-12-28', own=1) and not also(also='2025-12-01') and not also(own=1)
     assert ok({'_vs': '2026-12-28'}) and not ok({'_vs': '2025-12-01'}) and not ok({**town, '_vs': '2026-12-28'}, 'list') and ok({'_vs': '2026-12-28', '_site': '2026-12-24'}, 'ov')
     assert ok({'_reg': {'t': '2025-12-24'}}) and not ok({'_reg': {'t': '2025-12-24'}}, 'reg') and ok({'_nvdb': {'t': '2026-12-24'}}, 'osmx', 'rest')
     assert ok({'_trv': {'t': '2026-10-31'}, '_osm': '2020-01-01'}, 'trv', 'rest') and not ok({'_trv': {'t': '2026-10-31'}}, 'trv', 'rest')
