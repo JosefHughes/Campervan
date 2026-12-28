@@ -16,7 +16,7 @@
   const FILL = /(^|[\s,.;])(sleep|spots?|places?|parking|camp(ing|er|ervan|ing-car)?|van|motorhome|husbil|ställplats|wohnmobil|stellplatz|aire|autocaravana|furgo(neta)?|carrinha|sítio|plek(ken)?|near|nearby|around|close|by|to|with|and|ok|allowed|good|great|nice|bra|fin|vacker|gute[rsn]?|schöne?[rsn]?|bon(ne)?|belle|goede?|mooie?|buen[ao]?|boa|bom|bonit[ao]|buon[ao]|bell[ao]|a|an|the|in|at|of|for|within|sea|beach|tonight|me|sov(plats|platser)?|nära|med|och|vid|hav|i|ikväll|schlaf(platz|plätze)?|bei|in der nähe|von|mit|und|erlaubt|im|am|meer|heute|nacht|dormir|près|pres|de|du|des|avec|et|à|au|le|la|les|mer|plage|ce|soir|slaap(plek|plekken)?|bij|buurt|met|en|het|een|zee|strand|vannacht|sitio|sitios|cerca|con|y|el|los|las|mar|playa|esta|noche|lugar(es)?|perto|com|e|o|os|as|em|no|na|praia|hoje|local|locais|ja|sí|si|sim|ok|famil(y|ies|j|ie|jen?|le|ia|ias|ília|ílias)|kids|children|barn|kinder|enfants|gezin|kinderen|niños|crianças|verified|verifierade?|verifiziert(e|en)?|vérifiée?s?|geverifieerd(e)?|verificad[oa]s?)(?=$|[\s,.;!?])/giu;
   const ask = s => {
     let r = ' ' + s.toLowerCase() + ' ', km = 0; const f = [];
-    r = r.replace(/(\d{1,3})\s*km/g, (m, d) => { km = Math.min(150, Math.max(5, +d)); return ' '; });
+    r = r.replace(/(\d{1,3})\s*km/g, (m, d) => { km = Math.min(800, Math.max(5, +d)); return ' '; });
     for (const [id, , re] of ASK) r = r.replace(re, m => { if (!f.includes(id)) f.push(id); return ' '; });
     for (let i = 0; i < 3; i++) r = r.replace(FILL, ' ');
     return f.length || km ? {f, km, rest: r.replace(/[\s,.;!?]+/g, ' ').trim()} : null;

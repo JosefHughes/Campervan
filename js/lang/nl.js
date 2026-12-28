@@ -228,6 +228,8 @@ StillI18n({
     "Your message reached the team.": "Je bericht is aangekomen.",
     "Not sent": "Niet verstuurd",
     "No signal right now. Your text is still here, try again soon.": "Nu geen bereik. Je tekst staat er nog, probeer het zo opnieuw.",
+    "across water: a bridge, a ferry or a long way round": "over het water: brug, veerboot of een lange omweg",
+    "How far away": "Hoe ver weg", "No verified place this near. Slide to look further away.": "Geen geverifieerde plek zo dichtbij. Schuif om verder weg te zoeken.",
     "No place matches every filter. Turn one off:": "Geen plek past bij alle filters. Zet er één uit:",
     "# more are hidden because their length or height limit is below your vehicle.": "# andere zijn verborgen omdat hun lengte- of hoogtegrens onder je voertuig ligt.",
     "In danger or hurt?": "In gevaar of gewond?",

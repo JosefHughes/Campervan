@@ -228,6 +228,8 @@ StillI18n({
     "Your message reached the team.": "Ton message est bien arrivé.",
     "Not sent": "Pas envoyé",
     "No signal right now. Your text is still here, try again soon.": "Pas de réseau pour l’instant. Ton texte est encore là, réessaie bientôt.",
+    "across water: a bridge, a ferry or a long way round": "de l’autre côté de l’eau : pont, ferry ou long détour",
+    "How far away": "À quelle distance", "No verified place this near. Slide to look further away.": "Aucun lieu vérifié aussi près. Faites glisser le curseur pour chercher plus loin.",
     "No place matches every filter. Turn one off:": "Aucun lieu ne correspond à tous les filtres. Désactive-en un :",
     "# more are hidden because their length or height limit is below your vehicle.": "# autres sont masqués car leur limite de longueur ou de hauteur est inférieure à ton véhicule.",
     "In danger or hurt?": "En danger ou blessé ?",
