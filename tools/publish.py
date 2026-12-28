@@ -4,7 +4,7 @@ are verified"). base/t/ holds every place we know of, with all its tags; nothing
 
 A place is verified when two of these sources agree that it is there and is what we say, or when a person has checked it on the spot:
   map     OpenStreetMap has it (the base map, or tools/mapped.py found it drawn there too). However many copies, one source.
-  site    its own website, read in the last year, names it and, for a place to sleep, says that a traveller's own van or tent may stay (_site, and the words in _sq, tools/web_check.py; or read by hand, _list.own).
+  site    its own website, read in the last year, names it and, for a place to sleep, says that a traveller's own van may stay (_site, and the words in _sq, tools/web_check.py; or read by hand, _list.own).
   town    its municipality or tourist board lists it on its own page (_list, tools/listed.py; its `also` is the date the other of the two was read), or the tourist boards' national database has it (_vs, tools/visitsweden.py), read in the last year.
   reg     an official register has it: of campsites (_reg), or of what stands in Sweden's nature reserves (_nv, tools/nature.py), read in the last two years.
   road    the road authority's register (_nvdb, _trv) or the scenic routes' own page about the stop (_tour) has it.
@@ -18,6 +18,7 @@ playgrounds (_scenic, _kid), known from one source only, stay in base/.
 Writes data/t, data/index.json, data/sleep.json, data/ov.json and data/ov/. tools/clean_places.py calls it last; --check fails when data/ is not what base/ gives.
 Usage: python3 tools/publish.py [--check | --selftest]"""
 import collections, datetime, glob, json, math, os, re, sys
+from stays import tents
 from toilets import near_toilet
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,7 +38,7 @@ def sources(r, today, imported=()):
     g, src = tags(r), r[5] if len(r) > 5 else 'osm'; fresh = lambda d, days: bool(d) and (today - datetime.timedelta(days=days)).isoformat()[:len(d)] <= d
     out = {}
     if src in ('osm', 'osmx') or g.get('_osm'): out['map'] = g.get('_ed') or g.get('_osm') or ''
-    if fresh(g.get('_site'), YEAR) and not g.get('_gone') and (g.get('_sq') or r[0] not in SLEEP): out['site'] = g['_site']
+    if fresh(g.get('_site'), YEAR) and not g.get('_gone') and (r[0] not in SLEEP or g.get('_sq') and vans(g)): out['site'] = g['_site']
     l = g.get('_list') or {}
     for d, own in (l.get('t'), l.get('own')), (l.get('also'), not l.get('own')):
         if fresh(d, YEAR): out['site' if own else 'town'] = d
@@ -48,6 +49,9 @@ def sources(r, today, imported=()):
         if fresh((g.get(t) or {}).get('t'), YEAR): out['road'] = max(out.get('road', ''), g[t]['t'])
     if fresh(checked(g), 2 * YEAR) and (r[0], checked(g), math.floor(r[2]), math.floor(r[1])) not in imported: out['person'] = checked(g)
     return out
+
+
+def vans(g): return not tents(g['_sq']) or g.get('caravans') == 'no' or any(g.get(k) in ('yes', 'designated') for k in ('caravans', 'motorhome'))   # a website that speaks of tents only says nothing about a van; where the map says "tents only" too, that is what travellers read
 
 
 def shut(r): return tags(r).get('access') in ('private', 'no', 'members') or tags(r).get('tents') == tags(r).get('caravans') == 'no' and tags(r).get('motorhome') not in ('yes', 'designated')   # the map says nobody may stay, or only in its huts
@@ -114,10 +118,11 @@ def count(tiles, shown):
 
 def selftest():
     assert huts(['camp', 0, 0, 'Dartmoor Yurt Holidays', {}]) and huts(['mh', 0, 0, 'Flamborough Holiday Homes', {}]) and not huts(['camp', 0, 0, 'Camping & Bungalows Alpha', {}]) and not huts(['camp', 0, 0, 'Hill Lodge', {'tents': 'yes'}]) and not huts(['camp', 0, 0, 'Kemp pod Císařem', {}])
-    SITE = {'_site': '2026-12-24', '_sq': 'Tents welcome'}; today = datetime.date(2026, 12, 28); by = lambda g, src='osm', t='camp': sources([t, 18, 60, 'X', g, src], today); ok = lambda *a: verified(by(*a))
+    SITE = {'_site': '2026-12-24', '_sq': 'Tents and caravans welcome'}; today = datetime.date(2026, 12, 28); by = lambda g, src='osm', t='camp': sources([t, 18, 60, 'X', g, src], today); ok = lambda *a: verified(by(*a))
     assert not ok({}) and not ok({}, 'ov') and not ok({**SITE}, 'ov') and not ok({'website': 'https://x.se'})
     assert ok({**SITE}) and ok({**SITE, '_osm': '2024-01-01'}, 'ov') and not ok({**SITE, '_site': '2025-11-24'}) and not ok({**SITE, '_gone': '2026-12-25'})
     assert not ok({'_site': '2026-12-24'}) and ok({'_site': '2026-12-24'}, 'osm', 'view') and shut(['camp', 0, 0, 'X', {'access': 'private'}]) and shut(['camp', 0, 0, 'X', {'tents': 'no', 'caravans': 'no'}]) and not shut(['mh', 0, 0, 'X', {'tents': 'no', 'caravans': 'no', 'motorhome': 'yes'}]) and not shut(['camp', 0, 0, 'X', {}])
+    only = {**SITE, '_sq': 'Six tent pitches'}; assert not ok(only) and ok({**only, 'caravans': 'yes'}) and ok({**only, 'caravans': 'no'})
     town = {'_list': {'t': '2026-12-24'}}; assert ok(town) and not ok(town, 'list') and ok({**town, **SITE}, 'list') and not ok({'_list': {'t': '2026-12-24', 'own': 1}, **SITE}, 'ov')
     also = lambda **l: ok({'_list': {'t': '2026-12-24', **l}}, 'list'); assert also(also='2026-12-28') and also(also='2026-12-28', own=1) and not also(also='2025-12-01') and not also(own=1)
     assert ok({'_vs': '2026-12-28'}) and not ok({'_vs': '2025-12-01'}) and not ok({**town, '_vs': '2026-12-28'}, 'list') and ok({'_vs': '2026-12-28', **SITE}, 'ov')

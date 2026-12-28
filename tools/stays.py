@@ -19,7 +19,10 @@ PLAIN = re.compile(r"\b(touring (?:pitch|park|site|field)\w*|(?:camping|grass|ha
                    r"(?:telttu?|teltta|vaunu|matkailu(?:auto|vaunu)|asuntoauto|asuntovaunu|karavaan(?:i|ari)|caravan)-?paik\w*|parcelas? (?:de |para )?(?:camping|acampada|tienda|caravana|autocaravana)\w*|área (?:de |para )?autocaravanas|"
                    r"(?:aires?(?! (?:de |d')?(?:services?|vidange))|halte|étape|stationnement|accueil)[^.!?\n]{0,40}(?:camping[- ]cars?|campingcars?))\b", re.I)
 # What is let, sold or stands there for good is nobody's own: these words go before the text is read.
-LET = re.compile(rf"\bles vans\b|\bemplacements?[^.!?\n]{{0,40}}? mobil[- ]?homes?|[^.!?\n]{{0,60}}\b(?:garage mort|hivernage|winterlager|einstellpl\w+|unterstellpl\w+|caravanstalling|winterstalling|vinterförvaring|vinteropbevaring|vinterlagring|rimessaggio|storage)\b[^.!?\n]*|\b(?:static|holiday|luxury|residential|seasonal|gypsy) (?:caravans?|pitch\w*|homes?|tents?)|\b(?:caravans?|lodges?|homes?|tents?) (?:for|to|on) (?:sale|hire|rent|buy)|\b(?:caravan|motorhome|campervan|tent|camper)s? (?:sales|hire|rental|storage|holidays?)|"
+LET = re.compile(rf"\bles vans\b|(?<!touring )\bcaravan(?:ning)? (?:(?:and|&) (?:camping|motorhome) )?(?:park|site|club|service)s?\b|\b(?:extra|additional|all|our|every|each|bigger) tents?\b|\b(?:dogs?|cars?|pets?)(?: \w+)? per tent|\byour tent (?:comes|has|is|will be|includes)\b|"
+                 # A dealer's site speaks of all the same vehicles; a season is no night.
+                 r"[^.!?\n]*\b(?:acquisition|d'occasion|usat[ei]|gebrauchte?[nrs]?|neufs?|neufahrzeug\w*|tweedehands|begagnad\w*|brugte?|(?:used|new|second[- ]hand) (?:caravan|motorhome|campervan)s?)\b[^.!?\n]*|\b(?:caravane|camping-car|emplacement)s?(?: \w+){0,2} à l'année|\b(?:campingvogn|husvagn|bobil)\w* (?:sesong|säsong|sæson|helår)\w*|"
+                 rf"\bemplacements?[^.!?\n]{{0,40}}? mobil[- ]?homes?|[^.!?\n]{{0,60}}\b(?:garage mort|hivernage|winterlager|einstellpl\w+|unterstellpl\w+|caravanstalling|winterstalling|vinterförvaring|vinteropbevaring|vinterlagring|rimessaggio|storage)\b[^.!?\n]*|\b(?:static|holiday|luxury|residential|seasonal|gypsy) (?:caravans?|pitch\w*|homes?|tents?)|\b(?:caravans?|lodges?|homes?|tents?) (?:for|to|on) (?:sale|hire|rent|buy)|\b(?:caravan|motorhome|campervan|tent|camper)s? (?:sales|hire|rental|storage|holidays?)|"
                  rf"\b(?:bell|safari|glamping|lodge|bubble|dome|luxury|furnished|yurt|roof) ?-?tents?|\b(?:tentes?|tiendas?|tend[ae]s?|tenten)[- ](?:lodges?|safari|meublées?|équipées?|aménagées?|prêt\w*|enti[èe]rement|tout\w*|glamping|nature|bois|toilées?|bungalows?|attrezzat\w+|arredat\w+|equipad\w+)|\b(?:safari|lodge|glamping|huur|miet|schlaf|bell)-?(?:tent\w*|zelte?n?|telt\w*|tält\w*)|"
                  rf"\bmobil[- ]?homes?|\bmobile homes?|\b(?:miet|stand|dauer)-?(?:wohnwagen|caravans?|wohnmobile?|camper\w*|(?:stell)?pl[aä]tze?n?)|\bsta-?caravans?|\bstacaravans?|\bjahres(?:stell)?plätze|\bsaison(?:stell)?plätze|\b(?:jaar|seizoens?|vaste) ?(?:stand|staan)?plaats\w*|\b(?:roulottes?|caravanes?|vans?|camping-cars?|tentes?) (?:à louer|en location|bohèmes?|gitanes?)|"
                  rf"\b(?:location|louer|louez|rent|hire|huren?|huur|verhuur|vermietung|mieten|noleggi\w+|affitt\w+|alquiler\w*|uthyr\w*|hyra|udlejning|utleie|leje|lei[ae]?|prodej|wynajem|pronájem)(?: \w+){{0,3}} {VEH}|\b(?:hinterste|bungalow|chalet)s? ?tent\w*|\bshower tents?|\bevent tents?|\bparty ?(?:tent|zelt|tält|telt)\w*|\bfest(?:zelt|tält|telt)\w*", re.I)
@@ -32,17 +35,26 @@ OVER = re.compile(r"(?:a été|est|sera|vient d'être) vendue?\b(?! par)|défini
                   r"stäng[td] för gott|permanent stängd?|har (?:lagts|lagt) ned|(?:endast|enbart|bara) (?:för )?säsongs(?:gäster|platser|campare)|inga (?:tillfälliga|korttids)\w*|permanent (?:lukket|stengt)|lukket permanent|(?:er|ble|blev) nedlagt|(?:kun|bare) (?:for )?(?:fastligg|fastcamp|sesongcamp|faste)\w*|"
                   r"lopettanut toimintansa|toiminta on (?:päättynyt|lopetettu)|suljettu pysyvästi|trwale zamknięt\w*|trvale (?:uzavřen|zavřen)\w*|kemp je zrušen", re.I)
 DATED = re.compile(r"\d{1,2}\. ?\d|\b\d{1,2}[./]\d|20[23]\d|\bbis\b|until|jusqu|\bfrom\b|\btill?\b|tot en met|fino al|hasta")
-NOT = re.compile(rf"\bn(?:e |')\w+ (?:pas|plus)\b[^.!?\n]{{0,60}}{VEH}[^.!?\n]*|\b(?:no|not|don't|cannot|can't|sorry|without|neither|pas de|pas d'|keine?n?|geen|inga|ingen|ikke|non|nessun\w*|sin|ei|nie|sem)\b[^.!?\n]{{0,25}}(?<![\w-]){VEH}(?![\w-])[^.!?\n]*|(?<![\w-]){VEH}(?: \w+){{0,3}} (?:interdit\w*|verboten|nicht (?:erlaubt|gestattet|möglich)|not (?:allowed|permitted|accepted)|niet toegestaan|non ammess\w+|no (?:admitid|permitid)\w+)[^.!?\n]*", re.I)
+NOT = re.compile(rf"\bn(?:e |')\w+ (?:pas|plus)\b[^.!?\n]{{0,60}}{VEH}[^.!?\n]*|\b(?:no|not|don't|cannot|can't|sorry|without|neither|pas de|pas d'|keine?n?|geen|inga|ingen|ikke|non|nessun\w*|sin|ei|nie|sem)\b[^.!?\n]{{0,25}}(?<![\w-]){VEH}(?![\w-])[^.!?\n]*|\b(?:ohne|zonder|sans|utan|uden|uten|senza) (?:eigene?[nrs]?|eigen|votre|egen|eget|propri[ao]) {VEH}[^.!?\n]*|(?<![\w-]){VEH}(?: \w+){{0,5}} (?:ikke|inte|ikkje) plass?\b[^.!?\n]*|(?<![\w-]){VEH}(?: \w+){{0,3}} (?:interdit\w*|verboten|nicht (?:erlaubt|gestattet|möglich)|not (?:allowed|permitted|accepted)|niet toegestaan|non ammess\w+|no (?:admitid|permitid)\w+)[^.!?\n]*", re.I)
 
 
+# "van" is a small word in Dutch.
+OF = re.compile(r"\b(?:het|een|zijn|voor|onze?|uw|wij|jullie|naar|bij|deze|dat|niet|ook|uit|aan|wordt|kunt|geen|ruime|welkom|harte|met)\b|\bvan (?:de|den|der|\d+)\b", re.I)
+TENT = re.compile(r"(?:tents?|tentes?|zelte?n?|tend[ae]s?|tiendas?|tält|telte?t?|telter|telt\w*|telta\w*|teltt\w*|namiot\w*|stan(?:y|ů|u|e|ech)?|šotor\w*|šator\w*|sát\w*|cort\w*|σκην\w+)", re.I)
 WORD = re.compile(r"[^\W\d_][\w'-]*|[€£$]|\w+")
 own, spot = (functools.lru_cache(None)(lambda w, r=re.compile(x, re.I): bool(r.fullmatch(w))) for x in (VEH, SPOT))
 
 
 def near(x):
-    """How many kinds of tent and vehicle a sentence names within eight words of a pitch, a night, a price or a welcome."""
+    """The kinds of tent and vehicle a sentence names within eight words of a pitch, a night, a price or a welcome."""
+    if OF.search(x): x = re.sub(r"\bvan\b", " ", x, flags=re.I)
     ws = WORD.findall(re.sub(r"\b(camping|camper|motor|touring|kamp) (car|van|home|caravan|kućic|prikolic)", r"\1-\2", x, flags=re.I)); at = [i for i, w in enumerate(ws) if spot(w)]
-    return len({w[:5].lower() for i, w in enumerate(ws) if own(w) and any(abs(i - j) <= 8 and i != j for j in at)})
+    return {w[:5].lower() for i, w in enumerate(ws) if own(w) and any(abs(i - j) <= 8 and i != j for j in at)}
+
+
+def tents(quote):
+    """Do these words speak of nothing but tents?"""
+    kinds = near(quote); return all(map(TENT.match, [w for w in WORD.findall(quote) if own(w)] or ['-'])) and not re.search(r"wohnmobil|reisemobil|husvagn|husbil|ställpl|bobil|campingvogn|autocamper|camper|caravan|vaunu|matkailuauto|autocaravan|camping[- ]?car|motorhome|emplacements? (?:nus?|libres?|camping)|piazzol|parcel|hard ?-?standing|electric|egen vogn", quote, re.I) and bool(kinds or re.search(r"\b(?:zelt|tält|telt|tent pitch)", quote, re.I))
 
 
 def over(text):
@@ -60,7 +72,7 @@ def stays(text):
     if over(text): return ''
     for x in dict.fromkeys(re.split(r'\n|(?<=[.!?]) ', text)):
         if len(x) > 1500 or not any(map(own, WORD.findall(x))) and not PLAIN.search(x): continue
-        x = NOT.sub(' ', LET.sub(' — ', re.sub(r'\s+', ' ', x).strip())); found = PLAIN.search(x); n = near(x) + 1.5 * bool(found)
+        x = NOT.sub(' ', LET.sub(' — ', re.sub(r'\s+', ' ', x).strip())); found = PLAIN.search(x); kinds = near(x); n = len(kinds) + 1.5 * bool(found) - 0.5 * tents(x)
         if n > best[0]:
             i = found.start() if found else next(m.start() for m in WORD.finditer(x) if own(m[0]) or own(m[0] + '-car'))
             best = n, x[max(0, i - 70):i + 90].strip()
@@ -74,9 +86,11 @@ def selftest():
            "Telttapaikat rannalla", "Pole namiotowe, kamper 40 zł", "Karavan 200 Kč za noc", "Šator, kamp prikolica: cijena po noć 5 €", "Tentes, caravanes : nos emplacements. Locations de mobil-homes."]
     no = ["Le camping propose des locations de mobil-homes. Nombre d'emplacements : 406", "Domaine Larlapean : exclusivement la location de chalets, accueil des camping-cars impossible", "Le Bois du Barde a été vendu. Emplacements pour tentes.", "Cette saison, Cablanc sera en pause. Tentes et caravanes bienvenues.",
           "Tente Lodge 4 personnes, 80 € par nuit", "Der Platz hat für Touristik geschlossen. Zeltplätze.", "Nur Dauercamper. Wohnwagen Stellplatz.", "Dauerstellplätze frei", "Aire de services pour camping-cars. Borne gratuite : vidange, eau, électricité.", "Static caravans for sale and hire, 11 months a year", "Sorry, we do not take touring caravans, motorhomes or tents.", "Holiday homes for sale. No touring.",
-          "Safari tents from £90 per night", "Bell tents and pods, £80 per night", "Uitsluitend verhuur van chalets", "Stacaravans te koop", "This campsite is permanently closed. Pitches for tents.", "Vermietung von Wohnwagen", "Location de caravanes", "Bienvenue dans notre camping 4 étoiles à Les Vans", "Nous n'avons pas sur le camping d'emplacement camping-car, caravane ou tente.", "Garage mort pour caravane 25 € par mois", "Acheter un emplacement de camping pour mobil-home", "Nuit roulotte, jusqu'à 5 personnes", "Les tentes sont interdites sur les emplacements"]
+          "Safari tents from £90 per night", "Bell tents and pods, £80 per night", "Uitsluitend verhuur van chalets", "Stacaravans te koop", "This campsite is permanently closed. Pitches for tents.", "Vermietung von Wohnwagen", "Location de caravanes", "Bienvenue dans notre camping 4 étoiles à Les Vans", "Nous n'avons pas sur le camping d'emplacement camping-car, caravane ou tente.", "Garage mort pour caravane 25 € par mois", "Acheter un emplacement de camping pour mobil-home", "Nuit roulotte, jusqu'à 5 personnes", "Les tentes sont interdites sur les emplacements",
+          "Alle kamers zijn voorzien van eigen sanitair.", "U bent van harte welkom op onze camping", "Welcome to Manor Caravan Park", "Option to pitch extra tents", "Guide dogs are welcome in all tents", "10 camper usati con 5.000 € di sconto", "Vogner og bobiler har vi dessverre ikke plass til på gjesteparkeringen", "Erleben Sie auch ohne eigenen Wohnwagen Camping auf unserem Platz"]
     for s in yes: assert stays(s), s
     assert over('Le Bois du Barde a été vendu.') and not over('Geschlossen für Touristen bis 21.03.2027') and not over('Tentes et caravanes')
+    assert tents(stays('Six pitches for tents only')) and tents('Teltpladser ved stranden') and not tents(stays('Tent £9 per night\nCaravan £15 per night')) and not tents('Piazzole ombreggiate') and not tents('Kampeerplaatsen met stroom')
     for s in no: assert not stays(s), (s, stays(s))
     print('stays: self-test passes', len(yes) + len(no))
 

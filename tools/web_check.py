@@ -23,7 +23,7 @@ from clean_places import CAMPW, forget
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = 'StillspotBot/1.0 (+https://stillspot.app/legal.html#bot)'
-CAP, PAUSE, WORKERS, TIMEOUT, MAXB = 250, 1.0, 48, 12, 1_500_000
+CAP, PAUSE, CREWS, WORKERS, TIMEOUT, MAXB = 250, 1.0, 4, 40, 12, 1_500_000
 SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter|husbil)\.')
 
 # ---------- reading what a page says about dogs ----------
@@ -268,12 +268,14 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
         txt = '\n'.join(texts); a, q = verdict(txt) if deep or not moved else (None, ''); out[u] = {**({'dog': a, 'q': quote(q)} if a else {}), **({'site': final} if moved else {})}
         # A town's or a chain's site has pages about much else: there only those that name the place count.
         if deep or not moved:
-            if not deep and menu is None:  # what the front page says of all its places proves nothing about one
-                try: pm = Page(); pm.feed((home or rp.can_fetch(UA, front) and get(front))[0]); menu = {x.strip() for x in ''.join(pm.out).split('\n')}; time.sleep(PAUSE)
+            if menu is None and (not deep or urllib.parse.urlsplit(u).path.strip('/')):  # what the front page says of all its places proves nothing about one, unless the site is this one's
+                try: pm = Page(); pm.feed((home or rp.can_fetch(UA, front) and get(front))[0]); t = ''.join(pm.out); menu = set() if deep and its_site(t, next(iter(names[u])), host) else {x.strip() for x in t.split('\n')}; time.sleep(PAUSE)
                 except Exception: menu = set()
             whole = deep and len(urls) == 1 and urllib.parse.urlsplit(u).path.strip('/') == ''
             if deep and (no := over('\n'.join(x for x in texts if whole or names_it(x, next(iter(names[u])))))): out[u]['shut'] = no
-            if is_ := {n: q for n in names[u] if (q := proves(txt if whole else '\n'.join(x for x in texts if names_it(x, n)), n, kinds.get(u, 'camp'), menu or ()))}: out[u]['is'] = is_
+            # An address that now leads to another site is the place's own only if that one carries its name.
+            ours = lambda n, h=urllib.parse.urlsplit(final).netloc.removeprefix('www.'): h == urllib.parse.urlsplit(u).netloc.lower().removeprefix('www.') or its_site(' '.join(texts[0].split())[:300], n, h)
+            if is_ := {n: q for n in names[u] if ours(n) and (q := proves(txt if whole else '\n'.join(x for x in texts if names_it(x, n)), n, kinds.get(u, 'camp'), menu or ()))}: out[u]['is'] = is_
         # A season only from a page about this one place that names it.
         if (deep or not moved) and len(names[u]) == 1 and names_it(txt, *names[u]):
             out[u].update(season(txt, today) or {})
@@ -291,6 +293,17 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
 
 
 OUT = os.environ.get('WEB_OUT', '/tmp/web_answers.json')
+
+
+def crew(job):
+    """Read one share of the sites, WORKERS at a time."""
+    hosts, *rest = job; res, t0 = {}, time.time()
+    with cf.ThreadPoolExecutor(WORKERS) as ex:
+        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us, *rest) for h, us in hosts])):
+            try: res.update(r.result())
+            except Exception as e: print('host failed', e)
+            if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
+    return res, WHY
 
 
 def main(limit, box):
@@ -311,12 +324,9 @@ def main(limit, box):
         h = urllib.parse.urlsplit(u).netloc.lower()
         if h and not SKIP.search(h): hosts[h].append(u)
     print('urls', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)
-    res, t0, today = {}, time.time(), date.today()
-    with cf.ThreadPoolExecutor(WORKERS) as ex:
-        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us, where, today, onsite, codes, kinds) for h, us in hosts.items()])):
-            try: res.update(r.result())
-            except Exception as e: print('host failed', e)
-            if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
+    res, t0, today = {}, time.time(), date.today(); hosts = list(hosts.items())
+    with cf.ProcessPoolExecutor(CREWS) as crews:  # one process reads pages on one core only
+        for r, why in crews.map(crew, [(hosts[i::CREWS], dict(where), today, onsite, codes, kinds) for i in range(CREWS)]): res.update(r); WHY.update(why)
     got = Counter(k for v in res.values() for k in ([v.get('dog') and 'dogs ' + v['dog'], v.get('all') and 'open all year', v.get('open') and 'open for a season', v.get('pr') and 'price', v.get('tel') and 'number to call', v.get('gone') and 'gone', v.get('site') and 'page moved', *v.get('has', ()), v.get('is') and 'proves the place'] if v else ['nothing' if v is not None else 'not read']) if k)
     print('not read:', WHY.most_common(12)); print('done', dict(got), round(time.time() - t0), 's')
     # Kept apart from the tiles, so a push that clashes with other data changes can re-apply them to fresh tiles.
