@@ -53,12 +53,12 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     await loadAround(58.6961, 13.111, 1); return [...o, [...POI.values()].some(p => /^Naven/.test(p.n))];
   });
   check(lake.join() === 'Naturum Tåkern,yes,no,Naturum Tåkern,yes,no,false', 'Tåkern offers its free night with toilets first, summer and winter, and Naven is gone: ' + lake);
-  // The motorhome place in Jørpeland, which the map lacked (issue #313), is offered by Preikestolen in winter, after the free rest area the road authority keeps open; Bodø's stands at the harbour once, with its price.
+  // The motorhome place in Jørpeland, which the map lacked (issue #313), comes first by Preikestolen in winter; Bodø's stands at the harbour once, with its price.
   const nor = await page.evaluate(async () => {
-    Date.prototype.getMonth = () => 0; await openTonight({ lat: 58.9865, lon: 6.19 }); const ps = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].slice(0, 6).map(b => getPoi(b.dataset.k)), p = ps.find(p => p.t === 'mh'), at = { lat: 67.2946, lon: 14.4073 };
+    Date.prototype.getMonth = () => 0; await openTonight({ lat: 58.9865, lon: 6.19 }); const p = getPoi(document.querySelector('#pick .pk').dataset.k), at = { lat: 67.2946, lon: 14.4073 };
     await loadAround(at.lat, at.lon, 1); return [p.n, p.g.toilets, ...[...POI.values()].filter(q => (q.t === 'mh' || q.t === 'camp') && hav(q, at) < .5).map(q => q.n + ' ' + feeInfo(q)[2]?.[0])];
   });
-  check(nor.join() === 'Jørpelandsvågen Bobilparkering,yes,Bodø Bobilparkering 220–290 NOK', 'a motorhome place with toilets among the first by Preikestolen in winter, and Bodø once, at its harbour: ' + nor);
+  check(nor.join() === 'Jørpelandsvågen Bobilparkering,yes,Bodø Bobilparkering 220–290 NOK', 'a motorhome place with toilets first by Preikestolen in winter, and Bodø once, at its harbour: ' + nor);
   // Places can be compared (issue #314): every row says whether a van may stay in the words of the place's own page, or that it is shut (issue #321), and shows, in one order, all that the place's own page says is there, its price where the page has one,
   // no name is cut, and what could spoil the night is never left out for lack of room. The best bet says the signs in words.
   const rows = await page.evaluate(async () => {

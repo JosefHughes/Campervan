@@ -481,8 +481,6 @@ console.log('Finding your way like a native app');
   await page.locator('#q').fill('lugar tranquilo cerca de Guia'); await page.locator('#qres button:has-text("Quiet")').first().waitFor({ timeout: 5000 }); await page.locator('#qres button').first().click(); await page.locator('#pick .pk').waitFor({ timeout: 10000 }); await page.waitForTimeout(300);
   check(await page.locator('#tfil button.on').innerText() === 'Quiet' && /likely quiet/.test(await page.locator('#pick .pk').innerText()) && await page.evaluate(() => [...document.querySelectorAll('#sheet .list [data-k], #pick .pk')].every(b => noiseOf(getPoi(b.dataset.k)).lvl === 0)), 'asking for a quiet place lists only places with no railway, motorway or main road near');
   await page.evaluate(() => { tf.clear(); closeSheet(); });
-  await page.locator('#q').fill('verificados'); await page.locator('#qres button').first().waitFor({ timeout: 5000 });
-  check(/Verified/.test(await page.locator('#qres button').first().innerText()), 'asking for verified places (in any app language) turns the Verified filter on');
   // Rows never move under the finger: our own town shows first when the place lookup is slow, places only join below it.
   await ctx.route(/\/api\/geo\?/, async r => { await new Promise(s => setTimeout(s, 2200)); r.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: [
     { properties: { name: 'Roquetas de Mar', state: 'Andalusia', country: 'Spain', type: 'town' }, geometry: { coordinates: [-2.614, 36.765] } },

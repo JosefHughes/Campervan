@@ -52,12 +52,12 @@ function overWater(c, r) {
   return p => { const x = Math.round(X(p.lon)), y = Math.round(Y(p.lat)), km = Math.max(Math.abs(x - h), Math.abs(y - h)); return !(x >= 0 && y >= 0 && x < n && y < n) || !round(x, y, k => far[k] >= 0 && far[k] <= km * 1.6 + 8, 2); }; // the outlines are up to 2 km off
 }
 const priced = p => { const [f, , a] = feeInfo(p); return f === 'free' || !!a?.[0]; };
-// The place put first is one that is surely open whenever one is at most 15 km further than the best-ranked one, else
+// The place put first is a campsite or motorhome place not known to close for winter, before a rest area, whenever one is at most 15 km further than the best-ranked one, else
 // one meant for a night. Never across water or a border, and never a kind of night other than the one learned from you. rows: ranked [place, km, km by road, km it counts as].
 function bestBet(rows, home, wet) {
   const here = x => home(x[0]) && !wet(x), top = rows.find(here); if (!top) return rows[0];
   const ok = x => x[3] <= top[3] + 15 && mayStay(x[0]) && (!fits(top[0]) || fits(x[0])) && here(x);
-  const told = x => openIn(x[0]) !== -1 && ok(x), bet = rows.find(told); if (!bet) return rows.find(ok) || top;
+  const told = x => x[0].t !== 'rest' && openIn(x[0]) !== -1 && ok(x), bet = rows.find(told); if (!bet) return rows.find(ok) || top;
   // A night we only think likely gives way to a nearer one that says it takes vans, unless only the farther one says what it costs, or the nearer one is loud or a campsite nobody says is open.
   return !vanSaid(bet[0]) && rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1)) || bet;
 }
