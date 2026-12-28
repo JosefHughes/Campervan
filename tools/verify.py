@@ -1,11 +1,11 @@
 """Official cross-check for Spain and Portugal: read each campsite's and motorhome area's own website and note whether
 it is live, says it is a campsite or motorhome area, shows this season (prices or dates for this year or next, or
 "open all year") and does not say it has closed for good. Stored as tag "_live" {t, y: season year, all: 1 if open
-all year, q: the sentence that shows the season} on the spot in data/t.
+all year, q: the sentence that shows the season} on the spot in base/t.
 A spot is Verified (js/spot.js tierOf) when two independent sources agree within the year: the official tourism
 register (_reg, tools/registers.py) and its own website showing this season. A website that says it closed for good
 is stored as {t, gone: 1, q} and makes the spot Unchecked until someone looks.
-Usage: python3 tools/verify.py [max_sites]     (reads websites, writes data/t; GitHub Actions only, see verify.yml)
+Usage: python3 tools/verify.py [max_sites]     (reads websites, writes base/t; GitHub Actions only, see verify.yml)
        python3 tools/verify.py --apply        (re-apply saved answers to fresh tiles)
        python3 tools/verify.py --count        (Verified counts for Iberia and the sun coast, no network)
        python3 tools/verify.py --selftest"""
@@ -196,7 +196,7 @@ def url_of(g):
 
 
 def tiles():
-    for f in sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))):
+    for f in sorted(glob.glob(os.path.join(ROOT, 'base', 't', '*.json'))):
         la, lo = map(int, os.path.basename(f)[:-5].split('_'))
         if 35 <= la <= 43 and -10 <= lo <= 4: yield f
 

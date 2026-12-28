@@ -100,7 +100,7 @@ def fetch():
 
 def apply():
     book, trip = json.load(open(BOOK)), json.load(open(STOPS)); areas = [(a, shapely.from_wkt(a['g'])) for a in book['areas']]; tree, n = shapely.STRtree([g for _, g in areas]), collections.Counter()
-    for f in glob.glob(os.path.join(ROOT, 'data/t/*.json')):
+    for f in glob.glob(os.path.join(ROOT, 'base/t/*.json')):
         old = open(f).read(); rows = json.loads(old)
         for r in rows:
             if r[0] not in ('rest', 'camp', 'mh') or len(r) < 5: continue

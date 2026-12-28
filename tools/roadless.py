@@ -49,7 +49,7 @@ def nearest(spots):
 
 def main():
     boxes = [b[1:] for ring in RINGS[:RING] for b in ring]
-    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'data/t/*.json')))}
+    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'base/t/*.json')))}
     camps = [r for rows in tiles.values() for r in rows if r[0] == 'camp' and len(r) > 4 and any(a <= r[1] <= c and b <= r[2] <= d for a, b, c, d in boxes)]
     for r in camps: r[4].pop('_foot', None)
     unsure = [r for r in camps if not proven(r)]

@@ -1,6 +1,6 @@
 """How far each place to sleep is from what keeps people awake: the nearest railway in use, motorway and main road (trunk or
 primary), from OpenStreetMap through Overture Maps. Writes tag "_n" = [railway, motorway, main road] in metres, rounded to 10,
-0 = none within 1 km, on every camp, mh and rest record in data/t; js/spot.js turns it into words. A record without _n is unknown.
+0 = none within 1 km, on every camp, mh and rest record in base/t; js/spot.js turns it into words. A record without _n is unknown.
 Lines in a tunnel, trams, metros and closed railways don't count. Walls, hills, traffic and timetables are not in the data.
 
 pip install pyarrow shapely, then: python3 tools/noise.py    reads the newest Overture release (about 6 minutes)
@@ -65,7 +65,7 @@ def main():
     import pyarrow as pa, pyarrow.compute as pc
     kinds = pa.array(list(KIND))
     rows = segments(['class', 'rail_flags', 'road_flags'], lambda t: pc.indices_nonzero(pc.is_in(t['class'], kinds)))
-    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'data/t/*.json')))}
+    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(os.path.join(ROOT, 'base/t/*.json')))}
     beds = [r for recs in tiles.values() for r in recs if r[0] in SLEEP and len(r) > 4 and isinstance(r[4], dict)]
     for r, near in zip(beds, measure([r[1:3] for r in beds], rows)):
         r[4]['_n'] = [0 if math.isinf(m) else max(10, round(m / 10) * 10) for m in near]

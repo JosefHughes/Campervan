@@ -1,6 +1,6 @@
 """Build app data tiles for Europe with a quality score per sleep spot.
 Inputs: /tmp/ov/eu_infra.parquet and /tmp/ov/eu_places.parquet from tools/fetch_europe.py.
-Output: data/index.json, data/sleep.json, data/t/{lat}_{lon}.json, data/countries.json"""
+Output: base/t/{lat}_{lon}.json, every place we know of, and data/countries.json. tools/publish.py writes what travellers see."""
 import pyarrow.parquet as pq, json, math, os, collections, shutil, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk, clean
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -100,7 +100,7 @@ recs += extra
 recs, nd = clean(recs); print('repeats, twins, closed and non-camp listings dropped', nd)
 cnt = collections.Counter(r[0] for r in recs); print(cnt, nplace)
 qs = sorted(r[6] for r in recs if r[0] in ('camp','mh')); print('score p50', qs[len(qs)//2], 'p85', qs[int(len(qs)*.85)], 'p95', qs[int(len(qs)*.95)], '>=60', sum(q >= 60 for q in qs), 'of', len(qs))
-shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT + '/t', exist_ok=True)
+TILES = os.path.join(ROOT, 'base/t'); shutil.rmtree(TILES, ignore_errors=True); os.makedirs(TILES)
 tiles = collections.defaultdict(list)
 def lean(r):
     t, lo, la, n, g, src, q = r
@@ -110,12 +110,8 @@ def lean(r):
     if q: out.append(q)
     return out
 for r in recs: tiles[(math.floor(r[2]), math.floor(r[1]))].append(lean(r))
-idx = {}
 for (la, lo), rs in tiles.items():
-    with open(f'{OUT}/t/{la}_{lo}.json', 'w') as f: json.dump(rs, f, ensure_ascii=False, separators=(',', ':'))
-    idx[f'{la}_{lo}'] = collections.Counter(r[0] for r in rs)
-json.dump({'tiles': idx, 'source': 'Overture Maps 2026-11-18 (OpenStreetMap contributors, ODbL; Overture places CDLA-Permissive-2.0)', 'bbox': [-25, 34, 45, 72]}, open(OUT + '/index.json', 'w'), separators=(',', ':'))
-json.dump([[r[0], round(r[1], 3), round(r[2], 3), r[6]] for r in recs if r[0] in ('camp','mh','rest')], open(OUT + '/sleep.json', 'w'), separators=(',', ':'))
+    with open(f'{TILES}/{la}_{lo}.json', 'w') as f: json.dump(rs, f, ensure_ascii=False, separators=(',', ':'))
 subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'countries.py'), COUNTRIES, OUT + '/countries.json'], check=True)  # Europe and neighbours only
-__import__('overview').write(OUT)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'publish.py')], check=True)
 print(len(tiles), 'tiles')

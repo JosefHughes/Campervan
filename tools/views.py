@@ -1,5 +1,5 @@
 """Wake-up views: what a traveller sees from each sleep spot, worked out from terrain.
-For every campsite and motorhome spot in data/t, cast 72 sight lines (every 5 degrees) out to 16 km over a 1-arc-second-ish
+For every campsite and motorhome spot in base/t, cast 72 sight lines (every 5 degrees) out to 16 km over a 1-arc-second-ish
 elevation model (Terrarium tiles, zoom 11, ~55 m; public on AWS, free), from eye height in a van (3 m), with the
 earth's curve and normal refraction. Stores tag "_view" = {"s": score 0-100, "h": horizon, "w": sea, "e": metres,
 "d": median km you can see, "o": degrees of clear view (8 km or more, over sea, down or up at hills),
@@ -163,7 +163,7 @@ def main(a):
     cache = a[a.index('--cache') + 1] if '--cache' in a else None
     if cache: os.makedirs(cache, exist_ok=True)
     redo = '--all' in a
-    files = sorted(glob.glob(os.path.join(ROOT, 'data/t/*.json')), key=lambda f: tuple(int(v) for v in os.path.basename(f)[:-5].split('_')))
+    files = sorted(glob.glob(os.path.join(ROOT, 'base/t/*.json')), key=lambda f: tuple(int(v) for v in os.path.basename(f)[:-5].split('_')))
     dem, done, t0, scores = Dem(cache), 0, time.time(), {}
     for f in files:
         la, lo = (int(v) for v in os.path.basename(f)[:-5].split('_'))

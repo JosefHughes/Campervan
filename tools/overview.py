@@ -4,7 +4,7 @@ each stored as the step from the row before:
 {"t": one letter per row (c campsite, m motorhome parking, r rest area), "a": latitude steps, "o": longitude steps, "g": rows with a great view (50+)}.
 data/ov/<group>.json: the same for the map's other kinds of place, counted per cell of a tenth of a degree (0.2 east to west), as there are
 far more of them: {"a": latitude steps, "o": longitude steps, "n": how many}. The app fetches one only when that kind is what the map shows.
-Every tool that writes data/sleep.json calls write() after the tiles; run on its own to rebuild."""
+tools/publish.py calls write() after the tiles; run on its own to rebuild."""
 import glob, json, os
 
 GROUPS = {'water': 'water', 'dump': 'water', 'wc': 'wc', 'fuel': 'fuel', 'ev': 'fuel', 'lpg': 'fuel', 'view': 'view', 'sauna': 'extra', 'laundry': 'extra'}  # as js/content.js

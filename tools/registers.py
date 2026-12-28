@@ -1,12 +1,12 @@
 """Match the official tourism registers of Andalucía (OpenRTA), the Comunitat Valenciana (campings list), seven more Spanish regions (SOURCES) and
 Portugal (RNT, empreendimentos turísticos) to our campsites and motorhome areas, and store
-{"t": date, "s": source, "w": who keeps the register, "id": register number, "c": category} as tag "_reg" on each matched spot in data/t.
+{"t": date, "s": source, "w": who keeps the register, "id": register number, "c": category} as tag "_reg" on each matched spot in base/t.
 The app then shows the spot as "Likely" with "Official register (<who>), checked <month>".
 A registered campsite is licensed and open to visitors; it is not a promise of a pitch tonight, so never "Verified".
 Readers are tolerant of field names (the portals rename columns now and then); the match is one register entry to
 at most one spot: same website, or close by with a similar name, or (no coordinates) a very similar name in the region.
 Usage: python3 tools/registers.py --fetch <dir>   (download the registers; a source that fails is skipped)
-       python3 tools/registers.py <dir>           (match and write data/t)   |   python3 tools/registers.py --selftest
+       python3 tools/registers.py <dir>           (match and write base/t)   |   python3 tools/registers.py --selftest
 Files in <dir>: es-an*.json|csv (OpenRTA), es-vc*.csv (Valencia campings), pt*.json|csv (RNT). Standard library only."""
 import csv, glob, io, json, math, os, re, sys, unicodedata
 from datetime import date
@@ -302,7 +302,7 @@ def main(d):
     if not regs: sys.exit('no register entries read: nothing changed')
     global READ; READ = {e['s'] for e in regs}
     files, spots = {}, []
-    for f in sorted(glob.glob(os.path.join(ROOT, 'data', 't', '*.json'))):
+    for f in sorted(glob.glob(os.path.join(ROOT, 'base', 't', '*.json'))):
         la, lo = map(int, os.path.basename(f)[:-5].split('_'))
         if not (35 <= la <= 43 and -10 <= lo <= 4): continue
         # places this script added from a register (source 'reg') are rebuilt from the register itself each run
@@ -323,7 +323,7 @@ def main(d):
         r[4]['_reg'] = {'t': today, 's': e['s'], 'w': WHO[e['s']], 'id': e['id'][:24], 'c': e['c']}
     new = missing(regs, m, spots)
     for e in new:  # a licensed place the map doesn't have yet: add it, with the register as its only source
-        la, lo = e['p']; f = os.path.join(ROOT, 'data', 't', f'{math.floor(la)}_{math.floor(lo)}.json')
+        la, lo = e['p']; f = os.path.join(ROOT, 'base', 't', f'{math.floor(la)}_{math.floor(lo)}.json')
         g = {'_reg': {'t': today, 's': e['s'], 'w': WHO[e['s']], 'id': e['id'][:24], 'c': e['c']}}
         if e.get('site'): g['website'] = 'https://' + e['site']
         files.setdefault(f, json.load(open(f)) if os.path.exists(f) else []).append([e['c'], round(lo, 5), round(la, 5), tidy(e['n'], e['c']), g, 'reg', 35])

@@ -94,7 +94,7 @@ def settle(ps, adr, drawn, post):
 
 
 if __name__ == '__main__':
-    rows = [r for f in sorted(glob.glob(os.path.join(ROOT, 'data/t/*.json'))) for r in json.load(open(f)) if r[0] in ('camp', 'mh')]
+    rows = [r for f in sorted(glob.glob(os.path.join(ROOT, 'base/t/*.json'))) for r in json.load(open(f)) if r[0] in ('camp', 'mh')]
     ps = pairs(rows); done, left = settle(ps, *fetch(ps))
     old = json.load(open(OUT)) if os.path.exists(OUT) else []
     new = old + [[a[3], a[2], a[1], b[2], b[1], why] for a, b, why in done]

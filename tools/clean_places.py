@@ -13,7 +13,7 @@ Overture entries with a website but nothing that says camping are kept and tagge
 "only in a business directory" instead of "overnight likely" (_dir 1), and so does a listing whose website is dead (_gone) with no other source. A campsite on the map with no name, or one that says
 nothing, and no other sign that it takes vans gets _dir 2, also unknown. A place on a road that is shut for the winter gets _cut
 (tools/winter.json). build_data.py and merge_osm.py use the same rules; run
-this file to clean data/ in place without a rebuild. It also rewrites sleep.json and index.json from the tiles."""
+this file to clean base/t in place without a rebuild. It then publishes the verified places to data/ (tools/publish.py)."""
 import json, re, os, glob, math
 BIZ = re.compile(r"vermietung|verleih|rental|\bsales\b|dealer|händler|\bhandel|vertrieb|zubehör|tillbehör|accessor|autohaus|werkstatt|verkstad|reparat|ausbau|leasing|\bhire\b|uthyrning|utleie|udlejning|vuokra|flytt|stadsbud|kontor|trading|shopping|melamine|\bbygg\b|immobil|(reisemobile|wohnmobile|caravans|campers|motorhomes|husbilar|bobiler)\s*(gmbh|ltd|e\.?k\.?|ab|as)?\.?$", re.I)
 STAY = re.compile(r"camping|campsite|camp site|stellpl|ställplats|platz|parkering|holiday park|caravan park|touring|certifi?cated? location|\bCL\b|farm|resort|entsorg|leisure park|lodge|glamping|aire|area sosta|área|für wohnmobile|för husbilar|for motorhomes", re.I)
@@ -104,7 +104,7 @@ def verdict(r):
     n, g = r[3] or '', r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
     if CLOSED.search(n) or (n, round(r[2], 1)) in WRONG: return 'closed'
     if grouponly(r, g): return 'other'
-    if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_reg') or g.get('_list') or (g.get('_web') or {}).get('pr'): return ''   # mapped by a person, on an official register or a tourist board's list, or its own website has a price for a van
+    if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_osm') or g.get('_reg') or g.get('_list') or (g.get('_web') or {}).get('pr'): return ''   # mapped by a person, on an official register or a tourist board's list, or its own website has a price for a van
     w = host(g.get('website')); camp = bool(CAMPW.search(n) or CAMPW.search(w.split('/')[0]))
     if OFFICE.search(n.strip()) or re.search(r"picnic|piknik", n + ' ' + w, re.I): return 'other'
     if not camp and (OTHER.search(n) or OTHER.search(w.split('/')[0])): return 'other'
@@ -477,6 +477,8 @@ def notown(rows):
         wide = max(x[2] for x in rs) - min(x[2] for x in rs) > .03 or max(x[1] for x in rs) - min(x[1] for x in rs) > .06
         if GUIDES.search(w.split('/')[0]) or wide and len({frozenset(_words(x[3])) for x in rs}) > 2:
             for r in rs: forget(r[4])
+        if GUIDES.search(w.split('/')[0]):
+            for r in rs: r[4].pop('_site', None)
 
 def clean(rows):
     """Clean rows in place, one tile or all of them (a copy can sit in another tile): returns (kept rows, number dropped)."""
@@ -501,28 +503,14 @@ def clean(rows):
 
 if __name__ == '__main__':
     import sys
-    D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')
     check = '--check' in sys.argv   # CI: fail if the data still holds anything clean() would change
-    idx = json.load(open(D + '/index.json')); sleep = []; bad = []
-    pack = lambda rows: json.dumps(rows, ensure_ascii=False, separators=(',', ':'))
-    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(D + '/t/*.json'))}; before = {f: pack(rows) for f, rows in tiles.items()}
+    pack = lambda rows: json.dumps(rows, ensure_ascii=False, separators=(',', ':')); bad = []
+    tiles = {f: json.load(open(f)) for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'base/t/*.json')))}; before = {f: pack(rows) for f, rows in tiles.items()}
     kept, n = clean([r for rows in tiles.values() for r in rows]); kept = {id(r) for r in kept}
     for f, rows in tiles.items():
         keep = [r for r in rows if id(r) in kept]; out = pack(keep)
-        if out != before[f]:
-            if check: bad.append(f'{os.path.basename(f)}: {len(rows) - len(keep)} to drop, or tags to change')
-            else: open(f, 'w').write(out)
-        c = {}
-        for r in keep: c[r[0]] = c.get(r[0], 0) + 1
-        idx['tiles'][os.path.basename(f)[:-5]] = c
-        # [type, lon, lat, quality] + view score when 50 or more (as tools/views.py writes it, so a clean keeps great views zoomed out)
-        vs = lambda r: (r[4].get('_view') or {}).get('s', 0) if len(r) > 4 and isinstance(r[4], dict) else 0
-        sleep += [[r[0], round(r[1], 3), round(r[2], 3), r[6] if len(r) > 6 else 0] + ([vs(r)] if vs(r) >= 50 else []) for r in keep if r[0] in ('camp', 'mh', 'rest')]
-    if check:
-        if json.load(open(D + '/sleep.json')) != sleep: bad.append('sleep.json does not match the tiles')
-        if json.load(open(D + '/index.json')) != idx: bad.append('index.json counts do not match the tiles')
-        print('\n'.join(bad[:20]) or f'clean: {len(sleep)} sleep spots, nothing to drop'); sys.exit(1 if bad else 0)
-    json.dump(sleep, open(D + '/sleep.json', 'w'), separators=(',', ':'))
-    __import__('overview').write(D)
-    json.dump(idx, open(D + '/index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(n, 'removed,', len(sleep), 'sleep spots')
+        if out == before[f]: continue
+        if check: bad.append(f'{os.path.basename(f)}: {len(rows) - len(keep)} to drop, or tags to change')
+        else: open(f, 'w').write(out)
+    if check: print('\n'.join(bad[:20]) or 'clean: nothing to drop'); sys.exit(1 if bad else 0)
+    print(n, 'removed'); __import__('publish').main()

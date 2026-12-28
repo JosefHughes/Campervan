@@ -88,7 +88,7 @@ def selftest():
 if __name__ == '__main__':
     if '--selftest' in sys.argv: selftest(); sys.exit()
     N.REL = sys.argv[1] if len(sys.argv) > 1 else max(f.base_name for f in N.FS.get_file_info(pf.FileSelector(N.TOP)))
-    files = {f: json.load(open(f)) for f in glob.glob(os.path.join(N.ROOT, 'data/t/*.json'))}
+    files = {f: json.load(open(f)) for f in glob.glob(os.path.join(N.ROOT, 'base/t/*.json'))}
     spots = [r for rows in files.values() for r in rows if r[0] == 'rest']
     t = N.table('theme=divisions/type=division_area', ['country', 'geometry'], (b('subtype') == 'country') & b('country').isin(LANDS), (3, 53, 33, 72)).to_pylist()
     land = {c: shapely.union_all([shapely.from_wkb(r['geometry']) for r in t if r['country'] == c]) for c in LANDS}

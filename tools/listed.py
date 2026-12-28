@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main():
     book = json.load(open(os.path.join(ROOT, 'tools/listed.json'))); tiles, before, had, added, named = {}, {}, {}, 0, 0
-    path = lambda la, lo: os.path.join(ROOT, 'data/t', f'{math.floor(la)}_{math.floor(lo)}.json')
+    path = lambda la, lo: os.path.join(ROOT, 'base/t', f'{math.floor(la)}_{math.floor(lo)}.json')
     for la, lo in [(e['lat'], e['lon']) for e in book['places']] + [x[:2] for x in book['silent']['at'] + book['booking']['at'] + book['pass']['at']]:
         f = path(la, lo)
         if f not in tiles: before[f] = open(f).read(); tiles[f] = json.loads(before[f])

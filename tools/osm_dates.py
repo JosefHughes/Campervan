@@ -19,7 +19,7 @@ for b in d.to_batches(columns=cols, filter=flt, batch_size=200_000):
             dates[(round((x + x2) / 2, 4), round((y + y2) / 2, 4))] = str(ut)[:10]
 print('dates', len(dates), round(time.time() - t0), 's')
 n = 0
-for f in glob.glob(os.path.join(ROOT, 'data', 't', '*.json')):
+for f in glob.glob(os.path.join(ROOT, 'base', 't', '*.json')):
     recs, hit = json.load(open(f)), 0
     for r in recs:
         if len(r) > 5 and r[5] == 'osm' and isinstance(r[4], dict):

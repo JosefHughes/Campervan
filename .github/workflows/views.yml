@@ -27,12 +27,13 @@ jobs:
       - run: python3 tools/views.py --selftest
       - run: python3 tools/views.py | tail -n 3 | tee -a "$GITHUB_STEP_SUMMARY"
       - run: python3 tools/noise.py | tail -n 1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: python3 tools/publish.py
       - name: Commit
         run: |
-          [ -z "$(git status --porcelain data)" ] && exit 0
+          [ -z "$(git status --porcelain base data)" ] && exit 0
           git config user.name "stillspot-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data && git commit -m "Wake-up views for new sleep spots, noise distances for all"
+          git add base data && git commit -m "Wake-up views for new sleep spots, noise distances for all"
           for i in 1 2 3 4; do git pull --rebase -q && git push -q && break; sleep $((i*5)); done
           gh workflow run pages.yml --ref main
         env:

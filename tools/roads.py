@@ -62,7 +62,7 @@ def main():
     out = os.path.join(ROOT, 'data/road')
     os.makedirs(out, exist_ok=True)
     for f in glob.glob(out + '/*.json'): os.remove(f)
-    ids = {tuple(map(int, k.split('_'))) for k in json.load(open(os.path.join(ROOT, 'data/index.json')))['tiles']}
+    ids = {tuple(map(int, os.path.basename(f)[:-5].split('_'))) for f in glob.glob(os.path.join(ROOT, 'base/t/*.json'))}
     wrote = 0
     for la in range(BOX[1], BOX[3]):
         for lo in range(BOX[0], BOX[2]):
