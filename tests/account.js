@@ -100,6 +100,8 @@ const synced = page => page.waitForFunction(() => window.StillAccount.signedIn &
     try { await r.fulfill({ response: await r.fetch({ url: BASE + u.pathname.slice(gh ? 11 : 1) + u.search }) }); } catch (e) {} // pages left mid-load
   });
   await D.addInitScript(s => { if (location.hostname.endsWith('github.io') && !localStorage.getItem('stillspot.v2')) localStorage.setItem('stillspot.v2', s); }, JSON.stringify(seed('Gio', [ck('g1', 'Pages spot', '2026-10-01')])));
+  // A slow phone: the address may lose the journey only once it is stored.
+  await D.addInitScript(() => { const read = Response.prototype.arrayBuffer; Response.prototype.arrayBuffer = async function () { await new Promise(r => setTimeout(r, 500)); return read.call(this); }; });
   const d = await D.newPage();
   await d.goto('https://josefhughes.github.io/Campervan/?s=camp,59.3,18.1');
   await d.waitForURL(u => u.hostname === 'stillspot.app' && !u.hash.includes('carry'), { timeout: 15000 });
