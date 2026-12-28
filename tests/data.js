@@ -42,6 +42,10 @@ const same = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 
   const a = rd('sleep.json').map(r => key([r[0], r[1], r[2], r[4] >= 50])).sort(), b = unpack(rd('ov.json')).map(key).sort(); return a.length > 0 && a.join('|') === b.join('|'); };
 ok(same(T), 'merge writes data/ov.json with the same spots as data/sleep.json');
 ok(same(ROOT), 'data/ov.json matches data/sleep.json (run python3 tools/overview.py)');
+// The other kinds of place (data/ov/<group>.json) count every place in the tiles, group by group as the map menu names them.
+const farOk = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 'data', f))), tiles = Object.values(rd('index.json').tiles), sum = a => a.reduce((x, y) => x + (y || 0), 0);
+  return Object.entries({water: ['water', 'dump'], wc: ['wc'], fuel: ['fuel', 'ev', 'lpg'], view: ['view'], extra: ['sauna', 'laundry']}).every(([g, ts]) => sum(rd(`ov/${g}.json`).n) === sum(tiles.flatMap(c => ts.map(t => c[t])))); };
+ok(farOk(T) && farOk(ROOT), 'data/ov/ counts the same water, toilets, fuel, views and extras as the tiles (run python3 tools/overview.py)');
 // A name is a sign of a campsite unless it is a lean-to, a river bank in Cyrillic, a refugee camp in Arabic or one nobody could confirm; with any other sign of vans the name does not matter.
 const bare = JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); from clean_places import bare
 print(json.dumps([bare(['camp', 18, la, n, g]) for n, la, g in [('Château Le Verdoyer', 45.5, {}), ('Кемпинг Лесной', 56, {}), ('Camping Le Bivouac', 45, {}), ('Лесная поляна', 56, {'phone': '1'}), ('Oshult', 60, {}),
