@@ -24,7 +24,7 @@ StillI18n({
     "Sleep": "Slapen",
     "Water and dump": "Water en lozen",
     "Toilets": "Toiletten",
-    "Fuel and EV": "Brandstof en laden",
+    "LPG and EV": "LPG en laden",
     "Views": "Uitzichten",
     "The most beautiful places on the road, and where to sleep near them.": "De mooiste plekken onderweg, en waar je er vlakbij slaapt.",
     "Plan a trip from here": "Plan een reis vanaf hier",

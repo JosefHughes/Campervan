@@ -17,7 +17,7 @@ window.StillContent = (() => {
   };
   const GROUPS = [
     ['sleep','Sleep','#ff5d3a'],['water','Water and dump','#3aa0ff'],['wc','Toilets','#9b7bff'],
-    ['fuel','Fuel and EV','#8d99ae'],['view','Views','#7fd17a'],
+    ['fuel','LPG and EV','#8d99ae'],['view','Views','#7fd17a'],
   // Saunas and laundries (group 'extra') get their button back when the first of them are verified (tools/publish.py): none is yet.
   ];
   // Quest landmarks and quest lines live in js/quests.js, fetched after the first screen (LM and QUESTS stay empty until then).

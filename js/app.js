@@ -42,6 +42,10 @@ function loadState(hot) {
 function loadStateFrom(o) {
   const st = Object.assign(fresh(), o);
   for (const k of ['settings', 'filters']) st[k] = Object.assign(fresh()[k], st[k]);
+  // A filter without a button (saunas, until some are verified) can't be switched off by hand, so it goes; alone it would leave an empty map.
+  const f = st.filters, gone = Object.keys(f).filter(k => f[k] && !C.GROUPS.some(([g]) => g === k));
+  for (const k of gone) f[k] = false;
+  if (gone.length && !Object.values(f).includes(true)) st.filters = fresh().filters;
   return st;
 }
 
@@ -650,6 +654,14 @@ window.claude?.hot?.snapshot?.(() => ({S}));
 async function boot(hot) {
   // after load: its install fetches the whole shell (~3 MB), which must not slow the first screen
   if ('serviceWorker' in navigator && isSecureContext && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}), {once: true});
+  // An app left open for days keeps the places it once loaded: back after 10 minutes away, it looks for a new version, and starts afresh once that is in.
+  const sw = navigator.serviceWorker; let had = sw?.controller, stale = false, left = 0;
+  sw?.addEventListener('controllerchange', () => { stale = !!had; had = true; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { left = Date.now(); return; }
+    if (Date.now() - left < 6e5) return;
+    if (stale && !modal.classList.contains('on') && !(typeof ride !== 'undefined' && ride)) location.reload(); else sw?.getRegistration().then(r => r?.update()).catch(() => {});
+  });
   await AC?.ready; // a one-time move from the old address lands in local storage first
   S = loadState(hot || {}); refresh(); renderFilters(); applyEasy();
   AC?.bind({get: () => S, set: o => { S = loadStateFrom(o); route = null; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} refresh(); renderAll(); }, changed: () => { if ($('v-me').classList.contains('on') && !modal.classList.contains('on')) renderMe(); }});
