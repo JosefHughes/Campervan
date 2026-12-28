@@ -7,10 +7,11 @@ const LOW = {off: .012, turn: 30, room: .1, around: [1.2, 3, 6]};
 // What a van is measured in: the setting, sizes by kind of van until it is set (van, camper, home), what a van can be, the limit's name.
 const SIZES = {
   high: {set: 'vHt', by: [2, 2.8, 3.1], min: 1, max: 5, label: 'Height (m)', name: m => `Height limit ${m} m`},
-  wide: {set: 'vWd', by: [1.9, 2.05, 2.3], min: 1.5, max: 2.6, label: 'Width (m)', name: m => `Width limit ${m} m`},
-  long: {set: 'vLen', by: [5, 6, 7], min: 2, max: 15, label: 'Length (m)', name: m => `Length limit ${m} m`},
-  heavy: {set: 'vWt', by: [3, 3.5, 3.5], min: 1, max: 7.5, label: 'Weight (t)', name: m => `Weight limit ${m} t`}};
+  wide: {set: 'vWd', by: [2, 2.05, 2.3], min: 1.5, max: 2.6, label: 'Width (m)', name: m => `Width limit ${m} m`},
+  long: {set: 'vLen', by: [6, 6, 7], min: 2, max: 15, label: 'Length (m)', name: m => `Length limit ${m} m`},
+  heavy: {set: 'vWt', by: [3.5, 3.5, 3.5], min: 1, max: 7.5, label: 'Weight (t)', name: m => `Weight limit ${m} t`}};
 const vanIs = k => S.settings[SIZES[k].set] || SIZES[k].by[Math.max(0, ['van', 'camper', 'home'].indexOf(S.settings.kit?.v || 'camper'))];
+const vanSize = () => `${vanIs('long')} m long, ${vanIs('wide')} m wide, ${vanIs('high')} m high`;
 const vanKey = () => Object.keys(SIZES).map(vanIs).join();
 const ptOf = (c, i) => ({lon: c[i][0], lat: c[i][1]});
 const runKm = c => { const out = [0]; for (let i = 1; i < c.length; i++) out.push(out[i - 1] + hav(ptOf(c, i - 1), ptOf(c, i))); return out; };
@@ -91,11 +92,20 @@ async function wayAround(st, x) {
 }
 
 // ----- the size of the van, and where the limits come from: on both screens -----
-const sizeBox = () => `<h3 style="margin:18px 0 0">Your van</h3><div class="grid2" id="lwVan">${Object.entries(SIZES).map(([k, z]) => `<div><label for="lw-${k}">${z.label}</label><input id="lw-${k}" type="number" inputmode="decimal" step="0.05" value="${S.settings[z.set] || ''}" placeholder="${vanIs(k)}"></div>`).join('')}</div>
+const sizeBox = (title = 'Your van') => `<h3 style="margin:18px 0 0">${title}</h3><div class="grid2" id="lwVan">${Object.entries(SIZES).map(([k, z]) => `<div><label for="lw-${k}">${z.label}</label><input id="lw-${k}" type="number" inputmode="decimal" step="0.05" value="${S.settings[z.set] || ''}" placeholder="${vanIs(k)}"></div>`).join('')}</div>
       <p class="small muted" style="margin:6px 0 0">Measure with roof boxes and air conditioning; we keep 10 cm to spare in height. The weight is the most it may weigh, from its papers.</p>`;
 // Centimetres and kilograms are understood too.
 const onSize = then => $('lwVan').onchange = e => { const z = SIZES[e.target.id.slice(3)], v = +e.target.value, n = v < 100 ? v : v / (z === SIZES.heavy ? 1000 : 100); S.settings[z.set] = n >= z.min && n <= z.max ? n : 0; save(); refresh(); then('#' + e.target.id); };
 const LOWSRC = '<p class="small muted" style="margin:18px 0 0">Limits are from OpenStreetMap, and some are missing. The sign at the road always decides: some weight limits are for lorries only. Google Maps does not know the size of your van.</p>';
+
+// The van on a screen of its own, from the trip form: its kind sets the usual size, and each measure can be set by hand.
+async function openVan() {
+  if (!await need('kit')) return; const kit = {...vanKit()};
+  openSheet(`<h2>Your van</h2><p class="small muted" style="margin:4px 0 0">Every trip goes around roads too low, narrow, short or weak for it, where we know the limit.</p>
+    ${segRow('vnKind', 'Which is closest to yours?', kit.v, Object.entries(VANS).map(([k, [l]]) => [k, l]))}${sizeBox('Its size')}${LOWSRC}`);
+  const again = sel => { const y = sheet.scrollTop; openVan().then(() => { sheet.scrollTop = y; sheet.querySelector(sel)?.focus({preventScroll: true}); }); };
+  bindSeg('vnKind', v => { S.settings.kit = {...kit, v, ...VANS[v][1]}; Object.values(SIZES).forEach(z => { S.settings[z.set] = 0; }); save(); refresh(); }, again); onSize(again);
+}
 
 // ----- Navigate -----
 // Only from where you are (GPS), and only when some limit the van is over lies on or near the straight line there: most drives ask nothing of the

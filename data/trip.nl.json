@@ -355,7 +355,6 @@
 "Measure with roof boxes and air conditioning; we keep # cm to spare in height. The weight is the most it may weigh, from its papers.": "Meet met dakkoffer en airco; in de hoogte houden we # cm speling aan. Het gewicht is het hoogste dat de bus mag wegen, volgens het kentekenbewijs.",
 "Limits are from OpenStreetMap, and some are missing. The sign at the road always decides: some weight limits are for lorries only. Google Maps does not know the size of your van.": "De limieten komen van OpenStreetMap en sommige ontbreken. Het bord langs de weg beslist altijd: sommige gewichtslimieten gelden alleen voor vrachtwagens. Google Maps weet niet hoe groot je bus is.",
 "Limits for a heavier van need signal": "Limieten voor een zwaardere bus hebben bereik nodig",
-"Tap to find a way around": "Tik om een weg eromheen te vinden",
 "Height limit # m": "Hoogtelimiet # m",
 "# km into the day": "na # km op deze dag",
 "# m into the day": "na # m op deze dag",
@@ -474,5 +473,17 @@
 "# days from here": "# dagen vanaf hier",
 "# day from here": "# dag vanaf hier",
 "# days from": "# dagen vanaf",
-"# day from": "# dag vanaf"
+"# day from": "# dag vanaf",
+"We visit them in the order with the least driving.": "We bezoeken ze in de volgorde met de minste rijtijd.",
+"# m long, # m wide, # m high": "# m lang, # m breed, # m hoog",
+"Every trip goes around roads too low, narrow, short or weak for it, where we know the limit.": "Elke reis gaat om wegen heen die te laag, te smal, te krap of te zwak zijn, waar we de grens kennen.",
+"Its size": "De maten",
+"The highlights": "De toppers",
+"Take it slow": "Rustig aan",
+"Other places": "Andere plekken",
+"Choose your trip": "Kies je reis",
+"Days # to #": "Dagen # tot #",
+"The road is checked for a van of": "De weg is nagekeken voor een camper van",
+"Tap to see where": "Tik om te zien waar",
+"1 week": "1 week"
 }

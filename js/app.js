@@ -220,12 +220,12 @@ function openIn(p, m = new Date().getMonth()) {
 const inCut = (c, m) => { const n = new Date(), i = n.getMonth(); return !!c && closedIn(c, ((m ?? i) + 1) * 100 + ((m ?? i) === i ? n.getDate() : 15)); };
 const cutNow = (p, m) => inCut(p.g?._cut, m) || inCut(p.g?._nvdb?.cut, m);
 const closedNow = (p, m) => cutNow(p, m) || openIn(p, m) === 0 && !communityOk(p.k);
-// Vehicle fit: a reason the van won't fit, or '' (unknown limits count as fitting).
+// Vehicle fit: a reason the van won't fit, or '' (unknown limits count as fitting). No size set: the smallest usual van, 2 m high and 6 m long.
 const metres = v => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/.exec(v || ''); return m ? +m[1].replace(',', '.') : 0; };
 function noFit(p) {
   const g = p.g || {}, s = S.settings, h = metres(g.maxheight), l = metres(g.maxlength);
-  if (s.vHt && h && s.vHt > h) return `Too low for your van (max ${h} m)`;
-  if (s.vLen && l && s.vLen > l) return `Too long for your van (max ${l} m)`;
+  if (h && (s.vHt || 2) > h) return `Too low for your van (max ${h} m)`;
+  if (l && (s.vLen || 6) > l) return `Too long for your van (max ${l} m)`;
   if (s.vLen >= 6 && g.motorhome === 'no') return 'No motorhomes allowed';
   return '';
 }

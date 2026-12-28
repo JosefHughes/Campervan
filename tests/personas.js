@@ -75,7 +75,7 @@ const browser = await chromium.launch();
   await tap(page, '#rmore summary'); await tap(page, '#rday [data-v="6"]');
   await tap(page, '#rgo'); await page.locator('.day summary').first().waitFor({ timeout: 15000 }).catch(() => {});
   await snap(page, 'maya', 'trip');
-  const plan = await page.locator('#rout').innerText();
+  const plan = await page.locator('#rout').textContent();
   check(await page.locator('#rout [data-k]').count() >= 5, 'trip to Montpellier has a sleep spot for each night');
   check(/vignette|toll|Crit|LEZ|sticker/i.test(plan), 'trip lists road charges and low-emission zones on the way');
   if (await page.locator('#rahead').count()) { await tap(page, '#rahead'); check(/water|dump|LPG|Fuel/i.test(await sheetText(page)), 'along-route finder lists water, dump and fuel ahead'); await tap(page, '#aBack'); }
