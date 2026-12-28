@@ -355,7 +355,6 @@
 "Measure with roof boxes and air conditioning; we keep # cm to spare in height. The weight is the most it may weigh, from its papers.": "Mesure avec le coffre de toit et la climatisation ; nous gardons # cm de marge en hauteur. Le poids est le maximum autorisé (PTAC), indiqué sur la carte grise.",
 "Limits are from OpenStreetMap, and some are missing. The sign at the road always decides: some weight limits are for lorries only. Google Maps does not know the size of your van.": "Les limites viennent d'OpenStreetMap, et il en manque. Le panneau au bord de la route décide toujours : certaines limites de poids ne visent que les camions. Google Maps ne connaît pas la taille de ton van.",
 "Limits for a heavier van need signal": "Les limites pour un van plus lourd demandent du réseau",
-"Tap to find a way around": "Touche pour trouver un détour",
 "Height limit # m": "Hauteur limitée à # m",
 "# km into the day": "après # km ce jour-là",
 "# m into the day": "après # m ce jour-là",
@@ -474,5 +473,17 @@
 "# days from here": "# jours depuis ici",
 "# day from here": "# jour depuis ici",
 "# days from": "# jours depuis",
-"# day from": "# jour depuis"
+"# day from": "# jour depuis",
+"We visit them in the order with the least driving.": "Nous les visitons dans l'ordre qui demande le moins de route.",
+"# m long, # m wide, # m high": "# m de long, # m de large, # m de haut",
+"Every trip goes around roads too low, narrow, short or weak for it, where we know the limit.": "Chaque voyage contourne les routes trop basses, étroites, courtes ou fragiles pour lui, là où nous connaissons la limite.",
+"Its size": "Ses dimensions",
+"The highlights": "Les incontournables",
+"Take it slow": "En douceur",
+"Other places": "D'autres lieux",
+"Choose your trip": "Choisis ton voyage",
+"Days # to #": "Jours # à #",
+"The road is checked for a van of": "La route est vérifiée pour un van de",
+"Tap to see where": "Touchez pour voir où",
+"1 week": "1 semaine"
 }

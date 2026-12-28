@@ -1,6 +1,6 @@
 // Make a planned trip your own (js/trip.js builds and draws it): swap, add or remove a place, stay longer, skip where you have
 // been, change the order, undo. Each change keeps the rest of the trip as it is and works without signal where it can.
-const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past', 'round', 'sun', 'cast', 'at'];
+const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past', 'round', 'sun', 'cast', 'at', 'via', 'slow', 'alt', 'alts', 'okay'];
 const tripSnap = st => JSON.stringify([TRIP.map(k => st[k] ?? null), S.been || {}]);
 function tripBack(st, snap) { const [v, been] = JSON.parse(snap); TRIP.forEach((k, i) => { if (v[i] === null) delete st[k]; else st[k] = v[i]; }); S.been = been; refresh(); refreshRoute(); }
 // Runs one change: the old plan stays on screen until the new one is ready, at the same scroll position, and comes back if it fails.
@@ -42,12 +42,12 @@ function bindTrip(st) {
   on('tUndo', () => undoTrip(st)); on('tOk', () => { delete st.note; sheet.querySelector('.tnote').remove(); });
   on('tMore', () => tweak(st, () => { st.n = st.len; })); on('tFit', () => tweak(st, () => {}, 'fit')); on('tFill', () => tweak(st, () => {}, 'fill'));
   on('tAdd', () => openAdd(st)); on('tRest', () => openRest(st)); on('tSun', () => tweak(st, () => { st.pick = st.sunny.ids; }));
+  sheet.querySelectorAll('[data-alt]').forEach(b => b.onclick = () => takeAlt(st, b.dataset.alt));
   sheet.querySelectorAll('[data-night]').forEach(b => b.onclick = () => openNights(st, +b.dataset.night));
 }
 // One place of the trip: how long to stay, and everything you may want to do with it.
-const STAYH = [[2, '2 h'], [4, 'Half a day'], [8, '1 day'], [16, '2 days'], [24, '3 days']];
 function openStop(st, id) {
-  const L = sightOf(st, id), i = st.pick.indexOf(id), h = hoursAt(st, id), near = STAYH.reduce((a, x) => Math.abs(x[0] - h) < Math.abs(a[0] - h) ? x : a)[0], stays = STAYH.map(x => x[0] === near ? h < 8 && h !== 4 ? [h, h + ' h'] : [h, x[1]] : x), drop = () => { st.pick = st.pick.filter(x => x !== id); st.must = st.must?.filter(x => x !== id); };
+  const L = sightOf(st, id), i = st.pick.indexOf(id), h = hoursAt(st, id), stays = stayList(h).filter(x => x[0] <= 24 || x[0] === h), drop = () => { st.pick = st.pick.filter(x => x !== id); st.must = st.must?.filter(x => x !== id); };
   const came = dayCame(st, id), out = () => tweak(st, () => { drop(); st.no = [...st.no || [], id]; }, st.pick.length > 1 && !st.sun ? '' : 'new'), move = d => tweak(st, () => { const p = [...st.pick]; [p[i], p[i + d]] = [p[i + d], p[i]]; st.pick = p; });
   drill();
   openSheet(`${shot(L, `{name}${whyOf(id)}`, 'big')}${st.sun ? '' : `<label>Time here</label><div class="seg" id="sStay">${stays.map(([v, l]) => `<button data-v="${v}" class="${v === h ? 'on' : ''}" aria-pressed="${v === h}">${l}</button>`).join('')}</div>`}
@@ -66,7 +66,7 @@ function openStop(st, id) {
 // Places that suit this trip, best first: what they are worth against the driving they add. put(tour, stop) says where one would go.
 async function choices(st, put, most) {
   const [from, end] = tripEnds(st), keep = st.pick.map(id => sightOf(st, id)), mon = new Date(st.start).getMonth() + 1;
-  const pool = [...new Set([...keep, ...tripPool(from, st.n, st.dh, mon, end, st.lf, st.no)])].slice(0, 49); await fetchLegs([from, ...pool, ...end === from ? [] : [end]]); if (!legs) return null;
+  const pool = [...new Set([...keep, ...tripPool(from, st.n, st.dh, mon, end, st.lf, st.no, 49, keep.filter(L => st.must?.includes(L.id)))])].slice(0, 49); await fetchLegs([from, ...pool, ...end === from ? [] : [end]]); if (!legs) return null;
   const tour = keep.map(L => asStop(L, st)), drive = t => tripDays(from, t, st.dh, end)?.reduce((a, d) => a + d.dh, 0), h0 = drive(tour);
   return pool.filter(L => !keep.includes(L)).map(L => { const t = put(tour, asStop(L, st), from, end), ds = t && tripDays(from, t, st.dh, end); return ds && {L, t, dh: drive(t) - h0, n: ds.length, v: asStop(L, st).val - 2 * (drive(t) - h0) - (ds.length > Math.max(st.n, st.len) ? 20 : 0)}; })
     .filter(Boolean).sort((a, b) => (a.dh > most) - (b.dh > most) || b.v - a.v).slice(0, 5);
@@ -86,12 +86,29 @@ function openSwap(st, id) {
 function openAdd(st) {
   drill();
   openSheet(`<h2>Add a place</h2><p class="small muted" style="margin:4px 0 10px">${st.sun ? "A sight, a town or a friend's address. The rest still follows the sun." : "A sight, a town or a friend's address. It goes where it costs the least driving."}</p><input id="aq" placeholder="Search a place" aria-label="Search a place" autocomplete="off"><div class="places" id="ares"></div>${st.sun ? '' : '<h3 style="margin:18px 0 0">Good places for this trip</h3><div id="sList"></div>'}`);
-  geoBox('aq', 'ares', pt => tweak(st, () => {
-    const L = Object.values(C.LM).find(L => L.lat === pt.lat && L.lon === pt.lon), id = L ? L.id : 'o' + uid();
-    if (!L) { st.own = {...st.own, [id]: {id, name: pt.name, lat: pt.lat, lon: pt.lon}}; st.hrs = {...st.hrs, [id]: 4}; }
-    st.no = st.no?.filter(x => x !== id); st.must = [...st.must || [], id]; st.pick = [...st.pick.filter(x => x !== id), id];
-  }, 'add'));
+  geoBox('aq', 'ares', pt => tweak(st, () => { const id = takeStop(st, pt); st.pick = [...st.pick.filter(x => x !== id), id]; }, 'add'));
   if ($('sList')) showChoices(st, $('sList'), (t, x, from, end) => insertBest(from, t, x, st.dh, end), 2); // those within 2 h more driving come first
+}
+// ----- other trips: the same start, days and own places, travelled another way -----
+const ALTS = {top: 'The highlights', slow: 'Take it slow', other: 'Other places'};
+// Works out the two the traveller is not looking at. Each is left out when it would be the same trip again, or next to nothing.
+async function otherTrips(st, tour, pickAs, roads, [from, end]) {
+  const was = legs, ids = t => t.map(x => x.L.id), km = t => [from, ...t.map(x => x.L), end].reduce((a, p, i, ps) => i ? a + (leg(ps[i - 1], p)?.km || 0) : 0, 0), out = [], add = (k, t) => out.push({k, pick: ids(t), km: Math.round(km(t))});
+  add(st.alt ||= 'top', tour);
+  for (const k of Object.keys(ALTS)) {
+    if (k === st.alt) continue; const top = out.find(x => x.k === 'top') || out[0], s = {...st, slow: k === 'slow'}; legs = was;
+    if (k === 'other') { s.no = [...st.no || [], ...top.pick.filter(id => !st.must?.includes(id))]; await roads(s.no); if (!legs) continue; }
+    const {tour: t} = await pickAs(s, false); if (!t?.length || k === 'other' && t.length < top.pick.length / 2 || out.some(x => x.pick.length === t.length && ids(t).every(id => x.pick.includes(id)) && k === 'other')) continue;
+    add(k, t);
+  }
+  legs = was; if (out.length > 1) st.alts = JSON.stringify(Object.keys(ALTS).map(k => out.find(x => x.k === k)).filter(Boolean));
+}
+const altBar = st => !st.alts ? '' : `<div class="alts" id="ralts" role="group" aria-label="Choose your trip">${JSON.parse(st.alts).map(x => { const on = x.k === st.alt, n = (on ? st.pick : x.pick).length; return `<button data-alt="${x.k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><b>${ALTS[x.k]}</b><small><span>${n} ${n === 1 ? 'place' : 'places'}</span><span>${fmt(x.km)} km</span></small></button>`; }).join('')}</div>`;
+// The trip left behind keeps the changes made to it, so going back finds it as it was.
+async function takeAlt(st, k) {
+  if (k === st.alt) return; const top = sheet.scrollTop;
+  await tweak(st, () => { const all = JSON.parse(st.alts), x = all.find(x => x.k === k); Object.assign(all.find(x => x.k === st.alt) || {}, {pick: st.pick}); Object.assign(st, {alts: JSON.stringify(all), alt: k, slow: k === 'slow', pick: x.pick}); }, '', top);
+  if (st.note && st.len <= st.n) { delete st.note; sheet.querySelector('.tnote')?.remove(); }
 }
 // Another night for the same stretch: the next best ones, one tap to take it.
 function openNights(st, i) {

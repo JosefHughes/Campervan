@@ -224,6 +224,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] A planned trip ends its days where a verified night is: it stops earlier or goes up to 100 km off rather than leave a night empty (34 empty nights on 167 Nordic trips before, 2 now), and a fill at a night the plan counts on is always named
 - [x] The list of nights says when a place lies right by a main road, before you open it: nine in ten such rows at the Nordic must-sees kept quiet about it
 - [x] A planned trip is one calm list: the map, then a line a day with its place, night and weather that unfolds on a tap (ten blocks stood before day 1), the wait shows the trip's shape without the form, and from 3 pm a new trip starts tomorrow
+- [x] Long trips your way: your own stops with days at each on every trip (Stockholm, Berlin, Luxembourg in 30 days), three trips to choose from (the highlights, slower, other places), places spread along the whole road, and every trip led around roads too low, narrow, short or weak for the van before it is shown
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

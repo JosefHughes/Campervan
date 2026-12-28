@@ -1019,6 +1019,8 @@ console.log('Driven on without signal');
   // Kept with the trip, on this phone and after a reload of it; Undo brings the straight road back.
   await page.evaluate(async () => { const kept = JSON.parse(JSON.stringify(S.trips[0])); closeSheet(); route = null; S.trips = [kept]; openRoute(); }); check(await says('goes around'), 'opened again, the trip still goes around it');
   await row.click(); await page.locator('[data-undo]').click(); check(await says('one place'), 'Undo takes the straight road again');
+  // A limit known when the trip is planned is gone around before the trip is shown.
+  const auto = await page.evaluate(async () => { delete route.okay; delete route.round; delete route.stuck; closeSheet(); openRoute(); await planDays(route, ''); return [(route.on || []).length, route.stuck.size]; }); check(auto[0] === 1 && await says('goes around'), 'planned again, the trip goes around the low bridge by itself ' + auto);
   // A trip from A to B does the same.
   await trip({ kind: 'ab', to: { name: 'Malmö', lat: 55.6, lon: 13.0 } }); await page.waitForFunction(() => route.low, null, { timeout: 15000 }); await put([[.5, 2.4]]); await row.click(); await page.locator('[data-find]').first().click(); await page.locator('[data-take]').first().click({ timeout: 15000 });
   check(await says('goes around') && await page.evaluate(() => [...sheet.querySelectorAll('[data-go]')].some(a => /waypoints/.test(a.href))) && !page.errors.length, 'a trip from A to B goes around it too ' + page.errors.join(' | '));
@@ -1061,6 +1063,27 @@ console.log('Driven on without signal');
   const form = await page.locator('#aN').waitFor({ timeout: 5000 }).then(() => true, () => false);
   const [ready, km] = await page.evaluate(() => { const c = map.getCenter(); return [mapReady, Math.round(hav({ lat: c.lat, lon: c.lng }, { lat: 59.33, lon: 18.06 }))]; });
   check(form && !ready && km < 20 && !page.errors.length, `a tap on a map still loading places the spot, near the traveller (${km} km) ` + page.errors.join(' | '));
+  await ctx.close();
+}
+
+// A long trip with the traveller's own stop: Stockholm to Luxembourg by way of Berlin in 30 days, and other trips to choose from.
+{ console.log('A long trip with a stop of your own');
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06] }); await page.locator('#modal #oGo').click();
+  await page.evaluate(async () => { closeSheet(); await need('trip'); route = { ...newTrip(), start: '2027-06-01', dated: true, from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, to: { name: 'Luxembourg', lat: 49.61, lon: 6.13 }, oneway: true }; openRoute(); });
+  await page.locator('[data-place=via]').click(); await page.fill('#rq', 'Berlin'); await page.locator('#rres button', { hasText: 'Berlin, Germany' }).click({ timeout: 15000 });
+  await page.locator('[data-stay]').selectOption('24'); await page.fill('#rdays', '30'); await page.locator('#rdays').dispatchEvent('change');
+  await page.locator('#rvan').click(); await page.locator('#vnKind [data-v=van]').click(); await page.waitForFunction(() => $('lw-high')?.placeholder === '2'); await page.locator('#sheet .back:visible').first().click(); await page.locator('#rvan', { hasText: '6 m long, 2 m wide, 2 m high' }).waitFor({ timeout: 5000 });
+  check(await page.locator('#rdays').inputValue() === '30' && await page.locator('[data-stay]').inputValue() === '24' && await overflow(page) <= 0, 'the form takes a stop with its days, 30 days typed in and the size of the van');
+  await page.locator('#rgo').click(); await page.locator('#ralts').waitFor({ timeout: 45000 });
+  const trip = () => page.evaluate(() => { const b = route.pick.findIndex(id => route.own?.[id]), km = id => hav(sightOf(route, id), route.from); return { berlin: b, days: route.drive.plan.filter(d => d.see.some(L => L.id === route.pick[b])).length, n: route.pick.length, len: route.len, south: route.pick.filter(id => sightOf(route, id).lat < 55).length, alt: route.alt, ids: route.pick.join(), lands: document.querySelectorAll('.land').length }; });
+  const top = await trip(); check(top.berlin > 0 && top.days >= 3 && top.n >= 12 && top.len <= 30 && top.south >= 4 && top.lands >= 2, 'the days run past Berlin, three days there, with places all the way ' + JSON.stringify(top));
+  const alts = await page.evaluate(() => JSON.parse(route.alts).map(x => x.k).join()); check(alts === 'top,slow,other' && await overflow(page) <= 0, 'three trips to choose from ' + alts);
+  const go = async k => { await page.locator(`[data-alt=${k}]`).click(); await page.waitForFunction(k => route.alt === k && route.plan && !document.querySelector('.busy') && document.querySelector('[data-alt=' + k + '].on'), k, { timeout: 30000 }); return trip(); };
+  const slow = await go('slow'), other = await go('other'); check(slow.n < top.n && slow.berlin >= 0 && slow.len <= 30, 'taking it slow means fewer places ' + slow.n);
+  check(other.berlin >= 0 && other.len <= 30 && other.ids.split(',').filter(id => top.ids.split(',').includes(id)).length === 1, 'other places share only the traveller\'s own stop ' + other.n);
+  check((await go('top')).ids === top.ids && !await page.locator('.tnote').count(), 'and back to the first one as it was');
+  await page.locator('#redit summary').first().click(); check(await page.locator('[data-stay]').inputValue() === '24', 'the stop is there to change');
+  await page.locator('[data-unvia]').click(); await page.locator('#rgo').click(); await page.waitForFunction(() => route.plan && !Object.keys(route.own || {}).some(id => route.pick.includes(id)) && document.querySelector('.day'), null, { timeout: 45000 }); check(!page.errors.length, 'taken out, the trip is planned without it ' + page.errors.join(' | '));
   await ctx.close();
 }
 
