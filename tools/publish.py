@@ -17,7 +17,7 @@ What a published place says about others must be verified as well: the toilet ne
 playgrounds (_scenic, _kid), known from one source only, stay in base/.
 Writes data/t, data/index.json, data/sleep.json, data/ov.json and data/ov/. tools/clean_places.py calls it last; --check fails when data/ is not what base/ gives.
 Usage: python3 tools/publish.py [--check | --selftest]"""
-import collections, datetime, glob, json, math, os, sys
+import collections, datetime, glob, json, math, os, re, sys
 from toilets import near_toilet
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,6 +25,9 @@ BASE, DATA = os.path.join(ROOT, 'base/t'), os.path.join(ROOT, 'data')
 SLEEP, IMPORT, HIDE = ('camp', 'mh', 'rest'), 20, ('_scenic', '_kid', '_osm', '_site', '_wc')
 YEAR, KINDS = 365, ('map', 'site', 'town', 'reg', 'road', 'person')
 pack = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+# Named for the huts, yurts or cottages it lets, and nothing on the map says a van or tent may stay: real, but not a night for a traveller. A town's list of places for vans settles it.
+HUTS = re.compile(r"\b(yurts?|lodges?|glamping|pods|tree ?houses?|cabins?|bungalows?|chalets?|holiday homes?|cottages?|huts|tipis?|gîtes?|cabanes?|hytter|stugby|ferienwohnung(en)?|ferienhaus|ferienhäuser|apartments?)\b", re.I)
+VANS = re.compile(r"c[aà]mping|campsite|campground|caravan|touring|motorhome|kamp|kemp|\bcamp\b|\bcl\b|stellpl|ställpl|bobil|\baire|camper|zelt|husbil|(?<!home )park\b", re.I)
 tags = lambda r: r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
 checked = lambda g: max(g.get('check_date') or '', g.get('survey:date') or '')
 
@@ -45,6 +48,9 @@ def sources(r, today, imported=()):
     return out
 
 
+def huts(r): return bool(HUTS.search(r[3] or '')) and not VANS.search(r[3]) and not any(tags(r).get(k) in ('yes', 'designated') for k in ('caravans', 'motorhome', 'tents'))
+
+
 def verified(by): return len(by) >= 2 or 'person' in by
 
 
@@ -58,6 +64,8 @@ def publish(tiles, today):
             by = sources(r, today, imported)
             if r[0] == 'dump' and 'at' in tags(r): continue   # a campsite's own emptying point stands or falls with the campsite
             if not verified(by): continue
+            if r[0] in ('camp', 'mh') and 'town' not in by and huts(r): continue
+            if r[0] == 'view' and re.search(r'\b20\d\d\b', r[3] or ''): continue   # an event's or award's page, not a viewpoint's
             at.add((r[1], r[2])); g = {k: v for k, v in tags(r).items() if k not in HIDE}
             g['_ok'] = {'by': [k for k in KINDS if k in by], 't': max(by.values())}
             keep.append([*r[:4], g, *(r[5:] or ['osm'])])
@@ -100,6 +108,7 @@ def count(tiles, shown):
 
 
 def selftest():
+    assert huts(['camp', 0, 0, 'Dartmoor Yurt Holidays', {}]) and huts(['mh', 0, 0, 'Flamborough Holiday Homes', {}]) and not huts(['camp', 0, 0, 'Camping & Bungalows Alpha', {}]) and not huts(['camp', 0, 0, 'Hill Lodge', {'tents': 'yes'}]) and not huts(['camp', 0, 0, 'Kemp pod Císařem', {}])
     today = datetime.date(2026, 12, 28); by = lambda g, src='osm', t='camp': sources([t, 18, 60, 'X', g, src], today); ok = lambda *a: verified(by(*a))
     assert not ok({}) and not ok({}, 'ov') and not ok({'_site': '2026-12-24'}, 'ov') and not ok({'website': 'https://x.se'})
     assert ok({'_site': '2026-12-24'}) and ok({'_site': '2026-12-24', '_osm': '2024-01-01'}, 'ov') and not ok({'_site': '2025-11-24'}) and not ok({'_site': '2026-12-24', '_gone': '2026-12-25'})
