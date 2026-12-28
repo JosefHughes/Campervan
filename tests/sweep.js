@@ -94,7 +94,7 @@ async function screens(page) {
     ['a place of the trip', async () => { await dayOne(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').waitFor(); }],
     ['swap a place', async () => { await dayOne(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').click(); await page.locator('[data-opt]').first().waitFor({ timeout: 15000 }); }],
     ['trip changed', async () => { await dayOne(); await page.locator('[data-stop]').first().click(); await page.locator('#sOut').click(); await page.waitForFunction(() => document.querySelector('#tUndo') && !document.querySelector('.busy'), null, { timeout: 15000 }); }],
-    ['other nights', async () => { await dayOne(); await page.locator('[data-night]').first().click(); await page.locator('[data-take]').first().waitFor(); }],
+    ['other nights', async () => { await tripDays(); await page.evaluate(() => need('edit')); const i = await page.evaluate(() => route.nightAt.findIndex(pt => pt && nightsNear(pt, new Date(route.start).getMonth()).length > 1)); await page.evaluate(i => { const b = document.querySelector(`[data-night="${i}"]`); b.closest('details').open = true; b.click(); }, i); await page.locator('[data-take]').first().waitFor(); }],
     // Places you have been to: the collection, a place with its question after a night close by, a planned trip with a place seen since, home again.
     ['my places', async () => { await me(); await page.locator('#meOut [data-places]').click(); await page.locator('.tick').first().waitFor(); await page.waitForTimeout(500); }],
     ['a place seen', async () => { await nearSiljan(); await page.evaluate(() => openLandmark('siljan')); await page.locator('[data-ask]').waitFor(); await page.waitForTimeout(500); }],
