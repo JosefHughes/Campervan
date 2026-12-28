@@ -3,6 +3,11 @@
 const ROADS = {s: 53, w: 3, n: 72, e: 35, up: 200, across: 100, reach: 110, unit: .05, most: 250}; // reach: km around you that are read. unit: km. most: km by road, beyond it there is no way worth naming
 const roadCells = new Map(); // 'la_lo' -> the load in flight, its bits once here
 const hasRoads = (la, lo) => la >= ROADS.s && la < ROADS.n && lo >= ROADS.w && lo < ROADS.e;
+// The degrees with places within km of c, nearest first. A degree of longitude is 40 km in Lofoten and 90 in Provence, so never a fixed number of them.
+function areasIn(c, km) {
+  const kx = 111.2 * Math.cos(c.lat * rad), off = (x, a) => Math.max(0, a - x, x - a - 1);
+  return Object.keys(tileIndex).map(id => { const [a, o] = id.split('_').map(Number); return [id, Math.hypot(off(c.lat, a) * 111.2, off(c.lon, o) * kx)]; }).filter(x => x[1] <= km).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+}
 // The degrees within km of c that have places, so also a file of roads. null: some lie outside the part of Europe we have.
 function roadIds(c, km = ROADS.reach) {
   const d = km / 111.2, e = d / Math.cos(c.lat * rad), out = [];
@@ -12,9 +17,9 @@ function roadIds(c, km = ROADS.reach) {
 const loadCell = id => roadCells.get(id) || roadCells.set(id, fetch(`data/road/${id}.json`).then(r => r.ok ? r.json() : Promise.reject()).then(t => { const b = Uint8Array.from(atob(t), c => c.charCodeAt(0)); roadCells.set(id, b); return b; }).catch(() => { roadCells.delete(id); })).get(id);
 const loadRoads = c => Promise.all((roadIds(c) || []).map(loadCell));
 // Walks the roads from c. Answers for a place: about how many km by road, or Infinity when no road leads there within ROADS.most km. null when the roads here are not known.
-// With line, the points of a road near c: how far a place lies off that road, driving.
+// With line, the points of a road near c: how far a place lies off that road, driving, up to most km.
 // Checked against the whole road network at 142 Nordic sights and 5,600 places: 19 in 20 are within a fifth of the real distance.
-function roadsFrom(c, line) {
+function roadsFrom(c, line, most = line ? 40 : ROADS.most) {
   const ids = roadIds(c); if (!ids?.length || !ids.every(id => roadCells.get(id)?.length)) return null;
   const {up, across, unit} = ROADS, at = ids.map(id => id.split('_').map(Number)), s = Math.min(...at.map(a => a[0])), w = Math.min(...at.map(a => a[1])), H = (Math.max(...at.map(a => a[0])) - s + 1) * up, W = (Math.max(...at.map(a => a[1])) - w + 1) * across;
   const east = new Uint8Array(H * W), north = new Uint8Array(H * W);
@@ -25,7 +30,7 @@ function roadsFrom(c, line) {
   const far = new Uint16Array(H * W).fill(65535), todo = [line ? [...new Set(line.flatMap(p => near(p, 1)))] : near(c)]; if (!todo[0].length) return null;
   todo[0].forEach(k => { far[k] = 0; });
   // Nearest first: todo[n] holds the squares n units away.
-  for (let n = 0; n < Math.min(todo.length, (line ? 40 : ROADS.most) * 1.1 / unit); n++) for (const k of todo[n] || []) if (far[k] === n) {
+  for (let n = 0; n < Math.min(todo.length, most * 1.1 / unit); n++) for (const k of todo[n] || []) if (far[k] === n) {
     const go = (j, d) => { if (n + d < far[j]) { far[j] = n + d; (todo[n + d] ||= []).push(j); } };
     if (east[k]) go(k + 1, dx); if (k % W && east[k - 1]) go(k - 1, dx); if (north[k] && k + W < H * W) go(k + W, dy); if (k >= W && north[k - W]) go(k - W, dy);
   }

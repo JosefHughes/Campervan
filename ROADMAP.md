@@ -221,6 +221,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Every Nordic must-see stands where a van arrives at the thing itself: all 147 were compared with outside sources, 12 were 1 to 26 km off (Den Gamle By, Santa's village, Fårö's sea stacks), now none, and a test holds the checked points (tools/sights.json)
 - [x] No place says a night is likely when all that vouches for it is a dead website: all 45 were looked up, 20 live on under a new address or a tourist board's page, 11 are gone, 4 were copies, 10 now say nobody confirms them (`tools/clean_places.py`), and the warning stands above Navigate
 - [x] Water, toilets, fuel, views and saunas show on the map from any distance once Sleep is off (they only appeared close up, so the map looked empty), and turning one on beside Sleep says to zoom in
+- [x] A planned trip ends its days where a verified night is: it stops earlier or goes up to 100 km off rather than leave a night empty (34 empty nights on 167 Nordic trips before, 2 now), and a fill at a night the plan counts on is always named
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

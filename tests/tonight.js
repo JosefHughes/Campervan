@@ -193,7 +193,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     const o = { ways: on.length, far: on.map(i => n[i] ? Math.round(off(n[i])) : 99), same: String(st.stops) === String(was), said: on.map(i => said[i]), names: on.map(i => n[i]?.n) }; [fetchLegs, fetchRoute, ferriesOn] = kept; legs = route = null; S.trips = []; save(); return o;
   });
   check(way.ways >= 2 && Math.max(...way.far) <= 12 && way.same && way.said.every(x => /\d k?m off the road$/.test(x)), 'nights on the way from Göteborg to Grenen lie by the road, not on Anholt, and hold without signal: ' + JSON.stringify(way));
-  // A trip from A to B (issue #334) weighs its nights by road too. Five real roads (tests/ways.json, shortest ways over data/road): every best night in January and July
+  // A trip from A to B (issue #334) weighs its nights by road too. Six real roads (tests/ways.json, shortest ways over data/road): every best night in January and July
   // can be driven to without a long way round, takes a van and is open, and the way ends with a night. Amlesanden lies 9 km from the road across the Sognefjord and 84 km by road.
   const to = await page.evaluate(async ways => {
     const kept = [fetchRoute, ferriesOn, Date.prototype.getMonth], o = { nights: 0, bad: [] }; ferriesOn = async () => []; Date.prototype.getMonth = realMonth;
@@ -209,7 +209,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     }
     [fetchRoute, ferriesOn, Date.prototype.getMonth] = kept; route = null; S.trips = []; save(); return o;
   }, require('./ways.json'));
-  check(to.nights >= 20 && !to.bad.length, `all ${to.nights} best nights on five ways from A to B can be driven to, are open and take a van: ` + (to.bad.join('; ') || 'yes'));
+  check(to.nights >= 20 && !to.bad.length, `all ${to.nights} best nights on six ways from A to B can be driven to, are open and take a van: ` + (to.bad.join('; ') || 'yes'));
   // Real road distances: Öland has a bridge, Lysebotn to Preikestolen goes round the fjord, and Visby has no road from the mainland.
   const ways = await page.evaluate(async () => { const o = []; for (const [a, b, c, d] of [[56.6634, 16.3568, 56.6789, 16.4757], [59.0553, 6.6469, 58.9913, 6.1363], [57.7605, 16.6383, 57.6348, 18.2948], [59.33, 18.06, 59.86, 17.64]]) { const at = { lat: a, lon: b }; await loadRoads(at); o.push(roadsFrom(at)({ lat: c, lon: d })); } return o.map(k => k === null ? 'unknown' : Math.round(k)); });
   check(ways[0] < 20 && ways[1] > 90 && ways[2] === Infinity && ways[3] > 62 && ways[3] < 90, 'by road: Kalmar to Färjestaden, Lysebotn to Preikestolen, Västervik to Visby, Stockholm to Uppsala: ' + ways);
@@ -226,6 +226,17 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     await openTonight({ lat: 48, lon: -30 }); o.sea = /No verified place here yet/.test(sheet.textContent); openPoi([...POI.values()].find(p => p.t === 'camp').k); o.says = sheet.querySelector('h2 ~ p.small[style*=good]')?.textContent; return o;
   }, Object.entries(TOWNS));
   check(!seen.bad.length && seen.n > 1000 && seen.sea && /^Verified · .+/.test(seen.says), `only verified places are shown (${seen.n} loaded), a place says who verified it (${seen.says}), an empty list says why; none within 150 km of: ${seen.empty.join(', ') || 'no town'} ` + seen.bad.slice(0, 5));
+  // A trip never ends a day with nowhere to sleep (issue #357): verified places lie far apart, so a day may stop earlier or go up to 100 km off. Through Lapland and from Paris to Berlin, and at Pallas, 49 km from the nearest campsite open in winter.
+  const trips = await pg.evaluate(async lapland => {
+    await need('trip'); const o = { nights: 0, bad: [] }, kept = [fetchRoute, ferriesOn], paris = [[48.86, 2.35], [49.25, 4.03], [49.12, 6.18], [49.23, 7], [50.11, 8.68], [50.98, 11.03], [51.34, 12.37], [52.52, 13.4]]; ferriesOn = async () => [];
+    for (const [name, km, line] of [['Lapland', lapland.km, lapland.line], ['Paris', 1080, paris]]) for (const start of ['2027-01-05', '2027-07-05']) {
+      const coords = line.slice(1).flatMap(([a, b], i) => { const [c, d] = line[i], n = Math.ceil(hav({ lat: c, lon: d }, { lat: a, lon: b })); return Array.from({ length: n }, (_, k) => [d + (b - d) * k / n, c + (a - c) * k / n]); }), end = ([lat, lon]) => ({ lat, lon, name: 'A' });
+      fetchRoute = async () => ({ coords, km, hours: km / 65, exact: true }); const st = { ...newTrip(), kind: 'to', dh: 4, start, from: end(line[0]), to: end(line.at(-1)) }; route = st; openRoute(); await planRoute(st);
+      [...document.querySelectorAll('#rout .day')].slice(0, -1).forEach((day, i) => { day.querySelector('.night') ? o.nights++ : o.bad.push(`${name} ${start}, night ${i + 1}`); });
+    }
+    const pallas = C.LM.pallas; await nightLoad(pallas, 0); const p = nightsNear(pallas, 0)[0]; o.pallas = p ? Math.round(hav(pallas, p)) : 'none'; [fetchRoute, ferriesOn] = kept; route = null; S.trips = []; save(); return o;
+  }, require('./ways.json')['Luleå-Tromsø']);
+  check(trips.nights >= 12 && !trips.bad.length && trips.pallas <= 100, `every one of ${trips.nights} nights on trips through Lapland and from Paris to Berlin has a verified place, and Pallas has one at ${trips.pallas} km: ` + (trips.bad.join('; ') || 'yes'));
   // Another traveller's spot waits for a second one; your own is there at once and says that only you see it.
   const added = await pg.evaluate(() => {
     const c = (k, by, lat) => COMM.spots.set(k, { k, t: 'camp', lat, lon: 18, n: k, g: {}, src: 'community', by, q: 0 }), has = k => userPois().some(p => p.k === k), o = [];

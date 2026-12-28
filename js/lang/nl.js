@@ -450,7 +450,8 @@ StillI18n({
     "# m away": "# m verderop",
     "# km from this place": "# km van deze plek",
     "# m from this place": "# m van deze plek",
-    "No sleep spot within 40 km on our map yet. Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Nog geen slaapplek binnen 40 km op onze kaart. Rustplaatsen mogen in Noorwegen, Zweden en Finland tenzij anders aangegeven.",
+    "No sleep spot within # km on our map yet.": "Nog geen slaapplek binnen # km op onze kaart.",
+    "Lay-bys are fine in Norway, Sweden and Finland unless signed.": "Rustplaatsen mogen in Noorwegen, Zweden en Finland tenzij anders aangegeven.",
     "# places": "# plekken",
     "Chosen for what you love and the season.": "Gekozen op wat je mooi vindt en het seizoen.",
     "Chosen for the season.": "Gekozen op het seizoen.",
@@ -681,7 +682,6 @@ StillI18n({
     "night #°": "nacht #°",
     "gusts # m/s": "windstoten # m/s",
     "sunset": "zonsondergang",
-    "No sleep spot found near this stretch. Add one when you find it.": "Geen slaapplek gevonden op dit stuk. Voeg er een toe als je er een vindt.",
     // road charges on the trip plan
     "Low-emission zones (ZFE) in Paris, Lyon, Grenoble, Strasbourg and other cities need a Crit'Air sticker. Order it only from the official site, it takes days to arrive. Many motorways are tolled, pay at the booth.": "Milieuzones (ZFE) in Parijs, Lyon, Grenoble, Straatsburg en andere steden vereisen een Crit'Air-vignet. Bestel het alleen op de officiële site, het duurt dagen voor het er is. Veel snelwegen hebben tol, betaal bij het tolhuisje.",
     "Brussels, Antwerp and Ghent have low-emission zones. Foreign vehicles must register for free before driving in.": "Brussel, Antwerpen en Gent hebben lage-emissiezones. Buitenlandse voertuigen moeten zich gratis registreren voor ze erin rijden.",
