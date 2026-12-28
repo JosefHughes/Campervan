@@ -1,6 +1,6 @@
 // The one place put first tonight is one we have evidence for. Opens "Sleep spots near me" in 16 towns on the real data, offline,
-// and fails when the pick lies across water or a border, or when nobody checked it although a checked place is within 15 km more.
-// Prints the share by tier. Run: python3 tests/serve.py & node tests/tonight.js
+// and fails when the pick lies across water or a border. The answers are checked on every place we know of (tests/known.js), since a hidden one is
+// published the day it is verified; the last part opens the published ones, as a traveller does. Run: python3 tests/serve.py & node tests/tonight.js
 const { chromium, devices } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const TOWNS = { Mora: [61.005, 14.54], Östersund: [63.18, 14.64], Jokkmokk: [66.61, 19.83], Kiruna: [67.86, 20.23], Sundsvall: [62.39, 17.31], Karlstad: [59.38, 13.5], Göteborg: [57.7, 11.97], Malmö: [55.6, 13], Visby: [57.63, 18.3], Vestby: [59.6, 10.75], Harderwijk: [52.34, 5.62], Mattsee: [47.97, 13.1], Vigevano: [45.32, 8.86], Tavira: [37.13, -7.65], Faro: [37.02, -7.93], Lagos: [37.1, -8.67] };
@@ -9,19 +9,19 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
 
 (async () => {
   const browser = await chromium.launch(), ctx = await browser.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 1, locale: 'en-GB' });
-  await ctx.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort());
-  const page = await ctx.newPage(), tiers = {}; let shut = 0; page.on('pageerror', e => check(false, e.message));
+  await ctx.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort()); await require('./known.js')(ctx);
+  const page = await ctx.newPage(); let shut = 0; page.on('pageerror', e => check(false, e.message));
   await page.goto(BASE); await page.waitForSelector('#modal.on'); await page.evaluate(() => need('tonight'));
   await page.evaluate(() => { window.realMonth = Date.prototype.getMonth; Date.prototype.getMonth = () => 0; }); // January, when a wrong answer is a closed gate
   for (const [town, [lat, lon]] of Object.entries(TOWNS)) {
     const r = await page.evaluate(async at => {
       const t0 = performance.now(); await openTonight(at); const ms = Math.round(performance.now() - t0);
-      const p = getPoi(document.querySelector('#pick .pk').dataset.k), d = hav(at, p), home = countryAt(at.lat, at.lon), tier = tierOf(p)[0];
-      const over = overWater(at, 80), road = roadsFrom(at), wet = q => road ? roundabout(hav(at, q), road(q)) : over(q), near = [...POI.values()].filter(q => C.TYPES[q.t]?.group === 'sleep' && hav(at, q) <= Math.min(80, d + 15) && tierOf(q)[0] !== 'unchecked' && openIn(q) !== -1 && mayStay(q) && countryAt(q.lat, q.lon) === home && !wet(q));
-      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), tier, land: countryAt(p.lat, p.lon), home, wet: wet(p), better: near.map(q => q.n).slice(0, 3), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && over(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), open: openIn(p), may: mayStay(p), says: document.querySelector('#pkRaw')?.textContent || '', strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
+      const p = getPoi(document.querySelector('#pick .pk').dataset.k), d = hav(at, p), home = countryAt(at.lat, at.lon);
+      const over = overWater(at, 80), road = roadsFrom(at), wet = q => road ? roundabout(hav(at, q), road(q)) : over(q);
+      return { ms, name: p.n || 'unnamed', t: p.t, km: Math.round(d), land: countryAt(p.lat, p.lon), home, wet: wet(p), second: (q => hav(at, q) > 15 && countryAt(q.lat, q.lon) !== home && over(q))(getPoi(document.querySelector('#sheet .list [data-k]').dataset.k)), open: openIn(p), may: mayStay(p), says: document.querySelector('#pkRaw')?.textContent || '', strip: [...document.querySelectorAll('.strip small')].map(e => / m /.test(e.textContent) ? 0 : parseInt(e.textContent)), far: /Worth a longer drive/.test(sheet.textContent) };
     }, { lat, lon });
-    tiers[r.tier] = (tiers[r.tier] || 0) + 1; const raw = r.tier === 'unchecked'; if (r.open === -1) shut++;
-    check(r.land === r.home && !r.wet && !r.second && !(raw && r.better.length) && r.open !== 0 && (!r.may || r.open === -1) === !!r.says && (r.open === -1) === /closed for winter/.test(r.says), `${town}: ${r.name} (${r.t}), ${r.km} km, ${r.tier}` + (r.says ? ', and the card says: ' + r.says : '') + (r.better.length && raw ? '; checked and near: ' + r.better : ''));
+    if (r.open === -1) shut++;
+    check(r.land === r.home && !r.wet && !r.second && r.open !== 0 && (!r.may || r.open === -1) === !!r.says && (r.open === -1) === /closed for winter/.test(r.says), `${town}: ${r.name} (${r.t}), ${r.km} km` + (r.says ? ', and the card says: ' + r.says : ''));
     if (process.env.V) console.log(JSON.stringify(r));
     check(r.strip.every((k, i) => (r.far ? k <= 250 : k <= 100) && (!i || k >= r.strip[i - 1])), `${town}: beautiful places ${r.far ? 'worth a longer drive' : 'near here'}: ${r.strip.join(', ') || 'none'} km`);
   }
@@ -53,12 +53,12 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     await loadAround(58.6961, 13.111, 1); return [...o, [...POI.values()].some(p => /^Naven/.test(p.n))];
   });
   check(lake.join() === 'Naturum Tåkern,yes,no,Naturum Tåkern,yes,no,false', 'Tåkern offers its free night with toilets first, summer and winter, and Naven is gone: ' + lake);
-  // The motorhome place in Jørpeland, which the map lacked (issue #313), comes first by Preikestolen in winter; Bodø's stands at the harbour once, with its price.
+  // The motorhome place in Jørpeland, which the map lacked (issue #313), is offered by Preikestolen in winter, after the free rest area the road authority keeps open; Bodø's stands at the harbour once, with its price.
   const nor = await page.evaluate(async () => {
-    Date.prototype.getMonth = () => 0; await openTonight({ lat: 58.9865, lon: 6.19 }); const p = getPoi(document.querySelector('#pick .pk').dataset.k), at = { lat: 67.2946, lon: 14.4073 };
+    Date.prototype.getMonth = () => 0; await openTonight({ lat: 58.9865, lon: 6.19 }); const ps = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].slice(0, 6).map(b => getPoi(b.dataset.k)), p = ps.find(p => p.t === 'mh'), at = { lat: 67.2946, lon: 14.4073 };
     await loadAround(at.lat, at.lon, 1); return [p.n, p.g.toilets, ...[...POI.values()].filter(q => (q.t === 'mh' || q.t === 'camp') && hav(q, at) < .5).map(q => q.n + ' ' + feeInfo(q)[2]?.[0])];
   });
-  check(nor.join() === 'Jørpelandsvågen Bobilparkering,yes,Bodø Bobilparkering 220–290 NOK', 'a motorhome place with toilets first by Preikestolen in winter, and Bodø once, at its harbour: ' + nor);
+  check(nor.join() === 'Jørpelandsvågen Bobilparkering,yes,Bodø Bobilparkering 220–290 NOK', 'a motorhome place with toilets among the first by Preikestolen in winter, and Bodø once, at its harbour: ' + nor);
   // Places can be compared (issue #314): every row says whether a van may stay in the words of the place's own page, or that it is shut (issue #321), and shows, in one order, all that the place's own page says is there, its price where the page has one,
   // no name is cut, and what could spoil the night is never left out for lack of room. The best bet says the signs in words.
   const rows = await page.evaluate(async () => {
@@ -100,7 +100,6 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     return [row('Frösö Camping')[0], row('Fjällbacka Camping')[0], row('Fjällbacka Camping')[2].join(' '), row('Ängskärs HavsCamping')[0], row('Lomma Camping')[0], row('Byske Camping')[0], row('Byske Ställplats')[0], ...[/^Ågård.*Lantgårdscamping/i, /^Rösjöbaden/, /^KustCamp Ekön/].map(n => P.filter(p => n.test(p.n)).length)].join('; ');
   });
   check(/^Open all year; Likely closed in January. Usually open April to September; Listed by SCR Svensk Camping, December 2026; Open all year; Likely closed in January. Usually open April to September; Likely closed in January. Usually open May to September; Open all year; 1; 1; 0$/.test(seasons), 'a campsite says when it is open and who says so, and Ågård and Rösjöbaden are listed once, Byske\'s campsite closes but its motorhome pitches do not, and Ekön, closed down, is gone: ' + seasons);
-  console.log('Best bet by tier in ' + Object.keys(TOWNS).length + ' towns: ' + JSON.stringify(tiers));
   check(shut <= 1, `in January ${shut} of ${Object.keys(TOWNS).length} best bets are campsites that may be closed for winter`);
   // At every sight in Sweden, Norway, Denmark and Finland, in July, October and December: the best bet is open, on the same land and meant for a night,
   // or the card says nobody confirmed it. At the Swedish ones no campsite takes two of the first three places (two within 600 m with the same website).
@@ -116,7 +115,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
       if (!road || roundabout(hav(L, p), by(p))) round.push(`${L.name} in month ${m + 1}: ${p.n || p.k}, ${road ? Math.round(by(p)) : '?'} km by road`);
       f.forEach(q => { if (road && roundabout(hav(L, q), by(q)) !== /km by road|only by ferry/.test(says.find(b => b.dataset.k === q.k).textContent)) round.push(`${L.name}: ${q.n || q.k} does not say how far it is by road`); });
       // A nearer place that says it takes vans (and what it costs, if the farther one does), quiet enough and open, is never passed over for one we only think likely (issue #344).
-      if (!vanSaid(p)) for (const q of says.slice(0, 20).map(b => getPoi(b.dataset.k))) if (vanSaid(q) && (priced(q) || !priced(p)) && mayStay(q) && tierOf(q)[0] !== 'unchecked' && noiseOf(q)?.lvl !== 2 && (openIn(q) === 1 || q.t === 'mh' && openIn(q) === null) && Math.max(hav(L, q), by(q) / 1.4) < Math.max(hav(L, p), by(p) / 1.4) && countryAt(q.lat, q.lon) === land && !roundabout(hav(L, q), by(q))) { passed.push(`${L.name} in month ${m + 1}: ${p.n} before ${q.n}`); break; }
+      if (!vanSaid(p)) for (const q of says.slice(0, 20).map(b => getPoi(b.dataset.k))) if (vanSaid(q) && (priced(q) || !priced(p)) && mayStay(q) && noiseOf(q)?.lvl !== 2 && (openIn(q) === 1 || q.t === 'mh' && openIn(q) === null) && Math.max(hav(L, q), by(q) / 1.4) < Math.max(hav(L, p), by(p) / 1.4) && countryAt(q.lat, q.lon) === land && !roundabout(hav(L, q), by(q))) { passed.push(`${L.name} in month ${m + 1}: ${p.n} before ${q.n}`); break; }
       // The night a trip takes at the sight: there is one, a van may stay, and the road there is no long way round.
       await nightLoad(L); const t = nightsNear(L, m)[0]; if (!(C.WINTER[L.id] && closedIn(C.WINTER[L.id], m + 1)) && (!t || !mayStay(t) || roundabout(hav(L, t), by(t)))) trip.push(`${L.name} in month ${m + 1}: ${t ? `${t.n || t.k}, ${Math.round(by(t))} km by road` : 'none'}`);
       if (land === 'Sweden') f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) twice.push(`${L.name}: ${p.n} and ${q.n}`); }));
@@ -214,5 +213,26 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // Real road distances: Öland has a bridge, Lysebotn to Preikestolen goes round the fjord, and Visby has no road from the mainland.
   const ways = await page.evaluate(async () => { const o = []; for (const [a, b, c, d] of [[56.6634, 16.3568, 56.6789, 16.4757], [59.0553, 6.6469, 58.9913, 6.1363], [57.7605, 16.6383, 57.6348, 18.2948], [59.33, 18.06, 59.86, 17.64]]) { const at = { lat: a, lon: b }; await loadRoads(at); o.push(roadsFrom(at)({ lat: c, lon: d })); } return o.map(k => k === null ? 'unknown' : Math.round(k)); });
   check(ways[0] < 20 && ways[1] > 90 && ways[2] === Infinity && ways[3] > 62 && ways[3] < 90, 'by road: Kalmar to Färjestaden, Lysebotn to Preikestolen, Västervik to Visby, Stockholm to Uppsala: ' + ways);
+  // What a traveller sees today: only verified places, in the list, on the map, in "Asked to move?" and on a trip; where none is within 150 km the list says why.
+  const open = await browser.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 1, locale: 'en-GB' }); await open.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort());
+  const pg = await open.newPage(); pg.on('pageerror', e => check(false, e.message)); await pg.goto(BASE); await pg.waitForSelector('#modal.on');
+  const seen = await pg.evaluate(async at => {
+    await need('tonight'); await need('move'); const o = { empty: [], bad: [], moved: 0 }, sure = p => tierOf(p)[0] === 'verified' && p.g._ok;
+    for (const [n, [lat, lon]] of at) {
+      await openTonight({ lat, lon }); const ps = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => getPoi(b.dataset.k)); if (!ps.length) { o.empty.push(n); if (!/two sources agree on it, or someone was there/.test(sheet.textContent)) o.bad.push(n + ' does not say why it is empty'); }
+      o.bad.push(...ps.filter(p => !sure(p)).map(p => p.k));
+    }
+    o.bad.push(...[...POI.values()].filter(p => !sure(p) && !p.g.at).map(p => p.k)); o.n = POI.size;
+    await openTonight({ lat: 48, lon: -30 }); o.sea = /No verified place here yet/.test(sheet.textContent); openPoi([...POI.values()].find(p => p.t === 'camp').k); o.says = sheet.querySelector('h2 ~ p.small[style*=good]')?.textContent; return o;
+  }, Object.entries(TOWNS));
+  check(!seen.bad.length && seen.n > 1000 && seen.sea && /^Verified · .+/.test(seen.says), `only verified places are shown (${seen.n} loaded), a place says who verified it (${seen.says}), an empty list says why; none within 150 km of: ${seen.empty.join(', ') || 'no town'} ` + seen.bad.slice(0, 5));
+  // Another traveller's spot waits for a second one; your own is there at once and says that only you see it.
+  const added = await pg.evaluate(() => {
+    const c = (k, by, lat) => COMM.spots.set(k, { k, t: 'camp', lat, lon: 18, n: k, g: {}, src: 'community', by, q: 0 }), has = k => userPois().some(p => p.k === k), o = [];
+    c('one', 'a', 60); o.push(has('one')); c('again', 'a', 60.0005); o.push(has('one')); COMM.reports.set('one', [{ id: 'r', device: 'a', created_at: new Date().toISOString() }]); o.push(has('one')); c('two', 'b', 60.001); o.push(has('one'), has('two')); COMM.spots.clear(); COMM.reports.clear();
+    c('one', 'a', 60); COMM.reports.set('one', [{ id: 'r', device: 'b', created_at: new Date().toISOString() }]); o.push(has('one')); COMM.spots.clear(); COMM.reports.clear();
+    S.added.push({ k: 'x', t: 'camp', lat: 60, lon: 18, n: 'Mine', g: {} }); openPoi('x'); o.push(/Not verified yet: only you see it/.test(sheet.textContent)); S.added = []; return o.join();
+  });
+  check(added === 'false,false,false,true,true,true,true', 'a spot another traveller added shows once a second one agrees, your own at once: ' + added);
   await browser.close(); console.log(failed ? `${failed} failed` : 'All good'); process.exit(failed ? 1 : 0);
 })();

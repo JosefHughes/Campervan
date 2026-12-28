@@ -35,11 +35,19 @@ execFileSync('python3', [path.join(T, 'tools/toilets.py')], {stdio: 'ignore'});
 const wct = JSON.parse(fs.readFileSync(path.join(T, 'base/t/59_18.json'))), wcd = wct.filter(r => r[0] === 'rest').map(r => r[4]._wc), wcc = n => wct.find(r => r[3] === n)[4]._wc;
 ok(wcd.includes(60) && wcd.includes(undefined), 'a rest area 60 m from a public toilet is marked, one without stays unmarked');
 ok(wcc('Mapped camp') === 60 && wcc('Overture camp') === undefined, 'a campsite is marked too, but never for a private toilet');
+// The pages show only what two sources or a visit vouch for, and say which (tools/publish.py).
+const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
+fs.writeFileSync(path.join(T, 'data/index.json'), '{}');
+fs.writeFileSync(path.join(T, 'base/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent, _n: [80, 0, 20]}, 'osm', 70],
+  ['camp', -8.66, 37.1, 'Website camp', {_site: recent, _web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {_site: recent}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50],
+  ['camp', -8.62, 37.1, 'Directory camp', {_site: recent, website: 'https://x.pt'}, 'ov', 90]]));
+execFileSync('python3', [path.join(T, 'tools/publish.py')], {stdio: 'ignore'});
+ok(!fs.existsSync(path.join(T, 'data/t/59_18.json')) && fs.readdirSync(path.join(T, 'data/t')).join() === '37_-9.json', 'only squares with a verified place are published');
 // The map's zoomed-out spots (data/ov.json) say exactly what data/sleep.json says, in the fixture and in the real data.
 const unpack = ({t, a, o, g}) => { let la = 0, lo = 0; const gs = new Set(g); return a.map((d, i) => [{m: 'mh', r: 'rest'}[t[i]] || 'camp', (lo += o[i]) / 1000, (la += d) / 1000, gs.has(i)]); };
 const same = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 'data', f))), key = r => [r[0], Math.round(r[1] * 1000), Math.round(r[2] * 1000), !!r[3]].join();
   const a = rd('sleep.json').map(r => key([r[0], r[1], r[2], r[4] >= 50])).sort(), b = unpack(rd('ov.json')).map(key).sort(); return a.length > 0 && a.join('|') === b.join('|'); };
-ok(same(T), 'merge writes data/ov.json with the same spots as data/sleep.json');
+ok(same(T), 'publishing writes data/ov.json with the same spots as data/sleep.json');
 ok(same(ROOT), 'data/ov.json matches data/sleep.json (run python3 tools/overview.py)');
 // The other kinds of place (data/ov/<group>.json) count every place in the tiles, group by group as the map menu names them.
 const farOk = dir => { const rd = f => JSON.parse(fs.readFileSync(path.join(dir, 'data', f))), tiles = Object.values(rd('index.json').tiles), sum = a => a.reduce((x, y) => x + (y || 0), 0);
@@ -58,13 +66,6 @@ ok(lims.length === 80 && count('high') > 40000 && count('wide') > 20000 && count
 const roadBox = JSON.parse(fs.readFileSync(path.join(ROOT, 'js/roads.js'), 'utf8').match(/const ROADS = (\{[^}]*\})/)[1].replace(/(\w+):/g, '"$1":').replace(/: \./g, ': 0.')), north = fs.readdirSync(path.join(ROOT, 'base/t')).map(k => k.slice(0, -5).split('_').map(Number)).filter(([a, o]) => a >= roadBox.s && a < roadBox.n && o >= roadBox.w && o < roadBox.e);
 const cells = north.map(([a, o]) => { try { return Buffer.from(JSON.parse(fs.readFileSync(path.join(ROOT, `data/road/${a}_${o}.json`))), 'base64'); } catch (e) { return Buffer.alloc(0); } });
 ok(north.length > 400 && cells.every(b => b.length === roadBox.up * roadBox.across / 4) && cells.filter(b => b.some(Boolean)).length > north.length * .97, `every Nordic tile of places has its roads (python3 tools/roads.py): ${cells.filter(b => b.length).length} of ${north.length}`);
-// The pages show only what two sources or a visit vouch for, and say which (tools/publish.py).
-const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10), pub = JSON.parse(fs.readFileSync(path.join(T, 'data/t/59_18.json')).toString() || '[]');
-ok(!pub.some(r => ['Overture camp', 'Quiet aire', 'Mapped camp'].includes(r[3])) && fs.existsSync(path.join(T, 'data/index.json')), 'a job that rebuilds places publishes none that is not verified');
-fs.writeFileSync(path.join(T, 'base/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent, _n: [80, 0, 20]}, 'osm', 70],
-  ['camp', -8.66, 37.1, 'Website camp', {_site: recent, _web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {_site: recent}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50],
-  ['camp', -8.62, 37.1, 'Directory camp', {_site: recent, website: 'https://x.pt'}, 'ov', 90]]));
-execFileSync('python3', [path.join(T, 'tools/publish.py')], {stdio: 'ignore'});
 fs.writeFileSync(path.join(T, 'data/community.json'), JSON.stringify({reports: [{spot_key: 'camp:-8.6400:37.1000', overnight: 'yes', quiet: 4, device: 'd1', created_at: new Date(Date.now() - 5 * 864e5).toISOString()}]}));
 execFileSync('node', [path.join(T, 'tools/spot_pages.js'), path.join(T, '_site'), 'https://stillspot.app/'], {stdio: 'ignore'});
 const pages = fs.readdirSync(path.join(T, '_site/s'), {recursive: true}).filter(f => /\.html$/.test(f)).map(f => fs.readFileSync(path.join(T, '_site/s', f), 'utf8'));
