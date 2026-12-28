@@ -5,20 +5,21 @@ window.StillContent.PH = {}; window.StillContent.WHY = {}; window.StillContent.p
 window.StillContent.why = fetch(`data/why.${window.StillLang?.lang || 'en'}.json`).then(r => r.json()).then(w => { Object.assign(window.StillContent.WHY, w); }).catch(() => {});
 Object.assign(window.StillContent, (() => {
   // Landmarks: [id, name, lat, lon]. The point is where a driver arrives (car park, visitor centre,
-  // viewpoint), checked 2026-12-18 against OpenStreetMap-based Overture places; tests/accuracy.js keeps them reachable.
+  // viewpoint), checked 2026-12-18 against OpenStreetMap-based Overture places; tests/accuracy.js keeps them reachable,
+  // and the Nordic ones within 600 m of the thing itself (tools/sights.json, 2026-12-28).
   const L = [
     ['varanger','Varanger tourist route (Vardø)',70.3707,31.104],['havoysund','Havøysund tourist route',70.9951,24.662],
     ['senja','Senja tourist route (Tungeneset)',69.488,17.3324],['andoya','Andøya tourist route (Bleik)',69.2717,15.9585],
     ['lofoten','Lofoten tourist route (Reine)',67.9347,13.0949],['helgeland','Helgeland coast (Torghatten)',65.3933,12.0994],
-    ['atlantic','Atlantic Ocean Road',63.0169,7.3551],['trollstigen','Trollstigen',62.454,7.6645],
-    ['strynefjell','Old Strynefjell road',61.9493,7.3212],['sognefjell','Sognefjellet',61.5651,7.9979],
+    ['atlantic','Atlantic Ocean Road',63.0185,7.3652],['trollstigen','Trollstigen',62.454,7.6645],
+    ['strynefjell','Old Strynefjell road (Videfossen)',61.9405,7.2741],['sognefjell','Sognefjellet',61.5651,7.9979],
     ['aurland','Aurlandsfjellet (Stegastein)',60.9086,7.2121],['gaular','Gaularfjellet (Likholefossen)',61.3272,6.2733],
-    ['rondane','Rondane tourist route',61.6484,10.0938],['valdresflye','Valdresflye',61.3897,8.8116],
+    ['rondane','Rondane tourist route (Sohlbergplassen)',61.8805,10.1853],['valdresflye','Valdresflye',61.3897,8.8116],
     ['vidda','Hardangervidda (Vøringsfossen)',60.4276,7.2544],['hardanger','Hardanger (Steinsdalsfossen)',60.3705,6.1054],
-    ['ryfylke','Ryfylke tourist route (Sauda)',59.6503,6.3495],['jaeren','Jæren coast (Ogna)',58.5318,5.7728],
+    ['ryfylke','Ryfylke tourist route (Allmannajuvet)',59.6526,6.4648],['jaeren','Jæren coast (Ogna)',58.5318,5.7728],
     ['kullaberg','Kullaberg',56.3013,12.4522],['ales','Ales stenar, Österlen',55.3833,14.0625],
     ['smogen','Smögen, Bohuslän',58.3588,11.2219],['sandhamn','Sandhamn, Stockholm archipelago',59.2891,18.9062],
-    ['hogakusten','High Coast',62.8037,17.9515],['faro','Fårö, Gotland',57.9158,19.1333],
+    ['hogakusten','High Coast',62.8037,17.9515],['faro','Fårö, Langhammars',57.9956,19.1807],
     ['fulufjallet','Fulufjället, Njupeskär',61.6363,12.7156],['siljan','Lake Siljan, Rättvik',60.8851,15.1171],
     ['tiveden','Tiveden',58.7167,14.6],['vildmark','Vildmarksvägen, Stekenjokk',65.0905,14.4587],
     ['ostersund','Jamtli, Östersund',63.1865,14.6387],['abisko','Abisko',68.3504,18.8316],
@@ -27,12 +28,12 @@ Object.assign(window.StillContent, (() => {
     // the naturum, entrance car park or visitor point of each, from Overture places (OSM-based), checked 2026-12-20.
     ['stendorren','Stendörren',58.7443,17.3938],['skuleskogen','Skuleskogen',63.0856,18.4829],['skuleberget','Skuleberget',63.073,18.3557],
     ['stenshuvud','Stenshuvud',55.6561,14.2721],['hovshallar','Hovs Hallar',56.4689,12.7075],['kosterhavet','Kosterhavet',58.8737,11.1355],
-    ['langejan','Långe Jan, Öland',56.196,16.3985],['byrum','Byrums raukar, Öland',57.2037,16.9161],['hoburgen','Hoburgen, Gotland',56.9219,18.1457],
+    ['langejan','Långe Jan, Öland',56.196,16.3985],['byrum','Byrums raukar, Öland',57.2225,16.9523],['hoburgen','Hoburgen, Gotland',56.9235,18.132],
     ['storemosse','Store Mosse',57.2992,13.9328],['soderasen','Söderåsen',56.0389,13.2515],['takern','Tåkern',58.3326,14.822],
-    ['hornborga','Hornborgasjön',58.3242,13.587],['valadalen','Vålådalen',63.1482,12.9643],['glaskogen','Glaskogen',59.517,12.3629],
+    ['hornborga','Hornborgasjön',58.3242,13.587],['valadalen','Vålådalen',63.1482,12.9643],['glaskogen','Glaskogen',59.5072,12.3717],
     ['gammelstad','Gammelstad, Luleå',65.6456,22.0301],['salagruva','Sala silvergruva',59.9068,16.5802],['falugruva','Falu gruva',60.5999,15.6173],
-    ['sjofallet','Stora Sjöfallet',67.4768,18.3524],['kinnekulle','Kinnekulle',58.6226,13.4141],['lacko','Läckö',58.6723,13.2169],
-    ['haverud','Håverud',58.8197,12.4153],['storforsen','Storforsen',65.8567,20.4242],['fjallbacka','Fjällbacka',58.588,11.2797],
+    ['sjofallet','Stora Sjöfallet',67.4768,18.3524],['kinnekulle','Kinnekulle',58.6036,13.4141],['lacko','Läckö',58.6723,13.2169],
+    ['haverud','Håverud',58.8197,12.4153],['storforsen','Storforsen',65.8522,20.3978],['fjallbacka','Fjällbacka',58.588,11.2797],
     // Norway beyond the tourist routes, checked 2026-12-22 the same way: the car park or motorhome park where a van arrives.
     // Trolltunga is P1 in Tyssedal: the operator lets no campervan drive on to P2 (trolltunga.com/parking).
     ['geiranger','Geirangerfjorden, Geiranger',62.1031,7.2028],['preikestolen','Preikestolen',58.9913,6.1363],['nordkapp','Nordkapp',71.1685,25.7821],
@@ -46,10 +47,10 @@ Object.assign(window.StillContent, (() => {
     ['henningsvaer','Henningsvær',68.1564,14.2086],['nusfjord','Nusfjord',68.0354,13.3461],
     ['innerdalen','Innerdalen',62.7381,8.7092],['kongsberg','Kongsberg sølvgruver',59.6305,9.6007],['gamlebyen','Gamlebyen, Fredrikstad',59.204,10.9523],
     ['loen','Loen Skylift',61.8748,6.84],
-    ['koli','Koli',63.0964,29.8049],['nuuksio','Nuuksio',60.3098,24.5062],['nagu','Archipelago Trail, Nagu',60.1918,21.9106],
+    ['koli','Koli',63.0964,29.8049],['nuuksio','Nuuksio',60.3095,24.5208],['nagu','Archipelago Trail, Nagu',60.1918,21.9106],
     ['hossa','Hossa',65.4423,29.5563],['saariselka','Saariselkä',68.4202,27.4188],['kilpis','Kilpisjärvi',69.0468,20.794],
-    ['rovaniemi','Rovaniemi',66.4996,25.7304],
-    ['grenen','Grenen, Skagen',57.739,10.6341],['rabjerg','Råbjerg Mile',57.6486,10.4067],['thy','Thy National Park',56.9586,8.3688],
+    ['rovaniemi','Rovaniemi, Santa Claus Village',66.5448,25.8449],
+    ['grenen','Grenen, Skagen',57.739,10.6341],['rabjerg','Råbjerg Mile',57.6541,10.4079],['thy','Thy National Park',56.9586,8.3688],
     ['mons','Møns Klint',54.9642,12.5522],
     // Finland beyond the quest line, checked 2026-12-22 the same way. Fiskars, Repovesi and Norway's Hamningberg are left out: no night for a van within reach.
     ['helsinki','Helsinki, Rastila',60.2092,25.1217],['turku','Turku, Turun linna',60.436,22.2275],['porvoo','Porvoo',60.3948,25.6511],
@@ -65,7 +66,7 @@ Object.assign(window.StillContent, (() => {
     ['kobenhavn','København',55.6601,12.558],['ribe','Ribe',55.3244,8.7574],['romo','Rømø, Lakolk Strand',55.1454,8.4936],
     ['kronborg','Kronborg, Helsingør',56.0405,12.6151],['stevns','Stevns Klint, Boesdal',55.2601,12.3999],['rubjerg','Rubjerg Knude',57.4512,9.7941],
     ['molsbjerge','Mols Bjerge, Trehøje',56.2047,10.5321],['jelling','Jelling',55.7564,9.4172],['hammershus','Hammershus, Bornholm',55.2722,14.7614],
-    ['aarhus','Aarhus, Den Gamle By',56.1626,10.2189],['kalo','Kalø slotsruin',56.2987,10.484],['bulbjerg','Bulbjerg',57.1561,9.0266],
+    ['aarhus','Aarhus, Den Gamle By',56.1575,10.192],['kalo','Kalø slotsruin',56.2837,10.4816],['bulbjerg','Bulbjerg',57.1561,9.0266],
     ['himmelbjerget','Himmelbjerget',56.1023,9.6862],['egeskov','Egeskov Slot',55.171,10.4851],['bovbjerg','Bovbjerg Fyr',56.5131,8.1202],
     ['blavandshuk','Blåvandshuk Fyr',55.5562,8.0841],['tirpitz','Tirpitz, Blåvand',55.5495,8.1719],['roskilde','Vikingeskibsmuseet, Roskilde',55.6497,12.0777],
     ['fynshoved','Fyns Hoved',55.6104,10.5953],['mariager','Mariager',56.6542,9.9754],['lindholm','Lindholm Høje',57.0784,9.9126],
