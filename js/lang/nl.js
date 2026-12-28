@@ -789,5 +789,6 @@ StillI18n({
     "# night": "# nacht",
     "Boil the water first": "Kook het water eerst",
     "Seasonal": "Seizoensgebonden",
+    "Not on this phone yet: about # more, the nearest # km away. They come with signal.": "Nog niet op deze telefoon: ongeveer # andere, de dichtstbijzijnde op # km. Ze komen zodra je bereik hebt.",
   },
 });

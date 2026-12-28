@@ -45,7 +45,7 @@
     const own = a && s.length < 2 ? [{name: me && c === me ? 'Sleep spots near you' : 'Sleep spots near here', lat: c.lat, lon: c.lon, kind: askKind(a), ask: a}] : mine(s, a);
     if (s.length < 3) return show(own);
     const early = () => { if (id === n && !box.hidden && own.length) { show(shown = own); if (enter) go(own[0]); } };
-    if (navigator.onLine === false) early(); else { show([], 'Looking up places…'); t2 = setTimeout(early, 1500); }
+    show([], 'Looking up places…'); if (navigator.onLine === false) early(); else t2 = setTimeout(early, 1500);
     // An ask also looks up the words as typed, so a town like Agua Amarga is still found by its name.
     const geo = (w, a2) => fetch(API ? `${API}/geo?q=${encodeURIComponent(w)}` : `https://photon.komoot.io/api/?q=${encodeURIComponent(w)}&limit=6`).then(r => r.json()).then(j => j.features.map(f => { const o = f.properties; return {name: [o.name, o.state, o.country].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], kind: a2 ? askKind(a2) : KIND[o.type] || 'Place', type: o.type, ask: a2}; }));
     t = setTimeout(() => Promise.all([geo(s, a), a ? geo(raw).catch(() => []) : []]).then(([far, plain]) => {

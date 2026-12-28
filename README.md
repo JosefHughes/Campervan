@@ -37,7 +37,7 @@ The leading spot apps have millions of users and huge databases, but their most 
 - **Your explored map**: the Journal shows a dark map that lights up along your nights and the way between them, with the share of each country explored (`drawSeen()` in js/play.js).
 - **Quests where you choose**: tonight's best place and a planned trip say how far they bring a quest line (`questLine()` in js/quests.js).
 - **Quests** along Norway's National Tourist Routes, Swedish wild roads, Finnish fells and Danish coasts, plus **weekly missions** and badges.
-- Works offline for places you've browsed, and one tap keeps the map, places and nights within 60 km, or along a whole trip, on the phone (`js/keep.js`). Installs as an app (PWA).
+- Works offline for every place within 300 km of where you last looked for a night (`saveAhead()` in `js/tonight.js`), and one tap keeps the map, places and nights within 60 km, or along a whole trip, on the phone (`js/keep.js`). Installs as an app (PWA).
 
 - **Community map**: verifications, added spots and help pins are shared with every traveller, with no sign-up.
 
