@@ -10,7 +10,7 @@
   under two names or as campsite and motorhome place at once, a few hundred metres apart (onesite()).
 Takes back the "own website" check where the page read is not the place's own (a chain's or an association's front page).
 Overture entries with a website but nothing that says camping are kept and tagged _dir (half were campsites): the app says
-"only in a business directory" instead of "overnight likely" (_dir 1). A campsite on the map with no name, or one that says
+"only in a business directory" instead of "overnight likely" (_dir 1), and so does a listing whose website is dead (_gone) with no other source. A campsite on the map with no name, or one that says
 nothing, and no other sign that it takes vans gets _dir 2, also unknown. A place on a road that is shut for the winter gets _cut
 (tools/winter.json). build_data.py and merge_osm.py use the same rules; run
 this file to clean data/ in place without a rebuild. It also rewrites sleep.json and index.json from the tiles."""
@@ -73,6 +73,11 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     ('Napapiirin Saarituvat', 66.5), ('Espoo Camping Oittaa', 60.2), ('Porvoo Camping Kokonniemi', 60.4), ('Tvärminne-Caravan', 59.8),
     ('BestPark Kontiomäki', 64.3),   # the chain went bankrupt in June 2026 (akaanseutu.fi) and nobody is known to have taken this park over
     ('First Camp Löttorp - Öland', 57.2),   # "driver vi inte längre", says First Camp (December 2026), and nobody else is known to
+    # Sweden, read on 28 December 2026 because their own website is dead: pulled down (nt.se, December 2025), emptied by 30 November 2026 for rebuilding, bankrupt in June
+    # 2026 and shut to passing guests, in liquidation since August 2026, ended by the municipality ("Campa inte på badplatsen"), cabins on Airbnb now, a lodge with rooms
+    # now, a naturist island that takes no vans, glamping tents, a swimming camp, and a sports ground whose pitches are Ställplats Bergviksparken, 400 m away.
+    ('Himmelstalunds Camping', 58.6), ('Björnö Camping', 59.6), ('Eriksöre Camping', 56.6), ('Tängerdalens Camping & Café', 60.9), ('Eklundnäs Camping', 59.2), ('Humletorp Stugby & Camping', 59.7),
+    ('Krokströmmens Vildmarks Camp', 62.0), ('Stora Ekenäset Västergötalands Naturistförening', 57.7), ('Vadstena Glamping', 58.5), ('Spillan Swim Camp', 59.8), ('Idrottsplatsen i Bergvik', 61.3),
     ('Målsånna Gård', 57.8), ('Malsanna Turism', 57.8), ('Björkhaga By', 57.4)}   # twins of the campsite next door
 # Swedish campsites on the map whose name does not say camping, looked up by hand on 25 December 2026: no page says a van may stay.
 UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 56.1), ('Börjessongården stugby', 56.2), ('Snärjeskogen', 56.2), ('Ant City', 57.0),
@@ -103,7 +108,7 @@ def verdict(r):
     w = host(g.get('website')); camp = bool(CAMPW.search(n) or CAMPW.search(w.split('/')[0]))
     if OFFICE.search(n.strip()) or re.search(r"picnic|piknik", n + ' ' + w, re.I): return 'other'
     if not camp and (OTHER.search(n) or OTHER.search(w.split('/')[0])): return 'other'
-    if camp: return ''
+    if camp and not (g.get('_gone') and not g.get('_ed')): return ''   # its website is dead and nobody has touched it on the map: nothing says it is still there
     return 'unconfirmed' if w else 'other'
 
 def _n(s): return re.sub(r'\W', '', (s or '').lower())
@@ -277,6 +282,7 @@ SAME = [(56.1822, 12.5582, 56.1746, 12.5605),   # Lerbergets Camping, and as the
     (57.7071, 12.4627, 57.6538, 12.4951), (59.1857, 15.8942, 59.1368, 15.8095), (57.3956, 15.1686, 57.4055, 15.1807),   # Hindås, Fiskeboda, Kettilsås
     (59.4946, 5.9002, 59.4967, 5.9872), (66.9869, 14.0426, 67.0349, 14.0272), (62.5333, 9.6265, 62.5922, 9.6849), (61.4921, 6.1219, 61.4293, 5.9457),   # Vikedal, Skaugvoll, Smegarden, Solrenning
     (54.3878, 10.4207, 54.3460, 10.4565), (57.5971, 21.9654, 56.9594, 24.0039),   # Stokendörp; Miķeļbāka, whose copy stood by Riga
+    (59.6609, 15.1958, 59.5920, 15.2304), (59.0033, 15.1779, 59.0112, 15.1650), (58.9288, 14.3356, 58.8814, 14.4645), (60.2485, 12.8381, 60.2529, 12.8379), (56.2507, 13.3758, 56.2538, 13.3943),   # Gusselby, Tisarstrand, Skagern, Sörmark, Bälingebadet: the other pin gives a dead website or a street in town
     (65.4687, 29.5221, 65.4677, 29.5185), (65.5853, 28.9060, 65.5828, 28.9001), (66.2722, 29.3794, 66.3042, 29.2370)]   # Karhunkainalo, Kylmäluoma, Juuma
 # And those tools/copies.py settles by the campsite drawn in OpenStreetMap or the postcode of its address, all over Europe.
 SAME += [tuple(p[1:5]) for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'copies.json')))]
@@ -297,7 +303,7 @@ def take(o, r):
     web = x.get('_web') or {}; adopt = web and '_web' not in g; has = web.get('has', {})
     if adopt: g['_web'] = {**web, **({'has': {t: q for t, q in has.items() if t not in g}} if has else {})}   # the map's own word stays
     for t, v in x.items():
-        if t in g or t in ('_view', '_scenic', '_kid', '_n', '_wc', '_near', '_at', '_way', '_dir', '_list', '_ask', '_book', '_foot', '_cut', '_web', 'tents', 'backcountry', 'access', 'overnight', 'description', 'capacity') or v == 'no': continue
+        if t in g or t == 'website' and '_gone' in x or t in ('_gone', '_view', '_scenic', '_kid', '_n', '_wc', '_near', '_at', '_way', '_dir', '_list', '_ask', '_book', '_foot', '_cut', '_web', 'tents', 'backcountry', 'access', 'overnight', 'description', 'capacity') or v == 'no': continue
         if t in has and not adopt or t == 'charge' and g.get('fee') == 'no': continue
         g[t] = v
     if x.get('_ed', '') > g.get('_ed', ''): g['_ed'] = x['_ed']
