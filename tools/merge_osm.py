@@ -45,9 +45,9 @@ for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(
     path = os.path.join(ROOT, 'base/t', tid + '.json')
     before = json.load(open(path)) if os.path.exists(path) else []
     recs = [r for r in before if not (len(r) > 5 and r[5] == 'osmx')]
-    read = {(r[0], r[1], r[2]): r[4]['_site'] for r in before if len(r) > 5 and r[5] == 'osmx' and '_site' in r[4]}   # its website still vouches for it
+    read = {(r[0], r[1], r[2]): {k: r[4][k] for k in ('_site', '_sq') if k in r[4]} for r in before if len(r) > 5 and r[5] == 'osmx' and '_site' in r[4]}   # its website still vouches for it
     for r in add.get(tid, []):
-        if tuple(r[:3]) in read: r[4]['_site'] = read[tuple(r[:3])]
+        if tuple(r[:3]) in read: r[4].update(read[tuple(r[:3])])
         if not dup(r, recs): recs.append(r); n[r[0]] = n.get(r[0], 0) + 1
     if recs == before and not stamped: continue
     dated += len(stamped); stamped.clear()

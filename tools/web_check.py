@@ -3,7 +3,7 @@ on a lead, or not allowed, when it is open (tools/season.py) and, in the countri
 (tools/onsite.py: "pr", "pq", "cu", "two", "has"). The number to call (tools/phones.py) becomes the tag "_tel": [number, date]. Stores {"t": date, "dog": "yes"|"leashed"|"no",
 "q": the sentence it says it in, "all": 1 or "open": [first month, last month], "oq": the sentence} as tag "_web"
 on the spot in base/t, and what is there as the map's own tags where the map does not say, so the app can show "Its own website, checked <month>" with the quote.
-Where the pages name the place and speak as a campsite does (proves()), the spot gets "_site": the date. That is one of the two sources
+Where the pages name the place and speak as a campsite does (proves()), the spot gets "_site": the date, and "_sq": the words that say a traveller's own van or tent may stay (tools/stays.py). That is one of the two sources
 tools/publish.py asks for before anybody sees a place; an answer about dogs alone proves nothing. Viewpoints with a website are read for this only.
 A website that is gone (no such name, no such page, a parked or resold domain) gets the tag "_gone": the date. The app then leaves the link out and
 says so. When only the page is gone and the site's front page names the place, "website" becomes the front page.
@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
 from phones import phone
+from stays import stays
 from clean_places import CAMPW, forget
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -91,23 +92,12 @@ SIGNS = [re.compile(x, re.I) for x in (
 CLAIM = re.compile(r"(own|manage|claim) (this|your) (business|listing|place|campsite|property|page|spot)|is this your (business|campsite|listing)|(är|är detta) din (verksamhet|camping)\?|eigentümer dieses (platzes|eintrags)|êtes-vous (le )?propriétaire|¿es (este )?tu negocio|sei il proprietario", re.I)
 
 
-# A British "holiday park" is often only rows of fixed caravans to buy or rent: such a site must also say that it takes your own van or tent.
-FIXED = re.compile(r"static caravan|holiday homes?\b|caravan holidays?\b|(caravans?|lodges?|homes?) (for|to) (sale|buy|hire|rent)|park homes?\b|residential park|holiday park|leisure park|owner(ship|s' area)", re.I)
-OWN = r"(touring|tourers?|motor ?-?homes?|camper ?-?vans?|(?<!bell )(?<!safari )tents?)"
-TOUR = re.compile(rf"\b({OWN}|grass|hard ?-?standing|electric|camping)\W+([\w&]+\W+){{0,3}}pitch|\bpitch(es)?\W+([\w&]+\W+){{0,4}}{OWN}\b|\b{OWN}\W+([\w&]+\W+){{0,4}}(welcome|per night|£)|\bbring your own|\btouring (caravan )?(park|site|field)", re.I)
-NOTOUR = re.compile(rf"[^.!?\n]*(\b(no|not|don't|do not|cannot|can't|unable|sorry|neither|never|without)\b[^.!?\n]{{0,60}}\b{OWN}\b|\bseasonal\b)[^.!?\n]*", re.I)
-ABROAD = re.compile(r"stellpl|ställpl|standpl|emplacement|tomt|parcel|piazzol|staanplaats|kampeerplaats|autocamper|bobil|husbil|wohnmobil|husvagn|vaunupaik|pladser|miejsc|stání", re.I)
-
-
-def takes_vans(text, one=True):
-    """False where a site speaks of fixed caravans and nowhere of a pitch for a visitor's own van or tent. A chain's menu names its other parks' pitches, so there it proves nothing (one: the site is about one place)."""
-    return not FIXED.search(text) or bool(ABROAD.search(text)) or one and bool(TOUR.search(NOTOUR.sub('', text.replace('’', "'"))))
-
-
-def proves(text, name, kind='camp', one=True):
-    """Do these pages show that the place is there and is what we say: they name it and, for a place to sleep, speak of camping and of three more things only a campsite's own site does."""
-    if not name or CLAIM.search(text) or not names_it(text, name): return False
-    return kind == 'view' or takes_vans(text, one) and bool(CAMPW.search(text)) and sum(bool(r.search(text)) for r in SIGNS) >= 3
+def proves(text, name, kind='camp', menu=()):
+    """The words that show that the place is there and is what we say, or '': the pages name it and, for a place to sleep, speak of camping, of three more things only a campsite's
+    own site does, and say that a traveller's own van, caravan or tent may stay (tools/stays.py). menu: lines of the site's front page, which on a chain's or town's site speak of its other places."""
+    if not name or CLAIM.search(text) or not names_it(text, name): return ''
+    if kind == 'view': return name
+    return stays('\n'.join(x for x in text.split('\n') if x.strip() not in menu)) if CAMPW.search(text) and sum(bool(r.search(text)) for r in SIGNS) >= 3 else ''
 
 
 def quote(s):
@@ -247,6 +237,7 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
     rp = robots(host, scheme)
     if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, front): return {u: None for u in urls}
     deep = len(urls) <= 3  # a site with many spots is a directory: read only each spot's own page
+    menu = None
     down = 0  # addresses in a row that did not answer: after three the whole site is taken to be down
     for u in urls[:CAP]:
         if down == 3: out[u] = None; continue
@@ -274,7 +265,12 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
         texts = [own_words(x, ' '.join([*names[u], u, final])) for x in texts]
         txt = '\n'.join(texts); a, q = verdict(txt) if deep or not moved else (None, ''); out[u] = {**({'dog': a, 'q': quote(q)} if a else {}), **({'site': final} if moved else {})}
         # A town's or a chain's site has pages about much else: there only those that name the place count.
-        if is_ := [n for n in names[u] if (deep or not moved) and proves(txt if deep and len(urls) == 1 and urllib.parse.urlsplit(u).path.strip('/') == '' else '\n'.join(x for x in texts if names_it(x, n)), n, kinds.get(u, 'camp'), deep)]: out[u]['is'] = is_
+        if deep or not moved:
+            if not deep and menu is None:  # what the front page says of all its places proves nothing about one
+                try: pm = Page(); pm.feed((home or rp.can_fetch(UA, front) and get(front))[0]); menu = {x.strip() for x in ''.join(pm.out).split('\n')}; time.sleep(PAUSE)
+                except Exception: menu = set()
+            whole = deep and len(urls) == 1 and urllib.parse.urlsplit(u).path.strip('/') == ''
+            if is_ := {n: q for n in names[u] if (q := proves(txt if whole else '\n'.join(x for x in texts if names_it(x, n)), n, kinds.get(u, 'camp'), menu or ()))}: out[u]['is'] = is_
         # A season only from a page about this one place that names it.
         if (deep or not moved) and len(names[u]) == 1 and names_it(txt, *names[u]):
             out[u].update(season(txt, today) or {})
@@ -334,8 +330,9 @@ def apply(path):
             if r[0] not in ('camp', 'mh', 'view') or len(r) < 5 or not isinstance(r[4], dict) or not r[4].get('website'): continue
             w = r[4]['website'].split(';')[0].strip(); v = res.get(w if re.match(r'https?://', w) else 'https://' + w)
             if v is None: continue  # not checked, or unreadable now: keep what we knew
-            named = r[3] in v.get('is', ()); r[4].pop('_site', None)
-            if named: r[4]['_site'] = today
+            q = v.get('is', {}).get(r[3]); r[4].pop('_site', None); r[4].pop('_sq', None)
+            if q: r[4]['_site'] = today
+            if q and r[0] != 'view': r[4]['_sq'] = q
             if r[0] == 'view': hit = True; continue
             forget(r[4]); r[4].pop('_gone', None)  # what the site no longer says goes
             v = dict(v); v.pop('is', None); site = v.pop('site', None)
@@ -351,9 +348,6 @@ def apply(path):
 
 
 def selftest():
-    fixed = 'Our holiday park has static caravans for sale and hire.'
-    assert not takes_vans(fixed) and not takes_vans(fixed + ' Sorry, we do not take touring caravans, motorhomes or tents.') and takes_vans(fixed + ' Touring pitches from £25.') and takes_vans('Stellplatz für Wohnmobile') and takes_vans('Camping pitches by the river')
-    assert takes_vans(fixed + ' Motorhomes and campervans welcome.') and takes_vans(fixed + ' Bring your own caravan') and not takes_vans(fixed + ' Touring pitches', False) and not takes_vans(fixed + ' We have touring caravans on a seasonal basis, no nightly pitches.') and not takes_vans(fixed + ' An owners only static caravan park near touring routes.')
     cases = [('Dogs are welcome on a lead. Showers included.', 'leashed'), ('Hundar är välkomna!', 'yes'), ('Inga hundar tillåtna på campingen.', 'no'),
              ('Keine Hunde erlaubt.', 'no'), ('Hunde sind herzlich willkommen', 'yes'), ('Les chiens sont acceptés tenus en laisse.', 'leashed'),
              ('Honden zijn welkom', 'yes'), ('Pets are welcome. No dogs in the cabins.', 'yes'), ('No dogs allowed in our holiday homes.', None),

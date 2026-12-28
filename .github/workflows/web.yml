@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/web_check.py --selftest
+      - run: python3 tools/stays.py && python3 tools/web_check.py --selftest
       - run: python3 tools/web_check.py ${{ inputs.limit }} --box=${{ inputs.box || '-90,90,-180,180' }} && python3 tools/clean_places.py  # takes back answers read from a chain's or association's page
       - name: Commit
         run: |
