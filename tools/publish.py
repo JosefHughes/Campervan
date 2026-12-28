@@ -17,7 +17,7 @@ What a published place says about others must be verified as well: the toilet ne
 playgrounds (_scenic, _kid), known from one source only, stay in base/.
 Writes data/t, data/index.json, data/sleep.json, data/ov.json and data/ov/. tools/clean_places.py calls it last; --check fails when data/ is not what base/ gives.
 Usage: python3 tools/publish.py [--check | --selftest]"""
-import collections, datetime, glob, json, math, os, sys
+import collections, datetime, glob, json, math, os, re, sys
 from toilets import near_toilet
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,6 +58,7 @@ def publish(tiles, today):
             by = sources(r, today, imported)
             if r[0] == 'dump' and 'at' in tags(r): continue   # a campsite's own emptying point stands or falls with the campsite
             if not verified(by): continue
+            if r[0] == 'view' and re.search(r'\b20\d\d\b', r[3] or ''): continue   # an event's or award's page, not a viewpoint's
             at.add((r[1], r[2])); g = {k: v for k, v in tags(r).items() if k not in HIDE}
             g['_ok'] = {'by': [k for k in KINDS if k in by], 't': max(by.values())}
             keep.append([*r[:4], g, *(r[5:] or ['osm'])])
