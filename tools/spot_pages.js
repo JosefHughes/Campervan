@@ -68,6 +68,8 @@ const countryAt = (lat, lon) => {
 const comm = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data/community.json'))); } catch (e) { return {}; } })();
 const reports = new Map(); for (const r of comm.reports || []) (reports.get(r.spot_key) || reports.set(r.spot_key, []).get(r.spot_key)).push(r);
 global.window = {}; require('../js/content.js'); require('../js/rules.js'); const RULES = window.StillContent.RULES;
+// Its website, or where that one is gone the page that lists the place, as in the app (js/spot.js siteOf).
+const siteOf = g => g.website && !g._gone ? g.website : (g._gone || g._list?.own) && g._list?.u || '';
 const TOWNS = fs.existsSync(path.join(ROOT, 'data/towns.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'data/towns.json'))) : [], townAt = s => TOWNS.filter(t => hav(s, {lat: t[1], lon: t[2]}) <= t[3] && (!t[8] || inRing(t[8], s.lon, s.lat))).sort((a, b) => a[3] - b[3])[0];
 const SV_RULES = {
   short: 'Övernatta där skyltarna tillåter. Allemansrätten gäller tält, inte fordon.',
@@ -102,7 +104,9 @@ function status(s) {
   const ys = rs.filter(r => r.overnight === 'yes'), who = new Set(ys.map(r => r.device || r.author || r.id)).size;
   const src = who + ok2(g._reg?.t) + (Date.parse((lv.gone ? 0 : lv.t) || g._web?.t || '') > yr) + ok2(g.check_date || g['survey:date']), qs = ys.map(r => +r.quiet).filter(Boolean);
   const top = who && src >= 3 && !rs.some(r => r.overnight === 'no' && Date.now() - Date.parse(r.created_at) < 90 * 864e5) && !['day', 'tent', 'private'].includes(ov) && !(qs.length && qs.reduce((a, b) => a + b) / qs.length < 3) ? src : 0;
-  return {ov, dog, tw: s.t === 'camp' && tw?.[4] !== 'park' ? null : tw, last, survey, official, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes, tr, top};
+  // A municipality's rule for its streets says nothing new where the motorhome place's own page or its town already takes vans (js/spot.js ruleShut).
+  const shut = s.t === 'mh' && tw?.[8] && tr !== 'unchecked' && (g._list || g._web?.pr);
+  return {ov, dog, tw: shut || s.t === 'camp' && tw?.[4] !== 'park' ? null : tw, last, survey, official, ed: Date.parse(g._ed || '') || 0, n: rs.length, notes, tr, top};
 }
 
 // Load every named sleep spot.
@@ -138,7 +142,7 @@ function sunPage(s, lang, st, ld) {
   const nb = near(s);
   const body = `<p>${label} · ${esc(ccn)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
 <p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${st.ov === 'likely' && REGW[g._reg?.s] ? L.reg(REGW[g._reg.s]) : L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${tierLine(st, lang)}${fresh}</p>${viewLine(g, lang)}${noiseLine(g, lang)}
-${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
+${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${siteOf(g) ? `<p><a href="${esc(siteOf(g))}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${st.top ? `<p>${L.top(st.top)}</p>` : ''}
 ${st.notes.length ? `<h2>${L.notes}</h2><ul>${st.notes.map(r => `<li>${r.stars ? r.stars + ' ★ ' : ''}${esc(r.note)} <small>(${ago(Date.parse(r.created_at), lang)})</small></li>`).join('')}</ul>` : ''}
 <p><a class="btn" href="${BASE}?s=${s.t},${s.lat},${s.lon}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>
@@ -186,7 +190,7 @@ for (const s of spots) {
   const fresh = st.last ? L.checked(ago(st.last, sv), st.n) : st.official ? L.official(ago(st.official, sv)) : st.survey ? L.surveyed(ago(st.survey, sv)) : st.ed ? L.edited(ago(st.ed, sv)) : L.unchecked;
   const body = `<p>${label} · ${esc(cc)}${fee ? ' · ' + fee : ''}</p><h1>${esc(s.n)}</h1>
 <p class="${st.ov === 'yes' ? 'ok' : ['day', 'tent', 'private'].includes(st.ov) ? 'bad' : ''}">${st.ov === 'likely' && REGW[g._reg?.s] ? L.reg(REGW[g._reg.s]) : L[st.ov === 'yes' ? 'ok' : st.ov]}${g.maxstay && g.maxstay !== '0' ? ` (${L.maxstay} ${esc(g.maxstay)})` : ''}</p><p>${tierLine(st, sv ? 'sv' : 'en')}${fresh}</p>${viewLine(g, sv ? 'sv' : 'en')}${noiseLine(g, sv ? 'sv' : 'en')}
-${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${g.website ? `<p><a href="${esc(g.website)}" rel="nofollow noopener">${L.web}</a></p>` : ''}
+${st.dog ? `<p class="${st.dog[0] === 'no' ? 'bad' : 'ok'}">${L.dogs[st.dog[0]]}${st.dog[1] ? ` (${L.site}: "${esc(st.dog[1])}")` : ''}</p>` : ''}${st.tw ? `<p><b>${esc(st.tw[0])}:</b> ${esc(st.tw[5])} <a href="${esc(st.tw[6])}" rel="nofollow noopener">${L.src}</a></p>` : ''}${fac.length ? `<p><b>${L.fac}:</b> ${esc(fac.join(', '))}</p>` : ''}${g.opening_hours ? `<p><b>${L.open}:</b> ${esc(g.opening_hours)}</p>` : ''}${siteOf(g) ? `<p><a href="${esc(siteOf(g))}" rel="nofollow noopener">${L.web}</a></p>` : ''}
 ${st.top ? `<p>${L.top(st.top)}</p>` : ''}
 ${st.notes.length ? `<h2>${sv ? 'Anteckningar från resenärer' : 'Traveller notes'}</h2><ul>${st.notes.map(r => `<li>${r.stars ? r.stars + ' ★ ' : ''}${esc(r.note)} <small>(${ago(Date.parse(r.created_at), sv)})</small></li>`).join('')}</ul>` : ''}
 <p><a class="btn" href="${app}">${L.openApp}</a><a class="btn alt" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}">${L.dir}</a></p>
@@ -195,7 +199,7 @@ ${near(s).length ? `<h2>${L.near}</h2><ul>${near(s).map(([o, d]) => `<li><a href
 <details><summary>${sv ? 'Äger du platsen? Lägg till en Stillspot-skylt på din webbplats' : 'Own this place? Add a Stillspot badge to your website'}</summary><p>${sv ? 'Klistra in koden på din webbplats. Gäster ser när resenärer senast kontrollerade platsen.' : 'Paste this code on your website so guests can see when travellers last checked the place.'}</p><textarea readonly rows="3" style="width:100%">&lt;a href="${canon}"&gt;&lt;img src="${BASE}icons/badge.svg" width="200" height="56" alt="${esc(s.n)} on Stillspot"&gt;&lt;/a&gt;</textarea></details>
 <p><a href="${slug(s.cc)}.html">${L.all(esc(cc))}</a>${sv ? ` · <a href="var-far-man-sova-med-husbil-i-sverige.html">Var får man sova med husbil i Sverige?</a>` : RULES[s.cc] ? ` · <a href="overnight-rules-${slug(s.cc)}.html">Overnight rules in ${esc(s.cc)}</a>` : ''}</p>`;
   const ld = {'@context': 'https://schema.org', '@type': s.t === 'camp' ? 'Campground' : 'ParkingFacility', name: s.n, url: canon, geo: {'@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon}, address: {'@type': 'PostalAddress', addressCountry: s.cc}};
-  if (g.website && !g._gone) ld.sameAs = g.website;
+  if (siteOf(g)) ld.sameAs = siteOf(g);
   fs.writeFileSync(path.join(dir, s.file), page(title, desc, canon, body, ld, sv ? 'sv' : 'en', SUN.has(s.cc) ? altsOf(s.file) : null));
   if (SUN.has(s.cc)) for (const l of ['de', 'nl', 'fr']) sunPage(s, l, st, ld);
   (byCountry.get(s.cc) || byCountry.set(s.cc, []).get(s.cc)).push(s);
