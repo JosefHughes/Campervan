@@ -16,14 +16,21 @@ function tierLine(p) {
   return `<p class="small" style="margin:2px 0 0;font-weight:600;color:var(--${tr === 'mine' ? 'mute' : 'good'})">${tr === 'mine' ? '<span>Not verified yet: only you see it</span>' : `<span>Verified</span> <span class="muted" style="font-weight:400">· ${by ? by.map(x => `<span>${XSRC[x]}</span>`).join(', ') + (t ? ` · <span>${monTxt(t)}</span>` : '') : `<span>${freshOf(p)[0]}</span>`}</span>`}</p>`;
 }
 // Who says a van can sleep here. van: the place's own website (a night's price for a van, or its season read with its pitches for vans in Iberia), or a
-// motorhome place's town or tourist board, unless its page speaks only of parking (_list.park); rule: the country's rule for rest areas; some: a verified place to sleep, though no source speaks of vans.
-function nightSay(p) {
-  const [ov, src] = overnightInfo(p), g = p.g || {}, l = g._list; if (ov !== 'likely') return [...OVN[ov], src];
-  const lv = g._live, pr = g._web?.pr, van = pr || lv && !lv.gone || l && !l.park && (p.t === 'mh' || ['charge', 'motorhome', 'caravans'].some(k => l.has.includes(k)));
-  const [a, col] = OVN[van ? 'van' : src[0] === 'Rest area rule:' ? 'rule' : 'some'];
-  return [a, van && closedNow(p) ? 'var(--ink)' : col, ...pr ? [webTxt(g._web), g._web.pq] : [src]];
+// motorhome place's town or tourist board, unless its page speaks only of parking (_list.park), or the map for a verified place: a motorhome place there (not one only a business directory
+// calls so), or a campsite tagged for motorhomes or caravans (28 Dec 2026: right at all 15 whose own page could be read, while power at a campsite was right at 3 of 5, so that is no yes);
+// rule: the country's rule for rest areas; some: a verified place to sleep, though no source speaks of vans.
+const vanTag = g => ['motorhome', 'caravans'].find(k => YES.has(g[k]));
+// How well a yes for vans stands: 2 the place, its town or a traveller says so, 1 the map does, 0 nobody.
+function vanSaid(p) {
+  const [ov] = overnightInfo(p), g = p.g || {}, l = g._list; if (ov !== 'likely') return ov === 'yes' ? 2 : 0;
+  if (g._web?.pr || g._live && !g._live.gone || l && !l.park && (p.t === 'mh' || ['charge', 'motorhome', 'caravans'].some(k => l.has.includes(k)))) return 2;
+  return +!!(g._ok && !l?.park && p.t !== 'rest' && g.motorhome !== 'no' && (vanTag(g) || p.t === 'mh' && p.src !== 'ov'));
 }
-const vanSaid = p => [OVN.yes, OVN.van].some(o => o[0] === nightSay(p)[0]);
+function nightSay(p) {
+  const [ov, src] = overnightInfo(p), g = p.g || {}; if (ov !== 'likely') return [...OVN[ov], src];
+  const van = vanSaid(p), [a, col] = OVN[van ? 'van' : src[0] === 'Rest area rule:' ? 'rule' : 'some'];
+  return [a, van && closedNow(p) ? 'var(--ink)' : col, ...g._web?.pr ? [webTxt(g._web), g._web.pq] : [van === 1 ? vanTag(g) ? tagTxt(g, vanTag(g)) : ['Motorhome area on the map'] : src]];
+}
 // A source's pieces; names of towns, boards and registers are left as they are.
 const pieces = src => src.map((x, i) => `<span${/^\(.+\),?$/.test(x) || src[i - 1] === 'Listed by' ? ' translate="no"' : ''}>${esc(x)}</span>`).join(' ');
 const DOG = {yes: ['Dogs allowed', 'var(--good)'], leashed: ['Dogs allowed on a lead', 'var(--good)'], no: ['No dogs', 'var(--bad)']};
