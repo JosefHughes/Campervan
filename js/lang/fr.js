@@ -407,7 +407,7 @@ StillI18n({
     "On the official register": "Au registre officiel",
     "Local rule:": "Règle locale :",
     "Rest area rule:": "Règle des aires de repos :",
-    "Trafikverket, up to 24 h unless signed": "Trafikverket, jusqu'à 24 h sauf panneau contraire",
+    "Trafikverket, up to 24 h unless signed; meant for short stops": "Trafikverket, jusqu'à 24 h sauf panneau contraire ; prévue pour de courts arrêts",
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, dormir dans un van garé est permis sauf panneau contraire",
     "Autoliitto, the Finnish motoring club: evening to morning is fine unless signed; meant for short stops": "Autoliitto, l’automobile-club finlandais : du soir au matin, c’est possible sauf panneau contraire ; prévue pour de courts arrêts",
     "Statens vegvesen, one night is allowed unless signed; meant for short stops": "Statens vegvesen, une nuit est permise sauf panneau contraire ; prévues pour de courts arrêts",

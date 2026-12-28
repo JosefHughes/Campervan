@@ -56,8 +56,8 @@ function feeInfo(p) {
   return ['', ['Not known yet']];
 }
 // Toilets on site, or a mapped toilet within 150 m (tag _wc, tools/toilets.py): what makes a free car park a good night. Not while they are shut for winter,
-// as the scenic route's page about the stop says (_tour, tools/nvdb.py), else the road authority's register, or the town's own page (_list).
-const wcCut = g => (g._tour || g._nvdb || g._list)?.wc;
+// as the scenic route's page about the stop says (_tour, tools/nvdb.py), else the road authority's register (_nvdb, _trv), or the town's own page (_list).
+const wcCut = g => (g._tour || g._nvdb || g._trv || g._list)?.wc;
 const hasWc = (g, m) => (YES.has(g.toilets) || g._wc != null) && !inCut(wcCut(g), m);
 // Medals for sights (Josef 2026-12-20), only from travellers' own 1-5 star ratings given when they slept within 15 km:
 // latest per traveller in two years, five raters or more. Gold 4.5+, silver 4+, bronze 3.5+. Never seeded or guessed.
@@ -147,8 +147,8 @@ const byMonth = c => MON[(c[1] / 100 | 0) - (c[1] % 100 < 30)];
 const cutTxt = ({g}) => inCut(g._cut) ? `Road usually closed for winter, until ${byMonth(g._cut)}` : g._nvdb.cut[2] ? 'Rest area closed for winter' : `Rest area closed for winter, until ${byMonth(g._nvdb.cut)}`;
 // When the stop's toilets are open, in the words of its own page: [answer, colour, source, quote, link], or null; nothing while the whole stop is closed.
 function wcRow(p) {
-  const v = p.g?._tour || p.g?._list, c = v?.wc; if (!v?.q || closedNow(p)) return null;
-  return [c ? c[2] ? 'Toilets closed for winter' : `Toilets open ${byMonth([0, c[1]])} to ${MON[(c[0] / 100 | 0) - (c[0] % 100 < 3 ? 2 : 1)]}` : 'Toilets open all year', inCut(c) ? 'var(--bad)' : 'var(--good)', v.w ? listTxt(v) : webTxt(v), v.q, srcLink(v.u)];
+  const v = p.g?._tour || p.g?._trv || p.g?._list, c = v?.wc; if (!v?.q || closedNow(p)) return null;
+  return [c ? c[2] ? 'Toilets closed for winter' : `Toilets open ${byMonth([0, c[1]])} to ${MON[(c[0] / 100 | 0) - (c[0] % 100 < 3 ? 2 : 1)]}` : 'Toilets open all year', inCut(c) ? 'var(--bad)' : 'var(--good)', ...v === p.g._trv ? [["The road authority's register, checked", monTxt(v.t)], v.q, srcLink('https://www.trafikverket.se/resa-och-trafik/vag/rastplatser/')] : [v.w ? listTxt(v) : webTxt(v), v.q, srcLink(v.u)]];
 }
 const srcLink = u => `<a class="tap" href="${esc(u)}" target="_blank" rel="noopener">Source</a>`;
 const roadReg = v => [["The road authority's register, checked", monTxt(v.t)], '', srcLink(`https://vegkart.atlas.vegvesen.no/#valgt:${v.id}:39`)];

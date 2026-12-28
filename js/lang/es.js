@@ -671,7 +671,7 @@ StillI18n({
     "Only in a business directory, not yet confirmed": "Solo en un directorio de empresas, sin confirmar",
     "Local rule:": "Norma local:",
     "Rest area rule:": "Norma de áreas de descanso:",
-    "Trafikverket, up to 24 h unless signed": "Trafikverket, hasta 24 h salvo señal contraria",
+    "Trafikverket, up to 24 h unless signed; meant for short stops": "Trafikverket, hasta 24 h salvo señal contraria; pensada para paradas cortas",
     "Plan- og Landdistriktsstyrelsen, sleeping in a parked van is allowed unless signed": "Plan- og Landdistriktsstyrelsen, dormir en una furgoneta aparcada está permitido salvo señal contraria",
     "Autoliitto, the Finnish motoring club: evening to morning is fine unless signed; meant for short stops": "Autoliitto, el club automovilístico finlandés: de la tarde a la mañana está bien salvo señal contraria; pensada para paradas cortas",
     "Statens vegvesen, one night is allowed unless signed; meant for short stops": "Statens vegvesen, una noche está permitida salvo señal contraria; pensadas para paradas cortas",
