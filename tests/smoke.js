@@ -362,7 +362,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   const loud = await page.evaluate(() => { const at = (n, q) => { const p = {k: 'n1', t: 'mh', lat: 59, lon: 18, g: n ? {_n: n} : {}}; if (q) COMM.reports.set('n1', [{device: 'a', id: 'a', overnight: 'yes', quiet: q, created_at: new Date().toISOString()}]);
     const v = [noiseOf(p)?.lvl ?? '-', nightK(p), noiseTag(p, 1), noiseRow(p)?.[0] || ''].join('/'); COMM.reports.delete('n1'); return v; };
     return [at([80, 0, 20]), at([0, 900, 20]), at([0, 0, 0]), at([0, 0, 400]), at(null), at([80, 0, 0], 5), at([0, 0, 0], 1)].join(' | '); });
-  check(loud === '2/10/railway 80 m away/Railway about 80 m away | 1/3//Main road about 20 m away | 0/0/likely quiet/Likely quiet | 0/0/likely quiet/Likely quiet | -/0// | 0/0/quiet nights/Quiet nights | 2/10/noisy nights/Noisy nights', 'noise at night is told by distance, then by who stayed: ' + loud);
+  check(loud === '2/10/railway 80 m away/Railway about 80 m away | 1/3/main road 20 m away/Main road about 20 m away | 0/0/likely quiet/Likely quiet | 0/0/likely quiet/Likely quiet | -/0// | 0/0/quiet nights/Quiet nights | 2/10/noisy nights/Noisy nights', 'noise at night is told by distance, then by who stayed: ' + loud);
   // A place without a name says its road and side, or the lake it is at; a name of its own always wins.
   const named = await page.evaluate(() => [['', {_near: 'Uppsala', _at: '70', _way: 's'}], ['', {_near: 'Umeå', _at: 'E4'}], ['', {_near: 'Särna', _at: 'Drevsjön'}], ['', {}], ['Tönnebro', {_near: 'Gävle'}]]
     .map(([n, g]) => { const e = document.createElement('p'); e.innerHTML = nameHtml({t: 'rest', n, g}); return e.textContent; }).join(' | '));

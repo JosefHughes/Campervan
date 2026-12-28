@@ -763,6 +763,7 @@ StillI18n({
     "Main road about # m away": "Större väg cirka # m bort",
     "railway # m away": "järnväg # m bort",
     "motorway # m away": "motorväg # m bort",
+  "main road # m away": "större väg # m bort",
     "Trains may pass at night.": "Tåg kan passera på natten.",
     "You will probably hear it all night.": "Du hör den troligen hela natten.",
     "How loud depends on its traffic.": "Hur mycket det hörs beror på trafiken.",

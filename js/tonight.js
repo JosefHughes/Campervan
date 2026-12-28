@@ -17,11 +17,11 @@ const shutTxt = p => cutNow(p) ? 'road usually closed now' : closedNow(p) ? 'lik
 // What to know before going there: first what could spoil the night, each time (noteLine says itself that a place may be closed in winter), then what speaks for it, one to three things as the screen has room (the rest is on the place's page).
 // best: 'card' on the best bet (whose photo already names a sight, and whose title says it is like your nights), true for the first rows.
 function rowNotes(p, d, by, best) {
-  const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p), card = best === 'card', loud = noiseOf(p)?.lvl === 2, maybe = !closedNow(p) && openIn(p) === -1, noise = noiseTag(p, best);
-  const bad = [knocks(p).length ? 'a van was moved on lately' : '', byRoad(d, by), loud && noise].filter(Boolean);
-  const good = [rateTag(p), winter && allYear(p) && !closedNow(p) && !maybe ? 'open all year' : '', sleptAt(p.k).length ? 'you slept here' : S.reports[p.k] ? 'verified by you' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', best === true && fits(p) ? 'like your nights' : '', viewTag(p), !loud && noise,
+  const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p), card = best === 'card', lvl = noiseOf(p)?.lvl, maybe = !closedNow(p) && openIn(p) === -1, noise = noiseTag(p, best);
+  const bad = [knocks(p).length ? 'a van was moved on lately' : '', byRoad(d, by), lvl === 2 && noise].filter(Boolean), beside = lvl === 1 && noise; // a road whose traffic nobody knows: said each time, but no warning
+  const good = [rateTag(p), winter && allYear(p) && !closedNow(p) && !maybe ? 'open all year' : '', sleptAt(p.k).length ? 'you slept here' : S.reports[p.k] ? 'verified by you' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', best === true && fits(p) ? 'like your nights' : '', viewTag(p), !lvl && noise,
     sn && !(card && C.PH[sn[0].id] && !picId(p)) ? `near <span translate="no">${esc(shortName(sn[0]))}</span>` : '', lastCheck(p) && freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : '', stepFree(p.g || {}, p) ? 'step-free' : ''].filter(Boolean);
-  return [...bad.map(x => `<span class="heed">${x}</span>`), ...good.slice(0, Math.max(0, (!card ? 2 : innerHeight < 700 ? 1 : 3) - bad.length - maybe)).map(x => `<span>${x}</span>`)].join(' · ');
+  return [...bad.map(x => `<span class="heed">${x}</span>`), ...[beside, ...good.slice(0, Math.max(0, (!card ? 2 : innerHeight < 700 ? 1 : 3) - bad.length - maybe - !!beside))].filter(Boolean).map(x => `<span>${x}</span>`)].join(' · ');
 }
 // The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there. A photo of the place itself lies
 // behind its name, as tall as the screen has room for; the photo of a sight nearby comes after Navigate. So the answer fits the first screen of a small phone. The sight's distance is from the place, not from you.
