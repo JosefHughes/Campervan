@@ -302,7 +302,7 @@ function openPoi(k) {
   const tw = isSleep && ruleFor(p), shut = C.RULES[cc] && ruleShut(p, tw);
   openSheet(`<h2 style="margin:0 0 2px">${nameHtml(p)}</h2>
     <p class="muted small" style="margin:0"><span>${esc(T.label)}</span> · <span>${kmTxt(d)} ${me && from === me ? 'from you' : 'from map centre'}</span>${p.mine ? ' · <span>Added by you</span>' : ''}<span id="pRated">${ratedLine(p)}</span></p>
-    ${isSleep ? stayTop(p) + knockBox(p) : ''}${fit}${g._gone && !g._list ? '<p class="small" style="margin:10px 0 0">Its website no longer works. Check that the place is still open before you drive there.</p>' : ''}
+    ${isSleep ? stayTop(p) + knockBox(p) : ''}${fit}${g._gone && !g._list && !g._ok?.by.includes('town') ? '<p class="small" style="margin:10px 0 0">Its website no longer works. Check that the place is still open before you drive there.</p>' : ''}
     <div class="row go"><a class="btn wide" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>${askBtn(g)}</div>
     <div class="acts4">${isSleep ? `<button id="pCheck">${ICO.moon}<span>Sleep here</span></button>` : ''}<button id="pTrip">${ICO.road}<span>Trip here</span></button><button id="pFav" aria-pressed="${fav}">${fav ? ICON.star : ICON.star.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2"')}<span>${fav ? 'Saved' : 'Save'}</span></button><button id="pShare">${ICO.share}<span>Share</span></button></div>
     <div id="pPic"></div>${bed ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : ''}${sleptBox(p)}${isSleep ? stayMore(p, !shut && tw) : tierLine(p)}
