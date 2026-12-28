@@ -47,7 +47,6 @@ window.StillAccount = (() => {
   let carried = false;
   async function carryIn() {
     const m = location.hash.match(/^#carry=([\w-]+)/); if (!m) return;
-    history.replaceState(null, '', location.pathname + location.search + '#map');
     try {
       const {ls: keep, photos} = JSON.parse(new TextDecoder().decode(await pipe(unb64(m[1]), new DecompressionStream('gzip'))));
       for (const [k0, v] of Object.entries(keep)) {
@@ -59,6 +58,7 @@ window.StillAccount = (() => {
       await IDB((db, res) => { const t = db.transaction('photos', 'readwrite'), s = t.objectStore('photos'); for (const [k, v] of Object.entries(photos || {})) s.add(v, k); t.oncomplete = t.onerror = t.onabort = () => res(); });
       carried = true;
     } catch (e) {}
+    history.replaceState(null, '', location.pathname + location.search + '#map'); // last, so an app closed half-way finds the parcel again
   }
   const ready = carryOut().then(carryIn).catch(() => {});
 
