@@ -28,7 +28,7 @@ jobs:
         run: |
           git config user.name "stillspot-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          apply() { python3 tools/merge_osm.py /tmp/osm_found.json && python3 tools/camp_areas.py && python3 tools/rest_areas.py && python3 tools/listed.py && python3 tools/mapped.py && python3 tools/roadless.py && python3 tools/toilets.py && cp /tmp/nvdb.json tools/ && python3 tools/nvdb.py && python3 tools/trafikverket.py && python3 tools/visitsweden.py && python3 tools/near_names.py && python3 tools/clean_places.py && cp /tmp/limit/* data/limit/ && cp /tmp/road/* data/road/; }
+          apply() { python3 tools/merge_osm.py /tmp/osm_found.json && python3 tools/camp_areas.py && python3 tools/rest_areas.py && python3 tools/listed.py && python3 tools/mapped.py && python3 tools/roadless.py && python3 tools/toilets.py && cp /tmp/nvdb.json tools/ && python3 tools/nvdb.py && python3 tools/trafikverket.py && python3 tools/nature.py && python3 tools/visitsweden.py && python3 tools/near_names.py && python3 tools/clean_places.py && cp /tmp/limit/* data/limit/ && cp /tmp/road/* data/road/; }
           for i in 1 2 3 4 5; do
             git fetch -q origin ${{ github.ref_name }} && git reset -q --hard FETCH_HEAD
             apply

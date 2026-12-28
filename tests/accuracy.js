@@ -99,7 +99,8 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
   for (const [t, lon, lat, name, g = {}] of rows) {
     shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || []; if (by.includes('town')) shown.vs = (shown.vs || 0) + 1; if (g._list?.also && by.includes('site') && by.includes('town')) shown.also = (shown.also || 0) + 1;
     if (t === 'dump' && 'at' in g ? !at.has(lon + '_' + lat) : !(by.every(x => KIND.has(x)) && new Set(by).size === by.length && (by.length > 1 || by[0] === 'person'))) fail(`data/t/${f}: ${name || t} at ${lat},${lon} is published but not verified (${by}): run python3 tools/publish.py`);
-    if (g._scenic || g._kid || g._site || g._osm || g._vs) fail(`data/t/${f}: ${name || t} carries what only one source says`);
+    if (t === 'wc' && by.includes('reg')) shown.nature = (shown.nature || 0) + 1;
+    if (g._scenic || g._kid || g._site || g._osm || g._vs || g._nv) fail(`data/t/${f}: ${name || t} carries what only one source says`);
   }
 }
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/publish.py'), '--check']).toString().trim()); } catch (e) { fail((e.stdout || e.message).toString().trim()); }
@@ -109,6 +110,8 @@ for (const e of book) if (e.also && !(/^https:/.test(e.also[0]) && DATE.test(e.a
 const both = book.filter(e => e.also).length; if (shown.also !== both) fail(`${shown.also} of the ${both} places with a second page in tools/listed.json are published with both: is a page over a year old? Read it again, then python3 tools/listed.py and python3 tools/clean_places.py`);
 // Sweden's own tourist boards vouch for its campsites and motorhome places (tools/visitsweden.py): without them 110 of these go into hiding.
 if (!(shown.vs >= 700)) fail(`only ${shown.vs} published places have their town's or tourist board's word (730 on 28 December 2026, 371 before the national tourism database): is tools/visitsweden.json over a year old? Read the database again, then python3 tools/visitsweden.py and python3 tools/clean_places.py`);
+// The register of what stands in Sweden's nature reserves (tools/nature.py): without it over 400 toilets and viewpoints go into hiding.
+if (!(shown.nature >= 460 && shown.view >= 900)) fail(`only ${shown.nature} toilets have the nature register's word and only ${shown.view} viewpoints are published (488 and 977 on 28 December 2026): is tools/nature.json over two years old? Read the register again, then python3 tools/nature.py --copies, python3 tools/nature.py and python3 tools/clean_places.py`);
 // A kind has its button on the map only when there is something to see: saunas and laundries wait for the first verified ones.
 if (((shown.sauna || 0) + (shown.laundry || 0) > 20) !== C.GROUPS.some(g => g[0] === 'extra')) fail(`${shown.sauna || 0} saunas and ${shown.laundry || 0} laundries are published: their button (GROUPS in js/content.js) should ${C.GROUPS.some(g => g[0] === 'extra') ? 'go' : 'come back'}`);
 // Closed, non-camp, twin and repeat listings, and sleep.json/index.json in step with the tiles.
