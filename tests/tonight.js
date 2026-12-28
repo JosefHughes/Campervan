@@ -1,15 +1,15 @@
 // The one place put first tonight is one we have evidence for. Opens "Sleep spots near me" in 16 towns on the real data, offline,
-// and fails when the pick lies across water or a border. The answers are checked on every place we know of (tests/known.js), since a hidden one is
+// and fails when the pick lies across water or a border. The answers are checked on every place we know of (port 8766 of tests/serve.py), since a hidden one is
 // published the day it is verified; the last part opens the published ones, as a traveller does. Run: python3 tests/serve.py & node tests/tonight.js
 const { chromium, devices } = require('playwright');
-const BASE = process.env.BASE || 'http://localhost:8765/';
+const SHOWN = process.env.BASE || 'http://localhost:8765/', BASE = SHOWN.replace('8765', '8766');
 const TOWNS = { Mora: [61.005, 14.54], Östersund: [63.18, 14.64], Jokkmokk: [66.61, 19.83], Kiruna: [67.86, 20.23], Sundsvall: [62.39, 17.31], Karlstad: [59.38, 13.5], Göteborg: [57.7, 11.97], Malmö: [55.6, 13], Visby: [57.63, 18.3], Vestby: [59.6, 10.75], Harderwijk: [52.34, 5.62], Mattsee: [47.97, 13.1], Vigevano: [45.32, 8.86], Tavira: [37.13, -7.65], Faro: [37.02, -7.93], Lagos: [37.1, -8.67] };
 let failed = 0;
 const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); if (!ok) failed++; };
 
 (async () => {
   const browser = await chromium.launch(), ctx = await browser.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 1, locale: 'en-GB' });
-  await ctx.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort()); await require('./known.js')(ctx);
+  await ctx.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort());
   const page = await ctx.newPage(); let shut = 0; page.on('pageerror', e => check(false, e.message));
   await page.goto(BASE); await page.waitForSelector('#modal.on'); await page.evaluate(() => need('tonight'));
   await page.evaluate(() => { window.realMonth = Date.prototype.getMonth; Date.prototype.getMonth = () => 0; }); // January, when a wrong answer is a closed gate
@@ -214,8 +214,8 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   const ways = await page.evaluate(async () => { const o = []; for (const [a, b, c, d] of [[56.6634, 16.3568, 56.6789, 16.4757], [59.0553, 6.6469, 58.9913, 6.1363], [57.7605, 16.6383, 57.6348, 18.2948], [59.33, 18.06, 59.86, 17.64]]) { const at = { lat: a, lon: b }; await loadRoads(at); o.push(roadsFrom(at)({ lat: c, lon: d })); } return o.map(k => k === null ? 'unknown' : Math.round(k)); });
   check(ways[0] < 20 && ways[1] > 90 && ways[2] === Infinity && ways[3] > 62 && ways[3] < 90, 'by road: Kalmar to Färjestaden, Lysebotn to Preikestolen, Västervik to Visby, Stockholm to Uppsala: ' + ways);
   // What a traveller sees today: only verified places, in the list, on the map, in "Asked to move?" and on a trip; where none is within 150 km the list says why.
-  const open = await browser.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 1, locale: 'en-GB' }); await open.route(u => !u.href.startsWith(BASE) || u.pathname.startsWith('/api/'), r => r.abort());
-  const pg = await open.newPage(); pg.on('pageerror', e => check(false, e.message)); await pg.goto(BASE); await pg.waitForSelector('#modal.on');
+  const open = await browser.newContext({ ...devices['Pixel 5'], deviceScaleFactor: 1, locale: 'en-GB' }); await open.route(u => !u.href.startsWith(SHOWN) || u.pathname.startsWith('/api/'), r => r.abort());
+  const pg = await open.newPage(); pg.on('pageerror', e => check(false, e.message)); await pg.goto(SHOWN); await pg.waitForSelector('#modal.on');
   const seen = await pg.evaluate(async at => {
     await need('tonight'); await need('move'); const o = { empty: [], bad: [], moved: 0 }, sure = p => tierOf(p)[0] === 'verified' && p.g._ok;
     for (const [n, [lat, lon]] of at) {

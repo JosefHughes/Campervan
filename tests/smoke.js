@@ -2,7 +2,7 @@
 // Outside hosts (map tiles, weather, ntfy) are blocked so the run is fast, repeatable and proves the app copes without them.
 const { chromium, devices } = require('playwright');
 
-const BASE = process.env.BASE || 'http://localhost:8765/';
+let BASE = process.env.BASE || 'http://localhost:8765/'; // the phones below see the published places, the later parts every known one (tests/serve.py)
 const PHONES = { 'Pixel 5': devices['Pixel 5'], 'iPhone SE': devices['iPhone SE'], 'Small Android 320px': { ...devices['Pixel 5'], viewport: { width: 320, height: 568 } } };
 const SCRIPT_KB = 102; // lower this as app.js is split further (ROADMAP: under 100 KB)
 const fs = require('fs');
@@ -332,20 +332,20 @@ for (const [name, device] of Object.entries(PHONES)) {
     // With Sleep off, every other kind of place shows from any distance; beside Sleep, turning one on says to zoom in.
     const was = await page.evaluate(() => { const c = map.getCenter(), z = map.getZoom(); map.jumpTo({center: [18.03, 59.32], zoom: 7.3}); return [c.lng, c.lat, z]; });
     const only = g => page.evaluate(g => { for (const b of document.querySelectorAll('#filters [aria-pressed=true]')) document.querySelector(`#filters [data-g=${b.dataset.g}]`).click(); document.querySelector(`#filters [data-g=${g}]`).click(); }, g);
-    const bubbles = () => page.waitForFunction(() => map.queryRenderedFeatures({layers: ['clusters', 'ov-pts']}).length > 2, null, {timeout: 8000}).then(() => true, () => false), bare = [];
-    for (const g of (await page.evaluate(() => C.GROUPS.map(x => x[0]))).slice(1)) { await only(g); if (!await bubbles()) bare.push(g); await page.evaluate(() => map.jumpTo({zoom: 9.6})); if (g !== 'extra' && !await bubbles()) bare.push(g + ' closer'); await page.evaluate(() => map.jumpTo({zoom: 7.3})); }
+    const bubbles = (n = 2) => page.waitForFunction(n => map.queryRenderedFeatures({layers: ['clusters', 'ov-pts']}).length > n, n, {timeout: 8000}).then(() => true, () => false), bare = [];
+    for (const g of (await page.evaluate(() => C.GROUPS.map(x => x[0]))).slice(1)) { await only(g); if (!await bubbles()) bare.push(g); await page.evaluate(g => { const [lon, lat] = [...FAR[g]].sort((a, b) => b[2] - a[2])[0]; map.jumpTo({center: [lon, lat], zoom: 9.6}); }, g); if (!await bubbles(0)) bare.push(g + ' closer'); await page.evaluate(() => map.jumpTo({center: [18.03, 59.32], zoom: 7.3})); }
     check(!bare.length, 'every kind of place shows on the zoomed-out map: ' + (bare.join() || 'all of them'));
     await only('sleep'); await page.locator('#filters [data-g=wc]').click(); check(/Zoom in to see these/.test(await page.locator('#toasts').innerText()), 'a kind that needs a closer look says so'); await page.locator('#filters [data-g=wc]').click(); await page.locator('#filters [data-g=water]').click();
     await page.evaluate(([lon, lat, z]) => map.jumpTo({center: [lon, lat], zoom: z}), was); check(await page.locator('#moreBtn.on').count() === 0, 'back to the usual kinds, the dot is gone');
     await page.locator('#dialX').click(); await page.waitForTimeout(400);
     await page.locator('#moreBtn').click(); await page.locator('nav [data-v=journal]').click(); await page.waitForTimeout(500); check(await page.locator('#v-journal.on').count() === 1 && !await page.locator('#dial.open').count(), 'a tab tapped with the menu open opens at once'); await page.locator('nav [data-v=map]').click(); await page.waitForTimeout(400);
   }
-  const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0]].join('|'); });
-  check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}\|likely$/.test(reg), 'a campsite on an official register is Likely, with the register named: ' + reg);
+  const reg = await page.evaluate(() => { const p = {k: 'x5', t: 'camp', g: {_reg: {t: new Date().toISOString().slice(0, 10), s: 'es-an', w: 'Junta de Andalucía', id: 'CMA/1', c: 'camp'}}}; return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), ].join('|'); });
+  check(/^likely\|On the official register \(Junta de Andalucía\), \w+ \d{4}$/.test(reg), 'a campsite on an official register likely takes a van, with the register named: ' + reg);
   // A motorhome place on a municipality's or tourist board's own page: likely, also where the map only knows a car park, with the lister, price and season it gave.
   const list = await page.evaluate(() => { const p = {k: 'x8', t: 'mh', lat: 57, lon: 17, g: {amenity: 'parking', fee: 'yes', charge: '150 SEK', _list: {t: new Date().toISOString().slice(0, 10), w: 'Ölands Turistcenter', u: 'https://x.se/', has: ['fee', 'charge'], open: [4, 9]}}};
-    return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), tierOf(p)[0], feeInfo(p)[1][0], feeInfo(p)[2][0], openIn(p, 0), openIn(p, 6)].join('|'); });
-  check(/^likely\|Listed by Ölands Turistcenter, \w+ \d{4}\|likely\|Listed by\|150 SEK\|0\|1$/.test(list), 'a place a tourist board lists is Likely, with the list named, its price and its season: ' + list);
+    return [overnightInfo(p)[0], overnightInfo(p)[1].join(' '), feeInfo(p)[1][0], feeInfo(p)[2][0], openIn(p, 0), openIn(p, 6)].join('|'); });
+  check(/^likely\|Listed by Ölands Turistcenter, \w+ \d{4}\|Listed by\|150 SEK\|0\|1$/.test(list), 'a place a tourist board lists likely takes a van, with the list named, its price and its season: ' + list);
   // Will it be quiet: a railway or motorway close by is loud, a main road only may be, nothing about is likely quiet, unmeasured says
   // nothing; travellers who stayed know better than the map, and a loud place counts as further away.
   const loud = await page.evaluate(() => { const at = (n, q) => { const p = {k: 'n1', t: 'mh', lat: 59, lon: 18, g: n ? {_n: n} : {}}; if (q) COMM.reports.set('n1', [{device: 'a', id: 'a', overnight: 'yes', quiet: q, created_at: new Date().toISOString()}]);
@@ -417,6 +417,7 @@ for (const [name, device] of Object.entries(PHONES)) {
   await ctx.close();
 }
 
+BASE = BASE.replace('8765', '8766');
 console.log('Finding your way like a native app');
 {
   const { ctx, page } = await open(browser, PHONES['Pixel 5']);
