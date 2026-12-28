@@ -110,6 +110,14 @@ for (const [cc, o] of Object.entries(C.OFFICER || {})) if (!/^https:\/\//.test(o
 // ---- quests: every landmark is a real stop a van can reach and sleep near ----
 const tentOnly = g => (g.tents === 'only' || g.caravans === 'no' || g.backcountry === 'yes') && !YES.has(g.motorhome) && !YES.has(g.caravans);
 const canSleep = s => !s.g._dir && !['private', 'no', 'members'].includes(s.g.access) && s.g.overnight !== 'no' && !(s.t === 'camp' && tentOnly(s.g)) && s.g.amenity !== 'parking';
+// Every Nordic sight stands where a van arrives at the thing itself (issue #342: Den Gamle By was 1.7 km off, Santa's village 7 km, Fårö's sea stacks 9 km).
+// tools/sights.json: [id, lat, lon, what stands there (Overture 2026-12-16, or the site named), why the pin is further off]. A new sight needs its row.
+const thing = new Map(JSON.parse(fs.readFileSync(path.join(__dirname, '../tools/sights.json'), 'utf8')).map(r => [r[0], r]));
+for (const L of Object.values(C.LM).filter(L => L.lat > 54.5 && L.lon > 4.5)) {
+  const r = thing.get(L.id), d = r ? hav(L, {lat: r[1], lon: r[2]}) : 0;
+  if (!r) fail(`quest landmark ${L.id} (${L.name}): no checked position in tools/sights.json`);
+  else if (d > (r[4] ? 11 : .6)) fail(`quest landmark ${L.id} (${L.name}): ${d.toFixed(1)} km from ${r[3]}`);
+}
 const ok = sleep.filter(canSleep), lmRows = [];
 for (const L of Object.values(C.LM)) {
   if (!(L.lat > 34 && L.lat < 72 && L.lon > -25 && L.lon < 45)) fail(`quest landmark ${L.id}: position ${L.lat},${L.lon}`);
@@ -117,7 +125,7 @@ for (const L of Object.values(C.LM)) {
   lmRows.push([L.id, near]);
   // An arrival point has something mapped at it (toilet, viewpoint, car park services, a pitch); a bare centroid in a
   // park, a bridge span or open fell does not. Thy, Valdresflye, Stekenjokk and the High Coast were 1.8-2.2 km off.
-  if (!(lmGap[L.id] <= 1.5)) fail(`quest landmark ${L.id} (${L.name}): nothing mapped within 1.5 km, so it is not a real arrival point`);
+  if (!(lmGap[L.id] <= 1.5) && !thing.has(L.id)) fail(`quest landmark ${L.id} (${L.name}): nothing mapped within 1.5 km, so it is not a real arrival point`);
   // Norway, Sweden and Finland allow a night on lay-bys and public parking, so a check-in there needs no campsite nearby.
   if (!near && !(L.lat >= 58.5 && L.lon >= 4)) fail(`quest landmark ${L.id} (${L.name}): no campsite or motorhome area within the 15 km check-in distance`);
 }

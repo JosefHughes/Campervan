@@ -214,6 +214,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Finland, third slice: a paid night with power at 18 service stations along the main roads, and nobody is sent to a park of the bankrupt chain BestPark any more
 - [x] Call a campsite on the number its own website gives, read again twice a month; first 2,400 places in the Nordic and Baltic countries
 - [x] Drive on without signal: every list of nights quietly saves the places and roads 300 km ahead, so the best bet a day later is the one you would get with signal (150 km on it was at 36 of 142 Nordic must-sees, now at all), and a list that still lacks places says how many and how near
+- [x] Every Nordic must-see stands where a van arrives at the thing itself: all 147 were compared with outside sources, 12 were 1 to 26 km off (Den Gamle By, Santa's village, Fårö's sea stacks), now none, and a test holds the checked points (tools/sights.json)
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards
