@@ -28,9 +28,10 @@ async function screens(page) {
   const goTo = async q => { await page.locator('[data-place=to]').click(); await page.fill('#rq', q); await page.locator('#rres button').first().click({ timeout: 15000 }); await page.locator('#rkind').waitFor(); };
   const tripDays = async () => {
     await planner();
-    await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
+    await page.locator('#rgo').click(); await page.locator('#rout .day').first().waitFor({ timeout: 15000 });
   };
-  const setOff = async () => { await tripDays(); await page.locator('#rwhen button').click({ timeout: 15000 }); await page.locator('#gwAt').waitFor({ timeout: 15000 }); };
+  const dayOne = async () => { await tripDays(); await page.locator('.day summary').first().click(); };
+  const setOff = async () => { await dayOne(); await page.locator('[data-when] button').click({ timeout: 15000 }); await page.locator('#gwAt').waitFor({ timeout: 15000 }); };
   const tooLowTrip = async () => {
     await tripDays(); await page.waitForFunction(() => route.low, null, { timeout: 15000 });
     await page.evaluate(async () => { const c = route.drive.coords, i = Math.floor(c.length * .1), [a, o] = c[i], [a2, o2] = c[i + 1], lat = (o + o2) / 2, lon = (a + a2) / 2, cell = await limCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`), at = { lat, lon, b: (Math.atan2((a2 - a) * Math.cos(o * rad), o2 - o) / rad + 360) % 180 }; cell.set(limSq(lat, lon), [{ ...at, kind: 'high', max: 2.6 }, { ...at, kind: 'wide', max: 2 }]); route.low = null; await paintLow(route); });
@@ -55,9 +56,13 @@ async function screens(page) {
     ['trip form, more choices', async () => { await planner(); await page.locator('#rmore summary').click(); await page.locator('#rmore').evaluate(e => e.scrollIntoView()); await page.waitForTimeout(300); }],
     ['trip plan', async () => {
       await planner(); await goTo('Montpellier');
-      await page.locator('#rgo').click(); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
+      await page.locator('#rgo').click(); await page.locator('.day summary').first().click({ timeout: 15000 }); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
     }],
     ['trip of days', tripDays],
+    ['trip of days, a day unfolded', async () => { await dayOne(); await page.locator('.day').first().evaluate(e => e.scrollIntoView()); await page.waitForTimeout(300); }],
+    // Held before it is worked out: the form gone, the trip's shape in its place.
+    ['trip being planned', async () => { await planner(); await page.evaluate(() => { working('Choosing places and nights…'); }); await page.waitForTimeout(300); }],
+    ['saved trips', async () => { await tripDays(); await page.locator('#rnew').click(); await page.locator('#rtrips summary').click(); await page.locator('#rtrips').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
     // The flight over the trip, held still: a place in its photo, the night, and its last picture.
     ['trip as a video', async () => { await tripDays(); await page.locator('#rfilm').click(); await page.waitForFunction(() => $('rmake') && !$('rmake').disabled, null, { timeout: 60000 }); }],
     ...[['flying over a trip', x => x.kind === 'see'], ['flying over a trip, a night', x => x.kind === 'night'], ['flying over a trip, the end', x => x.kind === 'end']].map(([name, is]) => [name, async () => { await tripDays(); await page.locator('#rfly').click(); await page.waitForFunction(() => typeof fly !== 'undefined' && fly?.last, null, { timeout: 15000 }); await page.evaluate(is => { flyPlay(false); flyTurn(fly.shots.findIndex(eval(is))); }, String(is)); await page.waitForTimeout(800); }]),
@@ -70,7 +75,7 @@ async function screens(page) {
     ['water and toilet, lower part', async () => { await tripDays(); await page.locator('#rfill button').click({ timeout: 15000 }); await page.locator('#stKit summary').click(); await page.locator('#flList').evaluate(e => e.scrollIntoView()); await page.waitForTimeout(500); }],
     ['water runs out on the trip', async () => { await tripDays(); await page.locator('#rfill button').waitFor({ timeout: 15000 }); await page.evaluate(() => { route.fill.out = { water: 2, wc: 3 }; openFill(route); }); await page.waitForTimeout(500); }],
     // When to set off: on the trip, its own screen, and an hour with trouble on the road.
-    ['when to set off, on the trip', async () => { await tripDays(); await page.locator('#rwhen button').waitFor({ timeout: 15000 }); await page.locator('#rwhen').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
+    ['when to set off, on the trip', async () => { await dayOne(); await page.locator('[data-when] button').waitFor({ timeout: 15000 }); await page.locator('[data-when] button').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
     ['when to set off', async () => { await setOff(); await page.waitForTimeout(500); }],
     ['when to set off, windy', async () => { await setOff(); await page.evaluate(() => { const P = { i: 0, date: today(), known: true, miss: ['ice'], meet: ['gale'], gale: true }, p = { lat: 59, lon: 17, km: 40 }, day = { segs: [{ a: 8, b: 12 }] }; P.opts = [{ t: 8, c: 12, day, met: [{ kind: 'gale', a: 8, b: 9, x: 27, from: 1, p }, { kind: 'snow', a: 9, b: 10, x: .6, p }, { kind: 'ice', a: 10, b: 11, x: -2, p }] }, { t: 8.5, c: 14, day, met: [] }]; P.best = P.opts[0]; const d = leaveDays(route)[0]; P.i = d.i; for (const k in d.leave) d.leave[k] = P; closeSheet(); return openLeave(route, d.i); }); await page.locator('#gwOut').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); }],
     // A road too low for the van: on the trip, its own screen before and after a way around was looked for.
@@ -86,22 +91,22 @@ async function screens(page) {
     ['area to keep', async () => { await page.locator('#tonightBtn').click(); await page.locator('#akeep .keep').waitFor({ timeout: 10000 }); await page.locator('#akeep').evaluate(e => e.scrollIntoView({ block: 'center' })); }],
     ['area on this phone', async () => { await page.evaluate(async () => { await need('keep'); await (await caches.open(KEPT + 'near-1')).put(META, new Response(JSON.stringify({ id: 'near-1', c: { lat: 61, lon: 14.5 }, near: 'Mora', bytes: 31e6, ok: true, full: false }))); }); await page.locator('nav button[data-v=me]').click(); await page.locator('#meOff summary').click(); await page.locator('#kept .keep', { hasText: 'Mora' }).waitFor(); await page.locator('#kept').evaluate(e => e.scrollIntoView({ block: 'center' })); }],
     // The same trip, a place of it opened and swapped: the choices, then the bar with Undo.
-    ['a place of the trip', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').waitFor(); }],
-    ['swap a place', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').click(); await page.locator('[data-opt]').first().waitFor({ timeout: 15000 }); }],
-    ['trip changed', async () => { await tripDays(); await page.locator('[data-stop]').first().click(); await page.locator('#sOut').click(); await page.waitForFunction(() => document.querySelector('#tUndo') && !document.querySelector('.busy'), null, { timeout: 15000 }); }],
-    ['other nights', async () => { await tripDays(); await page.locator('[data-night]').first().click(); await page.locator('[data-take]').first().waitFor(); }],
+    ['a place of the trip', async () => { await dayOne(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').waitFor(); }],
+    ['swap a place', async () => { await dayOne(); await page.locator('[data-stop]').first().click(); await page.locator('#sSwap').click(); await page.locator('[data-opt]').first().waitFor({ timeout: 15000 }); }],
+    ['trip changed', async () => { await dayOne(); await page.locator('[data-stop]').first().click(); await page.locator('#sOut').click(); await page.waitForFunction(() => document.querySelector('#tUndo') && !document.querySelector('.busy'), null, { timeout: 15000 }); }],
+    ['other nights', async () => { await dayOne(); await page.locator('[data-night]').first().click(); await page.locator('[data-take]').first().waitFor(); }],
     // Places you have been to: the collection, a place with its question after a night close by, a planned trip with a place seen since, home again.
     ['my places', async () => { await me(); await page.locator('#meOut [data-places]').click(); await page.locator('.tick').first().waitFor(); await page.waitForTimeout(500); }],
     ['a place seen', async () => { await nearSiljan(); await page.evaluate(() => openLandmark('siljan')); await page.locator('[data-ask]').waitFor(); await page.waitForTimeout(500); }],
     ['a place seen, rated', async () => { await nearSiljan(); await page.evaluate(() => { setBeen('siljan'); openLandmark('siljan'); }); await page.locator('#lmStars').waitFor(); await page.locator('#lmStars').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); }],
     ['trip with a place seen', async () => { await tripDays(); await page.evaluate(() => { setBeen(route.pick[0]); route.start = addDays(today(), 3); openRoute(); }); await page.locator('#tNew').waitFor(); await page.waitForTimeout(300); }],
     ['home from a trip', async () => { await tripDays(); await page.evaluate(() => { route.done = 0; route.gone = route.len; openRoute(); }); await page.locator('#oSave').waitFor(); await page.waitForTimeout(300); }],
-    ['chase the sun', async () => { await more(); await page.locator('#sunBtn').click(); await page.locator('#rgo').waitFor(); await page.evaluate(() => { route = { ...newTrip(), sun: true, n: 14, start: addDays(today(), 3), from: { name: 'Stockholm', lat: 59.33, lon: 18.06 } }; openRoute(); }); await page.locator('#rgo').click(); await page.locator('.suns').waitFor({ timeout: 15000 }); await page.locator('.suns').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
-    ['plan the rest', async () => { await tripDays(); await page.locator('#tRest').click(); await page.locator('#eGo').waitFor(); }],
+    ['chase the sun', async () => { await more(); await page.locator('#sunBtn').click(); await page.locator('#rgo').waitFor(); await page.evaluate(() => { route = { ...newTrip(), sun: true, n: 14, start: addDays(today(), 3), from: { name: 'Stockholm', lat: 59.33, lon: 18.06 } }; openRoute(); }); await page.locator('#rgo').click(); await page.locator('.dw').first().waitFor({ timeout: 15000 }); await page.locator('.day').nth(9).evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
+    ['plan the rest', async () => { await tripDays(); await page.evaluate(() => { route.start = addDays(today(), -1); route.plan = null; openRoute(); }); await page.locator('#tRest').click({ timeout: 15000 }); await page.locator('#eGo').waitFor(); }],
     ['trip one way', async () => {
       await planner();
       await goTo('Lofoten'); await page.locator('#rkind [data-v=days]').click();
-      await page.locator('#rgo').click(); await page.locator('#rout h3').first().waitFor({ timeout: 15000 });
+      await page.locator('#rgo').click(); await page.locator('#rout .day').first().waitFor({ timeout: 15000 });
     }],
     // Forms that only open after a second step: a spot placed on the map, the pin form low on Help, the morning-after ask.
     // The add-spot tap lands on open map, clear of the bars that grow at 200% text.

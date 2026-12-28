@@ -105,7 +105,7 @@ await Promise.all(Object.entries(PHONES).map(async ([name, device]) => { for (co
     await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 15000 }); await page.locator('#rkind').waitFor();
     await page.locator('#rgo').scrollIntoViewIfNeeded(); await must(reachable(page, '#rgo'), 'Plan button is covered');
     await page.locator('#rgo').click();
-    await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
+    await page.locator('.day summary').first().click({ timeout: 15000 }); await page.locator('#rout [data-k]').first().waitFor({ timeout: 15000 });
     await must(page.locator('#rout [data-k]').count().then(n => n >= 3), 'the trip has no sleep spot for each night');
   });
   await close();
