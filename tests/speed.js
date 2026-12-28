@@ -57,21 +57,21 @@ async function tap(page, sel, then) {
 
 // three fresh first visits; the median must show the welcome within budget. The last visit stays open when kept.
 async function welcome(browser, lang, keep) {
-  const runs = []; let open;
+  const runs = [], rest = [], mid = a => [...a].sort((x, y) => x - y)[1]; let open;
   for (let i = 0; i < 3; i++) {
     const { ctx, page } = await slowPhone(browser, lang);
     await page.goto(BASE); await page.waitForSelector('#modal.on', { timeout: 20000 });
     runs.push(Math.round(await page.evaluate(() => __seen.welcome)));
-    if (!i && !lang.startsWith('en')) { // js/welcome must hold every phrase on this screen: the rest of the phrases (js/lang) come after it and may change nothing
+    if (!lang.startsWith('en')) { // js/welcome must hold every phrase on this screen: the rest of the phrases (js/lang) come after it and may change nothing
       await page.waitForFunction(() => StillTr('Slept well') !== 'Slept well', null, { timeout: 20000 });
       const [late, gap] = await page.evaluate(() => [__seen.text.filter(t => StillTr(t) !== t), Math.round(performance.getEntriesByType('resource').find(r => /js\/lang/.test(r.name)).responseEnd - __seen.welcome)]);
-      check(!late.length, `${lang}: the first frame is all in its language, menus and labels too` + (late.length ? ': add to js/welcome ' + JSON.stringify(late) : ''));
-      check(gap <= REST_MS, `${lang}: every other phrase is on the phone ${gap} ms after the welcome, before a first tap (budget ${REST_MS} ms)`);
+      rest.push(gap); if (!i || late.length) check(!late.length, `${lang}: the first frame is all in its language, menus and labels too` + (late.length ? ': add to js/welcome ' + JSON.stringify(late) : ''));
     }
     check(!page.errors.length, `${lang}: no script errors on a first visit` + (page.errors.length ? ': ' + page.errors.join(' | ') : ''));
     if (keep && i === 2) open = { ctx, page }; else await ctx.close();
   }
-  const ms = [...runs].sort((x, y) => x - y)[1];
+  if (rest.length) check(mid(rest) <= REST_MS, `${lang}: every other phrase is on the phone ${mid(rest)} ms after the welcome, before a first tap (median of ${rest.join(', ')}; budget ${REST_MS} ms)`);
+  const ms = mid(runs);
   check(ms <= WELCOME_MS, `${lang}: first visit shows the welcome in ${ms} ms on slow 4G (median of ${runs.join(', ')}; budget ${WELCOME_MS} ms)`);
   return open;
 }
