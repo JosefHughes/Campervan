@@ -64,7 +64,7 @@ THERE = re.compile(r'\bfinns\b|\bingår\b|tillgång|available|included', I)
 
 
 def lines(text):
-    return [x for x in (re.sub(r'[^\S\t]+', ' ', x).strip(' ') for x in text.replace('\r', '\n').split('\n')) if x.strip()]
+    return [x for x in (re.sub(r'[^\S\t]+', ' ', x).strip(' ') for x in text.replace('\r', '\n').replace('\xad', '').split('\n')) if x.strip()]
 
 
 def amounts(s, cur='SEK'):
@@ -180,7 +180,7 @@ def direct(pages, today, cur):
 
 # ---------- what is there ----------
 HAS = {
-    'toilets': r'(?<!tömma )(?<!töm )(?<!tömning av )(?<!tömmning av )(?<!bärbar )(?<!offentliga )(?<!public )(?<!kem)(?<!kemisk )(?<!kemiska )(?<!tømming av )(?<!tømme )(?<!kjemisk )(?<!kjemiske )(?<!bærbart )\btoalett(?! tøm|-?(?:töm|tøm|kass|vatten|t?ank|papp|avfall|väsk|spad))\w*|\bwc\b(?!-? ?(?:kass|tøm|tyhj))|\bwc-?s\b|(?<!chemical )(?<!empty )(?<!kemisk )(?<!kemiske )(?<!tømme )(?<!tømning af )(?<!tømning at )\btoilets?\b(?!-?/? ?tøm| reinig| (?:empt|cass|wast|dump|disp))|sanitärgebäude|sanitäranlagen|\btoiletten|(?<!kemisk )(?<!kemiske )\btoilet(?:ter|terne|tet|bygning\w*|rum)\b|\bwc-(?:tila|rakenn)\w*|\bvessa\w*|\bkuivakäymälä\w*',
+    'toilets': r'(?<!tömma )(?<!töm )(?<!tömning av )(?<!tömmning av )(?<!bärbar )(?<!offentliga )(?<!public )(?<!kem)(?<!kemisk )(?<!kemiska )(?<!tømming av )(?<!tømme )(?<!kjemisk )(?<!kjemiske )(?<!bærbart )\btoalett(?! tøm|-?(?:töm|tøm|kass|vatten|t?ank|papp|avfall|väsk|spad))\w*|\bwc\b(?!-? ?(?:kass|tøm|tyhj))|\btoa\b(?!-?(?:töm|kass|vagn))|\brest ?rooms?\b|\bwc-?s\b|(?<!chemical )(?<!empty )(?<!kemisk )(?<!kemiske )(?<!tømme )(?<!tømning af )(?<!tømning at )\btoilets?\b(?!-?/? ?tøm| reinig| (?:empt|cass|wast|dump|disp))|sanitärgebäude|sanitäranlagen|\btoiletten|(?<!kemisk )(?<!kemiske )\btoilet(?:ter|terne|tet|bygning\w*|rum)\b|\bwc-(?:tila|rakenn)\w*|\bvessa\w*|\bkuivakäymälä\w*',
     'shower': r'\bdusch(?!kabin i|draperi)\w*|\bshowers?\b|\bduschen\b|\bdusj\w*|\bbruse(?:bad|re|rum|kabin)\w*|\bbad og toilet|\btoilet(?:ter)? og bad\b|\bsuihku\w*',
     'drinking_water': r'färskvatten|dricksvatten|vattenpåfyllning|påfyllning av (?:färsk|dricks)?vatten|\bfyll(?:a|er|ning)? (?:på )?(?:färsk|dricks)?vatten\b|vattenpost|vattenkran|vattentapp|fresh ?water|drinking water|water (?:refill|tap|filling)|(?:refill|fill up)\w* (?:with |of )?(?:fresh )?water|frischwasser|trinkwasser|drikkevann|drikkevand|(?:fersk|frisk)van[nd]|van[nd]påf?yl|påfyl\w+ a[vf] (?:rent |fersk|frisk)?van[nd]|(?:fylle?|påfylde?) (?:på )?(?:rent |fersk|frisk|drikke)?van[nd]\b|vannpost|vannkran|vandhane|vandpost|juomave\w*|vesipiste\w*|vesihana|(?:puhta|raikka)an veden|veden ?(?:täyt|otto)|vedentäyttö\w*',
     'power_supply': r'\bel-?plats|\belstolp|\bel-?uttag|\bel-?anslut|(?:med|inkl\w*\.?|tillgång till|och|eller|med (?:och|eller|/) ?utan) (?:el|ström)\b(?!-?(?:bil|cyk|spark|motor|stäng|värm))|\bel ingår|electric(?:al|ity)? (?:hook|socket|outlet|connection|point|pitch)|(?:with|incl\w*\.?|including|access to) electric|electricity (?:is )?(?:incl|avail)|stromanschl|(?:mit|inkl\w*\.?) strom|\b(?:strøm|straum)-?(?:tilk|tilsl|uttak|stik|stand|stolp|støp|søyle|plas|plads)\w*|\bel-?(?:tilsl|stik|stand|tilk|stolpe)\w*|\b(?:med(?= )|m/|m\.|inkl\w*\.?|tilgang til|adgang til|inclusive|og|eller) ?(?:el|strøm|straum)\b(?! ?-?inst)|\b(?:strøm|straum) (?:er )?(?:ink|(?:på|ved|til) \w+ pla)|sähkö(?:tolp|paik|pist|liit)\w*|(?:sis|sisält\w*)\.? (?:valo)?sähkö\w*|\bsähköllä|\bvalosähkö|\bsähköistet\w* \w*paik',
@@ -243,7 +243,7 @@ def selftest():
            ('EUR', 'Asuntoauto / vaunu paikka: 20,00 € /vrk (ei henkilömaksuja)', [20, 20, 0], 0), ('EUR', 'Caravan-paikka (perusmaksu) 20 € / vrk', None, 0), ('EUR', 'Matkailuauto 25,50 €/yö\nMökki 60 €/yö', [26, 26, 0], 0), ('EUR', 'Matkailuauto 25 €/vrk\nHenkilömaksu 5 €', None, 0)]
     got = lambda c, t: (lambda r: (r and r['pr'], r and r.get('two', 0) or 0, r and r['cu']))(price([t], d, c))
     has = lambda t, cur='SEK': sorted((facilities([t], cur) or {'has': {}})['has'])
-    fac = [('Servicehus med dusch och toalett.', ['shower', 'toilets']), ('Vi har tyvärr inga toaletter.', []), ('Stuga med wc och dusch finns.', []), ('Campingplats med el 300 kr', ['power_supply']),
+    fac = [('Servicehus med dusch och toalett.', ['shower', 'toilets']), ('Dusch och toa i servicehus.', ['shower', 'toilets']), ('Fellessanitæranlegg med gratis dusj og toa\xadletter.', ['shower', 'toilets']), ('Vi har tyvärr inga toaletter.', []), ('Stuga med wc och dusch finns.', []), ('Campingplats med el 300 kr', ['power_supply']),
            ('Tömning av latrin finns vid servicehuset.', ['sanitary_dump_station']), ('Möjlighet att tömma toalettkassett och fylla på färskvatten.', ['drinking_water', 'sanitary_dump_station']),
            ('Vi har idag ingen toalett eller dusch att erbjuda.', []), ('Tömmning av bärbar toalett kostar 20 kr', ['sanitary_dump_station']), ('Närmaste toalett finns 500 m från platsen.', []), ('Tyvärr kan vi inte erbjuda tömning av toalettank.', []), ('Faciliteter\nToaletter\nDuschar', ['shower', 'toilets']), ('Stugor\nDusch\nToalett', []),
            ('Alla platser med och utan el för husbil', ['power_supply']), ('Laddning av elbil finns med el från oss', []), ('Får man duscha? Finns toalett?', []), ('Drivmedel finns, och livsmedel i butiken.', []),

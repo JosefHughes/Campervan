@@ -98,12 +98,15 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
   const rows = JSON.parse(fs.readFileSync(path.join(D, 't', f))); shown.SE = (shown.SE || 0) + rows.filter(r => r[0] === 'rest' && r[4]._pub === 'SE').length; const at = new Set(rows.filter(r => r[4]?._ok).map(r => r[1] + '_' + r[2]));
   for (const [t, lon, lat, name, g = {}] of rows) {
     shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || []; if (by.includes('town')) shown.vs = (shown.vs || 0) + 1; if (g._list?.also && by.includes('site') && by.includes('town')) shown.also = (shown.also || 0) + 1; if (g._list) shown.listed = (shown.listed || 0) + 1;
+    if ((t === 'camp' || t === 'mh') && /^(yes|hot|warm)/.test(g.shower) && g.toilets == null && g._wc == null) { if (t === 'camp') fail(`data/t/${f}: ${name} at ${lat},${lon} has showers and says nothing of toilets: run python3 tools/publish.py`); shown.noWord = (shown.noWord || 0) + 1; }
     if (t === 'dump' && 'at' in g ? !at.has(lon + '_' + lat) : !(by.every(x => KIND.has(x)) && new Set(by).size === by.length && (by.length > 1 || by[0] === 'person'))) fail(`data/t/${f}: ${name || t} at ${lat},${lon} is published but not verified (${by}): run python3 tools/publish.py`);
     if (t === 'wc' && by.includes('reg')) shown.nature = (shown.nature || 0) + 1;
     if (g._scenic || g._kid || g._site || g._osm || g._vs || g._nv) fail(`data/t/${f}: ${name || t} carries what only one source says`);
   }
 }
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/publish.py'), '--check']).toString().trim()); } catch (e) { fail((e.stdout || e.message).toString().trim()); }
+// A motorhome place with showers and no word on toilets: each needs its own page read (issue #375), for its showers may be those of a swimming pool.
+if (shown.noWord > 70) fail(`${shown.noWord} motorhome places have showers and leave the toilets open (65 on 28 December 2026): read their own pages and note them in tools/listed.json`);
 if (!(shown.SE >= 290)) fail(`only ${shown.SE} Swedish rest areas are published (294 on 28 December 2026, 0 before Trafikverket's list): is tools/trafikverket.json over a year old? Read the list again, then python3 tools/trafikverket.py --drawn`);
 // A second page read by hand (`also` in tools/listed.json: the town's for a place's own entry, the place's own for a town's) is what gets these places published.
 for (const e of book) if (e.also && !(/^https:/.test(e.also[0]) && DATE.test(e.also[1]) && e.also[1] <= TODAY && e.also[0] !== e.page)) fail(`tools/listed.json: ${e.name} needs [another page, the date it was read] as "also"`);

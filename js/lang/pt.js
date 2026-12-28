@@ -188,6 +188,7 @@ StillI18n({
     "Wi-Fi": "Wi-Fi",
     "Dogs OK": "Cães OK",
     "Wheelchair accessible": "Acessível em cadeira de rodas",
+    "Toilets: campsites with showers have them": "Sanitários: os parques com duches têm",
     "Partly wheelchair accessible": "Parcialmente acessível em cadeira de rodas",
     "Not wheelchair accessible": "Não acessível em cadeira de rodas",
     "Step-free": "Sem degraus",

@@ -197,6 +197,7 @@ StillI18n({
     "Wi-Fi": "Wi-Fi",
     "Dogs OK": "Cani ammessi",
     "Wheelchair accessible": "Accessibile in sedia a rotelle",
+    "Toilets: campsites with showers have them": "Bagni: i campeggi con docce li hanno",
     "Partly wheelchair accessible": "Parzialmente accessibile in sedia a rotelle",
     "Not wheelchair accessible": "Non accessibile in sedia a rotelle",
     "Step-free": "Senza gradini",
