@@ -111,7 +111,7 @@ Object.assign(window.StillContent, (() => {
     ['rakotz','Rakotzbrücke, Kromlau',51.5376,14.6367],['dresden','Frauenkirche, Dresden',51.0618,13.728],['quedlinburg','Quedlinburg',51.787,11.1347],
     ['wernigerode','Schloss Wernigerode, Harz',51.8385,10.7957],['rammelsberg','Rammelsberg, Goslar',51.8885,10.4192],['wartburg','Wartburg, Eisenach',50.9657,10.3182],
     ['bamberg','Bamberg',49.8845,10.9032],['eltz','Burg Eltz',50.2115,7.3391],['trier','Porta Nigra, Trier',49.7691,6.629],
-    ['mullerthal','Schiessentümpel, Müllerthal',49.7803,6.2971],['vianden','Château de Vianden',49.9328,6.2009],['monschau','Monschau, Eifel',50.5539,6.2324],
+    ['mullerthal','Schiessentümpel, Müllerthal',49.7803,6.2971],['vianden','Château de Vianden',49.9369,6.2055],['monschau','Monschau, Eifel',50.5539,6.2324],
     ['externsteine','Externsteine',51.869,8.9254],['ording','Ordinger Strand, St. Peter-Ording',54.3327,8.5963],['undeloh','Lüneburger Heide, Undeloh',53.1921,9.9766],
     ['dinant','Citadelle de Dinant',50.261,4.9163],
     ['bastei','Bastei, Saxon Switzerland',50.962,14.071],['cochem','Cochem, Moselle',50.1531,7.1662],['giethoorn','Giethoorn',52.7271,6.088],
