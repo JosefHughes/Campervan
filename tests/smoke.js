@@ -918,7 +918,7 @@ console.log('Driven on without signal');
 
 // Water and toilet on a planned trip: every stop comes before the tank is empty, lies by the road, and is counted for this van.
 { console.log('Fill up before you run out');
-  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06] }); await page.locator('#modal #oGo').click();
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06], base: BASE }); await page.locator('#modal #oGo').click();
   const plan = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); route = { ...newTrip(), n: 10, start: '2027-06-10', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, ...opts }; openRoute(); await planDays(route, 'new'); await need('fill'); await paintFill(route); }, opts || {});
   // Replays the trip without the planner's own sums: use per day from the kit, back to full at every stop.
   const replay = () => page.evaluate(async () => { while (!route.fill) await new Promise(ok => setTimeout(ok, 50)); const F = route.fill, k = vanKit(), low = {}, days = rideDays(route);

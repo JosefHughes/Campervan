@@ -29,12 +29,12 @@ const table = u => { const ps = decodeURIComponent(new URL(u).pathname.split('/'
 const PLACES = { montpellier: [43.61, 3.88, 'Montpellier', 'Occitania', 'France'], lofoten: [68.2, 13.6, 'Lofoten', 'Nordland', 'Norway'], 'gotland': [57.5, 18.5, 'Gotland', 'Gotland', 'Sweden'] };
 const photon = u => { const q = new URL(u).searchParams.get('q').toLowerCase(), hit = Object.entries(PLACES).filter(([k]) => k.startsWith(q.slice(0, 5))); return { features: hit.map(([, [lat, lon, name, state, country]]) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, state, country, type: 'city' } })) }; };
 
-async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
+async function phone(browser, device, { at, locale = 'en-GB', url = '', base = BASE }) {
   // One pixel per CSS pixel: every size measured is the same, and a machine without a graphics card draws the map 7 times faster.
   const ctx = await browser.newContext({ ...device, deviceScaleFactor: 1, locale, geolocation: { latitude: at[0], longitude: at[1] }, permissions: ['geolocation'] });
   const posts = [];
   await ctx.route(/\/api\/wx\?/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(met()) }));
-  await ctx.route(u => !u.href.startsWith(BASE), r => {
+  await ctx.route(u => !u.href.startsWith(base), r => {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(b) });
     if (u.includes('ntfy.sh')) { if (r.request().method() === 'POST') posts.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' }); }
     if (u.includes('open-meteo')) return json(meteo(u));
@@ -45,7 +45,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
     return r.abort();
   });
   // Our own server (worker/index.js) passes routing and search through and takes shared posts.
-  await ctx.route(BASE + 'api/**', r => {
+  await ctx.route(base + 'api/**', r => {
     const u = r.request().url(), json = b => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
     if (/\/api\/(post|m)$/.test(u) && r.request().method() === 'POST') { posts.push(JSON.parse(r.request().postData() || '{}')); return json({ id: 'w' + posts.length }); }
     if (u.includes('/api/route/')) return json(osrm(u));
@@ -61,7 +61,7 @@ async function phone(browser, device, { at, locale = 'en-GB', url = '' }) {
   const page = await ctx.newPage(); page.errors = []; page.posts = posts; page.taps = 0;
   page.on('pageerror', e => page.errors.push(e.message));
   page.on('console', m => /Content Security Policy/.test(m.text()) && page.errors.push(m.text()));
-  await page.goto(BASE + url); await page.waitForSelector('#modal.on', { timeout: 10000 });
+  await page.goto(base + url); await page.waitForSelector('#modal.on', { timeout: 10000 });
   return { ctx, page };
 }
 // English left on screen for a traveller who picked language l: any phrase its tables translate but the screen still shows
