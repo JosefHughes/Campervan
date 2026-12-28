@@ -30,6 +30,8 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (typeof name !== 'string' || /^https?:|^-?\d+\.\d+,\s*-?\d+\.\d+/.test(name)) fail(`${f}: bad name ${JSON.stringify(name)}`);
     for (const k of ['_ed', 'check_date', 'survey:date']) if (g[k] && (!DATE.test(g[k]) || g[k] > TODAY)) fail(`${f}: ${name} ${k}=${g[k]}`);
     if (g._gone && !(DATE.test(g._gone) && g._gone <= TODAY && g.website && !g._web)) fail(`${f}: ${name} has a website that is gone, yet answers from it`);
+    // A dead website and nothing else (issue #343): 45 such places still said "Overnight likely", a campsite pulled down in 2025 among them.
+    if (g._gone && src === 'ov' && !g._list && !g._reg && !g._ed && !g._dir) fail(`${f}: ${name} has only a dead website, yet says a night is likely: run python3 tools/clean_places.py`);
     if (g._web && !(DATE.test(g._web.t) && g._web.t <= TODAY)) fail(`${f}: ${name} website check date ${g._web.t}`);
     const [p1, p2, y] = g._web?.pr || [80, 80, 0]; const cu = g._web?.cu, top = cu === 'EUR' ? 90 : 900; if (![undefined, 'NOK', 'DKK', 'EUR'].includes(cu)) fail(`${f}: ${name} website price in ${cu}`);
     if (!(p1 >= (cu === 'EUR' ? 8 : 80) && p1 <= top && (p2 === 0 || p2 >= p1 && p2 <= top) && (y === 0 || y > 2024)) || !!g._web?.pr !== !!g._web?.pq) fail(`${f}: ${name} website price ${g._web.pr}`);
