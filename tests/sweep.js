@@ -24,7 +24,7 @@ async function screens(page) {
   const checkin = async () => { await page.locator('#nav [data-v=journal]').click(); await page.locator('#jNew').click(); };
   const more = async () => { if (!await page.locator('#dial.open').count()) await page.locator('#moreBtn').click(); await page.waitForTimeout(400); };
   // A trip planned by an earlier screen opens as it was, so these start a new one.
-  const planner = async () => { await page.locator('#routeBtn').click(); await page.locator('#rnew:visible, .way:visible').first().waitFor(); if (await page.locator('#rnew').count()) await page.locator('#rnew').click(); await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.waitForFunction(() => route?.from); };
+  const planner = async () => { await page.locator('#routeBtn').click(); await page.locator('#rnew:visible, .way:visible').first().waitFor(); if (await page.locator('#rnew').count()) await page.locator('#rnew').click(); while (await page.locator('[data-unvia]').count()) await page.locator('[data-unvia]').first().click(); await page.locator('[data-place=from]').click(); await page.locator('[data-how=me]').click(); await page.waitForFunction(() => route?.from); };
   const goTo = async q => { await page.locator('[data-place=to]').click(); await page.fill('#rq', q); await page.locator('#rres button').first().click({ timeout: 15000 }); await page.locator('#rkind').waitFor(); };
   const tripDays = async () => {
     await planner();
@@ -53,6 +53,8 @@ async function screens(page) {
     ['spot page, lower part', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#pVerify').waitFor({ timeout: 10000 }); await page.locator('#sheet').evaluate(s => s.scrollTo(0, s.scrollHeight)); await page.waitForTimeout(300); }],
     ['Show an officer', async () => { await page.locator('#tonightBtn').click(); await page.locator('#sheet [data-k]').first().click(); await page.locator('#sheet details.rules summary').click(); await page.locator('#pCop').click({ timeout: 10000 }); await page.waitForTimeout(500); }],
     ['choose a place', async () => { await page.locator('#routeBtn').click(); await page.locator('[data-place=to]').click(); await page.locator('#rquick').waitFor(); }],
+    ['trip form with a stop', async () => { await planner(); await goTo('Lofoten'); await page.locator('[data-place=via]').click(); await page.fill('#rq', 'Montpellier'); await page.locator('#rres button').first().click({ timeout: 15000 }); await page.locator('[data-stay]').waitFor(); }],
+    ['your van', async () => { await planner(); await page.locator('#rvan').click(); await page.locator('#vnKind').waitFor(); }],
     ['trip form, more choices', async () => { await planner(); await page.locator('#rmore summary').click(); await page.locator('#rmore').evaluate(e => e.scrollIntoView()); await page.waitForTimeout(300); }],
     ['trip plan', async () => {
       await planner(); await goTo('Montpellier');

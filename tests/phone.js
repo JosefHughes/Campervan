@@ -26,7 +26,7 @@ function osrm(u) {
 // OSRM table: road km about 1.25 x the line at 80 km/h.
 const table = u => { const ps = decodeURIComponent(new URL(u).pathname.split('/').pop()).split(';').map(x => x.split(',').map(Number)), d = (a, b) => Math.hypot((a[0] - b[0]) * 111 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 111) * 1.25;
   return { code: 'Ok', distances: ps.map(a => ps.map(b => d(a, b) * 1000)), durations: ps.map(a => ps.map(b => d(a, b) / 80 * 3600)) }; };
-const PLACES = { montpellier: [43.61, 3.88, 'Montpellier', 'Occitania', 'France'], lofoten: [68.2, 13.6, 'Lofoten', 'Nordland', 'Norway'], 'gotland': [57.5, 18.5, 'Gotland', 'Gotland', 'Sweden'] };
+const PLACES = { montpellier: [43.61, 3.88, 'Montpellier', 'Occitania', 'France'], lofoten: [68.2, 13.6, 'Lofoten', 'Nordland', 'Norway'], 'gotland': [57.5, 18.5, 'Gotland', 'Gotland', 'Sweden'], berlin: [52.52, 13.405, 'Berlin', 'Berlin', 'Germany'] };
 const photon = u => { const q = new URL(u).searchParams.get('q').toLowerCase(), hit = Object.entries(PLACES).filter(([k]) => k.startsWith(q.slice(0, 5))); return { features: hit.map(([, [lat, lon, name, state, country]]) => ({ geometry: { coordinates: [lon, lat] }, properties: { name, state, country, type: 'city' } })) }; };
 
 async function phone(browser, device, { at, locale = 'en-GB', url = '', base = BASE }) {

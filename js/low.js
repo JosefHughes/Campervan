@@ -10,6 +10,22 @@ async function lowPlan(st) {
   return st.low = {drive: D, heavy, all: hits.map(x => { let d = days.findIndex(d => d.km && x.km >= d.a - .01 && x.km <= d.a + d.km + .01); if (d < 0) d = days.findLastIndex(d => d.km); return {...x, d, into: x.km - days[d].a}; })};
 }
 
+// The road as this van can drive it: every limit it is over is gone around, before the trip is shown. The ways around are kept with the trip.
+// What stays is a limit with no way around nearby (st.stuck), one the traveller chose to pass (st.okay), or one that waits for signal.
+const limKey = x => (x.kind || 'high') + (+x.lat).toFixed(4) + ',' + (+x.lon).toFixed(4);
+async function fitRoad(st, rt, stops) {
+  const over = r => overVan({kind: r.kind || 'high', max: r.max ?? r.h}), okay = st.okay || []; let ways = JSON.parse(st.round || '[]').filter(r => over(r) && !okay.includes(limKey(r))); st.stuck ||= new Set();
+  const lay = () => { if (ways.length) st.round = JSON.stringify(ways); else delete st.round; st.on = []; return ways.length ? roundRoad(st, rt) : rt; };
+  let road = lay();
+  for (let k = 0; k < 3; k++) { // a way around can meet the next limit
+    const bad = (await limOn(road.coords) || []).filter(x => overVan(x) && !okay.includes(limKey(x)) && !st.stuck.has(limKey(x))).slice(0, 12); if (!bad.length) break;
+    const found = await Promise.all(bad.map(x => wayAround({drive: road, line: {at: stops}}, x))); if (found.every(w => w === null)) break;
+    found.forEach((w, i) => { if (w) ways.push(w); else if (w === false) st.stuck.add(limKey(bad[i])); });
+    const was = ways.length; road = lay(); ways = ways.filter(r => st.on.includes(r) || st.on.some(o => limKey(o) === limKey(r))); if (ways.length < was) road = lay();
+  }
+  return road;
+}
+
 // The trip's road with the chosen ways around in it. One whose ends the road no longer passes waits, in case the trip comes back that way.
 function roundRoad(st, rt) {
   if (!rt.exact) return rt; const same = (p, q) => p[0] === q[0] && p[1] === q[1]; let {coords} = rt, {km} = rt;
@@ -24,7 +40,7 @@ async function paintLow(st) {
   const box = $('rlow'), days = [...sheet.querySelectorAll('[data-low]')], drive = [...sheet.querySelectorAll('[data-go]')], L = await lowPlan(st); if (!box || !L) return;
   const past = st.past || 0, bad = L.all.filter(x => x.d >= (st.gone || 0) && overVan(x)), on = (st.round && st.on || []).length;
   // Nothing in the way needs no words: the van's size is in Settings.
-  box.innerHTML = bad.length || on ? `<button class="keep${bad.length ? ' low' : ''}">${LOWI}<span><b>${lowSay(bad.length)}</b><small>${bad.length ? 'Tap to find a way around' : 'The trip goes around the limits'}</small></span></button>` : '';
+  box.innerHTML = bad.length || on ? `<button class="keep${bad.length ? ' low' : ''}">${LOWI}<span><b>${bad.length ? lowSay(bad.length) : 'The trip goes around the limits'}</b><small>${bad.length ? 'Tap to see where' : lowSay(0)}</small></span></button>` : '';
   if (box.firstChild) box.firstChild.onclick = () => openLow(st);
   days.forEach(b => { const xs = L.all.filter(x => x.d === +b.dataset.low && overVan(x)); b.innerHTML = xs.map(x => `<p class="small warn"><span>${limName(x)}</span>, <span>${kmFar(x.into)} into the day</span></p>`).join(''); });
   // Navigation knows nothing of limits: the day's link goes past the way around, before the places it has room for (three on a phone).
@@ -38,7 +54,7 @@ async function paintLow(st) {
 
 // ----- its own screen: each limit the van is over, the way around it, and the size it is checked for -----
 function openLow(st) {
-  window.StillMetrics?.hit('trip-low'); drill(); const ways = new Map();
+  window.StillMetrics?.hit('trip-low'); drill(); const ways = new Map(st.low.all.filter(x => st.stuck?.has(limKey(x))).map(x => [x, false]));
   const draw = () => {
     const past = st.past || 0, bad = st.low.all.filter(x => x.d >= (st.gone || 0) && overVan(x)), on = st.round && st.on || [], least = Math.min(...st.low.all.filter(x => x.kind === 'high').map(x => x.max));
     const where = x => `<span>Day ${x.d + 1 + past}</span> · <span>${kmFar(x.into)} into the day</span>`;
@@ -51,15 +67,16 @@ function openLow(st) {
       ${on.length ? `<h3 style="margin:22px 0 4px">Ways around in this trip</h3><div id="lwOn">${on.map((r, i) => `<div><b>${limName(r)}</b><button class="btn small alt" data-undo="${i}">Undo</button></div>`).join('')}</div>` : ''}
       ${LOWSRC}`);
     const each = (k, f) => sheet.querySelectorAll(`[data-${k}]`).forEach(b => b.onclick = () => f(+b.dataset[k], b));
-    onSize(async id => { ways.clear(); if (!await lowPlan(st)) toast('Limits for a heavier van need signal<small>Try again when you are online.</small>'); if (sheet.querySelector(id)) redraw(id); });
+    onSize(async id => { ways.clear(); sheetStack.at(-1).redo = () => { delete st.stuck; setRound(st, l => l); }; // back on the trip, its road is found anew for this size
+      if (!await lowPlan(st)) toast('Limits for a heavier van need signal<small>Try again when you are online.</small>'); if (sheet.querySelector(id)) redraw(id); });
     each('map', i => { flyTo(bad[i].lon, bad[i].lat, 15); setSel(bad[i].lon, bad[i].lat); closeSheet(); });
     each('find', async (i, b) => {
       b.disabled = true; b.textContent = 'Looking for a way around…'; const w = await wayAround(st, bad[i]); if (!b.isConnected) return;
       if (w === null) { b.disabled = false; b.textContent = 'Find a way around'; return toast('Finding a way around needs signal<small>Try again when you are online.</small>'); }
       ways.set(bad[i], w); redraw(`[data-at="${i}"] button`);
     });
-    each('take', i => { setRound(st, l => [...l, ways.get(bad[i])]); toast('The trip goes around it now<small>The guide and the day\'s navigation go that way too.</small>'); });
-    each('undo', i => setRound(st, l => l.filter(r => JSON.stringify(r) !== JSON.stringify(on[i]))));
+    each('take', i => { st.okay = st.okay?.filter(k => k !== limKey(bad[i])); setRound(st, l => [...l, ways.get(bad[i])]); toast('The trip goes around it now<small>The guide and the day\'s navigation go that way too.</small>'); });
+    each('undo', i => { st.okay = [...st.okay || [], limKey(on[i])]; setRound(st, l => l); });
   };
   const redraw = sel => { const y = sheet.scrollTop; draw(); sheet.scrollTop = y; sheet.querySelector(sel)?.focus({preventScroll: true}); };
   draw();

@@ -41,7 +41,8 @@ jobs:
         run: |
           python3 tests/serve.py &
           sleep 1
-          bad=0; for t in smoke tonight legacy data; do node tests/$t.js || bad=1; done; exit $bad
+          (b=0; for t in tonight legacy data; do node tests/$t.js || b=1; done; exit $b) > rest.log 2>&1 & rest=$! # beside smoke, which is the long one
+          bad=0; node tests/smoke.js || bad=1; wait $rest || bad=1; cat rest.log; exit $bad
   # Its own job so smoke stays well inside its time limit (together they took ~10 min and timed out).
   speed:
     runs-on: ubuntu-latest

@@ -355,7 +355,6 @@
 "Measure with roof boxes and air conditioning; we keep # cm to spare in height. The weight is the most it may weigh, from its papers.": "Mät med takbox och luftkonditionering; vi räknar med # cm marginal på höjden. Vikten är det mesta bilen får väga, enligt registreringsbeviset.",
 "Limits are from OpenStreetMap, and some are missing. The sign at the road always decides: some weight limits are for lorries only. Google Maps does not know the size of your van.": "Gränserna kommer från OpenStreetMap, och en del saknas. Skylten vid vägen gäller alltid: vissa viktgränser gäller bara lastbilar. Google Maps vet inte hur stor din bil är.",
 "Limits for a heavier van need signal": "Gränser för en tyngre bil kräver täckning",
-"Tap to find a way around": "Tryck för att hitta en väg runt",
 "Height limit # m": "Höjdgräns # m",
 "# km into the day": "# km in på dagen",
 "# m into the day": "# m in på dagen",
@@ -474,5 +473,17 @@
 "# days from here": "# dagar härifrån",
 "# day from here": "# dag härifrån",
 "# days from": "# dagar från",
-"# day from": "# dag från"
+"# day from": "# dag från",
+"We visit them in the order with the least driving.": "Vi besöker dem i den ordning som ger minst körning.",
+"# m long, # m wide, # m high": "# m lång, # m bred, # m hög",
+"Every trip goes around roads too low, narrow, short or weak for it, where we know the limit.": "Varje resa går runt vägar som är för låga, smala, trånga eller svaga för den, där vi vet gränsen.",
+"Its size": "Måtten",
+"The highlights": "Det bästa",
+"Take it slow": "Ta det lugnt",
+"Other places": "Andra platser",
+"Choose your trip": "Välj din resa",
+"Days # to #": "Dag # till #",
+"The road is checked for a van of": "Vägen är kontrollerad för en bil",
+"Tap to see where": "Tryck för att se var",
+"1 week": "1 vecka"
 }
