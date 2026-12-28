@@ -728,7 +728,7 @@ console.log('Offline');
   check(await page.waitForFunction(() => document.querySelector('#pick a.btn')?.getBoundingClientRect().bottom <= innerHeight, null, { timeout: 10000 }).then(() => true, () => false), 'a returning traveller opens onto tonight\'s best place with Navigate on screen, zero taps'); // once the sheet has slid up
   // The region ahead works offline: planning a trip keeps every place area within 15 km of the road, and the road itself.
   await ctx.route(/\/api\/route\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { type: 'LineString', coordinates: [[-7.93, 37.02], [-8.3, 37.08], [-8.67, 37.1]] }, distance: 75000, duration: 3600 }] }) }));
-  const plan = async () => { await page.locator('#routeBtn').click(); await page.locator('#rgo').click(); return page.locator('#rout .card').first().waitFor({ timeout: 15000 }).then(() => page.locator('#rout').innerText(), () => ''); };
+  const plan = async () => { await page.locator('#routeBtn').click(); await page.locator('#rgo').click(); return page.locator('#rout .day').first().waitFor({ timeout: 15000 }).then(() => page.locator('#rout').innerText(), () => ''); };
   // It opened before any tap: no Back entry until one (Chrome and Safari skip a page that pushes history untouched, so X or Back left the app).
   await page.evaluate(() => Promise.all(document.querySelector('#sheet').getAnimations().map(a => a.finished.catch(() => {})))); // a tap on a sheet still sliding up misses the X
   const pushed = await page.evaluate(n => history.length > n, len0);
