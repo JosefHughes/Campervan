@@ -151,6 +151,7 @@ def get(url, tries=2):
 # A domain nobody uses, as its seller or web hotel says it, and names once a campsite's that now carry somebody else's
 # articles about camping, casinos or house prices (read by hand, 2026-12-25).
 PARKED = re.compile(r"hosted by one\.com|parked at loopia|this domain is for sale|the website is currently not available|hemsidan ej tillgänglig|det finns inget på den här domänen|homepage is not published|namebright - coming soon|^\s*no domain\s*$", re.I)
+WHY = Counter()  # why sites were not read, for the log
 RESOLD = {'byecamping.se', 'blattnickselecamping.se', 'citycamphalmstad.se', 'dalabadetscamping.se', 'duseudde.se', 'eklundsnas.se', 'eknanaturcamping.com', 'farstanashf.se', 'fnj.se', 'fosselv-camping.no', 'fredrikstadmotel.no', 'klacken.com', 'moosecamp.se', 'sandskogenscamping.se'}
 
 
@@ -182,11 +183,12 @@ def robots(host, scheme):
 
 # Which of a site's own pages to read, one of each kind first: prices, what is there, when it is open, rules and dogs.
 KINDS = [re.compile(x, re.I) for x in (
+    r'(emplacement|parcel|piazzol|kampeer|kampeerplaats|camperplaats|toerplaats|stellpl|standpl|zeltpl|wohnmobil|ställpl|stallpl|husbil|bobil|autocamper|motorhome|pitch|touring|tents?\b|teltpl|tältpl|campingtomt|campingplads|campingenhed|leirint|vaunupaik|autocaravan|area-sosta)',
     r'(pris|price|preis|tarif|tariff|prijz|hinta|hinnat|avgift|rates)',
     r'(facilit|servic|bekväml|ställpl|stallpl|husbil|bobil|autocamper|motorhome|wohnmobil|stellpl|campingtomt|camping-?plats|pitch|om-oss|om oss|about|om-camping|om camping|utrust|ausstattung)',
     r'(öppet|öppettid|oppettid|åpning|åbning|öffnung|opening|säsong|sesong|sæson|season|saison|aukiolo|openings|ouvert)',
     r'(dog|pet|hund|chien|animaux|hond|huisdier|perro|mascota|cani|koira|lemmik|haustier|rules|regler|regeln|règlement|reglement|faq|vanliga|praktisk|practical|info)')]
-MOST = 6  # pages of one site that is about one place
+MOST = 7  # pages of one site that is about one place
 CONTACT = re.compile(r'kontakt|contact|contatt|yhteys|ota yhteyttä|hitta oss|find us', re.I)  # read as well when the others give no number
 
 
@@ -235,7 +237,7 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
     out, scheme = {}, urllib.parse.urlsplit(urls[0]).scheme; front = f'{scheme}://{host}/'; home = None
     if host.removeprefix('www.') in RESOLD or nameless(host): return {u: {'gone': 1} for u in urls}
     rp = robots(host, scheme)
-    if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, front): return {u: None for u in urls}
+    if not rp.can_fetch(UA, urls[0]) and not rp.can_fetch(UA, front): WHY['robots.txt'] += len(urls); return {u: None for u in urls}
     deep = len(urls) <= 3  # a site with many spots is a directory: read only each spot's own page
     menu = None
     down = 0  # addresses in a row that did not answer: after three the whole site is taken to be down
@@ -253,8 +255,8 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
                 except OSError: raise e
                 body, final = home
             time.sleep(PAUSE); down = 0
-        except urllib.error.HTTPError as e: out[u] = {'gone': 1} if moved and e.code in (404, 410) else None; down = 0; continue
-        except Exception: out[u] = None; down += 1; continue
+        except urllib.error.HTTPError as e: out[u] = {'gone': 1} if moved and e.code in (404, 410) else None; down = 0; WHY[e.code] += not out[u]; continue
+        except Exception as e: out[u] = None; down += 1; WHY[f'{type(e).__name__} {e}'[:70]] += 1; continue
         pg = Page(); pg.feed(body); texts = [''.join(pg.out)]; links = [[h for h, _ in pg.links]]
         if PARKED.search(body[:3000]) or PARKED.search(texts[0][:3000]) or moved and not all(its_site(texts[0], n, urllib.parse.urlsplit(final).netloc) for n in names[u]): out[u] = {'gone': 1}; continue
         for v in pages(pg.links, final)[:MOST - 1] + pages(pg.links, final, [CONTACT])[:1] if deep else ():
@@ -315,7 +317,7 @@ def main(limit, box):
             except Exception as e: print('host failed', e)
             if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
     got = Counter(k for v in res.values() for k in ([v.get('dog') and 'dogs ' + v['dog'], v.get('all') and 'open all year', v.get('open') and 'open for a season', v.get('pr') and 'price', v.get('tel') and 'number to call', v.get('gone') and 'gone', v.get('site') and 'page moved', *v.get('has', ()), v.get('is') and 'proves the place'] if v else ['nothing' if v is not None else 'not read']) if k)
-    print('done', dict(got), round(time.time() - t0), 's')
+    print('not read:', WHY.most_common(12)); print('done', dict(got), round(time.time() - t0), 's')
     # Kept apart from the tiles, so a push that clashes with other data changes can re-apply them to fresh tiles.
     json.dump({'t': today.isoformat(), 'res': res}, open(OUT, 'w'))
     apply(OUT)
