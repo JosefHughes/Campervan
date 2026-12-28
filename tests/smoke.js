@@ -745,6 +745,26 @@ console.log('Offline');
   await ctx.close();
 }
 
+console.log('Driven on without signal');
+{
+  // Opened in Faro with signal, then no signal: Seville lies 175 km on, Madrid 480 km.
+  const { ctx, page } = await open(browser, PHONES['Pixel 5'], { geolocation: { latitude: 37.02, longitude: -7.93 } }), SEVILLA = { lat: 37.39, lon: -5.99 }, MADRID = { lat: 40.42, lon: -3.7 };
+  const list = at => page.evaluate(async at => { await openTonight(at); return [+(sheet.querySelector('p.small span').textContent.match(/\d+/) || [0])[0], document.getElementById('tMiss')?.textContent || '', document.querySelector('#pick .pk')?.dataset.k || '']; }, at);
+  await page.evaluate(() => navigator.serviceWorker.ready); await page.locator('#oNear').click(); await page.locator('#sheet .list [data-k]').first().waitFor({ timeout: 10000 });
+  const saved = await page.evaluate(async () => { const box = await caches.open('still-tiles'), all = aheadUrls({ lat: 37.02, lon: -7.93 }); for (let i = 0; i < 60; i++) { if ((await Promise.all(all.map(u => box.match(u)))).every(Boolean)) return all.length; await new Promise(r => setTimeout(r, 500)); } return 0; });
+  await ctx.setOffline(true); await page.reload(); await page.waitForFunction(() => Object.keys(tileIndex).length && overviewData.length && countryFeats.length); await page.evaluate(() => need('tonight'));
+  const [n1, m1, k1] = await list(SEVILLA);
+  const [n2, m2] = await list(MADRID), empty = await page.evaluate(() => document.querySelector('#sheet .list').textContent);
+  check(n2 < 5 && /about \d+ more, the nearest \d+ km away/.test(m2) && !/Nothing matches|No place matches/.test(empty), `further on it says what is not on the phone: ${n2} places. ${m2}`);
+  await ctx.setOffline(false);
+  check(await page.waitForFunction(() => !document.getElementById('tMiss') && document.querySelectorAll('#sheet .list [data-k]').length > 5, null, { timeout: 10000 }).then(() => true, () => false), 'and it fills in by itself when the signal is back');
+  const [n0, , k0] = await list(SEVILLA);
+  check(saved && n0 > 20 && n1 === n0 && !m1 && k1 === k0, `a day's drive on, the list without signal was the one with signal: ${n1} of ${n0} places ${m1}`);
+  await page.evaluate(() => closeSheet()); await ctx.setOffline(true); await page.fill('#q', 'Zzyzx');
+  check(await page.locator('#qres', { hasText: 'Search needs a connection' }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'the town search says it needs a connection instead of showing nothing');
+  check(!page.errors.length, 'no script errors ' + page.errors); await ctx.close();
+}
+
 // A trip's map on the phone: one tap keeps it, then the van is out of signal and the map still draws the road and the night, street by street.
 { console.log('A trip without signal');
   const { ctx, page } = await open(browser, PHONES['Pixel 5']);

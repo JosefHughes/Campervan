@@ -65,6 +65,31 @@ function sightStrip(c) {
   const all = !C.SEE ? [] : Object.keys(C.PH).map(id => C.LM[id]).filter(L => { const s = C.SEE[L?.id]; return s && !s[2].includes('x') && (!s[3] || closedIn([s[3], s[4]], m)) && !been(L.id); }).map(L => [L, hav(c, L)]).filter(x => x[1] <= 250).sort((a, b) => a[1] - b[1]), near = all.filter(x => x[1] <= 100), ls = (near.length ? near : all).slice(0, 8);
   return !ls.length ? '' : `<h3 style="margin:20px 0 0">${near.length ? 'Beautiful places near here' : 'Worth a longer drive'}</h3><div class="strip">${ls.map(([L, d]) => `<button data-lm="${L.id}">${shot(L, `{name}<small>${kmTxt(d)} away</small>`)}</button>`).join('')}</div>`;
 }
+// The degrees with places within km of c, nearest first. A degree of longitude is 40 km in Lofoten and 90 in Provence, so never a fixed number of them.
+function areasIn(c, km) {
+  const kx = 111.2 * Math.cos(c.lat * rad), off = (x, a) => Math.max(0, a - x, x - a - 1);
+  return Object.keys(tileIndex).map(id => { const [a, o] = id.split('_').map(Number); return [id, Math.hypot(off(c.lat, a) * 111.2, off(c.lon, o) * kx)]; }).filter(x => x[1] <= km).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+}
+// A day's drive on there may be no signal: once the list is up, the places and roads that far ahead are saved quietly (in the Nordics 0.2 to 0.5 MB, at most about 1.6),
+// so the next list is as whole as this one. A phone that saves data keeps only what this list used. Saved ones are renewed after a month.
+const DAY_ON = 300;
+let savedAt = null;
+const aheadUrls = (c, km = DAY_ON) => areasIn(c, km).flatMap(id => [`data/t/${id}.json`, ...hasRoads(...id.split('_').map(Number)) ? [`data/road/${id}.json`] : []]);
+async function saveAhead(c) {
+  if (!window.caches || !navigator.onLine || savedAt && hav(savedAt, c) < 50) return; savedAt = c;
+  try {
+    const box = await caches.open('still-tiles'), left = aheadUrls(c, navigator.connection?.saveData ? ROADS.reach : DAY_ON);
+    const next = async () => { for (let u; u = left.shift();) { const had = await box.match(u); if (!had || Date.now() - Date.parse(had.headers.get('date')) > 30 * 864e5) await box.add(new Request(u, {priority: 'low'})); } };
+    await Promise.all([1, 2, 3, 4].map(next));
+  } catch (e) { savedAt = null; } // the signal went, or the phone is full: the next list tries again
+}
+// Places within km of c that are not on this phone, because their part of the map could not be read: [how many, km to the nearest], or null.
+async function notHere(c, km) {
+  const gone = new Set(areasIn(c, km).filter(id => !Array.isArray(tiles.get(id)))); if (!gone.size) return null;
+  const all = overviewData.length ? overviewData : await fetch('data/ov.json').then(r => r.json()).then(unpackOv, () => []);
+  const ds = all.filter(([, lon, lat]) => gone.has(Math.floor(lat) + '_' + Math.floor(lon))).map(([, lon, lat]) => hav(c, {lon, lat})).filter(d => d <= km);
+  return ds.length ? [ds.length, Math.max(1, Math.round(ds.reduce((a, b) => Math.min(a, b))))] : null;
+}
 let tf = new Set(), tbest = false, tmore = false, tscroll = 0, tseq = 0;
 // A searched place is named in the title; its name sits in its own element so translations swap the words around it.
 const nearTitle = (at, c) => `<h2>${at?.name ? `Sleep spots near <span>${esc(at.name)}</span>` : `Sleep spots near ${at && !at.self ? 'there' : me && (c === me || at?.self) ? 'you' : 'here'}`}</h2>`;
@@ -74,12 +99,11 @@ async function openTonight(at) {
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
   openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
   // On a weak signal one piece of the map can hang for ever: after 5 seconds the places already here answer.
-  let full = false; const places = Promise.all([loadAround(c.lat, c.lon, 1), loadRoads(c)]).then(() => { full = true; });
+  let full = false; const places = Promise.all([...areasIn(c, R).map(id => loadTile(...id.split('_').map(Number))), loadRoads(c)]).then(() => { full = true; refreshDetail(); });
   // The sheet shows first (within a frame of the tap), then the list is built: places, the country (it names its overnight rule) and a paint.
   await Promise.all([Promise.race([places, new Promise(r => setTimeout(r, 5000))]), countriesReady.catch(() => {}), new Promise(r => setTimeout(r)), Promise.race([Promise.all([C.photos, reportsIn({s: c.lat - R / 111, n: c.lat + R / 111, w: c.lon - R / 111 / Math.cos(c.lat * rad), e: c.lon + R / 111 / Math.cos(c.lat * rad)}).catch(() => {})]), new Promise(r => setTimeout(r, 300))])]);
   if (!full && ![...POI.values()].some(p => C.TYPES[p.t]?.group === 'sleep' && hav(c, p) <= R)) await places;
-  // Place tiles read before the service worker took over were never saved: save them now, so the next answer works offline too.
-  window.caches?.open('still-tiles').then(t => tiles.forEach((v, id) => Array.isArray(v) && t.match('data/t/' + id + '.json').then(h => h || t.add('data/t/' + id + '.json'))) || roadIds(c)?.forEach(id => t.match(`data/road/${id}.json`).then(h => h || t.add(`data/road/${id}.json`)))).catch(() => {});
+  const miss = await notHere(c, R);
   // Closed with Back, another screen opened, or a newer list asked for (a town searched while the last one loaded): this answer is stale.
   if (seq !== tseq || !sheet.classList.contains('on') || !$('tLoad')) return;
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
@@ -111,14 +135,17 @@ async function openTonight(at) {
   window.StillMetrics?.country(cc); if (!list.length) window.StillMetrics?.hit('tonight-empty');
   const bed = at && !at.self ? null : bedNow();
   const around = `${sightStrip(c)}${cc && C.RULES[cc] ? `<p class="small" style="margin:14px 0 0"><b>${esc(cc)}:</b> ${esc(C.RULES[cc].short)}</p>` : ''}<div id="akeep"></div>`;
-  openSheet(`${nearTitle(at, c)}<p class="small muted${me && list.length ? ' cnt' : ''}" style="margin:4px 0 8px"><span>${all.length} within ${R} km${cc && !C.RULES[cc] ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${nver ? `<span>${nver} of them verified.</span> ` : ''}${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>
+  openSheet(`${nearTitle(at, c)}<p class="small muted${me && list.length ? ' cnt' : ''}" style="margin:4px 0 8px"><span>${all.length} within ${R} km${cc && !C.RULES[cc] ? ' in ' + esc(cc) + ' and around' : ''}.</span> ${nver ? `<span>${nver} of them verified.</span> ` : ''}${me ? '' : '<span>Tap the location button to search around you.</span>'}</p>${miss ? `<p class="small heed" id="tMiss" style="margin:0 0 8px">Not on this phone yet: about ${miss[0]} more, the nearest ${miss[1]} km away. They come with signal.</p>` : ''}
     <div class="seg" id="tfil">${tbest ? '<button data-f="best" class="on" aria-pressed="true">Top spots</button>' : ''}${TFILTERS.filter(([id]) => tmore || MAIN.has(id) || tf.has(id)).map(([id, l]) => `<button data-f="${id}" class="${tf.has(id) ? 'on' : ''}" aria-pressed="${tf.has(id)}">${l}</button>`).join('')}${tmore ? '' : '<button data-f="more">More</button>'}</div>
-    ${bed ? `<div class="card ask"><p><span>You sleep here tonight:</span> <b translate="no">${esc(bed.name)}</b></p><button class="btn small alt" id="tMove">Asked to move?</button></div>` : ''}${list.length ? pickCard(...list[0]) : ''}<ul class="list">${list.slice(1).map(([p, d, by], i) => `${i === 2 ? mis : ''}${i === 3 ? `<li style="padding-bottom:16px">${around}</li>` : ''}${nightItem(p, kmTxt(d), {shut: shutTxt(p), notes: rowNotes(p, d, by, i < 2)})}`).join('') || (list.length ? '' : '<li class="muted" style="padding:12px 0">' + (relax.length ? `${onlyVer ? 'No place here is verified yet. Check in where you sleep and it will be.' : 'No place matches every filter. Turn one off:'}<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : (tbest && !fl.length ? 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.' : 'Nothing matches. Remove a filter, or add a spot you know.')) + '</li>')}${list.length <= 3 ? mis : ''}</ul>${list.length <= 4 ? around : ''}${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
+    ${bed ? `<div class="card ask"><p><span>You sleep here tonight:</span> <b translate="no">${esc(bed.name)}</b></p><button class="btn small alt" id="tMove">Asked to move?</button></div>` : ''}${list.length ? pickCard(...list[0]) : ''}<ul class="list">${list.slice(1).map(([p, d, by], i) => `${i === 2 ? mis : ''}${i === 3 ? `<li style="padding-bottom:16px">${around}</li>` : ''}${nightItem(p, kmTxt(d), {shut: shutTxt(p), notes: rowNotes(p, d, by, i < 2)})}`).join('') || (list.length ? '' : miss && !all.length ? '' : '<li class="muted" style="padding:12px 0">' + (relax.length ? `${onlyVer ? 'No place here is verified yet. Check in where you sleep and it will be.' : 'No place matches every filter. Turn one off:'}<div class="seg" id="relax" style="margin-top:8px">${relax.map(([f, l, n]) => `<button data-f="${f}">${esc(l)} <span>· ${n}</span></button>`).join('')}</div>` : (tbest && !fl.length ? 'No top spot here yet. A top spot needs three sources that agree, one of them a traveller who stayed. Check in where you sleep to make one.' : 'Nothing matches. Remove a filter, or add a spot you know.')) + '</li>')}${list.length <= 3 ? mis : ''}</ul>${list.length <= 4 ? around : ''}${tooBig ? `<p class="small muted">${tooBig} more are hidden because their length or height limit is below your vehicle.</p>` : ''}<p class="small muted">Missing something? <button class="link" id="tfb">Tell us</button></p>`);
   sheet.querySelectorAll('[data-lm]').forEach(b => b.onclick = () => { const L = C.LM[b.dataset.lm]; flyTo(L.lon, L.lat, 9); drill(); openLandmark(L.id); });
   if (bed) $('tMove').onclick = () => { drill(); openMove(); };
   if (list.length) navSafe(list[0][0]);
-  // The rest arrived after all: the whole list, unless this one is already in use.
-  if (!full) { let used = false; sheet.addEventListener('pointerdown', () => { used = true; }, {once: true}); places.then(() => !used && seq === tseq && sheet.classList.contains('on') && $('tfil') && !sheetStack.length && openTonight(at)); }
+  // The rest arrived after all: the whole list, unless this one is already in use. With places missing, as soon as there is signal, also in use.
+  const again = () => seq === tseq && sheet.classList.contains('on') && $('tfil') && !sheetStack.length && openTonight(at);
+  if (!full) { let used = false; sheet.addEventListener('pointerdown', () => { used = true; }, {once: true}); places.then(() => !used && again()); }
+  else if (miss) addEventListener('online', again, {once: true});
+  else saveAhead(c);
   if (navigator.serviceWorker?.controller) Promise.all([need('been'), need('keep')]).then(ok => ok.every(Boolean) && offerArea(c, at?.name)); // been.js brings the line's words
   sheet.insertAdjacentHTML('beforeend', credits([...sheet.querySelectorAll('img[src^="data/photos/"]')].map(i => i.getAttribute('src').slice(12, -5))));
   $('tfb').onclick = () => feedback('tonight');

@@ -83,6 +83,8 @@ const shortName = L => L.name.replace(/(,| \().*/, '');
 const whyOf = (id, tag = 'small') => C.WHY[id] ? `<${tag} class="why" translate="no">${esc(C.WHY[id])}</${tag}>` : ''; // why stop here
 const worthOf = id => { const h = (C.SEE[id] || [1, 8])[1]; return h < 8 ? `Worth ${h} h` : h < 16 ? 'Worth a day' : `Worth ${h / 8} days`; };
 const shot = (L, inner = '', cls = '') => `<figure class="shot ${cls}">${C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async">` : ''}<figcaption class="cap">${inner.replace('{name}', `<b translate="no">${esc(shortName(L))}</b>`)}</figcaption></figure>`;
+// A photo that is not on the phone, without signal, leaves the drawn landscape instead of a broken picture.
+addEventListener('error', e => e.target.matches?.('img[src^="data/photos/"]') && e.target.remove(), true);
 // A free photo that shows the place itself, each one looked at by hand (tools/photos_pick.json, id = the place's key), or ''.
 const picId = p => { const id = p.k.replace(/:/g, '_'); return C.PH?.[id] ? id : ''; };
 const placeShot = id => `<a class="shot own" href="${commonsPage(C.PH[id][3])}" target="_blank" rel="noopener"><img src="data/photos/${id}.webp" alt="Photo of this place" decoding="async"><span class="cap"><small translate="no">${esc(C.PH[id][0])} · ${esc(C.PH[id][1])}</small></span></a>`;

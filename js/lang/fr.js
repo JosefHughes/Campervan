@@ -789,5 +789,6 @@ StillI18n({
     "# night": "# nuit",
     "Boil the water first": "Faire bouillir l'eau d'abord",
     "Seasonal": "Saisonnier",
+    "Not on this phone yet: about # more, the nearest # km away. They come with signal.": "Pas encore sur ce téléphone : environ # de plus, le plus proche à # km. Ils arrivent dès que vous avez du réseau.",
   },
 });
