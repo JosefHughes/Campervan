@@ -131,7 +131,7 @@ function facts(g, stay) {
   if (stay) {} else if (g.fee === 'no') out.push('<span class="yes">Free</span>'); else if (g.fee === 'yes' || cost(g)) out.push(`<span>Paid${cost(g) ? ': ' + esc(cost(g)) : ''}</span>`);
   if (!stay) for (const [l, k] of BASICS) yn(k, l === 'Dump' ? 'Dump station' : l); // a place to sleep answers these at the top (basics)
   if (/^(boil|untreated)$/.test(g.drinking_water)) out.push('<span class="no">Boil the water first</span>');
-  if (g._wc != null && !YES.has(g.toilets) && hasWc(g)) out.push(`<span class="yes">Toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
+  if (g._wc != null && !YES.has(g.toilets) && hasWc(g)) out.push(`<span class="yes">Toilet ${g._wc} m away</span>`); yn('shower', 'Showers'); if (g._wcs) out.push('<span>Toilets: campsites with showers have them</span>'); yn('internet_access', 'Wi-Fi'); if (!stay) yn('dog', 'Dogs');
   yn('motorhome', 'Motorhomes'); yn('caravans', 'Caravans'); yn('tents', 'Tents'); yn('fireplace', 'Fire pit'); yn('bin', 'Bins'); yn('quiet', 'Quiet'); yn('flat', 'Flat');
   if (g.wheelchair) out.push({yes: '<span class="yes">Wheelchair accessible</span>', designated: '<span class="yes">Wheelchair accessible</span>', limited: '<span>Partly wheelchair accessible</span>', no: '<span class="no">Not wheelchair accessible</span>'}[g.wheelchair] || '');
   if (/^(basic|standard|serviced|deluxe)$/.test(g.camp_site)) out.push(`<span>${esc({basic: 'Basic site', standard: 'Standard site', serviced: 'Serviced site', deluxe: 'Deluxe site'}[g.camp_site])}</span>`);
