@@ -43,6 +43,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (/(danmark|sverige|norge|denmark|sweden|norway):? *(\d|sek|dkk|nok)/i.test(g._web?.pq)) fail(`${f}: ${name} says a chain's price for a whole country is its own: ${g._web.pq}`);
     if (g._list) { n.list++; if (!(DATE.test(g._list.t) && g._list.t <= TODAY && g._list.w && /^https:/.test(g._list.u) && (t === 'mh' || t === 'camp') && g._list.has.every(k => g[k]) && (!g._list.wc || g._list.q && g.toilets === 'yes' && g._list.wc.every(d => d >= 101 && d <= 1231)))) fail(`${f}: ${name} listing incomplete`); }
     // Put right by hand in December 2026: it costs 150 SEK though the map said free, and "open all year" was said of another First Camp.
+    if (g._tel) { n.tel = (n.tel || 0) + 1; if (!(/^\+[1-9]\d{1,2} \d{6,11}$/.test(g._tel[0]) && DATE.test(g._tel[1]) && g._tel[1] <= TODAY && g.website)) fail(`${f}: the number of ${name} from its own website is wrong: ${g._tel}`); } // tools/phones.py
     if (g._list && g.phone && g.phone[0] !== '+') fail(`${f}: the number of ${name}, ${g.phone}, can't be called from abroad`);
     if (name === 'Vistorps hamn' && !(g.fee === 'yes' && g.charge === '150 SEK') || name === 'First Camp Vadstena' && ((g._web || {}).all || (g._list || {}).all)) fail(`${f}: ${name} has its old wrong answer back`);
     // Flåm's motorhome car park shuts at 22:00: signed for motorhomes and paid, but no place for a night.

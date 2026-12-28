@@ -444,7 +444,8 @@ def shutroad(x, y):
         if best[0] <= 300 and 0 < best[1] < len(line) - 1: return [*w['shut'], w['src']]
 
 def forget(g):
-    """Take back what a place's own website said (_web), with the facilities only it told us about."""
+    """Take back what a place's own website said (_web), with the facilities only it told us about, and its number."""
+    g.pop('_tel', None)
     for k in (g.pop('_web', None) or {}).get('has', {}): g.pop(k, None)
 
 def byhand(g):
