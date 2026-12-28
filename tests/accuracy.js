@@ -46,6 +46,8 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if (g._tel) { n.tel = (n.tel || 0) + 1; if (!(/^\+[1-9]\d{1,2} \d{6,11}$/.test(g._tel[0]) && DATE.test(g._tel[1]) && g._tel[1] <= TODAY && g.website)) fail(`${f}: the number of ${name} from its own website is wrong: ${g._tel}`); } // tools/phones.py
     if (g._list && g.phone && g.phone[0] !== '+') fail(`${f}: the number of ${name}, ${g.phone}, can't be called from abroad`);
     if (name === 'Vistorps hamn' && !(g.fee === 'yes' && g.charge === '150 SEK') || name === 'First Camp Vadstena' && ((g._web || {}).all || (g._list || {}).all)) fail(`${f}: ${name} has its old wrong answer back`);
+    // Marked for motorhomes on the map, but their own pages say no night: Drøbak's harbour, and Mysen, an ordinary car park since 2023.
+    if (t === 'mh' && /^(Molo B|Mysen bobilparkering)$/.test(name) && g.overnight !== 'no') fail(`${f}: ${name} is offered for a night, though none is allowed there`);
     // Flåm's motorhome car park shuts at 22:00: signed for motorhomes and paid, but no place for a night.
     if (t === 'mh' && !name && !g.website && g.motorhome === 'designated' && /^(Mo-Su )?0[5-9]:\d\d-(1[6-9]|2[0-3]):\d\d$/.test(g.opening_hours) && g.overnight !== 'no') fail(`${f}: the motorhome car park at ${lat},${lon} is open ${g.opening_hours} only, yet does not say no night`);
     // The motorhome park chain BestPark went bankrupt in June 2026 (issue #301): its parks have a new keeper's page and name, or are gone.
