@@ -23,7 +23,7 @@ from toilets import near_toilet
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE, DATA = os.path.join(ROOT, 'base/t'), os.path.join(ROOT, 'data')
-SLEEP, IMPORT, HIDE = ('camp', 'mh', 'rest'), 20, ('_scenic', '_kid', '_osm', '_site', '_sq', '_shut', '_vs', '_nv', '_wc')
+SLEEP, IMPORT, HIDE = ('camp', 'mh', 'rest'), 20, ('_scenic', '_kid', '_osm', '_site', '_sq', '_vs', '_nv', '_wc')
 YEAR, KINDS = 365, ('map', 'site', 'town', 'reg', 'road', 'person')
 pack = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 # Named for the huts, yurts or cottages it lets, and nothing on the map says a van or tent may stay: real, but not a night for a traveller. A town's list of places for vans settles it.
@@ -72,7 +72,7 @@ def publish(tiles, today):
         for r in rows:
             by = sources(r, today, imported)
             if r[0] == 'dump' and 'at' in tags(r): continue   # a campsite's own emptying point stands or falls with the campsite
-            if not verified(by) or '_shut' in tags(r): continue   # its own website says it has closed or takes nobody for a night
+            if not verified(by): continue
             if r[0] in ('camp', 'mh') and 'town' not in by and (huts(r) or shut(r)): continue
             if r[0] == 'view' and re.search(r'\b20\d\d\b', r[3] or ''): continue   # an event's or award's page, not a viewpoint's
             at.add((r[1], r[2])); g = {k: v for k, v in tags(r).items() if k not in HIDE}
@@ -132,7 +132,6 @@ def selftest():
     assert ok({'check_date': '2025-06-01'}) and ok({'survey:date': '2025-01'}, 'osm', 'wc') and not ok({'check_date': '2024-06-01'}) and ok({'check_date': '2024-12-28'})
     rows = [['camp', 18.1, 60.1, 'A', {**SITE, '_wc': 40, '_scenic': 'near a beach'}, 'osm', 50], ['dump', 18.1, 60.1, 'A', {'at': 'A'}], ['camp', 18.2, 60.2, 'B', {}, 'osm', 50], ['dump', 18.2, 60.2, 'B', {'at': 'B'}],
             ['wc', 18.1, 60.1004, ''], ['wc', 18.1, 60.1009, '', {'check_date': '2026-05-01'}]] + [['water', 18.3, 60.3 + i / 1e4, '', {'check_date': '2026-01'}] for i in range(IMPORT + 1)]
-    rows.insert(2, ['camp', 18.15, 60.1, 'Sold', {**SITE, '_vs': '2026-12-28', '_shut': 'The campsite has been sold'}, 'osm', 50])
     out = publish({'60_18': rows, '61_18': [['view', 18, 61, 'V']]}, today); assert list(out) == ['60_18'] and [r[0] for r in out['60_18']] == ['camp', 'wc', 'dump'], out
     a = out['60_18'][0]; assert a[4]['_ok'] == {'by': ['map', 'site'], 't': '2026-12-24'} and a[4]['_wc'] == 100 and '_scenic' not in a[4] and '_scenic' in rows[0][4]
     print('publish: self-test passes')
