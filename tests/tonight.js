@@ -238,6 +238,18 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     await openTonight({ lat: 48, lon: -30 }); o.sea = /No verified place here yet/.test(sheet.textContent); openPoi([...POI.values()].find(p => p.t === 'camp').k); o.says = sheet.querySelector('h2 ~ p.small[style*=good]')?.textContent; return o;
   }, Object.entries(TOWNS));
   check(!seen.bad.length && seen.n > 1000 && seen.sea && /^Verified · .+/.test(seen.says), `only verified places are shown (${seen.n} loaded), a place says who verified it (${seen.says}), an empty list says why; none within 150 km of: ${seen.empty.join(', ') || 'no town'} ` + seen.bad.slice(0, 5));
+  // Never sent to a closed gate (issue #380): at every Nordic sight and in five towns, in December and July, the first place is not known to close, or the card says it may be closed and offers to
+  // ask it instead of the way there. That only where nothing open is less than 50 km further by land, and for a campsite known to be closed where nothing is open within 150 km.
+  const gates = await Promise.all([11, 6].map(async m => { const q = await open.newPage(); await q.goto(SHOWN); await q.waitForSelector('#modal.on'); const r = await q.evaluate(async m => {
+    await need('tonight'); await countriesReady; Date.prototype.getMonth = () => m; const o = { n: 0, ask: [], bad: [] }, five = { Vaasa: [63.1, 21.6], Gdansk: [54.35, 18.65], Riga: [56.95, 24.1], Inverness: [57.48, -4.22], Galway: [53.27, -9.05] };
+    for (const [name, lat, lon] of [...Object.values(C.LM).filter(L => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(countryAt(L.lat, L.lon))).map(L => [L.name, L.lat, L.lon]), ...Object.entries(five).map(([n, x]) => [n, ...x])]) {
+      await openTonight({ lat, lon }); o.n++; const at = { lat, lon }, p = getPoi(document.querySelector('#pick .pk').dataset.k), btn = document.querySelector('#pick .row a'), says = /May be closed tonight/.test(document.querySelector('#pick .bet').textContent), shut = closedNow(p) || openIn(p) === -1, road = roadsFrom(at), sea = overWater(at, 150);
+      if (says) o.ask.push(name); const d = hav(at, p), open = [...POI.values()].find(x => C.TYPES[x.t]?.group === 'sleep' && openNight(x) && hav(at, x) < Math.min(80, d + 30) && !sea(x) && (!road || road(x) / 1.4 < d + 30));
+      if (shut !== says || says && /maps\/dir/.test(btn.href) !== !(telOf(p.g) || webOf(p.g)) || shut && open) o.bad.push(`${name} in month ${m + 1}: ${p.n}, ${shut ? 'shut' : 'open'}${open ? ', though ' + open.n + ' is open' : ''}`);
+    }
+    return o;
+  }, m); await q.close(); return r; }));
+  check(gates.every(r => r.n >= 147 && !r.bad.length) && gates[0].ask.length && !gates[1].ask.length, `the best bet is never a closed gate at ${gates[0].n} places; in December it says to ask first at: ${gates[0].ask.join(', ')}. ` + gates.flatMap(r => r.bad).join('; '));
   // A trip never ends a day with nowhere to sleep (issue #357): verified places lie far apart, so a day may stop earlier or go up to 100 km off. Through Lapland and from Paris to Berlin, and at Pallas, 49 km from the nearest campsite open in winter.
   const trips = await pg.evaluate(async lapland => {
     await need('trip'); const o = { nights: 0, bad: [] }, kept = [fetchRoute, ferriesOn], paris = [[48.86, 2.35], [49.25, 4.03], [49.12, 6.18], [49.23, 7], [50.11, 8.68], [50.98, 11.03], [51.34, 12.37], [52.52, 13.4]]; ferriesOn = async () => [];
