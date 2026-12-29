@@ -101,7 +101,7 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
     if ((t === 'camp' || t === 'mh') && /^(yes|hot|warm)/.test(g.shower) && g.toilets == null && g._wc == null) { if (t === 'camp') fail(`data/t/${f}: ${name} at ${lat},${lon} has showers and says nothing of toilets: run python3 tools/publish.py`); shown.noWord = (shown.noWord || 0) + 1; }
     if (t === 'dump' && 'at' in g ? !at.has(lon + '_' + lat) : !(by.every(x => KIND.has(x)) && new Set(by).size === by.length && (by.length > 1 || by[0] === 'person'))) fail(`data/t/${f}: ${name || t} at ${lat},${lon} is published but not verified (${by}): run python3 tools/publish.py`);
     if (t === 'wc' && by.includes('reg')) shown.nature = (shown.nature || 0) + 1;
-    if (g._scenic || g._kid || g._site || g._osm || g._vs || g._nv) fail(`data/t/${f}: ${name || t} carries what only one source says`);
+    if (g._scenic || g._kid || g._site || g._sq || g._osm || g._vs || g._nv) fail(`data/t/${f}: ${name || t} carries what only one source says`);
   }
 }
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/publish.py'), '--check']).toString().trim()); } catch (e) { fail((e.stdout || e.message).toString().trim()); }
