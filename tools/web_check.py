@@ -84,7 +84,7 @@ def verdict(text):
 
 # What a campsite's own site talks about: pitches, money, how to reach it, booking or season, what is there. A directory that asks "is this your business?" is nobody's word.
 SIGNS = [re.compile(x, re.I) for x in (
-    r'stellpl|ställpl|standpl|pitch|emplacement|tomt|parcela|piazzol|staanplaats|kampeerplaats|autocamper|bobil|husbil|wohnmobil|motorhome|camper|caravan|campeggio|matkailuauto|husvagn|touring|vaunupaik|telttapaik|enhet|stæplads|pladser|miejsc|stání|parcel|alvéol',
+    r'stellpl|ställpl|standpl|pitch|emplacement|tomt|parcela|piazzol|staanplaats|kampeerplaats|autocamper|b[ou]bil|husbil|wohnmobil|motorhome|camper|caravan|campingvogn|standplass|teltpla|plassar for|campeggio|matkailuauto|husvagn|touring|vaunupaik|telttapaik|enhet|stæplads|pladser|miejsc|stání|parcel|alvéol',
     r'(€|£|\bEUR\b|\bSEK\b|\bNOK\b|\bDKK\b|\bCHF\b|\bPLN\b|\bzł\b|\bKč\b|\bkr\b|\bkn\b|\bHUF\b|\bFt\b|:-)',
     r'(\+\d{2}|\b0\d)[\d /().-]{6,}|[\w.-]+@[\w-]+\.\w',
     r'\bbook|boka\b|bokning|buch(en|ung)|reserv|réserv|prenot|varaus|bestill|rezerv|säsong|saison|season|sæson|sesong|stagione|temporada|seizoen|kausi|öppet|öffnungs|ouvert|geöffnet|geopend|abierto|aperto|åpent|åbent|avoinna',
@@ -194,7 +194,7 @@ def robots(host, scheme):
 
 # Which of a site's own pages to read, one of each kind first: prices, what is there, when it is open, rules and dogs.
 KINDS = [re.compile(x, re.I) for x in (
-    r'((?:^|/)(?:\w\w/)?camping(?:en|pladsen|plassen)?/? |emplacement|parcel|piazzol|kampeer|kampeerplaats|camperplaats|toerplaats|stellpl|standpl|zeltpl|wohnmobil|ställpl|stallpl|husbil|bobil|autocamper|motorhome|pitch|touring|tents?\b|teltpl|tältpl|campingtomt|campingplads|campingenhed|leirint|vaunupaik|autocaravan|area-sosta)',
+    r'((?:^|/)(?:\w\w/)?camping(?:en|pladsen|plassen)?/? |emplacement|parcel|piazzol|kampeer|kampeerplaats|camperplaats|toerplaats|stellpl|standpl|zeltpl|wohnmobil|ställpl|stallpl|husbil|b[ou]bil|autocamper|motorhome|pitch|touring|tents?\b|teltpl|tältpl|campingtomt|campingplads|campingenhed|leirint|vaunupaik|autocaravan|area-sosta)',
     r'(pris|price|preis|tarif|tariff|prijz|hinta|hinnat|avgift|rates)',
     r'(facilit|servic|bekväml|ställpl|stallpl|husbil|bobil|autocamper|motorhome|wohnmobil|stellpl|campingtomt|camping-?plats|pitch|om-oss|om oss|about|om-camping|om camping|utrust|ausstattung)',
     r'(öppet|öppettid|oppettid|åpning|åbning|öffnung|opening|säsong|sesong|sæson|season|saison|aukiolo|openings|ouvert)',
@@ -205,11 +205,11 @@ CONTACT = re.compile(r'kontakt|contact|contatt|yhteys|ota yhteyttä|hitta oss|fi
 
 def pages(links, final, kinds=KINDS):
     """The addresses to read next on the same site, best first."""
-    host, by, seen = urllib.parse.urlsplit(final).netloc, [[] for _ in kinds], {final.rstrip('/')}
+    bare = lambda h: h.lower().removeprefix('www.'); host, by, seen = bare(urllib.parse.urlsplit(final).netloc), [[] for _ in kinds], {final.rstrip('/')}
     for href, txt in links:
         try: v = urllib.parse.urljoin(final, html.unescape(href or '').strip()).split('#')[0]; u = urllib.parse.urlsplit(v)
         except ValueError: continue
-        if u.netloc != host or v.rstrip('/') in seen or re.search(r'\.(pdf|jpe?g|png|webp|gif|zip|docx?|xlsx?)$', u.path, re.I): continue
+        if bare(u.netloc) != host or v.rstrip('/') in seen or re.search(r'\.(pdf|jpe?g|png|webp|gif|zip|docx?|xlsx?)$', u.path, re.I): continue
         k = next((i for i, r in enumerate(kinds) if r.search(urllib.parse.unquote(u.path) + ' ' + txt)), None)
         if k is not None: seen.add(v.rstrip('/')); by[k].append(v)
     return [v for n in range(MOST) for vs in by for v in vs[n:n + 1]]
