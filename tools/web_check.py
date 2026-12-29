@@ -299,7 +299,7 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
             own = texts if urllib.parse.urlsplit(u).path.strip('/') == '' else [x for x in texts if names_it(x, *names[u])]
             if n := phone([(x, l) for x, l in zip(texts, links) if x in own], codes.get(u)): out[u]['tel'] = n
             if u in onsite: out[u].update({**(price(own, today, onsite[u]) or {}), **(facilities(own, onsite[u]) or {})})
-    if len(urls) > 1 and host.removeprefix('www.') not in EVERY:  # what stands on the pages of two places is a heading or an advertisement, and says nothing about either
+    if len(urls) > 1 and host.removeprefix('www.') not in EVERY and not (deep and len({' '.join(fold(n).split()[:2]) for u in urls for n in names[u]}) == 1):  # ("Bork Havn" and "Bork Havn Camping" are one site's own) what stands on the pages of two places is a heading or an advertisement, and says nothing about either
         on = defaultdict(set)
         for u, v in out.items():
             for n, q in (v or {}).get('is', {}).items(): on[q].add((urllib.parse.urlsplit(u).path.rstrip('/'), n))
