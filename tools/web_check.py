@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
 from phones import phone
-from stays import stays
+from stays import stays, over, own, WORD
 from clean_places import CAMPW, forget
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -98,6 +98,17 @@ def proves(text, name, kind='camp', menu=()):
     if not name or CLAIM.search(text) or not names_it(text, name): return ''
     if kind == 'view': return name
     return stays('\n'.join(x for x in text.split('\n') if x.strip() not in menu)) if CAMPW.search(text) and sum(bool(r.search(text)) for r in SIGNS) >= 3 else ''
+
+
+def unproven(text, name):
+    """Why proves() found nothing, in a word, and up to three lines that name a vehicle: what the log shows, so that the next gap in stays.py's words can be found by reading it."""
+    if len(text.split()) < 40: return 'empty page', []
+    if CLAIM.search(text): return 'directory', []
+    if not names_it(text, name): return 'other name', []
+    if over(text): return 'closed or not for travellers', [over(text)]
+    said = [re.sub(r'\s+', ' ', x).strip()[:160] for x in dict.fromkeys(text.split('\n')) if any(map(own, WORD.findall(x)))]
+    signs = [i for i, r in enumerate(SIGNS) if not r.search(text)]
+    return ('no camp word' if not CAMPW.search(text) else f'signs missing {signs}' if len(signs) > 2 else 'no words for a van'), said[:3]
 
 
 def quote(s):
@@ -183,7 +194,7 @@ def robots(host, scheme):
 
 # Which of a site's own pages to read, one of each kind first: prices, what is there, when it is open, rules and dogs.
 KINDS = [re.compile(x, re.I) for x in (
-    r'(emplacement|parcel|piazzol|kampeer|kampeerplaats|camperplaats|toerplaats|stellpl|standpl|zeltpl|wohnmobil|ställpl|stallpl|husbil|bobil|autocamper|motorhome|pitch|touring|tents?\b|teltpl|tältpl|campingtomt|campingplads|campingenhed|leirint|vaunupaik|autocaravan|area-sosta)',
+    r'((?:^|/)(?:\w\w/)?camping(?:en|pladsen|plassen)?/? |emplacement|parcel|piazzol|kampeer|kampeerplaats|camperplaats|toerplaats|stellpl|standpl|zeltpl|wohnmobil|ställpl|stallpl|husbil|bobil|autocamper|motorhome|pitch|touring|tents?\b|teltpl|tältpl|campingtomt|campingplads|campingenhed|leirint|vaunupaik|autocaravan|area-sosta)',
     r'(pris|price|preis|tarif|tariff|prijz|hinta|hinnat|avgift|rates)',
     r'(facilit|servic|bekväml|ställpl|stallpl|husbil|bobil|autocamper|motorhome|wohnmobil|stellpl|campingtomt|camping-?plats|pitch|om-oss|om oss|about|om-camping|om camping|utrust|ausstattung)',
     r'(öppet|öppettid|oppettid|åpning|åbning|öffnung|opening|säsong|sesong|sæson|season|saison|aukiolo|openings|ouvert)',
@@ -279,6 +290,8 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
             # An address that now leads to another site is the place's own only if that one carries its name.
             ours = lambda n, h=urllib.parse.urlsplit(final).netloc.removeprefix('www.'): h == urllib.parse.urlsplit(u).netloc.lower().removeprefix('www.') or its_site(' '.join(texts[0].split())[:300], n, h)
             if is_ := {n: q for n in names[u] if ours(n) and (q := proves(txt if whole else '\n'.join(x for x in texts if names_it(x, n)), n, kinds.get(u, 'camp'), menu or ()))}: out[u]['is'] = is_
+            elif u in onsite:
+                for n in names[u]: print('unproven', n, u, len(texts), *unproven(txt, n) if ours(n) else ('leads to ' + final,), sep='\t')
         # A season only from a page about this one place that names it.
         if (deep or not moved) and len(names[u]) == 1 and names_it(txt, *names[u]):
             out[u].update(season(txt, today) or {})
