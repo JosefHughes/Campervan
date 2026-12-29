@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'stillspot-data-'));
 const cp = f => { fs.mkdirSync(path.dirname(path.join(T, f)), {recursive: true}); fs.copyFileSync(path.join(ROOT, f), path.join(T, f)); };
-['tools/merge_osm.py', 'tools/reach.py', 'tools/toilets.py', 'tools/clean_places.py', 'tools/publish.py', 'tools/winter.json', 'tools/copies.json', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
+['tools/merge_osm.py', 'tools/reach.py', 'tools/toilets.py', 'tools/stays.py', 'tools/clean_places.py', 'tools/publish.py', 'tools/winter.json', 'tools/copies.json', 'tools/overview.py', 'tools/spot_pages.js', 'tools/towns.json', 'vendor/topojson-client.min.js', 'js/content.js', 'js/rules.js', 'data/countries.json'].forEach(cp);
 const tile = [
   ['camp', 18.1, 59.3, 'Overture camp', {}, 'ov', 50],          // gets the caravan site's date
   ['mh', 18.2, 59.3, 'Quiet aire', {}, 'ov', 40],               // only a car park nearby: stays undated
@@ -39,8 +39,8 @@ ok(wcc('Mapped camp') === 60 && wcc('Overture camp') === undefined, 'a campsite 
 const recent = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
 fs.writeFileSync(path.join(T, 'data/index.json'), '{}');
 fs.writeFileSync(path.join(T, 'base/t/37_-9.json'), JSON.stringify([['camp', -8.67, 37.1, 'Surveyed camp', {check_date: recent, _n: [80, 0, 20]}, 'osm', 70],
-  ['camp', -8.66, 37.1, 'Website camp', {_site: recent, _web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {_site: recent}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50],
-  ['camp', -8.62, 37.1, 'Directory camp', {_site: recent, website: 'https://x.pt'}, 'ov', 90]]));
+  ['camp', -8.66, 37.1, 'Website camp', {_site: recent, _sq: 'Caravans welcome', _web: {t: recent}, _n: [0, 0, 400]}, 'osm', 60], ['camp', -8.64, 37.1, 'Cross camp', {check_date: recent, _reg: {t: recent}}, 'osm', 40], ['camp', -8.63, 37.1, 'Pretty camp', {_site: recent, _sq: 'Caravans welcome'}, 'osm', 95], ['mh', -8.65, 37.1, 'Old aire', {check_date: '2019-05-01'}, 'osm', 50],
+  ['camp', -8.61, 37.1, 'Chalet camp', {_site: recent}, 'osm', 60], ['camp', -8.62, 37.1, 'Directory camp', {_site: recent, _sq: 'Caravans welcome', website: 'https://x.pt'}, 'ov', 90]]));
 execFileSync('python3', [path.join(T, 'tools/publish.py')], {stdio: 'ignore'});
 ok(!fs.existsSync(path.join(T, 'data/t/59_18.json')) && fs.readdirSync(path.join(T, 'data/t')).join() === '37_-9.json', 'only squares with a verified place are published');
 // The map's zoomed-out spots (data/ov.json) say exactly what data/sleep.json says, in the fixture and in the real data.
@@ -71,7 +71,7 @@ execFileSync('node', [path.join(T, 'tools/spot_pages.js'), path.join(T, '_site')
 const pages = fs.readdirSync(path.join(T, '_site/s'), {recursive: true}).filter(f => /\.html$/.test(f)).map(f => fs.readFileSync(path.join(T, '_site/s', f), 'utf8'));
 const page = n => pages.find(p => p.includes(`<h1>${n}`)) || '';
 const sp = (n, pre = '') => pages.find(p => p.includes(`<h1>${n}`) && p.includes(`<html lang="${pre || 'en'}"`)) || '';
-ok(!page('Old aire') && !page('Directory camp') && !page('Overture camp') && !pages.some(p => /Old aire|Directory camp|Quiet aire/.test(p)), 'no page, and no row on one, for a place only the map or a directory knows');
+ok(!page('Old aire') && !page('Directory camp') && !page('Overture camp') && !pages.some(p => /Old aire|Directory camp|Chalet camp|Quiet aire/.test(p)), 'no page, and no row on one, for a place only the map or a directory knows');
 ok(sp('Surveyed camp').includes('Verified</b>: OpenStreetMap, someone who was there (') && sp('Website camp').includes('Verified</b>: OpenStreetMap, its own website (') && /Not checked by a traveller yet/.test(sp('Website camp')), 'a page says who verified the place');
 ok(/Railway about 80 m away, trains may pass/.test(sp('Surveyed camp')) && /Likely quiet at night/.test(sp('Website camp')) && !/quiet at night|Railway/.test(sp('Pretty camp')) && /Bahnlinie etwa 80 m/.test(sp('Surveyed camp', 'de')), 'a page says how near the railway is, or that it is likely quiet, and nothing when nobody measured');
 ok(sp('Surveyed camp', 'de').includes('Bestätigt</b>: OpenStreetMap, jemand, der dort war') && sp('Website camp', 'nl').includes('Geverifieerd</b>: OpenStreetMap, de eigen website') && sp('Website camp', 'fr').includes('Vérifié</b>: OpenStreetMap, son propre site') && /hreflang="fr"/.test(sp('Surveyed camp')), 'German, Dutch and French pages say it in their own words');
