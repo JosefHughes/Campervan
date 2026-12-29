@@ -322,7 +322,7 @@ def crew(job):
     """Read one share of the sites, WORKERS at a time."""
     hosts, *rest = job; res, t0 = {}, time.time()
     with cf.ThreadPoolExecutor(WORKERS) as ex:
-        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us, *rest) for h, us in hosts])):
+        for n, r in enumerate(cf.as_completed([ex.submit(check_host, urllib.parse.urlsplit(us[0]).netloc.lower(), us, *rest) for _, us in hosts])):
             try: res.update(r.result())
             except Exception as e: print('host failed', e)
             if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
@@ -345,7 +345,7 @@ def main(limit, box):
     hosts = defaultdict(list)
     for u in list(where)[:limit]:
         h = urllib.parse.urlsplit(u).netloc.lower()
-        if h and not SKIP.search(h): hosts[h].append(u)
+        if h and not SKIP.search(h): hosts[h.removeprefix('www.')].append(u)   # one site, however its pages are written
     print('urls', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)
     res, t0, today = {}, time.time(), date.today(); hosts = list(hosts.items())
     with cf.ProcessPoolExecutor(CREWS) as crews:  # one process reads pages on one core only
