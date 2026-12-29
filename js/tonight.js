@@ -23,14 +23,14 @@ function rowNotes(p, d, by, best) {
     sn && !(card && C.PH[sn[0].id] && !picId(p)) ? `near <span translate="no">${esc(shortName(sn[0]))}</span>` : '', lastCheck(p) && freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : '', stepFree(p.g || {}, p) ? 'step-free' : ''].filter(Boolean);
   return [...bad.map(x => `<span class="heed">${x}</span>`), ...[beside, ...good.slice(0, Math.max(0, (!card ? 2 : innerHeight < 700 ? 1 : 3) - bad.length - maybe - !!beside))].filter(Boolean).map(x => `<span>${x}</span>`)].join(' · ');
 }
-// The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there. A photo of the place itself lies
+// The first answer to "where can I sleep tonight": the best-ranked place as a card, one tap from the drive there, or from asking a place that may be closed. A photo of the place itself lies
 // behind its name, as tall as the screen has room for; the photo of a sight nearby comes after Navigate. So the answer fits the first screen of a small phone. The sight's distance is from the place, not from you.
-const pickCard = (p, d, by) => { const you = fits(p), pic = picId(p), sn = !pic && sightNear(p)?.[0], notes = rowNotes(p, d, by, 'card');
+const pickCard = (p, d, by) => { const you = fits(p), ask = closedNow(p) || openIn(p) === -1, pic = picId(p), sn = !pic && sightNear(p)?.[0], notes = rowNotes(p, d, by, 'card');
   const say = cutNow(p) ? cutTxt(p) : closedNow(p) ? openRow(p)?.[0] || '' : openIn(p) === -1 ? 'It may be closed for winter. Ask before you drive there.' : !mayStay(p) ? 'No night confirmed here lately. Read the signs.' : '', raw = say && `<p class="small muted" id="pkRaw" style="margin:10px 0 0">${say}</p>`;
-  const top = `<span class="bet">${you ? 'Picked for you tonight' : d > 100 ? 'Worth a longer drive' : 'Best bet tonight'}</span>`, name = `<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b>`;
+  const top = `<span class="bet">${ask ? 'May be closed tonight' : you ? 'Picked for you tonight' : d > 100 ? 'Worth a longer drive' : 'Best bet tonight'}</span>`, name = `<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b>`;
   return `<div class="card pick" id="pick">${pic ? '' : top}
   <button class="pk" data-k="${esc(p.k)}">${pic ? `<span class="own"><img src="data/photos/${pic}.webp" alt="Photo of this place" decoding="async">${top}${name}</span>` : name}<small><span class="km">${kmTxt(d)}</span> · ${stayLine(p, shutTxt(p))}</small>${ansLine(p, notes)}</button>
-  <div class="row"><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a><button class="btn alt" data-k="${esc(p.k)}">Details</button></div>${you ? `<p class="small muted" style="margin:10px 0 0">learned from your ${tst.n} check-ins</p>` : ''}${questLine([sightNear(p)?.[0].id], 'After a night here')}${sn && C.PH[sn.id] ? shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`) : ''}</div>${raw}`; };
+  <div class="row">${ask && askBtn(p.g || {}, 'btn') || `<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>`}<button class="btn alt" data-k="${esc(p.k)}">Details</button></div>${you ? `<p class="small muted" style="margin:10px 0 0">learned from your ${tst.n} check-ins</p>` : ''}${questLine([sightNear(p)?.[0].id], 'After a night here')}${sn && C.PH[sn.id] ? shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`) : ''}</div>${raw}`; };
 // Straight lines lie across water. Where js/roads.js knows the roads it answers; elsewhere, and for a country across the sea, overWater(c, r) lays a 1 km grid of land over the country outlines, walks it from c (a strait of up
 // to about 2 km counts as bridged) and answers for a place within r km: out of reach by land, or only by a long way round. No signal needed.
 function overWater(c, r) {
@@ -53,11 +53,14 @@ function overWater(c, r) {
 }
 const priced = p => { const [f, , a] = feeInfo(p); return f === 'free' || !!a?.[0]; };
 // The place put first is a campsite or motorhome place not known to close for winter, before a rest area, whenever one is at most 15 km further than the best-ranked one, else
-// one meant for a night. Never across water or a border, and never a kind of night other than the one learned from you. rows: ranked [place, km, km by road, km it counts as].
+// one meant for a night. Never across water or a border, and never a kind of night other than the one learned from you. With none that near, the first one not known to close that a road
+// leads to, over a border too: up to 50 km further than a campsite that may be closed for winter (beyond that, asking it beats the drive), at any distance when all are closed. rows: ranked [place, km, km by road, km it counts as].
+const openNight = p => mayStay(p) && openIn(p) !== -1;
 function bestBet(rows, home, wet) {
-  const here = x => home(x[0]) && !wet(x), top = rows.find(here); if (!top) return rows[0];
-  const ok = x => x[3] <= top[3] + 15 && mayStay(x[0]) && (!fits(top[0]) || fits(x[0])) && here(x);
-  const told = x => x[0].t !== 'rest' && openIn(x[0]) !== -1 && ok(x); let bet = rows.find(told), b; if (!bet) return rows.find(ok) || top;
+  const here = x => home(x[0]) && !wet(x), top = rows.find(here); if (!top) return rows.find(x => openNight(x[0]) && !wet(x)) || rows[0];
+  const near = x => x[3] <= top[3] + 15 && (!fits(top[0]) || fits(x[0])) && here(x);
+  const told = x => x[0].t !== 'rest' && openNight(x[0]) && near(x); let bet = rows.find(told), b; const maybe = rows.find(x => mayStay(x[0]) && near(x));
+  if (!bet) return rows.find(x => openNight(x[0]) && near(x)) || rows.find(x => openNight(x[0]) && !wet(x) && (!maybe || x[3] <= maybe[3] + 50)) || maybe || top;
   // A night gives way to a nearer one that is surer to take vans (its own word before the map's, the map's before none), unless only the farther one says what it costs, or the nearer one is loud or a campsite nobody says is open.
   while (b = rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) > vanSaid(bet[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1))) bet = b;
   return bet;
@@ -127,7 +130,9 @@ async function openTonight(at, stay) {
   const cc = countryAt(c.lat, c.lon), home = p => !cc || (p._cc ||= countryAt(p.lat, p.lon)) === cc, abroad = overWater(c, R), wet = ([p, d, by]) => by !== undefined ? roundabout(d, by) : abroad(p);
   const rank = ([p, , , d]) => d + (!home(p) && abroad(p) ? 40 : 0) + nightK(p) - freeK(p) - sightK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
   const rows = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-  const bet = bestBet(rows, home, wet), list = rows.length ? [bet] : [];
+  const bet = bestBet(rows, home, wet);
+  if (bet && !mayStay(bet[0]) && !miss && !at?.r && !tkm) return openTonight({...at || {...c, self: true}, r: 150}); // none open within 80 km: look further once
+  const list = rows.length ? [bet] : [];
   // Over a long distance the list is for choosing where to go, so it names one place per 20 km, not five on the same bay.
   for (const x of rows) if (list.length < 50 && x !== bet && (ease === 1 || !list.some(y => hav(x[0], y[0]) < 20))) list.push(x);
   for (const x of list) if (x[1] > ROADS.reach && abroad(x[0])) x[2] = 'water';

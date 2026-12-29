@@ -179,7 +179,7 @@ const siteOf = g => g.website && !g._gone ? (/^https?:\/\//.test(g.website) ? g.
 // in the answers nobody knows and in the last fold; as one button beside Navigate, a call before a website.
 const telOf = g => (g._tel?.[0] || g.phone || '').split(/[;,/]/)[0].trim(), telTo = t => 'tel:' + esc(t.replace(/\(0\)|[^+\d]/g, '')), webOf = g => siteOf(g) || g._ask?.u || g._book?.u || '';
 const askLinks = g => [telOf(g) && `<a class="tap" href="${telTo(telOf(g))}" translate="no">${esc(telOf(g))}</a>`, webOf(g) && `<a class="tap" href="${esc(webOf(g))}" target="_blank" rel="noopener">Website</a>`].filter(Boolean).join(' · ');
-const askBtn = g => telOf(g) ? `<a class="btn alt" id="pAsk" href="${telTo(telOf(g))}">${ICO.tel} <span>Call</span></a>` : webOf(g) ? `<a class="btn alt" id="pAsk" href="${esc(webOf(g))}" target="_blank" rel="noopener">${ICO.web} <span>Website</span></a>` : '';
+const askBtn = (g, cls = 'btn alt') => telOf(g) ? `<a class="${cls}" id="pAsk" href="${telTo(telOf(g))}">${ICO.tel} <span>Call</span></a>` : webOf(g) ? `<a class="${cls}" id="pAsk" href="${esc(webOf(g))}" target="_blank" rel="noopener">${ICO.web} <span>Website</span></a>` : '';
 // An answer's sign: a tick, a cross, a dash or a warning in its colour, else a question mark.
 const MARK = {'var(--good)': 'M5 13l4.5 4.5L19 8', 'var(--bad)': 'M7 7l10 10M17 7L7 17', 'var(--ink)': 'M6 12h12', 'var(--gold)': 'M12 5v9M12 18.5v.01'};
 const mark = (col, say) => `<i ${say ? `role="img" aria-label="${say}"` : 'aria-hidden="true"'}>${MARK[col] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${MARK[col]}"/></svg>` : '?'}</i>`;

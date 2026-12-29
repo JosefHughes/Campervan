@@ -883,6 +883,7 @@ StillI18n({
     "Somewhere in %": "Da qualche parte in %",
     "Unknown country": "Paese sconosciuto",
     "Unnamed spot": "Posto senza nome",
+    "May be closed tonight": "Forse chiuso stanotte",
     "Best bet tonight": "La scelta migliore per stanotte",
     "Amount in £ (optional)": "Importo in £ (facoltativo)",
     "Amount in CHF (optional)": "Importo in CHF (facoltativo)",
