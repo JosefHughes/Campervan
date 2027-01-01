@@ -29,7 +29,7 @@ SLEEP, IMPORT, HIDE = ('camp', 'mh', 'rest'), 20, ('_scenic', '_kid', '_osm', '_
 YEAR, KINDS = 365, ('map', 'site', 'town', 'reg', 'road', 'person')
 pack = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 # Named for the huts, yurts or cottages it lets, and nothing on the map says a van or tent may stay: real, but not a night for a traveller. A town's list of places for vans settles it.
-HUTS = re.compile(r"\b(yurts?|lodges?|glamping|pods|tree ?houses?|cabins?|bungalows?|chalets?|holiday homes?|cottages?|huts|tipis?|gîtes?|cabanes?|hytter|stugby|ferienwohnung(en)?|ferienhaus|ferienhäuser|apartments?)\b", re.I)
+HUTS = re.compile(r"\b(yurts?|lodges?|glamping|pods|tree ?houses?|cabins?|bungalows?|chalets?|holiday homes?|cottages?|huts|shelter(?:s|plads)?|tipis?|gîtes?|cabanes?|hytter|stugby|ferienwohnung(en)?|ferienhaus|ferienhäuser|apartments?)\b", re.I)
 VANS = re.compile(r"c[aà]mping|campsite|campground|caravan|touring|motorhome|kamp|kemp|\bcamp\b|\bcl\b|stellpl|ställpl|bobil|\baire|camper|zelt|husbil|(?<!home )park\b", re.I)
 SHOWER = re.compile(r'(yes|y|hot|warm|customers?)\b|[\d.]+ ?(€|[A-Z]{3})')  # a building's shower, not one outdoors or cold
 tags = lambda r: r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
@@ -54,7 +54,7 @@ def sources(r, today, imported=()):
     return out
 
 
-def vans(g): return not tents(g['_sq']) or g.get('caravans') == 'no' or any(g.get(k) in ('yes', 'designated') for k in ('caravans', 'motorhome'))   # a website that speaks of tents only says nothing about a van; where the map says "tents only" too, that is what travellers read
+def vans(g): return not tents(g['_sq']) or not re.search('shelter', g['_sq'], re.I) and g.get('caravans') == 'no' or any(g.get(k) in ('yes', 'designated') for k in ('caravans', 'motorhome'))   # a website that speaks of tents only says nothing about a van; where the map says "tents only" too, that is what travellers read
 
 
 def shut(r): return tags(r).get('access') in ('private', 'no', 'members') or tags(r).get('tents') == tags(r).get('caravans') == 'no' and tags(r).get('motorhome') not in ('yes', 'designated')   # the map says nobody may stay, or only in its huts
@@ -124,12 +124,12 @@ def count(tiles, shown):
 
 
 def selftest():
-    assert huts(['camp', 0, 0, 'Dartmoor Yurt Holidays', {}]) and huts(['mh', 0, 0, 'Flamborough Holiday Homes', {}]) and not huts(['camp', 0, 0, 'Camping & Bungalows Alpha', {}]) and not huts(['camp', 0, 0, 'Hill Lodge', {'tents': 'yes'}]) and not huts(['camp', 0, 0, 'Kemp pod Císařem', {}])
+    assert huts(['camp', 0, 0, 'Dartmoor Yurt Holidays', {}]) and huts(['mh', 0, 0, 'Flamborough Holiday Homes', {}]) and huts(['camp', 0, 0, 'Handbjerg Marina Shelters', {}]) and not huts(['camp', 0, 0, 'Camping & Bungalows Alpha', {}]) and not huts(['camp', 0, 0, 'Hill Lodge', {'tents': 'yes'}]) and not huts(['camp', 0, 0, 'Kemp pod Císařem', {}])
     SITE = {'_site': '2026-12-24', '_sq': 'Tents and caravans welcome'}; today = datetime.date(2026, 12, 28); by = lambda g, src='osm', t='camp': sources([t, 18, 60, 'X', g, src], today); ok = lambda *a: verified(by(*a))
     assert not ok({}) and not ok({}, 'ov') and not ok({**SITE}, 'ov') and not ok({'website': 'https://x.se'})
     assert ok({**SITE}) and ok({**SITE, '_osm': '2024-01-01'}, 'ov') and not ok({**SITE, '_site': '2025-11-24'}) and not ok({**SITE, '_gone': '2026-12-25'})
     assert not ok({'_site': '2026-12-24'}) and ok({'_site': '2026-12-24'}, 'osm', 'view') and shut(['camp', 0, 0, 'X', {'access': 'private'}]) and shut(['camp', 0, 0, 'X', {'tents': 'no', 'caravans': 'no'}]) and not shut(['mh', 0, 0, 'X', {'tents': 'no', 'caravans': 'no', 'motorhome': 'yes'}]) and not shut(['camp', 0, 0, 'X', {}])
-    only = {**SITE, '_sq': 'Six tent pitches'}; assert not ok(only) and ok({**only, 'caravans': 'yes'}) and ok({**only, 'caravans': 'no'})
+    only = {**SITE, '_sq': 'Six tent pitches'}; assert not ok(only) and ok({**only, 'caravans': 'yes'}) and ok({**only, 'caravans': 'no'}) and not ok({'_site': '2026-12-24', '_sq': 'Plads til to telte ved de 2 sheltere', 'caravans': 'no'})
     town = {'_list': {'t': '2026-12-24'}}; assert ok(town) and not ok(town, 'list') and ok({**town, **SITE}, 'list') and not ok({'_list': {'t': '2026-12-24', 'own': 1}, **SITE}, 'ov')
     also = lambda **l: ok({'_list': {'t': '2026-12-24', **l}}, 'list'); assert also(also='2026-12-28') and also(also='2026-12-28', own=1) and not also(also='2025-12-01') and not also(own=1)
     assert ok({'_vs': '2026-12-28'}) and not ok({'_vs': '2025-12-01'}) and not ok({**town, '_vs': '2026-12-28'}, 'list') and ok({'_vs': '2026-12-28', **SITE}, 'ov')
