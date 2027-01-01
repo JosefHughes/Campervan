@@ -60,7 +60,7 @@ function bestBet(rows, home, wet) {
   const here = x => home(x[0]) && !wet(x), top = rows.find(here); if (!top) return rows.find(x => openNight(x[0]) && !wet(x)) || rows[0];
   const near = x => x[3] <= top[3] + 15 && (!fits(top[0]) || fits(x[0])) && here(x);
   const told = x => x[0].t !== 'rest' && openNight(x[0]) && near(x); let bet = rows.find(told), b; const maybe = rows.find(x => mayStay(x[0]) && near(x));
-  if (!bet) return rows.find(x => openNight(x[0]) && near(x)) || rows.find(x => openNight(x[0]) && !wet(x) && (!maybe || x[3] <= maybe[3] + 50)) || maybe || top;
+  if (!bet) return rows.find(x => openNight(x[0]) && near(x)) || rows.find(x => openNight(x[0]) && !wet(x) && (!maybe || x[3] <= maybe[3] + ASK_KM)) || maybe || top;
   // A night gives way to a nearer one that is surer to take vans (its own word before the map's, the map's before none), unless only the farther one says what it costs, or the nearer one is loud or a campsite nobody says is open.
   while (b = rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) > vanSaid(bet[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1))) bet = b;
   return bet;

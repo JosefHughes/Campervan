@@ -93,7 +93,7 @@ const MOON = 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z';
 // L: the place the day is about. num: its number on the map. sky: {sun, rain, temp} with far for an early hint. end: where a day without a night ends.
 const dayFold = (i, {when, date, L, num, name, km, p, end, sky, lat}, body) => `<details class="day fold" id="day${i}" data-day="${i}"><summary><span class="dp">${L && C.PH[L.id] ? `<img src="data/photos/${L.id}.webp" alt="" decoding="async" loading="lazy">` : ico('M7 21 10 3M17 21 14 3M12 5v2M12 11v2M12 17v2')}${num ? `<b>${num}</b>` : ''}</span>
   <span class="dt"><small>${date === today() ? '<span class="tag now">Today</span> ' : date === addDays(today(), 1) ? '<span class="tag">Tomorrow</span> ' : ''}<span>${when}</span> · <span>${new Date(date).toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'})}</span></small><h3>${name}</h3>
-  <small>${km >= 5 ? `<span>${fmt(km)} km</span>` : '<span>No driving</span>'}${p ? ` · <span class="dn">${ico(MOON)}<span${p.n ? ' translate="no"' : ''}>${esc(p.n || C.TYPES[p.t].label)}</span></span>` : end ? ' · ' + end : ''}</small></span>${sky ? `<span class="dw${sky.far ? ' far' : ''}">${sunIcon(sky, lat, date)}<b>${sky.say}</b></span>` : ''}</summary>${body}</details>`;
+  <small>${km >= 5 ? `<span>${fmt(km)} km</span>` : '<span>No driving</span>'}${p ? ` · <span class="dn">${ico(MOON)}&#8288;<span${p.n ? ' translate="no"' : ''}>${esc(p.n || C.TYPES[p.t].label)}</span></span>${openIn(p, new Date(date).getMonth()) === -1 ? ' · <span class="heed">may be closed in winter</span>' : ''}` : end ? ' · ' + end : ''}</small></span>${sky ? `<span class="dw${sky.far ? ' far' : ''}">${sunIcon(sky, lat, date)}<b>${sky.say}</b></span>` : ''}</summary>${body}</details>`;
 const HOME = '<span>Back to the start</span>', ROAD = '<span>On the road</span>', NONIGHT = '<span class="warn">No night found yet</span>';
 // The days the traveller has unfolded stay so while the trip is changed. A trip opened again unfolds today; one just planned shows as a whole.
 let unfolded = {key: '', days: new Set()};
@@ -316,25 +316,26 @@ async function planRoute(st) {
   const onRoute = (p, maxOff) => { let best = null; for (const q of route5) { if (Math.abs(q.lat - p.lat) > maxOff / 111) continue; const d = fast(q, p); if (d <= maxOff && (!best || d < best.off)) best = {km: q.km, off: d}; } return best; };
   const mon = new Date(st.start || Date.now()).getMonth();
   const near = (grp, maxOff) => [...POI.values(), ...userPois()].filter(p => grp(p)).map(p => ({p, ...onRoute(p, maxOff)})).filter(x => x.km != null);
-  const sleeps = p => C.TYPES[p.t]?.group === 'sleep' && canSleep(p, mon), sleepers = near(sleeps, 12), sights = near(p => p.t === 'view' && p.n, 4);
+  const sleeps = p => C.TYPES[p.t]?.group === 'sleep', sleepers = near(sleeps, 12), sights = near(p => p.t === 'view' && p.n, 4);
   // Beautiful places within 15 km of the road, open in the month of the trip.
   const lms = Object.keys(C.PH).map(id => C.LM[id]).filter(L => L && C.SEE[L.id] && inSeason(C.SEE[L.id], mon + 1)).map(L => ({L, ...onRoute(L, 15)})).filter(x => x.km != null);
   const dk = (st.dh || 4) * rt.km / Math.max(rt.hours, .1); // a day's driving in km at this route's van speed
   const stops = []; let pos = 0;
   while ((pos < rt.km - 20 || !stops.length) && stops.length < 30) {
+    const mon = monthOn(st, stops.length), open = x => x && openIn(x.p, mon) !== -1;
     const last = rt.km - pos <= dk * 1.1, lo = last ? rt.km - 15 : pos + dk * .75, hi = last ? rt.km + 1 : pos + dk, target = last ? rt.km : pos + dk;
     // The nights off the road between lo and hi, best first. How far off is by road: 9 km across a fjord can be 84 on the road. Where the roads are not known, the line has to do.
     const beside = async (lo, hi, xs, late, most) => {
       const c = at(Math.max(0, (lo + hi) / 2)), line = pts.filter((p, i) => cum[i] * scale > lo - 15 && cum[i] * scale < hi + 15); if (rt.exact) await loadRoads(c);
       const way = rt.exact ? roadsFrom(c, line, most) : null, off = ({p, km}) => { const off = onRoad(line, p)?.off ?? hav(c, p), by = way?.(p) ?? off; return {p, km, off, by: by > off + 1 ? by : off}; };
-      return xs.filter(x => x.km >= lo && x.km <= hi).map(off).filter(x => !roundabout(x.off, x.by)).map(x => [x, x.by + nightCost(x.p, mon) + Math.abs(x.km - target) * late]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+      return xs.filter(x => x.km >= lo && x.km <= hi && canSleep(x.p, mon)).map(off).filter(x => !roundabout(x.off, x.by)).map(x => [x, x.by + nightCost(x.p, mon) + Math.abs(x.km - target) * late]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
     };
     let opts = await beside(lo, hi, sleepers, .08);
-    // None there: up to 40 km off, and the day may end after 40% of its driving or 10% later; a km less driven weighs a quarter of a km off the road. Then the nearest within AWAY.
-    if (!opts.length) {
+    // None there, or only one that may be closed for winter: up to 40 km off, and the day may end after 40% of its driving or 10% later; a km less driven weighs a quarter of a km off the road. Then the nearest within AWAY.
+    if (!open(opts[0])) {
       const from = last ? lo : pos + dk * .4, to = last ? hi : pos + dk * 1.1, km = Math.min(rt.km, target), pt = at(km);
       await Promise.all(roadAreas(pts.filter((p, i) => cum[i] * scale >= from && cum[i] * scale <= to), .37).map(id => loadTile(...id.split('_').map(Number)))); refreshDetail();
-      opts = await beside(from, to, near(sleeps, 40), .25, 50);
+      const more = await beside(from, to, near(sleeps, 40), .25, 50); if (!opts.length || open(more[0])) opts = more;
       if (!opts.length && !last) { await nightLoad(pt, mon); opts = await beside(lo, hi, nightsNear(pt, mon).map(p => ({p, km})), 0, AWAY); }
     }
     const end = opts[0]?.km ?? Math.min(rt.km, target), seg = x => x.km > pos && x.km <= end;
@@ -350,7 +351,7 @@ async function planRoute(st) {
   const rows = stops.map((x, i) => {
     const d = wx?.[i]?.daily, j = off + i, w = d && j < d.time.length ? {sun: d.sunshine_duration[j] / 3600, rain: d.precipitation_sum[j], tmin: d.temperature_2m_min[j], temp: d.temperature_2m_max[j], say: Math.round(d.temperature_2m_max[j]) + '°', gust: d.wind_gusts_10m_max[j]} : null;
     const p = x.opts[0]?.p, ov = p ? overnightOf(p) : '';
-    const row = (o, j) => nightItem(o.p, `<span>${kmTxt(o.by)} off</span>`, {lead: j ? 'Alternative' : 'Best pick', mon}), last = i === days - 1;
+    const row = (o, j) => nightItem(o.p, `<span>${kmTxt(o.by)} off</span>`, {lead: j ? 'Alternative' : 'Best pick', mon: monthOn(st, i)}), last = i === days - 1;
     return dayFold(i, {when: last ? 'Arrive' : 'Night ' + (i + 1), date: lit[i][1], L: last ? null : x.see?.L, name: last ? placeName(st.to) : x.see ? `<span translate="no">${esc(shortName(x.see.L))}</span>` : ROAD, km: x.km - x.from, p, end: NONIGHT, sky: w, lat: x.pt.lat}, `<p class="small muted" style="margin:0"><span>about ${x.hrs.toFixed(1)} h driving</span>${w ? ` · <span>${w.sun.toFixed(0)} h sun</span>, <span>${w.rain ? w.rain.toFixed(1) + ' mm rain' : 'dry'}</span>, <span>night ${Math.round(w.tmin)}°</span>` : ''}</p>
       <div data-when="${i}"></div>${lightRow(dayByLight(...lit[i]), 'sky' + i)}
       ${w?.gust >= 17 ? `<p class="small warn"><span>gusts ${Math.round(w.gust)} m/s</span></p>` : ''}
@@ -488,13 +489,15 @@ async function nightLoad(pt, mon) {
   await Promise.all([get(40), loadRoads(pt)]); if (!nightsIn(pt, mon, 40).some(x => x.ok)) await get(AWAY); refreshDetail();
 }
 const offRoad = (pt, p) => (pt.line ? onRoad(pt.line, p)?.off : null) ?? hav(pt, p);
+// The month (0-11) of day i of a trip: one that starts in October may end in November, when campsites have closed.
+const monthOn = (st, i) => new Date(addDays(st.start || today(), i)).getMonth();
 const canSleep = (p, mon) => !NOGO.has(overnightOf(p)) && !closedNow(p, mon) && !noFit(p), sureNight = p => overnightOf(p) !== 'unknown' && !p.g?._dir && !knocks(p).length;
 // What speaks against a night, in km of driving. Every trip weighs its nights with this.
-const nightCost = (p, mon) => nightK(p) + (sureNight(p) ? 0 : 15) + (openIn(p, mon) === -1 ? 12 : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}, mon) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6 - (S.favs.includes(p.k) || p.mine ? 10 : 0);
-// The places within km of pt that take a van. ok: we know so, and no long way round leads there.
+const nightCost = (p, mon) => nightK(p) + (sureNight(p) ? 0 : 15) + (openIn(p, mon) === -1 ? ASK_KM : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}, mon) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6 - (S.favs.includes(p.k) || p.mine ? 10 : 0);
+// The places within km of pt that take a van. ok: we know so, it is not one that may be closed for winter, and no long way round leads there.
 function nightsIn(pt, mon, km) {
   const road = roadFrom(pt);
-  return [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && Math.abs(p.lat - pt.lat) * 111 < km && hav(pt, p) <= km && canSleep(p, mon)).map(p => { const d = hav(pt, p), by = road?.(p) ?? d, far = roundabout(d, by); return {p, d, by, far, ok: !far && sureNight(p)}; });
+  return [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && Math.abs(p.lat - pt.lat) * 111 < km && hav(pt, p) <= km && canSleep(p, mon)).map(p => { const d = hav(pt, p), by = road?.(p) ?? d, far = roundabout(d, by); return {p, d, by, far, ok: !far && sureNight(p) && openIn(p, mon) !== -1}; });
 }
 function nightsNear(pt, mon) {
   let all; for (const km of [15, 40, AWAY]) if ((all = nightsIn(pt, mon, km)).some(x => x.ok)) break;
@@ -529,11 +532,11 @@ function legsOn(pts, stops, legs) {
 }
 // A night on the way is where the day's driving ends on the road, never on a line between two places: that line crosses the sea, fjords and mountains.
 // On a ferry, back to the last place with a road.
-async function wayNight(pts, km) {
+async function wayNight(pts, km, mon) {
   const at = k => pts.find(p => p.km >= k) || pts.at(-1); let first = null;
   for (const back of [0, 5, 10, 20, 30, 45, 60]) {
     const c = at(Math.max(0, km - back)), pt = {lat: c.lat, lon: c.lon, line: pts.filter(p => Math.abs(p.km - c.km) < 45).filter((p, i, a) => i % 9 === 0 || i === a.length - 1).map(p => ({lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4)}))}; first ||= pt;
-    await nightLoad(pt); if (!roadIds(pt)?.length || roadFrom(pt)) return pt;
+    await nightLoad(pt, mon); if (!roadIds(pt)?.length || roadFrom(pt)) return pt;
   }
   return first;
 }
@@ -618,12 +621,12 @@ async function planDays(st, how = st.pick ? '' : 'new') {
   const rt = await tripRoad(st, ...stops), legKm = stops.slice(1).map((_, i) => kept.km[i][(i + 1) % kept.km.length]);
   // Kept with the trip, so without signal the nights stay where they were.
   const onWay = days.slice(0, -1).map((d, i) => d.sleep && !d.near && d.parts ? i : -1).filter(i => i >= 0), same = !rt.exact && was?.seq === seq && was.dh === dh ? was.on : null, on = {};
-  if (rt.exact && onWay.length) { const pts = roadPts(rt.coords), km = legsOn(pts, stops, legKm); for (const i of onWay) { const [l, , f] = days[i].parts.at(-1); on[i] = days[i].sleep = await wayNight(pts, km(l, f)); } } else onWay.forEach(i => { if (same?.[i]) days[i].sleep = on[i] = same[i]; });
+  if (rt.exact && onWay.length) { const pts = roadPts(rt.coords), km = legsOn(pts, stops, legKm); for (const i of onWay) { const [l, , f] = days[i].parts.at(-1); on[i] = days[i].sleep = await wayNight(pts, km(l, f), monthOn(st, i)); } } else onWay.forEach(i => { if (same?.[i]) days[i].sleep = on[i] = same[i]; });
   kept.on = on; st.road = JSON.stringify(kept); roads.set(st.road, kept); saveTrip(st);
   if (mapReady) { map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: rt.coords}}]}); const b = rt.coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(rt.coords[0], rt.coords[0])); map.fitBounds(b, {padding: 60, duration: 600}); }
-  const nights = days.slice(0, -1).map(d => d.near || d.sleep || d.to || from), m0 = mon - 1, gone = Math.min(Math.max(0, -off), days.length), live = off < 0 && gone < days.length; // gone: days of this trip already behind
-  await Promise.all(nights.map(p => nightLoad(p, m0)));
-  const spots = nights.map(p => nightFor(st, p, m0)), ps = tour.map(x => x.L), fc = ahead && !sun ? await StillWx.daily([...days.map((d, i) => nights[i] || d.to || from), ...ps], Math.min(16, off + days.length)) : null;
+  const nights = days.slice(0, -1).map(d => d.near || d.sleep || d.to || from), gone = Math.min(Math.max(0, -off), days.length), live = off < 0 && gone < days.length; // gone: days of this trip already behind
+  await Promise.all(nights.map((p, i) => nightLoad(p, monthOn(st, i))));
+  const spots = nights.map((p, i) => nightFor(st, p, monthOn(st, i))), ps = tour.map(x => x.L), fc = ahead && !sun ? await StillWx.daily([...days.map((d, i) => nights[i] || d.to || from), ...ps], Math.min(16, off + days.length)) : null;
   const shown = new Set(), met = new Set(), sky = new Map(ps.map((L, i) => [L, fc?.[days.length + i]])); st.dayOf = {}; st.lastOf = {};
   const where = days.map(d => d.near || d.see.at(-1) || d.to || end); if (sun) st.at = days.map(d => d.see.at(-1)?.id || null);
   const lit = days.map((d, i) => [d.acts || [], addDays(start, i), nights[i] || end, i ? 0 : hoursLeft(start, from)]);
@@ -641,7 +644,7 @@ async function planDays(st, how = st.pick ? '' : 'new') {
     return land(i) + dayFold(i, {when: `Day ${i + 1 + (st.past || 0)}`, date: addDays(start, i), L: seen[0], num: seen[0] && st.pick.indexOf(seen[0].id) + 1, name: seen.length ? `<span translate="no">${seen.map(L => esc(shortName(L))).join(', ')}</span>` : last ? there : ROAD, km: d.km, p: last ? null : night, end: !last ? NONIGHT : seen.length ? there : '', sky, lat: where[i].lat}, `<p class="small muted" style="margin:0">${d.km >= 5 ? `<span>about ${d.dh.toFixed(1)} h driving</span>` : ''}${d.km >= 5 && skyTxt ? ' · ' : ''}${skyTxt}</p><div data-when="${i}"></div>${light}${boats.map(ferryNote).join('')}
       ${again.length && !light ? `<p class="small" style="margin:6px 0 0"><span>More time at</span> ${again.map(L => `<b translate="no">${esc(shortName(L))}</b>`).join(', ')}</p>` : ''}
       ${fresh.map(L => stopCard(st, L, mon)).join('')}
-      <div data-low="${i}"></div><div data-fill="${i}"></div>${last ? one && !st.to.home ? `<p class="small muted" style="margin:6px 0 0">${short ? `<span>As far as ${n} days take you towards</span> <b translate="no">${esc(st.to.name)}</b>` : `<span>Arrive in</span> <b translate="no">${esc(st.to.name)}</b>`}</p>` : `<p class="small muted" style="margin:6px 0 0">${short ? 'These days do not reach home. Give the trip more days.' : 'Back where you started.'}</p>` : night ? `<p class="small muted" style="margin:6px 0 0">${d.near ? `Sleep near <b translate="no">${esc(d.near.name)}</b>` : 'Sleep on the way'}</p><ul class="list">${nightRow(nights[i], night, {mon: m0})}</ul><div data-fill="${i}" data-after></div>` : noNight(nights[i], AWAY)}
+      <div data-low="${i}"></div><div data-fill="${i}"></div>${last ? one && !st.to.home ? `<p class="small muted" style="margin:6px 0 0">${short ? `<span>As far as ${n} days take you towards</span> <b translate="no">${esc(st.to.name)}</b>` : `<span>Arrive in</span> <b translate="no">${esc(st.to.name)}</b>`}</p>` : `<p class="small muted" style="margin:6px 0 0">${short ? 'These days do not reach home. Give the trip more days.' : 'Back where you started.'}</p>` : night ? `<p class="small muted" style="margin:6px 0 0">${d.near ? `Sleep near <b translate="no">${esc(d.near.name)}</b>` : 'Sleep on the way'}</p><ul class="list">${nightRow(nights[i], night, {mon: monthOn(st, i)})}</ul><div data-fill="${i}" data-after></div>` : noNight(nights[i], AWAY)}
       <div class="row" style="margin-top:10px">${dayLink(d, i, st.past || 0, last ? end : night || nights[i])}${night ? `<button class="btn alt small" data-night="${i}">Other nights here</button>` : ''}</div>`);
   });
   st.stops = spots.filter(Boolean).map(p => p.k); sentTo(st.stops); st.nightAt = nights; st.line = rt.exact ? {coords: rt.coords, at: [...stops, ...nights, ...spots.filter(Boolean)]} : null; st.gone = gone; st.drawn = today();
