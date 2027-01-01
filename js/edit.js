@@ -1,6 +1,6 @@
 // Make a planned trip your own (js/trip.js builds and draws it): swap, add or remove a place, stay longer, skip where you have
 // been, change the order, undo. Each change keeps the rest of the trip as it is and works without signal where it can.
-const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past', 'round', 'sun', 'cast', 'at', 'via', 'slow', 'alt', 'alts', 'okay'];
+const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past', 'round', 'sun', 'cast', 'at', 'via', 'slow', 'alt', 'alts', 'okay', 'area', 'auto'];
 const tripSnap = st => JSON.stringify([TRIP.map(k => st[k] ?? null), S.been || {}]);
 function tripBack(st, snap) { const [v, been] = JSON.parse(snap); TRIP.forEach((k, i) => { if (v[i] === null) delete st[k]; else st[k] = v[i]; }); S.been = been; refresh(); refreshRoute(); }
 // Runs one change: the old plan stays on screen until the new one is ready, at the same scroll position, and comes back if it fails.
@@ -21,6 +21,8 @@ function tripNote(st) {
   // Places seen since this trip was planned, on days still ahead: offer new ones, never change the trip unasked.
   const old = x || S.settings.again ? [] : st.pick.filter(id => C.LM[id] && been(id) && !st.must?.includes(id) && !dayCame(st, id));
   if (old.length) return `<div class="tnote" role="status"><p><span>You have already been to</span> ${names(old)}.</p><div class="row"><button class="btn small" id="tNew">Find somewhere new</button><button class="btn small alt" id="tKeep">Keep in the trip</button></div></div>`;
+  // A new trip with days to spare says so: everything that fits takes less time than asked for.
+  if (!x && over < -1 && !st.sun && !st.gone && !st.past) return `<div class="tnote" role="status"><p>${-over} days are free now.</p><div class="row"><button class="btn small" id="tMore">Make it ${st.len} days</button></div></div>`;
   if (!x && over <= 0) return '';
   const gone = x ? x.before.filter(id => !st.pick.includes(id)) : [], came = x ? st.pick.filter(id => !x.before.includes(id)) : [], line = (l, ids) => ids.length ? `<span>${l}</span> ${names(ids)}` : '';
   const left = gone.length && gone.every(id => C.LM[id] && been(id));
@@ -66,7 +68,7 @@ function openStop(st, id) {
 // Places that suit this trip, best first: what they are worth against the driving they add. put(tour, stop) says where one would go.
 async function choices(st, put, most) {
   const [from, end] = tripEnds(st), keep = st.pick.map(id => sightOf(st, id)), mon = new Date(st.start).getMonth() + 1;
-  const pool = [...new Set([...keep, ...tripPool(from, st.n, st.dh, mon, end, st.lf, st.no, 49, keep.filter(L => st.must?.includes(L.id)))])].slice(0, 49); await fetchLegs([from, ...pool, ...end === from ? [] : [end]]); if (!legs) return null;
+  const pool = [...new Set([...keep, ...tripPool(from, st.n, st.dh, mon, end, st.lf, st.no, 49, keep.filter(L => st.must?.includes(L.id)), st.area)])].slice(0, 49); await fetchLegs([from, ...pool, ...end === from ? [] : [end]]); if (!legs) return null;
   const tour = keep.map(L => asStop(L, st)), drive = t => tripDays(from, t, st.dh, end)?.reduce((a, d) => a + d.dh, 0), h0 = drive(tour);
   return pool.filter(L => !keep.includes(L)).map(L => { const t = put(tour, asStop(L, st), from, end), ds = t && tripDays(from, t, st.dh, end); return ds && {L, t, dh: drive(t) - h0, n: ds.length, v: asStop(L, st).val - 2 * (drive(t) - h0) - (ds.length > Math.max(st.n, st.len) ? 20 : 0)}; })
     .filter(Boolean).sort((a, b) => (a.dh > most) - (b.dh > most) || b.v - a.v).slice(0, 5);
