@@ -77,7 +77,7 @@ function medalOf(id) {
 }
 const medalChip = id => { const m = medalOf(id); return m ? ` <span class="small" style="white-space:nowrap"><span style="color:${m.c}" aria-hidden="true">●</span> <span>${m.name}</span> <span>${m.avg.toFixed(1)} ★ · ${m.n} ratings</span></span>` : ''; };
 // A sight as a photo with its name on it (inner: more lines under the name); the drawn landscape shows until the photo is in, or
-// where there is none yet. credits() names the photographers, as their licences ask, once per screen.
+// where there is none yet. The photographers are named in legal.html#photos.
 const shortName = L => L.name.replace(/(,| \().*/, '');
 const whyOf = (id, tag = 'small') => C.WHY[id] ? `<${tag} class="why" translate="no">${esc(C.WHY[id])}</${tag}>` : ''; // why stop here
 const worthOf = id => { const h = (C.SEE[id] || [1, 8])[1]; return h < 8 ? `Worth ${h} h` : h < 16 ? 'Worth a day' : `Worth ${h / 8} days`; };
@@ -86,9 +86,7 @@ const shot = (L, inner = '', cls = '') => `<figure class="shot ${cls}">${C.PH[L.
 addEventListener('error', e => e.target.matches?.('img[src^="data/photos/"]') && e.target.remove(), true);
 // A free photo that shows the place itself, each one looked at by hand (tools/photos_pick.json, id = the place's key), or ''.
 const picId = p => { const id = p.k.replace(/:/g, '_'); return C.PH?.[id] ? id : ''; };
-const placeShot = id => `<a class="shot own" href="${commonsPage(C.PH[id][3])}" target="_blank" rel="noopener"><img src="data/photos/${id}.webp" alt="Photo of this place" decoding="async"><span class="cap"><small translate="no">${esc(C.PH[id][0])} · ${esc(C.PH[id][1])}</small></span></a>`;
-const commonsPage = file => 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(file.replace(/ /g, '_'));
-const credits = ids => { const ps = [...new Set(ids)].filter(id => C.PH[id]); return ps.length ? `<details class="small muted" style="margin-top:14px"><summary>Photos from Wikimedia Commons</summary>${ps.map(id => { const [by, lic, url, file] = C.PH[id]; return `<p style="margin:6px 0 0" translate="no"><a class="tap" href="${commonsPage(file)}" target="_blank" rel="noopener">${esc(C.LM[id]?.name || getPoi(id.replace(/_/g, ':'))?.n || file.slice(5, -4))}</a>: ${esc(by)}, ${url ? `<a class="tap" href="${esc(url)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</p>`; }).join('')}</details>` : ''; };
+const placeShot = id => `<figure class="shot own"><img src="data/photos/${id}.webp" alt="Photo of this place" decoding="async"></figure>`;
 // The sight (quest landmark, js/quests.js) within 15 km of a place: [landmark, tier 1 must-see / 2 gem], nearest first, or null.
 function sightNear(p) {
   if (p._sn !== undefined && C.SEE) return p._sn; let best = null, bd = 15;
@@ -280,17 +278,6 @@ function reportSummary(k) {
   const r = rs.at(-1), ok = {yes: 'Overnight OK', no: 'No overnight', unsure: 'Overnight unclear'}[r.overnight] || '';
   return `<div class="fresh"><i style="background:${r.overnight === 'no' ? 'var(--bad)' : 'var(--good)'}"></i><div><b><span>You checked this</span> <span>${fmtDate(r.date)}</span></b><br>${[ok, r.price === 'free' ? 'free' : r.price === 'paid' ? 'paid' + (r.amount ? ' ' + esc(amountTxt(r.amount)) : '') : '', r.quiet ? 'quiet ' + r.quiet + '/5' : '', ...(r.has || []).map(esc)].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}${r.note ? `<br><span class="muted">"${esc(r.note)}"</span>` : ''}</div></div>`;
 }
-// Free, openly licensed photos taken within 100 m, from Wikimedia Commons (CORS-enabled API, no key).
-// Up to 250 m they showed curling, tennis and museum trains (issue #243).
-const PH = new Map();
-function commonsPhotos(p) {
-  if (PH.has(p.k)) return PH.get(p.k); if (!navigator.onLine) return Promise.resolve([]);
-  const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${p.lat}|${p.lon}&ggsradius=100&ggsnamespace=6&ggslimit=8&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=500&iiextmetadatafilter=Artist|LicenseShortName`;
-  const txt = h => (new DOMParser().parseFromString(h || '', 'text/html').body.textContent || '').trim().slice(0, 40);
-  const pr = fetch(u).then(r => r.json()).then(j => Object.values(j.query?.pages || {}).map(x => x.imageinfo?.[0]).filter(i => i && i.mime === 'image/jpeg' && i.thumburl)
-    .slice(0, 3).map(i => ({src: i.thumburl, page: i.descriptionurl, by: txt(i.extmetadata?.Artist?.value) || 'Unknown', lic: txt(i.extmetadata?.LicenseShortName?.value) || 'see source'}))).catch(() => []);
-  PH.set(p.k, pr); return pr;
-}
 const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICO = {tel: ico('M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z'), web: ico('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18'), moon: ico('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'), road: ico('M6 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 18c6 0 1-11 7-12'), down: ico('M12 4v11M7.5 11l4.5 4.5L16.5 11M5 20h14'), share: ico('M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7'), pic: ico('M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9.5h.01')};
 // A trip to this place, from wherever the traveller is: the planner opens with To filled in, and Back returns here.
@@ -317,11 +304,11 @@ function openPoi(k) {
     <div id="pPic"></div>${bed ? '<button class="btn alt wide" id="pMove">Asked to move?</button>' : ''}${sleptBox(p)}${isSleep ? stayMore(p, !shut && tw) : tierLine(p)}
     <div class="facts">${facts(g, isSleep)}</div>${saidBox(g._web)}
     ${sn && C.PH[sn.id] ? `<button class="shot near" id="pSight">${shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`)}</button>` : ''}
-    <div id="wx"></div><p class="small" id="sky"></p><div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div><div class="wph" id="wph"></div>
+    <div id="wx"></div><p class="small" id="sky"></p><div id="notesBox">${notesBox(p)}</div><div id="commBox">${communityBox(k)}</div>${reportSummary(k)}<div id="ownBox"></div>
     <div class="folds">${isSleep ? viewBox(p) : ''}${isSleep ? ruleBox(cc, C.OFFICER?.[cc] ? '<button class="btn small alt" id="pCop">Show an officer</button>' : '', shut ? ruleLine(tw) : '') : ''}
     <details class="fold"><summary>Contact, owner and source</summary>${askLinks(g) || hours ? `<p class="small">${[askLinks(g), g._tel && webTxt({ t: g._tel[1] }).map(x => `<span>${x}</span>`).join(' '), hours && `<span>Open</span> ${hours}`].filter(Boolean).join(' · ')}</p>` : ''}${scoreBox(p)}${g._list ? `<p class="small"><span>Listed by</span> <a class="tap" href="${esc(g._list.u)}" target="_blank" rel="noopener" translate="no">${esc(g._list.w)}</a></p>` : ''}
     ${isSleep && !p.mine ? '<p class="small muted" style="margin:10px 0 0">Do you run this place? <button class="link" id="pOwn">Add your details for free</button></p>' : ''}
-    <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : p.src === 'list' ? 'Is something wrong? Verify it.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p>${sn ? credits([sn.id]) : ''}</details></div>
+    <p class="small muted" style="margin:14px 0 0">${p.mine ? 'Stored on this device.' : p.src === 'list' ? 'Is something wrong? Verify it.' : `Source: OpenStreetMap contributors via Overture Maps${g.check_date || g['survey:date'] ? `, last surveyed ${esc(g.check_date || g['survey:date'])}` : ', November 2026'}. Is something wrong? Verify it.`}</p></details></div>
     <div class="card been"><b>Been here today?</b><span class="xpb" style="color:var(--gold)"> +${sparseAt(p) ? 120 : 60} XP</span><div class="row" style="margin-top:10px"><button class="btn small alt" data-quick="yes">${ICON.check} Still good</button><button class="btn small alt" id="pVerify">Something changed</button><button class="btn small ghost" id="pNote" data-note>${!isSleep ? 'Write a note' : ratedByMe(p) ? 'Change your review' : 'Write a review'}</button></div></div>
     <p class="small muted" style="margin:16px 0 0"><span>Emergency:</span> <b>112</b> <span>anywhere in Europe.</span></p>`);
   navSafe(p); fillPics();
@@ -340,9 +327,7 @@ function openPoi(k) {
   $('pVerify').onclick = () => { drill(k); openVerify(k); };
   if ($('pRate')) $('pRate').onclick = () => { drill(k); openVerify(k, 'view'); };
   need('quests').then(() => C.photos).then(() => {
-    const id = picId(p), el = $('pPic'); if (!el || selKey !== k) return;
-    if (id) el.outerHTML = placeShot(id);
-    else if (isSleep || T.group === 'view') commonsPhotos(p).then(ph => { const el = $('wph'); if (el && selKey === k && ph.length) el.innerHTML = '<p class="small muted">Photos taken near here, from Wikimedia Commons. They may not show the spot itself.</p>' + ph.map(x => `<a href="${esc(x.page)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="Photo near this spot" loading="lazy"><small>${esc(x.by)} · ${esc(x.lic)}</small></a>`).join(''); });
+    const id = picId(p), el = $('pPic'); if (id && el && selKey === k) el.outerHTML = placeShot(id);
   });
   sheet.querySelectorAll('[data-quick]').forEach(b => b.onclick = () => quickReport(p, b.dataset.quick));
   weather(p.lat, p.lon).then(w => { const el = $('wx'); if (!w || !el || selKey !== k) return; el.innerHTML = w; });

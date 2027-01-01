@@ -31,7 +31,6 @@ StillI18n({
     "Find sleep spots near me": "Où dormir près de moi",
     "Just browse the map": "Juste voir la carte",
     "Free, no sign-up. Your name, van and trips stay on this phone until you share a check.": "Gratuit, sans inscription. Votre nom, votre véhicule et vos voyages restent sur ce téléphone jusqu’à ce que vous partagiez une vérification.",
-    "Privacy and terms": "Confidentialité et conditions",
     "Toggle attribution": "Afficher les sources",
     "© OpenStreetMap contributors": "© contributeurs OpenStreetMap",
     "Privacy, terms and credits": "Confidentialité, conditions et crédits",

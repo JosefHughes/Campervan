@@ -7,6 +7,7 @@ usually the best one. Only CC0, public domain, CC BY and CC BY-SA pictures. Ever
 wrong one goes in "skip": [Commons titles], a known better one in "file": "File:exact title.jpg", and the job runs again.
 A place to sleep has its own photo under its key ("mh_12.9663_63.1489": type, longitude, latitude), always a "file" picked by eye:
 the pitch, the car park, its building or the harbour it lies in, never a church or a museum next door.
+Fewer good photos beat many: a dull, dark, filtered, blurry or odd one goes, even when nothing takes its place.
 "none": true keeps the drawn scene. Sights whose photo still fits their pick are left alone.
 Articles and files are asked for 50 at a time, because Commons allows only about ten requests a minute.
 """

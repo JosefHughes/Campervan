@@ -158,7 +158,6 @@ async function openTonight(at, stay) {
   else if (miss) addEventListener('online', again, {once: true});
   else saveAhead(c);
   if (navigator.serviceWorker?.controller) Promise.all([need('been'), need('keep')]).then(ok => ok.every(Boolean) && offerArea(c, at?.name)); // been.js brings the line's words
-  sheet.insertAdjacentHTML('beforeend', credits([...sheet.querySelectorAll('img[src^="data/photos/"]')].map(i => i.getAttribute('src').slice(12, -5))));
   $('tfb').onclick = () => feedback('tonight');
   // The distance shows while the thumb moves; the list follows when it is let go, also when it ends where it began. An answer still on its way is dropped, so it never takes the slider from under the finger.
   const kmAt = $('tKm'), go = async () => { if (!kmAt.dataset.moved) return; delete kmAt.dataset.moved; const f = document.activeElement === kmAt; tkm = KM_STOPS[kmAt.value]; await openTonight(at && {...at, r: 0}, true); if (f) $('tKm')?.focus({preventScroll: true}); };

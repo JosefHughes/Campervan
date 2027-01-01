@@ -51,8 +51,6 @@ StillI18n({
     'Signal: good': "Réseau : bon",
     
     'Photo of this place': "Photo de ce lieu",
-    'Photo near this spot': "Photo près de ce lieu",
-    'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Photos prises à proximité, issues de Wikimedia Commons. Elles ne montrent pas forcément le lieu lui-même.",
     'Map info updated today': 'Infos carte mises à jour aujourd’hui',
     'Map info updated yesterday': 'Infos carte mises à jour hier',
     'Map info updated # days ago': 'Infos carte mises à jour il y a # jours',
@@ -482,7 +480,6 @@ StillI18n({
     "Beautiful places near here": "De beaux endroits près d'ici",
     "Worth a longer drive": "Vaut un plus long trajet",
     "No night confirmed here lately. Read the signs.": "Aucune nuit confirmée ici récemment. Lisez les panneaux.",
-    "Photos from Wikimedia Commons": "Photos de Wikimedia Commons",
     "More on the map": "Plus sur la carte",
     "More: sun, help, add a spot": "Plus : soleil, aide, ajouter un lieu",
     "Top spot": "Lieu au top",

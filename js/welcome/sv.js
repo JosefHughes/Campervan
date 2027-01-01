@@ -31,7 +31,6 @@ StillI18n({
     "Find sleep spots near me": "Hitta sovplatser nära mig",
     "Just browse the map": "Titta på kartan",
     "Free, no sign-up. Your name, van and trips stay on this phone until you share a check.": "Gratis, utan konto. Ditt namn, din bil och dina resor stannar i telefonen tills du delar en kontroll.",
-    "Privacy and terms": "Integritet och villkor",
     "Toggle attribution": "Visa källor",
     "© OpenStreetMap contributors": "© OpenStreetMap-bidragsgivare",
     "Privacy, terms and credits": "Integritet, villkor och källor",

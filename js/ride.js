@@ -79,7 +79,7 @@ function openRide(st) {
       <div id="rdBtns"></div><h3 style="margin:22px 0 4px"><span>${fmt(ride.km)} km</span></h3>
       <ul class="list" id="rdList">${ride.cues.map((c, j) => `<li><button data-c="${j}">${c.kind === 'land' || c.lim ? `<i class="ti" style="--c:var(--${c.lim ? 'bad' : 'gold'})">${c.lim ? LOWI : ICO.road}</i>` : typeIcon(c.L ? 'view' : c.p.t)}<span><b>${cueName(c).map(inHtml).join('') || `<span>${KIND[c.kind]}</span>`}</b><small>${cueName(c).length ? `<span>${KIND[c.kind]}</span>` : ''}${cueSide(c).map(x => ` · <span>${x}</span>`).join('')}</small></span><span class="km">${kmFar(c.km)}</span></button></li>`).join('')}</ul>
       ${ride.cues.length ? '' : '<p class="muted">A quiet road: we know of nothing to point out on it yet.</p>'}
-      <p class="small muted" style="margin:16px 0 0">Keep Stillspot on the screen with the sound on, and let the car or another phone show the way. Start it before you set off, or hand it to a passenger. Your position stays on this phone.</p>${credits(ride.cues.filter(c => c.L).map(c => c.L.id))}`;
+      <p class="small muted" style="margin:16px 0 0">Keep Stillspot on the screen with the sound on, and let the car or another phone show the way. Start it before you set off, or hand it to a passenger. Your position stays on this phone.</p>`;
     if (rq('#rdDay')) rq('#rdDay').onchange = async e => { await show(+e.target.value); $('rdDay')?.focus({preventScroll: true}); };
     rq('#rdList').onclick = e => { const c = ride.cues[e.target.closest('[data-c]')?.dataset.c]; if (!c) return; if (c.kind === 'land' || c.lim) return tell(cueText(c, `After ${kmFar(c.km)}`), c); drill(); c.L ? openLandmark(c.L.id) : openPoi(c.p.k); };
     rideBtns();

@@ -23,11 +23,11 @@ let groups = [];
 function placesHtml() {
   groups = placeGroups(); const all = Object.keys(C.LM).length, ids = beenIds();
   return `<div class="card count"><p><b data-n>${ids.length}</b> <span data-of>of ${all} beautiful places</span></p><div class="qbar"><i style="width:${ids.length / all * 100}%"></i></div><p class="small muted">Tick where you have been. New trips then take you somewhere new.</p></div>
-    <div class="folds">${groups.map((g, i) => `<details class="fold" data-g="${i}" ${i ? '' : 'open'}><summary>${share(g.n, g.ls.length)}<span><span>${esc(g.cc)}</span><small>${g.n} of ${g.ls.length}</small></span></summary><div class="pics">${i ? '' : g.ls.map(placeTile).join('')}</div>${i ? '' : credits(g.ls.map(L => L.id))}</details>`).join('')}</div>`;
+    <div class="folds">${groups.map((g, i) => `<details class="fold" data-g="${i}" ${i ? '' : 'open'}><summary>${share(g.n, g.ls.length)}<span><span>${esc(g.cc)}</span><small>${g.n} of ${g.ls.length}</small></span></summary><div class="pics">${i ? '' : g.ls.map(placeTile).join('')}</div></details>`).join('')}</div>`;
 }
 // A tick changes only itself and the counts, so nothing moves under the thumb. see(id) opens a place.
 function bindPlaces(root, see) {
-  root.querySelectorAll('[data-g]').forEach(d => d.addEventListener('toggle', () => { const p = d.querySelector('.pics'), ls = groups[d.dataset.g].ls; if (d.open && !p.childElementCount) { p.innerHTML = ls.map(placeTile).join(''); p.insertAdjacentHTML('afterend', credits(ls.map(L => L.id))); } }));
+  root.querySelectorAll('[data-g]').forEach(d => d.addEventListener('toggle', () => { const p = d.querySelector('.pics'), ls = groups[d.dataset.g].ls; if (d.open && !p.childElementCount) p.innerHTML = ls.map(placeTile).join(''); }));
   root.addEventListener('click', e => {
     const s = e.target.closest('[data-see]'), b = e.target.closest('[data-been]'); if (s) return see(s.dataset.see); if (!b) return;
     const id = b.dataset.been, on = !been(id), d = b.closest('[data-g]'), g = groups[d.dataset.g]; setBeen(id, on); standBy(id);

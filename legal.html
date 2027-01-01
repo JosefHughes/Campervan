@@ -11,15 +11,15 @@ body{margin:0;background:#0e2a30;color:#f6efe2;font:16px/1.6 system-ui,sans-seri
 main{max-width:720px;margin:0 auto;padding:24px 18px 60px}
 h1{font-size:30px;margin:8px 0}h2{margin:36px 0 8px;color:#ffd166}h3{margin:22px 0 4px}
 a{color:#7fd1e0}.muted{color:#a9c2c0}.box{background:#143840;border:1px solid #2a5a64;border-radius:14px;padding:12px 16px}
-nav a{margin-right:14px}li{margin:4px 0}
+nav a{margin-right:14px}li{margin:4px 0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main>
 <p><a href="./">← Back to the map</a></p>
 <h1>Privacy, terms and credits</h1>
-<p class="muted">Last updated 24 December 2026.</p>
-<nav><a href="#privacy">Privacy</a><a href="#share">Sharing</a><a href="#terms">Terms</a><a href="#credits">Credits</a><a href="#sv">På svenska</a></nav>
+<p class="muted">Last updated 2 January 2027.</p>
+<nav><a href="#privacy">Privacy</a><a href="#share">Sharing</a><a href="#terms">Terms</a><a href="#credits">Credits</a><a href="#photos">Photos</a><a href="#sv">På svenska</a></nav>
 
 <div class="box" style="margin-top:18px"><b>In short.</b> No ads, no cookies, no tracking, and an account is optional. We only count anonymously which buttons are used and how many phones are active, with no identifier, and you can turn that off. Your journey, photos and settings stay on your phone, unless you make an account to keep a copy safe; it needs no email or password, and you can download or delete it at any time. What you choose to share (checks, added spots, help pins) is public under the nickname you pick, and you can delete it at any time from <i>Me › Privacy › Delete what I shared</i>. The overnight rules and labels are guidance only: local signs and the law always win.</div>
 
@@ -50,7 +50,6 @@ nav a{margin-right:14px}li{margin:4px 0}
 <li>Cloudflare (USA, certified under the EU-US Data Privacy Framework; account data stored in the EU): hosting stillspot.app, the optional accounts, photos you add to a review, and usage tallies and feedback sent from stillspot.app.</li>
 <li>Anthropic (USA): receives a photo you add to a review, to check it before others see it. It gets the picture, not your name or position.</li>
 <li>GitHub Pages and raw.githubusercontent.com (GitHub, USA): spot pages and the shared map data.</li>
-<li>Wikimedia Commons: photos taken near a spot you open (the spot's position is sent).</li>
 <li>ntfy.sh: shared posts when our server can't be reached, and anonymous usage tallies and feedback from the older github.io address.</li>
 <li>OpenFreeMap: map background tiles.</li>
 <li>Amazon Web Services (USA), Terrain Tiles open data: the hills, only when you fly over a planned trip or make a video of it.</li>
@@ -91,6 +90,11 @@ nav a{margin-right:14px}li{margin:4px 0}
 <li>Wake-up views, and the hills when you fly over a trip, are worked out from terrain tiles (Terrarium, AWS Open Data): Europe terrain data produced using Copernicus data and information funded by the European Union, EU-DEM layers; Norway terrain data © Kartverket; Austria terrain data © offene Daten Österreichs, Digitales Geländemodell (DGM) Österreich; United Kingdom terrain data © Environment Agency copyright and/or database right 2015, all rights reserved; ArcticDEM terrain data created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691 and 1542736; global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration; GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.</li>
 <li>Software: MapLibre GL JS (BSD-3-Clause), topojson-client (ISC), qrcode-generator (MIT). Fonts Inter and Fredoka (SIL Open Font Licence 1.1).</li>
 </ul>
+
+<h2 id="photos">Photos</h2>
+<p>The photos of sights and places to sleep come from Wikimedia Commons. Thank you to everyone who took them. Each one is made smaller, and screens may crop it; it stays under the licence named beside it.</p>
+<ul id="photoList"></ul>
+<script src="js/credits.js"></script>
 
 <h2 id="bot">StillspotBot, our website reader</h2>
 <p>Twice a month StillspotBot reads the public website that OpenStreetMap lists for a campsite or motorhome area, and notes when it says it is open and whether it says dogs are welcome, welcome on a lead, or not allowed, what a night costs and what is there in the Nordic countries, and the phone number it gives its guests. The app shows those answers with the short sentence they came from and the month it was read, and always links to the site. The bot obeys robots.txt, reads one page at a time with a pause, reads at most a few pages per site, and skips booking platforms and other spot apps. To keep it out, add <code>User-agent: StillspotBot</code> and <code>Disallow: /</code> to your robots.txt. If you run a place and our answer is wrong, use "Do you run this place?" on its spot page.</p>

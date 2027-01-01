@@ -31,7 +31,6 @@ StillI18n({
     "Find sleep spots near me": "Slaapplekken bij mij in de buurt",
     "Just browse the map": "Alleen de kaart bekijken",
     "Free, no sign-up. Your name, van and trips stay on this phone until you share a check.": "Gratis, zonder account. Je naam, camper en reizen blijven op deze telefoon tot je een controle deelt.",
-    "Privacy and terms": "Privacy en voorwaarden",
     "Toggle attribution": "Bronnen tonen",
     "© OpenStreetMap contributors": "© OpenStreetMap-bijdragers",
     "Privacy, terms and credits": "Privacy, voorwaarden en bronnen",

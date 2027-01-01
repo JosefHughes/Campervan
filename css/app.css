@@ -199,7 +199,6 @@ nav button.on{color:var(--gold);font-weight:600}nav button.on svg{background:#ff
 button.link{background:none;border:0;padding:0 4px;font:inherit;color:var(--gold);text-decoration:underline;cursor:pointer;min-height:44px}
 /* links inside a line of text keep a 44 px tap area without pushing the lines apart */
 p>.tap,p>button.link,p>.linkbtn{min-height:0;padding-top:13px;padding-bottom:13px;margin-top:-13px;margin-bottom:-13px}
-.wph{display:flex;gap:8px;overflow-x:auto;margin:10px 0 0;flex-wrap:wrap}.wph a{flex:0 0 31%;color:var(--mute);text-decoration:none}.wph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:#0b2228}.wph small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wph p{flex-basis:100%;margin:2px 0 0}
 /* phone first: native feel, thumb reach, sheets instead of pop-ups */
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 html,body{overscroll-behavior:none} /* no accidental pull-to-refresh while panning the map */
@@ -302,7 +301,6 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 .sheet>.btn.wide,.go{margin-top:14px}.go{align-items:stretch}.go .wide{flex:1 1 0;width:auto;margin:0;min-width:max-content}
 .step1{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--panel2)}.step1 svg{width:20px;height:20px}.step1:nth-last-child(2) svg{transform:rotate(180deg)}.step1:disabled{opacity:.35}
 .top:has(.step1) .x{margin-left:0}
-.shot.own .cap{padding:28px 14px 10px;background:linear-gradient(#0a171b00,#0a171bcc)}
 .shot.near{min-height:0;margin:16px 0 4px}.shot.near .shot{margin:0;min-height:150px}.shot.near .cap{padding:44px 16px 12px}.shot.near .cap>b{font-size:20px}
 .wx3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
 .wx3 div{display:grid;justify-items:center;gap:2px;padding:12px 4px;border-radius:18px;background:var(--deep);text-align:center;font-size:13px;color:var(--mute)}
