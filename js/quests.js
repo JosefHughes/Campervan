@@ -74,6 +74,8 @@ Object.assign(window.StillContent, (() => {
     ['aeroskobing','Ærøskøbing',54.8945,10.4014],
     ['sagres','Cabo de São Vicente',37.023,-8.9965],['piedade','Ponta da Piedade, Lagos',37.0813,-8.6694],['benagil','Benagil',37.0873,-8.4267],
     ['riaformosa','Ria Formosa, Olhão',37.0237,-7.841],['tavira','Tavira',37.1231,-7.6425],['odeceixe','Odeceixe',37.441,-8.7977],
+    ['evora','Évora',38.5654,-7.9093],['marvao','Marvão',39.394,-7.3742],['milfontes','Vila Nova de Milfontes',37.7257,-8.7831],
+    ['batalha','Mosteiro da Batalha',39.6602,-8.8261],['costanova','Costa Nova, Ílhavo',40.6108,-8.7524],['conimbriga','Conímbriga',40.0984,-8.4903],
     ['ronda','Ronda',36.7486,-5.1615],['grazalema','Grazalema',36.7582,-5.3644],['caminito','Caminito del Rey (north entrance)',36.9317,-4.8019],
     ['tarifa','Tarifa',36.0112,-5.6019],['rocio','Doñana, El Rocío',37.1305,-6.4804],['alhambra','Alhambra, Granada',37.1722,-3.5817],
     ['albufera','L\'Albufera, El Palmar',39.31,-0.3183],['ifach','Penyal d\'Ifac, Calp',38.6333,0.0758],['guadalest','Guadalest',38.6762,-0.1966],
@@ -176,6 +178,10 @@ Object.assign(window.StillContent, (() => {
     himmelbjerget: [2, 3, 'lf'], egeskov: [2, 4, 't', 4, 10], bovbjerg: [2, 2, 'c'], blavandshuk: [2, 2, 'c'], tirpitz: [2, 3, 't'], roskilde: [2, 4, 't'],
     fynshoved: [2, 3, 'cf'], mariager: [2, 2, 't'], lindholm: [2, 2, 't'], rebild: [2, 3, 'f'], fyrkat: [2, 2, 't', 5, 9], dybbol: [2, 2, 't'],
     aeroskobing: [2, 6, 'ct'],
+    // Portugal
+    sagres: [1, 3, 'c'], piedade: [1, 3, 'c'], benagil: [1, 4, 'cf'], riaformosa: [2, 5, 'cf'], tavira: [2, 4, 'tc'], odeceixe: [2, 4, 'c'],
+    nazare: [1, 4, 'ct'], sintra: [1, 8, 't'], obidos: [2, 3, 't'], regua: [1, 6, 'ft'], geres: [1, 16, 'mf'], manteigas: [1, 8, 'mf'],
+    evora: [1, 5, 't'], marvao: [1, 4, 'tm'], milfontes: [2, 5, 'cf'], batalha: [1, 2, 't'], costanova: [2, 3, 'ct'], conimbriga: [2, 3, 't'],
   };
   const LM = Object.fromEntries(L.map(([id,name,lat,lon]) => [id,{id,name,lat,lon}]));
   const Q = (id,name,need,ids,color) => ({id,name,need,ids,color,xp:300+need*80});
