@@ -88,7 +88,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     openPoi('mh:14.6809:58.3820'); await loadAround(58.382, 14.6809, 1); openPoi('mh:14.6809:58.3820'); await new Promise(r => setTimeout(r, 300)); const own = await shown('#sheet .shot.own img');
     await loadAround(60.892, 15.1405, 1); openPoi('mh:15.1405:60.8920'); await new Promise(r => setTimeout(r, 300)); return [card, sights, own, document.querySelectorAll('#sheet .shot.own').length];
   });
-  check(pics.join() === 'true,0,true,0', 'Tåkern and Hästholmen show a photo of the place, a place without one shows none: ' + pics);
+  check(pics.join() === 'true,0,true,0', 'Tåkern and Borghamn show a photo of the place, a place without one shows none: ' + pics);
   // Golf clubs, each from its own page: Mariestad's price is the one without a round of golf, Öland's pitches are for its golfers only and never offered,
   // Båstad's club says it has none, and Östersund's old car park by the lake is gone.
   const golf = await page.evaluate(async () => {
