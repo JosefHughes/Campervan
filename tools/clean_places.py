@@ -85,7 +85,7 @@ UNSURE = {('Raggarkullen', 56.3), ('Oshult', 56.7), ('Norje Havskrog - stugor', 
     ('Tjärudden', 60.1), ('Gåvunda / Siknäs', 60.8), ('Kärringsfors', 60.5), ('Rucksack Stugor', 61.9), ('Hedarfjorden S', 61.8), ('Lägerplats M', 61.3),
     ('Hälsingland (hermosas playas y bosques)', 61.7), ('Omneberget', 63.0), ('Karitjärn', 65.0), ('Trollforsen södra', 66.0), ('Sörbyns Turism', 66.1), ('Tolpinranta', 66.6)}
 # Websites that are not one place's own: associations, guides, booking and social sites.
-GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|campcation\.com|campio\.no|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
+GUIDES = re.compile(r"(^|\.)(camping\.se|husvagnochcamping\.se|husbil\.se|campingfrance\.com|coolcamping\.(com|co\.uk)|ukparks\.com|camping\.info|camping-ireland\.ie|bienvenue-a-la-ferme\.com|nationaltrust\.org\.uk|pitchup\.com|campercontact\.com|campcation\.com|campio\.no|park4night\.com|nomady\.camp|booking\.com|airbnb\.\w+|dk-camp\.dk|udinaturen\.dk|facebook\.com|instagram\.com|google\.com|bit\.ly)$")
 YES = {'yes', 'designated', 'customers', 'public'}
 def quality(n, g):
     """Same signals as build_data.score minus scenery, scaled to its percentile range (p50 about 50)."""

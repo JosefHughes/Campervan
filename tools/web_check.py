@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
 from phones import phone
-from stays import stays
+from stays import stays, over, own, WORD
 from clean_places import CAMPW, forget
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -84,7 +84,7 @@ def verdict(text):
 
 # What a campsite's own site talks about: pitches, money, how to reach it, booking or season, what is there. A directory that asks "is this your business?" is nobody's word.
 SIGNS = [re.compile(x, re.I) for x in (
-    r'stellpl|ställpl|standpl|pitch|emplacement|tomt|parcela|piazzol|staanplaats|kampeerplaats|autocamper|bobil|husbil|wohnmobil|motorhome|camper|caravan|campeggio|matkailuauto|husvagn|touring|vaunupaik|telttapaik|enhet|stæplads|pladser|miejsc|stání|parcel|alvéol',
+    r'stellpl|ställpl|standpl|pitch|emplacement|tomt|parcela|piazzol|staanplaats|kampeerplaats|autocamper|b[ou]bil|husbil|wohnmobil|motorhome|camper|caravan|campingvogn|standplass|teltpla|plassar for|campeggio|matkailuauto|husvagn|touring|vaunupaik|telttapaik|enhet|stæplads|pladser|miejsc|stání|parcel|alvéol',
     r'(€|£|\bEUR\b|\bSEK\b|\bNOK\b|\bDKK\b|\bCHF\b|\bPLN\b|\bzł\b|\bKč\b|\bkr\b|\bkn\b|\bHUF\b|\bFt\b|:-)',
     r'(\+\d{2}|\b0\d)[\d /().-]{6,}|[\w.-]+@[\w-]+\.\w',
     r'\bbook|boka\b|bokning|buch(en|ung)|reserv|réserv|prenot|varaus|bestill|rezerv|säsong|saison|season|sæson|sesong|stagione|temporada|seizoen|kausi|öppet|öffnungs|ouvert|geöffnet|geopend|abierto|aperto|åpent|åbent|avoinna',
@@ -98,6 +98,17 @@ def proves(text, name, kind='camp', menu=()):
     if not name or CLAIM.search(text) or not names_it(text, name): return ''
     if kind == 'view': return name
     return stays('\n'.join(x for x in text.split('\n') if x.strip() not in menu)) if CAMPW.search(text) and sum(bool(r.search(text)) for r in SIGNS) >= 3 else ''
+
+
+def unproven(text, name):
+    """Why proves() found nothing, in a word, and up to three lines that name a vehicle: what the log shows, so that the next gap in stays.py's words can be found by reading it."""
+    if len(text.split()) < 40: return 'empty page', []
+    if CLAIM.search(text): return 'directory', []
+    if not names_it(text, name): return 'other name', []
+    if over(text): return 'closed or not for travellers', [over(text)]
+    said = [re.sub(r'\s+', ' ', x).strip()[:160] for x in dict.fromkeys(text.split('\n')) if any(map(own, WORD.findall(x)))]
+    signs = [i for i, r in enumerate(SIGNS) if not r.search(text)]
+    return ('no camp word' if not CAMPW.search(text) else f'signs missing {signs}' if len(signs) > 2 else 'no words for a van'), said[:3]
 
 
 def quote(s):
@@ -183,7 +194,7 @@ def robots(host, scheme):
 
 # Which of a site's own pages to read, one of each kind first: prices, what is there, when it is open, rules and dogs.
 KINDS = [re.compile(x, re.I) for x in (
-    r'(emplacement|parcel|piazzol|kampeer|kampeerplaats|camperplaats|toerplaats|stellpl|standpl|zeltpl|wohnmobil|ställpl|stallpl|husbil|bobil|autocamper|motorhome|pitch|touring|tents?\b|teltpl|tältpl|campingtomt|campingplads|campingenhed|leirint|vaunupaik|autocaravan|area-sosta)',
+    r'((?:^|/)(?:\w\w/)?camping(?:en|pladsen|plassen)?/? |emplacement|parcel|piazzol|kampeer|kampeerplaats|camperplaats|toerplaats|stellpl|standpl|zeltpl|wohnmobil|ställpl|stallpl|husbil|b[ou]bil|autocamper|motorhome|pitch|touring|tents?\b|teltpl|tältpl|campingtomt|campingplads|campingenhed|leirint|vaunupaik|autocaravan|area-sosta)',
     r'(pris|price|preis|tarif|tariff|prijz|hinta|hinnat|avgift|rates)',
     r'(facilit|servic|bekväml|ställpl|stallpl|husbil|bobil|autocamper|motorhome|wohnmobil|stellpl|campingtomt|camping-?plats|pitch|om-oss|om oss|about|om-camping|om camping|utrust|ausstattung)',
     r'(öppet|öppettid|oppettid|åpning|åbning|öffnung|opening|säsong|sesong|sæson|season|saison|aukiolo|openings|ouvert)',
@@ -194,11 +205,11 @@ CONTACT = re.compile(r'kontakt|contact|contatt|yhteys|ota yhteyttä|hitta oss|fi
 
 def pages(links, final, kinds=KINDS):
     """The addresses to read next on the same site, best first."""
-    host, by, seen = urllib.parse.urlsplit(final).netloc, [[] for _ in kinds], {final.rstrip('/')}
+    bare = lambda h: h.lower().removeprefix('www.'); host, by, seen = bare(urllib.parse.urlsplit(final).netloc), [[] for _ in kinds], {final.rstrip('/')}
     for href, txt in links:
         try: v = urllib.parse.urljoin(final, html.unescape(href or '').strip()).split('#')[0]; u = urllib.parse.urlsplit(v)
         except ValueError: continue
-        if u.netloc != host or v.rstrip('/') in seen or re.search(r'\.(pdf|jpe?g|png|webp|gif|zip|docx?|xlsx?)$', u.path, re.I): continue
+        if bare(u.netloc) != host or v.rstrip('/') in seen or re.search(r'\.(pdf|jpe?g|png|webp|gif|zip|docx?|xlsx?)$', u.path, re.I): continue
         k = next((i for i, r in enumerate(kinds) if r.search(urllib.parse.unquote(u.path) + ' ' + txt)), None)
         if k is not None: seen.add(v.rstrip('/')); by[k].append(v)
     return [v for n in range(MOST) for vs in by for v in vs[n:n + 1]]
@@ -279,6 +290,8 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
             # An address that now leads to another site is the place's own only if that one carries its name.
             ours = lambda n, h=urllib.parse.urlsplit(final).netloc.removeprefix('www.'): h == urllib.parse.urlsplit(u).netloc.lower().removeprefix('www.') or its_site(' '.join(texts[0].split())[:300], n, h)
             if is_ := {n: q for n in names[u] if ours(n) and (q := proves(txt if whole else '\n'.join(x for x in texts if names_it(x, n)), n, kinds.get(u, 'camp'), menu or ()))}: out[u]['is'] = is_
+            elif u in onsite:
+                for n in names[u]: print('unproven', n, u, len(texts), *unproven(txt, n) if ours(n) else ('leads to ' + final,), sep='\t')
         # A season only from a page about this one place that names it.
         if (deep or not moved) and len(names[u]) == 1 and names_it(txt, *names[u]):
             out[u].update(season(txt, today) or {})
@@ -286,7 +299,7 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
             own = texts if urllib.parse.urlsplit(u).path.strip('/') == '' else [x for x in texts if names_it(x, *names[u])]
             if n := phone([(x, l) for x, l in zip(texts, links) if x in own], codes.get(u)): out[u]['tel'] = n
             if u in onsite: out[u].update({**(price(own, today, onsite[u]) or {}), **(facilities(own, onsite[u]) or {})})
-    if len(urls) > 1 and host.removeprefix('www.') not in EVERY:  # what stands on the pages of two places is a heading or an advertisement, and says nothing about either
+    if len(urls) > 1 and host.removeprefix('www.') not in EVERY and not (deep and len({' '.join(fold(n).split()[:2]) for u in urls for n in names[u]}) == 1):  # ("Bork Havn" and "Bork Havn Camping" are one site's own) what stands on the pages of two places is a heading or an advertisement, and says nothing about either
         on = defaultdict(set)
         for u, v in out.items():
             for n, q in (v or {}).get('is', {}).items(): on[q].add((urllib.parse.urlsplit(u).path.rstrip('/'), n))
@@ -309,7 +322,7 @@ def crew(job):
     """Read one share of the sites, WORKERS at a time."""
     hosts, *rest = job; res, t0 = {}, time.time()
     with cf.ThreadPoolExecutor(WORKERS) as ex:
-        for n, r in enumerate(cf.as_completed([ex.submit(check_host, h, us, *rest) for h, us in hosts])):
+        for n, r in enumerate(cf.as_completed([ex.submit(check_host, urllib.parse.urlsplit(us[0]).netloc.lower(), us, *rest) for _, us in hosts])):
             try: res.update(r.result())
             except Exception as e: print('host failed', e)
             if n % 500 == 0: print(n, 'hosts', round(time.time() - t0), 's', flush=True)
@@ -332,7 +345,7 @@ def main(limit, box):
     hosts = defaultdict(list)
     for u in list(where)[:limit]:
         h = urllib.parse.urlsplit(u).netloc.lower()
-        if h and not SKIP.search(h): hosts[h].append(u)
+        if h and not SKIP.search(h): hosts[h.removeprefix('www.')].append(u)   # one site, however its pages are written
     print('urls', sum(map(len, hosts.values())), 'hosts', len(hosts), flush=True)
     res, t0, today = {}, time.time(), date.today(); hosts = list(hosts.items())
     with cf.ProcessPoolExecutor(CREWS) as crews:  # one process reads pages on one core only

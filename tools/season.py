@@ -67,6 +67,8 @@ def names_it(text, name):
     all_ws = [w for w in re.findall(r'[a-z0-9]+', fold(name)) if w not in ('camping', 'campings', 'de', 'la', 'el', 'l', 'd')]
     ws = [w for w in all_ws if len(w) >= 4 and w not in GENERIC]
     t = fold(text)
+    # "Vig Camping", "Møn Camping": a name this short counts only together with the word camping
+    if not ws and re.search(r'camping', fold(name)) and len(n := fold(name).split('camping')[0].strip()) >= 2 and len(name.split('amping')[0].strip()) > 3 and re.search(r'\b' + r'[ -]?'.join(re.findall(r'[a-z0-9]+', n)) + r'[ -]?camping', t): return True
     if not ws:  # a name of short or common words ("Rio-Mar", "Sol y Mar") must appear whole, spaced or joined
         return len(all_ws) >= 2 and len(''.join(all_ws)) >= 5 and bool(re.search(r'\b' + r'[ -]?'.join(all_ws) + r'\b', t))
     if any(re.search(r'\b' + w + r'\b', t) for w in ws): return True
@@ -162,7 +164,7 @@ def selftest():
     bad = [(t, want, got(t)) for t, want in cases if got(t) != want]
     for b in bad: print('FAIL', b)
     assert not bad and season('Museum. Öppet året runt', d) is None
-    assert names_it('Välkommen till Rörbäcks Camping', 'Rörbäcks camping') and not names_it('First Camp', 'Nora Camping') and names_it('Moraparken i Mora', 'Moraparkens Camping') and not names_it('sandskogenscamping.se: allt om camping', 'Sandskogens Camping')
+    assert names_it('Velkommen til Vig Camping', 'Vig Camping') and not names_it('Vig by har en camping', 'Vig Camping') and names_it('Välkommen till Rörbäcks Camping', 'Rörbäcks camping') and not names_it('First Camp', 'Nora Camping') and names_it('Moraparken i Mora', 'Moraparkens Camping') and not names_it('sandskogenscamping.se: allt om camping', 'Sandskogens Camping')
     print('season selftest ok', len(cases))
 
 
