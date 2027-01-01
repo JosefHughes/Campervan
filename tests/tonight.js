@@ -220,7 +220,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     for (const k of [5, 40, 200, 400, 800]) {
       const el = $('tKm'); el.value = KM_STOPS.indexOf(k); el.dispatchEvent(new Event('input')); const live = $('tCnt').textContent; el.dispatchEvent(new Event('change')); for (let i = 0; i < 200 && ($('tLoad') || $('tKm') === el); i++) await new Promise(r => setTimeout(r, 50));
       const ps = [...new Set([...document.querySelectorAll('#pick .pk, #sheet .list .night')].map(b => b.dataset.k))].map(getPoi), ds = ps.map(p => hav(at, p));
-      o[k] = { live, set: $('tKm').getAttribute('aria-valuetext'), n: ps.length, in: ds.every(d => d <= k), sights: new Set(ps.slice(0, 10).map(p => sightNear(p)?.[0].id).filter(Boolean)).size, near: k > 80 && ps.some((p, i) => ps.slice(0, i).some(q => hav(p, q) < 20)), first: ps[0] && [countryAt(ps[0].lat, ps[0].lon), mayStay(ps[0]), overWater(at, k)(ps[0])].join(), sea: ps.some(p => /Fårö/.test(p.n) && !/across water/.test(document.querySelector(`.list [data-k="${p.k}"]`)?.textContent)), says: sheet.textContent.includes('No verified place this near') };
+      o[k] = { live, set: $('tKm').getAttribute('aria-valuetext'), n: ps.length, in: ds.every(d => d <= k), sights: new Set(ps.slice(0, 10).map(p => sightNear(p)?.[0].id).filter(Boolean)).size, near: k > 80 && ps.some((p, i) => ps.slice(0, i).some(q => hav(p, q) < 20)), first: ps[0] && [countryAt(ps[0].lat, ps[0].lon), mayStay(ps[0]), overWater(at, k)(ps[0])].join(), sea: ps.some(p => /Fårö/.test(p.n) && !/across water|only by ferry/.test(document.querySelector(`.list [data-k="${p.k}"]`)?.textContent)), says: sheet.textContent.includes('No verified place this near') };
     }
     await openTonight({ lat: 57.7, lon: 11.97 }); o.kept = $('tKm').getAttribute('aria-valuetext'); await openTonight({ lat: 57.7, lon: 11.97, r: 30 }); o.asked = $('tCnt').textContent; tkm = null; Date.prototype.getMonth = was; return o;
   });
@@ -243,13 +243,25 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   const gates = await Promise.all([11, 6].map(async m => { const q = await open.newPage(); await q.goto(SHOWN); await q.waitForSelector('#modal.on'); const r = await q.evaluate(async m => {
     await need('tonight'); await countriesReady; Date.prototype.getMonth = () => m; const o = { n: 0, ask: [], bad: [] }, five = { Vaasa: [63.1, 21.6], Gdansk: [54.35, 18.65], Riga: [56.95, 24.1], Inverness: [57.48, -4.22], Galway: [53.27, -9.05] };
     for (const [name, lat, lon] of [...Object.values(C.LM).filter(L => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(countryAt(L.lat, L.lon))).map(L => [L.name, L.lat, L.lon]), ...Object.entries(five).map(([n, x]) => [n, ...x])]) {
-      await openTonight({ lat, lon }); o.n++; const at = { lat, lon }, p = getPoi(document.querySelector('#pick .pk').dataset.k), btn = document.querySelector('#pick .row a'), says = /May be closed tonight/.test(document.querySelector('#pick .bet').textContent), shut = closedNow(p) || openIn(p) === -1, road = roadsFrom(at), sea = overWater(at, 150);
-      if (says) o.ask.push(name); const d = hav(at, p), open = [...POI.values()].find(x => C.TYPES[x.t]?.group === 'sleep' && openNight(x) && hav(at, x) < Math.min(80, d + 30) && !sea(x) && (!road || road(x) / 1.4 < d + 30));
+      await openTonight({ lat, lon }); o.n++; const at = { lat, lon }, p = getPoi(document.querySelector('#pick .pk').dataset.k), btn = document.querySelector('#pick .row a'), says = /May be closed tonight/.test(document.querySelector('#pick .bet').textContent), shut = closedNow(p) || openIn(p) === -1, road = roadsTo(at, 150), sea = overWater(at, 150), away = x => road ? roundabout(hav(at, x), road(x)) : sea(x);
+      if (says) o.ask.push(name); const d = hav(at, p), open = [...POI.values()].find(x => C.TYPES[x.t]?.group === 'sleep' && openNight(x) && hav(at, x) < Math.min(150, d + 30) && !away(x) && (!road || road(x) / 1.4 < d + 30));
       if (shut !== says || says && /maps\/dir/.test(btn.href) !== !(telOf(p.g) || webOf(p.g)) || shut && open) o.bad.push(`${name} in month ${m + 1}: ${p.n}, ${shut ? 'shut' : 'open'}${open ? ', though ' + open.n + ' is open' : ''}`);
     }
     return o;
   }, m); await q.close(); return r; }));
   check(gates.every(r => r.n >= 147 && !r.bad.length) && gates[0].ask.length && !gates[1].ask.length, `the best bet is never a closed gate at ${gates[0].n} places; in December it says to ask first at: ${gates[0].ask.join(', ')}. ` + gates.flatMap(r => r.bad).join('; '));
+  // A bridged island is no island (issue #386): from Svedjehamn by the Replot bridge the open campsite on the mainland comes first in winter, with its roads read as far as the list goes. With only the roads near by on the
+  // phone, a bridge the outlines lack still leads on to the mainland, there and on Öland. Gotland, Bornholm and Åland have none, nor has Sweden from Svedjehamn (the roads once ran off the map's east edge and came in again from the west), and the rows say so at any distance.
+  const bridge = await pg.evaluate(async () => {
+    const was = Date.prototype.getMonth, o = { land: [], isle: [], said: [] }; Date.prototype.getMonth = () => 0; await openTonight({ lat: 63.345, lon: 21.13 });
+    const p = getPoi(document.querySelector('#pick .pk').dataset.k); o.first = [openNight(p), !/closed tonight/.test($('pick').textContent), !/across water/.test(sheet.textContent)].join(); o.name = p.n;
+    for (const [to, lat, lon, a, b] of [['land', 63.345, 21.13, 63.84, 23.12], ['land', 56.879, 16.656, 57.78, 14.16], ['isle', 57.63, 18.3, 57.7, 14.5], ['isle', 55.1, 14.9, 55.6, 12.9], ['isle', 60.1, 19.94, 61.5, 23.8], ['isle', 63.345, 21.13, 63.0584, 18.3361]]) {
+      const at = { lat, lon }; await loadRoads(at, ROADS.upto); const near = roadsTo(at, 0), q = { lat: a, lon: b }, full = roadsTo(at, 300); o[to].push(near.reach, overWater(at, 300, near)(q), roundabout(hav(at, q), full(q)));
+    }
+    tkm = 300; await openTonight({ lat: 57.63, lon: 18.3 }); o.said = [...document.querySelectorAll('#pick .pk, #sheet .list .night')].filter(b => getPoi(b.dataset.k).lon < 17.5 && !/only by ferry|across water/.test(b.textContent)).map(b => getPoi(b.dataset.k).n);
+    tkm = null; Date.prototype.getMonth = was; return o;
+  });
+  check(bridge.first === 'true,true,true' && bridge.land.join() === '110,false,false,110,false,false' && bridge.isle.join() === '110,true,true,110,true,true,110,true,true,110,true,true' && !bridge.said.length, 'a bridged island reaches the mainland, a ferry island does not: ' + JSON.stringify(bridge));
   // A trip never ends a day with nowhere to sleep (issue #357): verified places lie far apart, so a day may stop earlier or go up to 100 km off. Through Lapland and from Paris to Berlin, and at Pallas, 49 km from the nearest campsite open in winter.
   const trips = await pg.evaluate(async lapland => {
     await need('trip'); const o = { nights: 0, bad: [] }, kept = [fetchRoute, ferriesOn], paris = [[48.86, 2.35], [49.25, 4.03], [49.12, 6.18], [49.23, 7], [50.11, 8.68], [50.98, 11.03], [51.34, 12.37], [52.52, 13.4]]; ferriesOn = async () => [];
