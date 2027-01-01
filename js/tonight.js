@@ -32,8 +32,8 @@ const pickCard = (p, d, by) => { const you = fits(p), ask = closedNow(p) || open
   <button class="pk" data-k="${esc(p.k)}">${pic ? `<span class="own"><img src="data/photos/${pic}.webp" alt="Photo of this place" decoding="async">${top}${name}</span>` : name}<small><span class="km">${kmTxt(d)}</span> · ${stayLine(p, shutTxt(p))}</small>${ansLine(p, notes)}</button>
   <div class="row">${ask && askBtn(p.g || {}, 'btn') || `<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">${ICON.nav} <span>Navigate</span></a>`}<button class="btn alt" data-k="${esc(p.k)}">Details</button></div>${you ? `<p class="small muted" style="margin:10px 0 0">learned from your ${tst.n} check-ins</p>` : ''}${questLine([sightNear(p)?.[0].id], 'After a night here')}${sn && C.PH[sn.id] ? shot(sn, `<small>Near here</small>{name}<small>${kmTxt(hav(p, sn))} from this place</small>`) : ''}</div>${raw}`; };
 // Straight lines lie across water. Where js/roads.js knows the roads it answers; elsewhere, and for a country across the sea, overWater(c, r) lays a 1 km grid of land over the country outlines, walks it from c (a strait of up
-// to about 2 km counts as bridged) and answers for a place within r km: out of reach by land, or only by a long way round. No signal needed.
-function overWater(c, r) {
+// to about 2 km counts as bridged) and answers for a place within r km: out of reach by land, or only by a long way round. road (roadsTo) lays the roads known around c over it, so a bridge the outlines lack leads on to what lies further than the roads are known. No signal needed.
+function overWater(c, r, road) {
   const h = Math.ceil(r) + 15, n = 2 * h + 1, kx = 111.2 * Math.cos(c.lat * rad), X = lon => h + (lon - c.lon) * kx, Y = lat => h + (lat - c.lat) * 111.2, land = new Uint8Array(n * n), far = new Int16Array(n * n).fill(-1);
   const box = [c.lon - h / kx, c.lat - h / 111.2, c.lon + h / kx, c.lat + h / 111.2];
   for (const {bbox: b, geometry: g} of countryFeats) if (b[0] <= box[2] && b[2] >= box[0] && b[1] <= box[3] && b[3] >= box[1]) {
@@ -44,6 +44,7 @@ function overWater(c, r) {
     }
     cuts.forEach((xs, y) => { xs.sort((a, b) => a - b); for (let i = 1; i < xs.length; i += 2) for (let x = Math.max(0, Math.ceil(xs[i - 1])); x <= Math.min(n - 1, xs[i]); x++) land[y * n + x] = 1; });
   }
+  road?.each((lat, lon) => { const x = Math.round(X(lon)), y = Math.round(Y(lat)); if (x >= 0 && y >= 0 && x < n && y < n) land[y * n + x] = 1; });
   const round = (x, y, f, s = 1) => { for (let b = Math.max(0, y - s); b <= Math.min(n - 1, y + s); b++) for (let a = Math.max(0, x - s); a <= Math.min(n - 1, x + s); a++) if (f(b * n + a)) return true; };
   // A sight by the shore can stand in the sea of these outlines: then the walk starts from the land nearest to it, up to 8 km away.
   const q = [h * n + h]; for (let s = 1; s <= 8 && !land[q[0]]; s++) if (round(h, h, k => land[k], s)) { round(h, h, k => { if (land[k]) q.push(k); }, s + 1); break; }
@@ -76,7 +77,7 @@ function sightStrip(c, r) {
 // so the next list is as whole as this one. A phone that saves data keeps only what this list used. Saved ones are renewed after a month.
 const DAY_ON = 300;
 let savedAt = null;
-const aheadUrls = (c, km = DAY_ON) => areasIn(c, km).flatMap(id => [`data/t/${id}.json`, ...hasRoads(...id.split('_').map(Number)) ? [`data/road/${id}.json`] : []]);
+const aheadUrls = (c, km = DAY_ON) => [...areasIn(c, km).map(id => `data/t/${id}.json`), ...roadIds(c, km, true).map(id => `data/road/${id}.json`)];
 async function saveAhead(c) {
   if (!window.caches || !navigator.onLine || savedAt && hav(savedAt, c) < 50) return; savedAt = c;
   try {
@@ -104,7 +105,7 @@ async function openTonight(at, stay) {
   if (at?.f) { tf = new Set(at.f.filter(f => f !== 'best')); tbest = at.f.includes('best'); delete at.f; }
   if (stay) $('tCnt').innerHTML = '<span id="tLoad">Loading places…</span>'; else openSheet(`${nearTitle(at, c)}<p class="small muted" style="margin:4px 0 8px" id="tLoad">Loading places…</p>`);
   // On a weak signal one piece of the map can hang for ever: after 5 seconds the places already here answer.
-  let full = false; const places = Promise.all([...areasIn(c, R).map(id => loadTile(...id.split('_').map(Number))), loadRoads(c)]).then(() => { full = true; refreshDetail(); });
+  let full = false; const places = Promise.all([...areasIn(c, R).map(id => loadTile(...id.split('_').map(Number))), loadRoads(c, Math.max(ROADS.reach, Math.min(R, ROADS.upto)))]).then(() => { full = true; refreshDetail(); });
   // The sheet shows first (within a frame of the tap), then the list is built: places, the country (it names its overnight rule) and a paint.
   await Promise.all([Promise.race([places, new Promise(r => setTimeout(r, 5000))]), countriesReady.catch(() => {}), new Promise(r => setTimeout(r)), Promise.race([Promise.all([C.photos, reportsIn({s: c.lat - R / 111, n: c.lat + R / 111, w: c.lon - R / 111 / Math.cos(c.lat * rad), e: c.lon + R / 111 / Math.cos(c.lat * rad)}).catch(() => {})]), new Promise(r => setTimeout(r, 300))])]);
   if (!full && ![...POI.values()].some(p => C.TYPES[p.t]?.group === 'sleep' && hav(c, p) <= R)) await places;
@@ -114,8 +115,8 @@ async function openTonight(at, stay) {
   const near = [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && !NOGO.has(overnightOf(p)) && hav(c, p) <= R);
   if (!near.length && !miss && !at?.r && !tkm) return openTonight({...at || {...c, self: true}, r: 150}); // nothing verified within 80 km: look further once
   // Sorted by the road, not the line: a detour counts for what it is longer than usual (a road is about 1.4 times the line).
-  // Whoever is ready to go further than 80 km cares less about each km: a night by a must-see far away then beats a plain one near by. The roads are known up to ROADS.reach.
-  const ease = Math.min(1, 80 / (tkm || 80)) ** 2, road = roadsFrom(c), all = near.filter(p => !noFit(p)).map(p => { const d = hav(c, p), by = road && d <= ROADS.reach ? road(p) : undefined; return [p, d, by, ease * (by === undefined ? d : Math.max(d, Math.min(by, 300) / 1.4))]; }), tooBig = near.length - all.length;
+  // Whoever is ready to go further than 80 km cares less about each km: a night by a must-see far away then beats a plain one near by. The roads are known up to road.reach.
+  const ease = Math.min(1, 80 / (tkm || 80)) ** 2, road = roadsTo(c, R), all = near.filter(p => !noFit(p)).map(p => { const d = hav(c, p), by = d <= road?.reach ? road(p) : undefined; return [p, d, by, ease * (by === undefined ? d : Math.max(d, Math.min(by, Math.max(300, d * 2.5)) / 1.4))]; }), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
   const winter = mon >= 10 || mon <= 2, sea = p => (closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0) + (p.g?._dir ? 12 : 0); // unconfirmed listings after confirmed ones
   // Places that more sources agree on come first: each agreeing source is worth 4 km, a top spot 15 km more.
@@ -127,7 +128,7 @@ async function openTonight(at, stay) {
   // A night within 15 km of a must-see counts 12 km closer, of a smaller gem 8 km: the trip is the places, not the car parks.
   const sightK = p => { const s = sightNear(p); return s ? (s[1] === 1 ? 12 : 8) : 0; };
   // A place abroad across the sea (Copenhagen seen from Malmö) counts 40 km further: a toll bridge or a ferry lies between.
-  const cc = countryAt(c.lat, c.lon), home = p => !cc || (p._cc ||= countryAt(p.lat, p.lon)) === cc, abroad = overWater(c, R), wet = ([p, d, by]) => by !== undefined ? roundabout(d, by) : abroad(p);
+  const cc = countryAt(c.lat, c.lon), home = p => !cc || (p._cc ||= countryAt(p.lat, p.lon)) === cc, abroad = overWater(c, R), past = road?.reach < R ? overWater(c, R, road) : abroad, wet = ([p, d, by]) => by !== undefined ? roundabout(d, by) : past(p);
   const rank = ([p, , , d]) => d + (!home(p) && abroad(p) ? 40 : 0) + nightK(p) - freeK(p) - sightK(p) - freshOf(p)[2] / 6 + sea(p) - (fits(p) ? 10 : 0) - crossOf(p).length * 4 - (isTop(p) ? 15 : 0) - (tf.has('view') ? viewS(p) / 4 : viewS(p) >= GEM ? 6 : 0);
   const rows = all.filter(([p]) => fl.every(f => f[2](p.g || {}, p)) && (!tbest || isTop(p))).map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   const bet = bestBet(rows, home, wet);
@@ -135,7 +136,7 @@ async function openTonight(at, stay) {
   const list = rows.length ? [bet] : [];
   // Over a long distance the list is for choosing where to go, so it names one place per 20 km, not five on the same bay.
   for (const x of rows) if (list.length < 50 && x !== bet && (ease === 1 || !list.some(y => hav(x[0], y[0]) < 20))) list.push(x);
-  for (const x of list) if (x[1] > ROADS.reach && abroad(x[0])) x[2] = 'water';
+  for (const x of list) if (x[2] === undefined && x[1] > ROADS.reach && past(x[0])) x[2] = 'water';
   // An empty list says which single filter to turn off, and how many places that brings back.
   const ok = (p, skip) => fl.every(f => f === skip || f[2](p.g || {}, p)) && (skip === 'best' || !tbest || isTop(p));
   const relax = list.length ? [] : [...fl, ...(tbest ? ['best'] : [])].map(f => [f === 'best' ? 'best' : f[0], f === 'best' ? 'Top spots' : f[1], all.filter(([p]) => ok(p, f)).length]).filter(x => x[2]);

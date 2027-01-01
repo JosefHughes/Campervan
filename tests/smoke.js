@@ -1087,6 +1087,25 @@ console.log('Driven on without signal');
   await ctx.close();
 }
 
+// Around a country (Josef, 1 January 2027: 30 days to Portugal "only sent me straight there"): its places come first, with a recommended number of days.
+{ console.log('Travelling around a country');
+  const { phone } = require('./phone.js'), { ctx, page } = await phone(browser, PHONES['iPhone SE'], { at: [59.33, 18.06] }); await page.locator('#modal #oGo').click();
+  const form = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); showTrip({ ...newTrip(), start: '2027-05-01', dated: true, from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, ...opts }); }, opts || {});
+  const planned = async () => { await page.locator('#rgo').click(); await page.waitForFunction(() => route.plan && !document.querySelector('.busy') && document.querySelector('.day'), null, { timeout: 45000 }); return page.evaluate(() => { const at = route.pick.map(id => countryAt(sightOf(route, id).lat, sightOf(route, id).lon)); return { n: route.n, len: route.len, all: at.length, pt: at.filter(c => c === 'Portugal').length, known: areaSights({ cc: 'Portugal' }).length, title: sheet.querySelector('h2').innerText }; }); };
+  const told = () => page.locator('#rtip', { hasText: 'We recommend' }).waitFor({ timeout: 20000 });
+  await form(); await page.locator('[data-place=to]').click(); await page.locator('[data-land]').first().waitFor(); check(await page.locator('.pics [data-land]:visible').count() === 4 && await overflow(page) <= 0, 'four countries to travel around in sight, the others a tap away');
+  await page.fill('#rq', 'portu'); await page.locator('#rres button', { hasText: 'Travel around' }).first().click(); await told();
+  const n = +await page.locator('#rdays').inputValue(), tip = await page.locator('#rtip').innerText(), sum = tip.match(/\d+/g).map(Number); check(n > 30 && sum[0] === n && sum.slice(1).reduce((a, x) => a + x, 0) === n && await overflow(page) <= 0, 'the days follow what we recommend, and its parts add up: ' + tip);
+  const a = await planned(); check(a.len <= n && a.len >= n - 3 && a.pt >= a.known - 2 && a.all > a.pt && a.title === `Portugal, ${n} days`, 'the trip goes all around Portugal, with places on the way ' + JSON.stringify(a));
+  const same = await page.evaluate(async () => { let link; const was = route.pick.join(); Object.defineProperty(navigator, 'share', { value: async x => { link = x.text; }, configurable: true }); await sharePlan(route); await openTrip(new URL(link.split('\n')[1]).searchParams.get('trip')); return route.area?.cc === 'Portugal' && route.pick.join() === was; }); check(same, 'a shared link opens the same trip around Portugal');
+  await form({ area: { name: 'Portugal', cc: 'Portugal' }, n: 15 }); await told(); check(/Too few: getting there and home takes \d+ days/.test(await page.locator('#rtip').innerText()), 'too few days are said before planning'); await page.locator('#rgo').click(); check(!await page.locator('.plans').count(), 'and not planned'); await page.locator('#radv').click(); check(+await page.locator('#rdays').inputValue() === n, 'one tap takes the days we recommend');
+  // A point far away still has places on the way there.
+  await form({ n: 30, via: [{ name: 'Point in Portugal', lat: 39.64, lon: -9.08, h: 8 }], to: { name: 'Cabo de São Vicente', lat: 37, lon: -9 }, oneway: true }); const far = await planned(); check(far.all > 10 && far.len > 25, 'thirty days to the far end of Europe are filled with places ' + JSON.stringify(far));
+  await form(); await page.locator('[data-place=to]').click(); await page.locator('[data-how=pick]').click(); await page.evaluate(() => { const f = pickMode; pickMode = null; f(39.64, -9.08); }); check((await page.locator('#rask button').allInnerTexts()).length === 3, 'a tap on the map asks whether to go there or travel around');
+  await page.locator('#rask button').last().click(); await page.locator('.way', { hasText: 'Point in Portugal' }).waitFor({ timeout: 5000 }); await told(); check(await page.evaluate(() => route.oneway && !route.area && route.auto) && !page.errors.length, 'the point itself is still a place to go ' + page.errors.join(' | '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
 process.exit(failed ? 1 : 0);
