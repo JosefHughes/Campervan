@@ -243,6 +243,8 @@ function knockBox(p) {
 // Where you checked in to sleep in the last 14 hours, unless you were moved on from there.
 const bedNow = () => S.checkins.filter(c => Date.now() - c.t < 14 * 36e5 && c.told !== 'moved').at(-1);
 // A place that can take you tonight: not banned, private, closed, too small, moved on lately or only in a directory.
+// How many km further an open place may lie before it beats asking at a campsite that may be closed for winter, tonight and on a trip.
+const ASK_KM = 50;
 const mayStay = p => !p.g?._dir && ['yes', 'likely'].includes(overnightOf(p)) && !noFit(p) && !closedNow(p) && !knocks(p).length;
 const ownK = p => { if (knocks(p).length) return 20; const q = (S.reports[p.k] || []).filter(r => r.quiet).at(-1)?.quiet; return !q ? 0 : q < 3 ? 15 : q > 3 && sleptAt(p.k).length ? -5 : 0; };
 // Without a night of your own, a place that is likely loud counts 10 km further away, one that may be 3 km.

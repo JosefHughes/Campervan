@@ -1,7 +1,7 @@
 // The one place put first tonight is one we have evidence for. Opens "Sleep spots near me" in 16 towns on the real data, offline,
 // and fails when the pick lies across water or a border. The answers are checked on every place we know of (port 8766 of tests/serve.py), since a hidden one is
 // published the day it is verified; the last part opens the published ones, as a traveller does. Run: python3 tests/serve.py & node tests/tonight.js
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('playwright'), { phone } = require('./phone');
 const SHOWN = process.env.BASE || 'http://localhost:8765/', BASE = SHOWN.replace('8765', '8766');
 const TOWNS = { Mora: [61.005, 14.54], Östersund: [63.18, 14.64], Jokkmokk: [66.61, 19.83], Kiruna: [67.86, 20.23], Sundsvall: [62.39, 17.31], Karlstad: [59.38, 13.5], Göteborg: [57.7, 11.97], Malmö: [55.6, 13], Visby: [57.63, 18.3], Vestby: [59.6, 10.75], Harderwijk: [52.34, 5.62], Mattsee: [47.97, 13.1], Vigevano: [45.32, 8.86], Tavira: [37.13, -7.65], Faro: [37.02, -7.93], Lagos: [37.1, -8.67] };
 let failed = 0;
@@ -261,6 +261,23 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     const pallas = C.LM.pallas; await nightLoad(pallas, 0); const p = nightsNear(pallas, 0)[0]; o.pallas = p ? Math.round(hav(pallas, p)) : 'none'; [fetchRoute, ferriesOn] = kept; route = null; S.trips = []; save(); return o;
   }, require('./ways.json')['Luleå-Tromsø']);
   check(trips.nights >= 12 && !trips.bad.length && trips.pallas <= 100, `every one of ${trips.nights} nights on trips through Lapland and from Paris to Berlin has a verified place, and Pallas has one at ${trips.pallas} km: ` + (trips.bad.join('; ') || 'yes'));
+  // Nor does a trip send you to a closed gate (issue #385). From eight towns in January and over the end of October, when the campsites close on the way, and both ways along the
+  // real roads of ways.json: no night is closed on its own date, and one that may be closed has nothing open within 30 km more and says so on the day's own line.
+  const tour = await phone(browser, devices['Pixel 5'], { at: [59.33, 18.07], base: SHOWN }), nights = await tour.page.evaluate(async ways => {
+    await need('trip'); await countriesReady; const o = { n: 0, ask: 0, bad: [] }, end = ([lat, lon]) => ({ lat, lon, name: 'A' }), plan = async (x, f) => { const st = { ...newTrip(), dated: true, ...x }; route = st; openRoute(); await f(st); return st; };
+    const look = (name, st, i, p) => { const date = addDays(st.start, i), m = new Date(date).getMonth(), ask = openIn(p, m) === -1, says = /may be closed in winter/.test($('day' + i).querySelector('summary').textContent); o.n++; o.ask += ask; if (closedNow(p, m) || ask !== says) o.bad.push(`${name} ${date}: ${p.n}${says ? ' says it may be closed' : ''}`); return ask && m; };
+    for (const [name, at] of Object.entries({ Stockholm: [59.33, 18.07], Bergen: [60.39, 5.32], Oslo: [59.91, 10.75], Malmö: [55.6, 13], Copenhagen: [55.68, 12.57], Aarhus: [56.16, 10.2], Helsinki: [60.17, 24.94], Trondheim: [63.43, 10.39] })) for (const [start, n] of [['2027-01-05', 7], ['2027-10-24', 14]]) {
+      const st = await plan({ start, n, from: end(at) }, st => planDays(st, 'new'));
+      st.nightAt.forEach((pt, i) => { const p = st.drive.nights[i]; if (!p) return o.bad.push(`${name} ${start}, night ${i + 1}: none`); const m = look(name, st, i, p); if (m === false) return;
+        const open = nightsIn(pt, m, Math.min(AWAY, hav(pt, p) + 30)).find(x => x.ok); if (open) o.bad.push(`${name} ${start}, night ${i + 1}: ${p.n}, though ${open.p.n} is open`); });
+    }
+    const real = fetchRoute; for (const [name, w] of Object.entries(ways)) for (const line of [w.line, [...w.line].reverse()]) {
+      fetchRoute = async () => ({ coords: line.map(([a, b]) => [b, a]), km: w.km, hours: w.km / 65, exact: true });
+      const st = await plan({ kind: 'to', dh: 2, start: '2027-01-05', from: end(line[0]), to: end(line.at(-1)) }, planRoute); st.drive.nights.forEach((p, i) => p && look(name, st, i, p));
+    }
+    fetchRoute = real; return o;
+  }, require('./ways.json')); await tour.ctx.close();
+  check(nights.n > 180 && !nights.bad.length && nights.ask < nights.n / 15, `${nights.n} nights on winter trips are at open places; ${nights.ask} may be closed and say so, with nothing open near: ` + (nights.bad.join('; ') || 'yes'));
   // Another traveller's spot waits for a second one; your own is there at once and says that only you see it.
   const added = await pg.evaluate(() => {
     const c = (k, by, lat) => COMM.spots.set(k, { k, t: 'camp', lat, lon: 18, n: k, g: {}, src: 'community', by, q: 0 }), has = k => userPois().some(p => p.k === k), o = [];
