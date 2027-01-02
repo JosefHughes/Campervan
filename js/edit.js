@@ -69,8 +69,8 @@ function openStop(st, id) {
 async function choices(st, put, most) {
   const [from, end] = tripEnds(st), keep = st.pick.map(id => sightOf(st, id)), mon = new Date(st.start).getMonth() + 1;
   const pool = [...new Set([...keep, ...tripPool(from, st.n, st.dh, mon, end, st.lf, st.no, 49, keep.filter(L => st.must?.includes(L.id)), st.area)])].slice(0, 49); await fetchLegs([from, ...pool, ...end === from ? [] : [end]]); if (!legs) return null;
-  const tour = keep.map(L => asStop(L, st)), drive = t => tripDays(from, t, st.dh, end)?.reduce((a, d) => a + d.dh, 0), h0 = drive(tour);
-  return pool.filter(L => !keep.includes(L)).map(L => { const t = put(tour, asStop(L, st), from, end), ds = t && tripDays(from, t, st.dh, end); return ds && {L, t, dh: drive(t) - h0, n: ds.length, v: asStop(L, st).val - 2 * (drive(t) - h0) - (ds.length > Math.max(st.n, st.len) ? 20 : 0)}; })
+  const start = st.sun ? null : st.start, tour = keep.map(L => asStop(L, st)), drive = t => tripDays(from, t, st.dh, end, start)?.reduce((a, d) => a + d.dh, 0), h0 = drive(tour);
+  return pool.filter(L => !keep.includes(L)).map(L => { const t = put(tour, asStop(L, st), from, end), ds = t && tripDays(from, t, st.dh, end, start); return ds && {L, t, dh: drive(t) - h0, n: ds.length, v: asStop(L, st).val - 2 * (drive(t) - h0) - (ds.length > Math.max(st.n, st.len) ? 20 : 0)}; })
     .filter(Boolean).sort((a, b) => (a.dh > most) - (b.dh > most) || b.v - a.v).slice(0, 5);
 }
 const mins = h => { const m = Math.round(Math.abs(h) * 6) * 10; return m < 10 ? 'About the same driving' : `${m < 60 ? m + ' min' : (m / 60).toFixed(1) + ' h'} ${h > 0 ? 'more' : 'less'} driving`; };
@@ -89,7 +89,7 @@ function openAdd(st) {
   drill();
   openSheet(`<h2>Add a place</h2><p class="small muted" style="margin:4px 0 10px">${st.sun ? "A sight, a town or a friend's address. The rest still follows the sun." : "A sight, a town or a friend's address. It goes where it costs the least driving."}</p><input id="aq" placeholder="Search a place" aria-label="Search a place" autocomplete="off"><div class="places" id="ares"></div>${st.sun ? '' : '<h3 style="margin:18px 0 0">Good places for this trip</h3><div id="sList"></div>'}`);
   geoBox('aq', 'ares', pt => tweak(st, () => { const id = takeStop(st, pt); st.pick = [...st.pick.filter(x => x !== id), id]; }, 'add'));
-  if ($('sList')) showChoices(st, $('sList'), (t, x, from, end) => insertBest(from, t, x, st.dh, end), 2); // those within 2 h more driving come first
+  if ($('sList')) showChoices(st, $('sList'), (t, x, from, end) => insertBest(from, t, x, st.dh, end, st.start), 2); // those within 2 h more driving come first
 }
 // ----- other trips: the same start, days and own places, travelled another way -----
 const ALTS = {top: 'The highlights', slow: 'Take it slow', other: 'Other places'};
@@ -105,6 +105,8 @@ async function otherTrips(st, tour, pickAs, roads, [from, end]) {
   }
   legs = was; if (out.length > 1) st.alts = JSON.stringify(Object.keys(ALTS).map(k => out.find(x => x.k === k)).filter(Boolean));
 }
+// The trip chosen is as long as its real road, ways around included, like on the map: never two lengths for one trip.
+function roadKm(st, km) { const all = JSON.parse(st.alts); all.find(x => x.k === st.alt).km = Math.round(km); st.alts = JSON.stringify(all); }
 const altBar = st => !st.alts ? '' : `<div class="alts" id="ralts" role="group" aria-label="Choose your trip">${JSON.parse(st.alts).map(x => { const on = x.k === st.alt, n = (on ? st.pick : x.pick).length; return `<button data-alt="${x.k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><b>${ALTS[x.k]}</b><small><span>${n} ${n === 1 ? 'place' : 'places'}</span><span>${fmt(x.km)} km</span></small></button>`; }).join('')}</div>`;
 // The trip left behind keeps the changes made to it, so going back finds it as it was.
 async function takeAlt(st, k) {
@@ -144,6 +146,6 @@ function sunnier(st, tour, days, sky, off, end) {
   const score = ds => { const met = new Set(); let s = 0; ds.forEach((d, i) => d.see.forEach(L => { if (met.has(L)) return; met.add(L); const w = at(L, i); if (w) s += Math.min(10, w.sun) - 1.5 * Math.min(10, w.rain); })); return s; }, drive = ds => ds.reduce((a, d) => a + d.dh, 0);
   const wet = rest.filter(x => at(x.L, st.dayOf[x.L.id])?.rain >= 3).sort((a, b) => at(b.L, st.dayOf[b.L.id]).rain - at(a.L, st.dayOf[a.L.id]).rain)[0]; if (!wet) return null;
   const now = score(days), h0 = drive(days); let best = null;
-  const walk = (t, left) => { if (left.length) return left.forEach(x => walk([...t, x], left.filter(y => y !== x))); const ds = tripDays(st.from, t, st.dh, end); if (!ds || ds.length > days.length || drive(ds) > h0 + 1.5) return; const v = score(ds); if (v >= now + 6 && (!best || v > best[0])) best = [v, t]; };
+  const walk = (t, left) => { if (left.length) return left.forEach(x => walk([...t, x], left.filter(y => y !== x))); const ds = tripDays(st.from, t, st.dh, end, st.start); if (!ds || ds.length > days.length || drive(ds) > h0 + 1.5) return; const v = score(ds); if (v >= now + 6 && (!best || v > best[0])) best = [v, t]; };
   walk(fixed, rest); return best && {ids: best[1].map(x => x.L.id), wet: wet.L};
 }
