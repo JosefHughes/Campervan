@@ -270,7 +270,7 @@ async function tripIdeas(st) {
     await need('trip'); const pool = tripPool(at, 7, 4, mon); await fetchLegs([at, ...pool]); if (!mine()) return;
     if (!legs) { box.innerHTML = ''; return; }
     const seen = {}, list = [];
-    for (const [n, title] of IDEAS) { const {tour} = await pickTour(at, at, n, 4, S.settings.likes || [], mon, seen, false); if (!mine()) return; if (!tour?.length) continue;
+    for (const [n, title] of IDEAS) { const {tour} = await pickTour(at, at, n, 4, S.settings.likes || [], mon, seen, false, {st: {start: st.start}}); if (!mine()) return; if (!tour?.length) continue;
       tour.forEach(x => { seen[x.L.id] = .25; }); const km = [at, ...tour.map(x => x.L), at].reduce((a, p, i, ps) => i ? a + (leg(ps[i - 1], p)?.km || 0) : 0, 0); list.push({n, title, km, ids: tour.map(x => x.L.id)}); }
     ideas = {at, mon, list, seen: seenNow};
   }
@@ -424,7 +424,9 @@ async function ferriesOn(ps) {
 const ferryNote = f => `<p class="small" style="margin:6px 0 0"><span>Ferry:</span> ${f[1] ? `<b translate="no">${esc(f[1])}</b>, ` : ''}<span>${f[2] >= 1.5 ? `about ${f[2].toFixed(1)} h` : `about ${Math.max(5, Math.round(f[2] * 60 / 5) * 5)} min`}</span> · <span>${f[2] > LONGF ? 'Book ahead.' : f[2] > .75 ? 'Book ahead in summer.' : 'Usually turn up and go; in summer book ahead or come early.'}</span></p>`;
 // A day's drives and stays in order, for the clock (js/light.js); a drive past no place is one drive.
 const act = (d, h, L) => { const a = d.acts ||= []; if (a.length && a.at(-1).L === L) a.at(-1).h += h; else a.push({h, L}); };
-function tripDays(from, tour, dh, end = from) {
+// start: the first day's date. Then a sight outdoors is seen by daylight: a stay ends when it gets dark, and one that would have less than half of its
+// time (or half of a short winter day) before sunset waits for the morning, with the night beside it.
+function tripDays(from, tour, dh, end = from, start) {
   const cap = Math.min(6, dh * 1.1), days = [{km: 0, h: 0, dh: 0, see: [], to: null}], d = () => days.at(-1), next = at => days.push({km: 0, h: 0, dh: 0, see: [], to: null, from: at});
   let at = from, li = -1;
   for (const x of [...tour, {L: end, h: 0, home: 1}]) {
@@ -438,8 +440,12 @@ function tripDays(from, tour, dh, end = from) {
       const t = rem <= Math.min(cap - d().dh, DAYH - d().h) ? rem : Math.min(rem, room); (d().parts ||= []).push([li, 1 - rem / all, 1 - (rem - t) / all]); d().dh += t; d().h += t; d().km += t * kmh; rem -= t; d().to = x.L; act(d(), t);
     }
     at = x.L; if (x.home) break;
-    let v = x.h; d().see.push(x.L);
-    while (v > .1) { const room = DAYH - d().h; if (room < 1) { d().sleep = x.L; d().near = x.L; next(x.L); continue; } const t = Math.min(v, room); d().h += t; v -= t; act(d(), t, x.L); if (!d().see.includes(x.L)) d().see.push(x.L); }
+    let v = x.h;
+    while (v > .1) {
+      const room = DAYH - d().h, t = Math.min(v, room), lit = start && lightLeft(d().acts || [], x.L, addDays(start, days.length - 1));
+      if (room < 1 || lit && d().acts && lit.sun < Math.min(t, lit.all) / 2) { d().sleep = x.L; d().near = x.L; next(x.L); continue; }
+      d().h += t; v -= t; act(d(), lit ? Math.min(t, lit.out) : t, x.L); if (!d().see.includes(x.L)) d().see.push(x.L);
+    }
     if (d().h >= DAYH - 1) { d().sleep = x.L; d().near = x.L; next(x.L); }
   }
   return days;
@@ -474,18 +480,18 @@ function alongWay(from, own, end, all, most) {
 const sightOf = (st, id) => C.LM[id] || st.own?.[id], hoursAt = (st, id) => st.hrs?.[id] ?? (C.SEE[id] || [1, 8])[1] * (st.slow ? 2 : 1);
 const asStop = (L, st = {}, wet, likes = S.settings.likes || []) => { const see = C.SEE[L.id] || [1, 8, '']; return {L, see, h: hoursAt(st, L.id), val: (see[0] === 1 ? 10 : 6) * (see[1] / 8) ** .7 * (1 + .6 * [...see[2]].filter(k => likes.includes(k)).length) * (wet?.[L.id] ?? 1) * ({Gold: 1.3, Silver: 1.15, Bronze: 1.05}[medalOf(L.id)?.name] || 1)}; };
 // Hours a tour takes, driving counted twice; null when there is no road, or more than n days are needed.
-const tourCost = (from, t, dh, end, n = 1e9) => { const ds = tripDays(from, t, dh, end); return !ds || ds.length > n ? null : ds.length * DAYH * 2 - ds.at(-1).h + ds.reduce((a, d) => a + d.dh, 0); };
-function insertBest(from, tour, x, dh, end) {
-  let best = null; for (let i = 0; i <= tour.length; i++) { const t = [...tour.slice(0, i), x, ...tour.slice(i)], c = tourCost(from, t, dh, end); if (c != null && (!best || c < best[0])) best = [c, t]; }
+const tourCost = (from, t, dh, end, n = 1e9, start) => { const ds = tripDays(from, t, dh, end, start); return !ds || ds.length > n ? null : ds.length * DAYH * 2 - ds.at(-1).h + ds.reduce((a, d) => a + d.dh, 0); };
+function insertBest(from, tour, x, dh, end, start) {
+  let best = null; for (let i = 0; i <= tour.length; i++) { const t = [...tour.slice(0, i), x, ...tour.slice(i)], c = tourCost(from, t, dh, end, 1e9, start); if (c != null && (!best || c < best[0])) best = [c, t]; }
   return best?.[1] || null;
 }
-// st: the trip's own hours, and keep = places that stay in; fixed keeps their order too (new ones only go in between).
+// st: the trip's own hours and first day, and keep = places that stay in; fixed keeps their order too (new ones only go in between).
 function buildTour(from, n, dh, likes, mon, wet, end = from, lf = false, {st = {}, keep = [], fixed = false, tiers = 9} = {}) {
   const area = st.area, cand = tripPool(from, n, dh, mon, end, lf, st.no, 49, keep, area).filter(L => { const g = leg(from, L), b = leg(L, end); return g && b && g.h + b.h <= n * dh; }).map(L => asStop(L, st, wet, likes));
-  const cost = t => tourCost(from, t, dh, end, n), far = !area && (end !== from || keep.length), near = (x, t) => far ? 1 + .3 * t.filter(y => hav(x.L, y.L) < 80).length : 1; // on the way somewhere, a second place next to another counts for less
+  const cost = t => tourCost(from, t, dh, end, n, st.start), far = !area && (end !== from || keep.length), near = (x, t) => far ? 1 + .3 * t.filter(y => hav(x.L, y.L) < 80).length : 1; // on the way somewhere, a second place next to another counts for less
   // Must-sees first, then gems fill the time left (Josef: the trip centres on the top places, smaller gems around them). Around an area its own come before any on the way.
   const rank = x => x.see[0] + (area && !inArea(area, x.L) ? 2 : 0);
-  let tour = []; for (const L of keep) { const x = asStop(L, st); tour = !fixed && insertBest(from, tour, x, dh, end) || [...tour, x]; }
+  let tour = []; for (const L of keep) { const x = asStop(L, st); tour = !fixed && insertBest(from, tour, x, dh, end, st.start) || [...tour, x]; }
   let c0 = cost(tour); if (c0 == null) return tour;
   for (const tier of (area ? [1, 2, 3, 4] : [1, 2]).slice(0, tiers)) for (;;) {
     let best = null;
@@ -622,23 +628,23 @@ async function planDays(st, how = st.pick ? '' : 'new') {
   let tour = keep.map(L => asStop(L, st)), fr = null, boat = false;
   if (how === 'new') { st.alt = 'top'; delete st.slow; }
   if (how) delete st.alts;
-  const pickAs = (s, fixed) => pickTour(from, end, n, dh, likes, mon, wet, st.lf, {st: s, keep, fixed});
+  const pickAs = (s, fixed) => pickTour(from, end, n, dh, likes, mon, wet, st.lf, {st: {...s, start}, keep, fixed});
   if (picks) ({tour, fr, cut: boat} = await pickAs(st, how === 'fill'));
   if (picks && tour?.length && off >= 0 && !st.past) await otherTrips(st, tour, pickAs, no => fetchLegs([from, ...pool(no), ...one ? [end] : []]), [from, end]);
   if (sun && how) { const t = await sunTour({...st, n, start}, from, end, mon, how); if (!legs) return fail(NOROAD); if (!t.tour) return fail(`<p class="muted">No sight we know of fits ${n} days from here yet. We are adding places from Sweden outwards; try more days or longer drives.</p>`); ({tour, fr} = t); st.hrs = t.hrs; st.cast = cast.run; }
   if (picks && how === 'new' && st.area && !tour?.some(x => C.LM[x.L.id] && inArea(st.area, x.L))) { if (boat) tour = null; else return fail('<p class="muted">These days do not reach the area. Give the trip more days.</p>'); }
   if (!tour) return fail('<p class="muted">Getting there needs a long ferry (over 2 hours). Turn on long ferries to plan it, or pick a place on this side of the sea.</p>');
-  if (how === 'add' && !sun) tour = insertBest(from, tour.slice(0, -1), tour.at(-1), dh, end) || tour;
-  if ((how === 'fit' || how === 'rest') && !sun) tour = fitDays(st, tour, t => tripDays(from, t, dh, end)?.length <= n);
-  const days = tripDays(from, tour, dh, end) || [];
+  if (how === 'add' && !sun) tour = insertBest(from, tour.slice(0, -1), tour.at(-1), dh, end, start) || tour;
+  if ((how === 'fit' || how === 'rest') && !sun) tour = fitDays(st, tour, t => tripDays(from, t, dh, end, start)?.length <= n);
+  const days = tripDays(from, tour, dh, end, sun ? null : start) || []; // on a sun trip js/sun.js has set the days
   if (!tour.length && !one) return fail(`<p class="muted">No sight we know of fits ${n} days from here yet. We are adding places from Sweden outwards; try more days or longer drives.</p>`);
   if (!days.length) return fail(`<p class="muted">We found no way there by road or car ferry. Pick another place.</p>`);
   const stops = [from, ...tour.map(x => x.L), end], seq = tour.map(x => x.L.id).join(), old = roadOf(st)?.seq === seq ? roadOf(st).fr : null;
   fr ||= old || await ferriesOn(stops); const ix = (one ? stops : stops.slice(0, -1)).map(p => legs.ids.get(p)), cut = (m, k) => ix.map(a => ix.map(b => m[a][b] == null ? null : +m[a][b].toFixed(k)));
   st.pick = tour.map(x => x.L.id); const was = roadOf(st), kept = {at: roadAt(st), ids: st.pick, seq, dh, h: cut(legs.h, 2), km: cut(legs.km, 0), fr, ...(one ? {end} : {})}; fr ||= []; st.len = days.length; st.liked = [...likes];
-  const rt = await tripRoad(st, ...stops), legKm = stops.slice(1).map((_, i) => kept.km[i][(i + 1) % kept.km.length]);
+  const rt = await tripRoad(st, ...stops); if (st.alts) roadKm(st, rt.km); const legKm = stops.slice(1).map((_, i) => kept.km[i][(i + 1) % kept.km.length]);
   // Kept with the trip, so without signal the nights stay where they were.
-  const onWay = days.slice(0, -1).map((d, i) => d.sleep && !d.near && d.parts ? i : -1).filter(i => i >= 0), same = !rt.exact && was?.seq === seq && was.dh === dh ? was.on : null, on = {};
+  const onWay = days.slice(0, -1).map((d, i) => d.sleep && !d.near && d.parts ? i : -1).filter(i => i >= 0), same = !rt.exact && was?.seq === seq && was.dh === dh && Object.keys(was.on || {}).join() === onWay.join() ? was.on : null, on = {};
   if (rt.exact && onWay.length) { const pts = roadPts(rt.coords), km = legsOn(pts, stops, legKm); for (const i of onWay) { const [l, , f] = days[i].parts.at(-1); on[i] = days[i].sleep = await wayNight(pts, km(l, f), monthOn(st, i)); } } else onWay.forEach(i => { if (same?.[i]) days[i].sleep = on[i] = same[i]; });
   kept.on = on; st.road = JSON.stringify(kept); roads.set(st.road, kept); saveTrip(st);
   if (mapReady) { map.getSource('plan').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: rt.coords}}]}); const b = rt.coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(rt.coords[0], rt.coords[0])); map.fitBounds(b, {padding: 60, duration: 600}); }
