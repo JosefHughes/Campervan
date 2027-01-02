@@ -2,7 +2,7 @@
 // and notes, photos). Loaded on first use, like js/act.js: a plain script sharing app.js's top-level names; its
 // openPoi replaces the stub in app.js. communityBox/notesBox are only called while a spot sheet is open.
 // Overnight answers and family notes shown on a spot.
-const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], some: ['Overnight likely', 'var(--ink)'], rule: ['A night is fine unless signed', 'var(--ink)'], van: ['Vans can stay the night', 'var(--good)'], unknown: ['Overnight unknown', 'var(--mute)']};
+const OVN = {yes: ['Overnight allowed', 'var(--good)'], day: ['Day parking only', 'var(--bad)'], tent: ['Tents only, no vans', 'var(--bad)'], private: ['Private, not open to the public', 'var(--bad)'], some: ['Overnight likely', 'var(--ink)'], rule: ['A night is fine unless signed', 'var(--ink)'], split: ['The rules disagree on nights', 'var(--mute)'], van: ['Vans can stay the night', 'var(--good)'], unknown: ['Overnight unknown', 'var(--mute)']};
 // Who verified a place, and the dog and price answers: used by the spot sheet, the sleep list (js/tonight.js) and verify (js/act.js), which load this file first.
 // Every place on the map was verified before it was published (tag _ok, tools/publish.py: two sources that agree, or someone who was there), or a traveller
 // checked it within the year. Only a place you added yourself is not, and only you see it: [verified or mine, when, sources].
@@ -27,7 +27,7 @@ function vanSaid(p) {
   return +!!(g._ok && !l?.park && p.t !== 'rest' && g.motorhome !== 'no' && (vanTag(g) || p.t === 'mh' && p.src !== 'ov'));
 }
 function nightSay(p) {
-  const [ov, src] = overnightInfo(p), g = p.g || {}; if (ov !== 'likely') return [...OVN[ov], src];
+  const [ov, src] = overnightInfo(p), g = p.g || {}; if (ov !== 'likely') return [...OVN[src[0] === 'Two rules:' ? 'split' : ov], src];
   const van = vanSaid(p), [a, col] = OVN[van ? 'van' : src[0] === 'Rest area rule:' ? 'rule' : 'some'];
   return [a, van && closedNow(p) ? 'var(--ink)' : col, ...g._web?.pr ? [webTxt(g._web), g._web.pq] : [van === 1 ? vanTag(g) ? tagTxt(g, vanTag(g)) : ['Motorhome area on the map'] : src]];
 }
