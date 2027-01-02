@@ -58,6 +58,9 @@ for (const f of fs.readdirSync(B)) {
     if (/klatring/i.test(g._web?.has?.sanitary_dump_station)) fail(`${f}: ${name} says the toilet can be emptied there because of climbing: ${g._web.has.sanitary_dump_station}`);
     if (g._n && !(g._n.length === 3 && g._n.every(m => m === 0 || m >= 10 && m <= 1000))) fail(`${f}: ${name} noise distances ${g._n}`);
     if (g._at) n.at++;
+    // A mountain in view (_view.m, tools/views.py) is land 300 m above you: none in Denmark, southern Sweden's lowland or the Netherlands, one at Trolltunga (issue #400).
+    if (g._view?.m >= 40) { n.mtn = (n.mtn || 0) + 1; if (lat > 51.5 && lat < 57.9 && lon > 3.5 && lon < 16 && !(lat < 52.5 && lon > 7)) fail(`${f}: ${name} at ${lat},${lon} promises a mountain view where there are no mountains`); }
+    else if (name === 'Trolltunga Camping') fail(`${f}: ${name} has lost its mountain view`);
     if ((g._at || g._way) && (name || !g._near || !g._at || g._at === g._near || (g._way && !(t === 'rest' && /^[nesw]$/.test(g._way) && /^E?\d+$/.test(g._at))))) fail(`${f}: ${t} at ${lat},${lon} is told apart by ${g._near}, ${g._at}, ${g._way}`);
     if (g._nvdb) { n.nvdb++; const v = g._nvdb, day = c => !c || c.slice(0, 2).every(d => d >= 101 && d <= 1231); if (!(t === 'rest' && DATE.test(v.t) && v.t <= TODAY && v.id > 0 && day(v.cut) && day(v.wc) && !(v.all && (v.cut || g._cut)) && (v.has || []).every(k => g[k]))) fail(`${f}: ${name} road authority's answer incomplete`); }
     if (g._trv) { n.trv = (n.trv || 0) + (t === 'rest'); const v = g._trv; if (!(['rest', 'wc', 'dump'].includes(t) && DATE.test(v.t) && v.t <= TODAY && (t !== 'rest' || g._pub === 'SE' && name && v.has.every(k => g[k])) && !v.wc === !v.q)) fail(`${f}: ${name || t} at ${lat},${lon}: Trafikverket's answer incomplete`); } // tools/trafikverket.py

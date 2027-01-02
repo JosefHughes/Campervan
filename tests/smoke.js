@@ -82,7 +82,9 @@ for (const [name, device] of Object.entries(PHONES)) {
   await settled(page);
   check(await page.locator('#sheet a', { hasText: 'Navigate' }).evaluate(a => a.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'spot page shows Navigate without scrolling');
   check(await page.locator('#wx').isVisible() && /Tonight/.test(await page.locator('#wx').innerText()), 'MET Norway forecast shows on the spot page');
-  check(await page.locator('#viewBox svg polygon').count() === 1 && /Wake-up view/.test(await page.locator('#viewBox').innerText()), 'spot page draws the skyline of the wake-up view');
+  // A view is promised where the terrain has one. A bank close by stands as high up as a mountain (3 degrees and more all round), so the land's height decides (m); with nothing to promise the page says nothing (#400).
+  const views = await page.evaluate(() => [{s: 60, h: 'a'.repeat(36), m: 360}, {s: 20, h: 'a'.repeat(36)}, {s: 3, h: 'I'.repeat(36)}].map(v => viewBox({k: 'x', lat: 59, lon: 11, g: {_view: {w: 'AAAAAA', o: 0, p: 10, ...v}}})));
+  check(/Mountain view.*<svg/s.test(views[0].replace(/\n/g, ' ')) && !views[1] && !views[2], 'a mountain view needs a mountain, and no view is no row: ' + views.map(v => v.length));
   // Sunset over the sea only where the water is open: with hills of 5° all round it is a sea view (a fjord such as Geiranger).
   const vw = await page.evaluate(() => ['I', 'S'].map(c => viewOf({lat: 59, lon: 11, g: {_view: {s: 60, h: c.repeat(36), w: '______', o: 360, p: 10}}}).head).join('|'));
   check(vw === 'Sunset over the sea|Sea view', 'no sunset over the sea is promised behind hills: ' + vw);

@@ -17,6 +17,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] Installable, offline for browsed areas
 
 ## Shipped since
+- [x] A mountain view is promised only where a mountain can be seen: land 300 m or more above the place (`m` in tools/views.py), not any skyline 3 degrees up, which a bank beside the car park gives; a place with no view to speak of says nothing instead of "Sheltered spot"
 - [x] The route planner, reworked on real roads: no zigzags (30 days Stockholm, Berlin, Luxembourg: 3,425 km for 30 places instead of 4,761 km for 26), spare days spent at the best places, a truly different second trip; on screen a long trip is a few lines by country, days in one place are one line, and water, maps, tolls and the guide wait in one fold, "Before you set off" (js/trip.js, js/edit.js)
 - [x] What a night costs with First Camp's motorhome pass at 64 campsites in Sweden, Denmark and Norway, below the ordinary price and only on days it is valid (from 1 January 2027); two Danish campsites no longer show that member's price as everyone's; four campsites the chain has left say so (Oknö closed until May, Löttorp gone, Klim Strand and Ekudden under their own names); open or closed at 16 more campsites (`pass` in tools/listed.json, PASS in js/spot.js)
 - [x] Places to sleep can be compared at a glance: every list of nights shows price, toilets, power, water, showers and emptying at the same spot in every row, warnings in yellow, and no name is cut (nightItem() in js/spot.js)
