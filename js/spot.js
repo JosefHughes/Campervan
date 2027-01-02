@@ -107,8 +107,10 @@ const kitSigns = p => { const on = kitOf(p, [BASICS[0], BASICS[2], BASICS[1], SH
 // What a night costs, in one or two words, or '' where nobody has said.
 const feeTag = p => { const [f, s, a, q, vol] = feeInfo(p); return vol ? '<span>Voluntary fee</span>' : q ? webFee(p.g._web).map(x => `<span>${x}</span>`).join(' ') : f === 'paid' && SITE.has(s[0]) && askFee(p.g) ? `<span>${esc(a[0])}</span>` : f && `<span${f === 'free' ? ' class="free"' : ''}>${f === 'free' ? 'Free' : 'Paid'}</span>`; };
 const SITE = new Set(['Its own website, checked', 'Listed by', 'OpenStreetMap, edited']); // sources whose price is an amount we can compare; a traveller's own answer goes before them
-// A motorhome place, or a free campsite, whose winter nobody has told us (November to March, north of the Alps). Most are open then, so unlike openIn -1 it is no warning, but it is said, and a place known to be open goes first.
-const unsaid = (p, m = new Date().getMonth()) => (m >= 10 || m <= 2) && (p.t === 'mh' || p.t === 'camp') && p.lat > 45 && !p.mine && openIn(p, m) === null && !communityOk(p.k) && !cutNow(p, m);
+// A motorhome place, or a free campsite, whose winter nobody has told us (November to March, north of the Alps). Most are open then, so unlike openIn -1 it is no warning, but it is said. waits(): a place known to be open goes before
+// it, unless it is free: of the free ones we know the winter of, 87% stay open, of the paid ones in the Nordics 63% (January 2027).
+const cold = (m = new Date().getMonth()) => m >= 10 || m <= 2, waits = (p, m) => unsaid(p, m) && feeInfo(p)[0] !== 'free';
+const unsaid = (p, m) => cold(m) && (p.t === 'mh' || p.t === 'camp') && p.lat > 45 && !p.mine && openIn(p, m) === null && !communityOk(p.k) && !cutNow(p, m);
 // Its type first, whether it may be shut (in month m, 0-11, today's without one), then what else there is to say. A place with no name of its own is titled by its type, so that is not said again.
 const noteLine = (p, notes, m, bare) => { const all = [p.n && !bare && `<span>${esc(C.TYPES[p.t].label)}</span>`, !closedNow(p, m) && openIn(p, m) === -1 && '<span class="heed">may be closed in winter</span>', unsaid(p, m) && '<span>winter opening not known</span>', notes].filter(Boolean).join(' · '); return all && `<small class="notes">${all}</small>`; };
 // All of it on a card, below its name. On a small phone the type gives way to the notes, so that Navigate stays on the first screen.

@@ -56,19 +56,17 @@ const priced = p => { const [f, , a] = feeInfo(p); return f === 'free' || !!a?.[
 // The place put first is a campsite or motorhome place not known to close for winter, before a rest area, whenever one is at most 15 km further than the best-ranked one, else
 // one meant for a night. Never across water or a border, and never a kind of night other than the one learned from you. With none that near, the first one not known to close that a road
 // leads to, over a border too: up to 50 km further than a campsite that may be closed for winter (beyond that, asking it beats the drive), at any distance when all are closed.
-// In the cold months a place nobody has told us the winter of gives way to one known to be open at most 15 km further. rows: ranked [place, km, km by road, km it counts as].
+// In the cold months a paid place nobody has told us the winter of gives way to one known to be open at most 15 km further. rows: ranked [place, km, km by road, km it counts as].
 const openNight = p => mayStay(p) && openIn(p) !== -1;
 function bestBet(rows, home, wet) {
-  const bet = firstBet(rows, home, wet), at = bet && unsaid(bet[0]) && bet[3] + 15;
-  return at && rows.find(x => x[3] <= at && openIn(x[0]) === 1 && mayStay(x[0]) && home(x[0]) && !wet(x) && (!fits(bet[0]) || fits(x[0]))) || bet;
-}
-function firstBet(rows, home, wet) {
   const here = x => home(x[0]) && !wet(x), top = rows.find(here); if (!top) return rows.find(x => openNight(x[0]) && !wet(x)) || rows[0];
   const near = x => x[3] <= top[3] + 15 && (!fits(top[0]) || fits(x[0])) && here(x);
   const told = x => x[0].t !== 'rest' && openNight(x[0]) && near(x); let bet = rows.find(told), b; const maybe = rows.find(x => mayStay(x[0]) && near(x));
-  if (!bet) return rows.find(x => openNight(x[0]) && near(x)) || rows.find(x => openNight(x[0]) && !wet(x) && (!maybe || x[3] <= maybe[3] + ASK_KM)) || maybe || top;
+  const sure = bet => bet && waits(bet[0]) && rows.find(x => x[3] <= bet[3] + 15 && openIn(x[0]) === 1 && mayStay(x[0]) && here(x) && (!fits(bet[0]) || fits(x[0]))) || bet;
+  if (!bet) return rows.find(x => openNight(x[0]) && near(x)) || sure(rows.find(x => openNight(x[0]) && !wet(x) && (!maybe || x[3] <= maybe[3] + ASK_KM)) || maybe || top);
+  bet = sure(bet);
   // A night gives way to a nearer one that is surer to take vans (its own word before the map's, the map's before none), unless only the farther one says what it costs, or the nearer one is loud or a campsite nobody says is open.
-  while (b = rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) > vanSaid(bet[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1))) bet = b;
+  while (b = rows.find(x => x[3] < bet[3] && told(x) && !(waits(x[0]) && !waits(bet[0])) && vanSaid(x[0]) > vanSaid(bet[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1))) bet = b;
   return bet;
 }
 // The photographed sights within 100 km that you have not seen, nearest first, none out of season or by boat only. With none that near,
