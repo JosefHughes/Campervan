@@ -41,8 +41,19 @@ jobs:
         run: |
           python3 tests/serve.py &
           sleep 1
-          (b=0; for t in tonight legacy data; do node tests/$t.js || b=1; done; exit $b) > rest.log 2>&1 & rest=$! # beside smoke, which is the long one
-          bad=0; node tests/smoke.js || bad=1; wait $rest || bad=1; cat rest.log; exit $bad
+          node tests/smoke.js
+  # Beside smoke on one machine they starved each other: the film and a list of nights ran into their time limits (2 January 2027).
+  nights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/browser
+      - name: The best night at every sight, the move from the old name, the data updater
+        run: |
+          python3 tests/serve.py &
+          sleep 1
+          bad=0; for t in tonight legacy data; do node tests/$t.js || bad=1; done; exit $bad
   # Its own job so smoke stays well inside its time limit (together they took ~10 min and timed out).
   speed:
     runs-on: ubuntu-latest
@@ -102,7 +113,7 @@ jobs:
   # GitHub starts no follow-up workflow after a run its own token started, and merge.yml starts these tests that way.
   # So this wakes them: on main the health check (open or close issues, look at the live site), on a branch the merge.
   wake:
-    needs: [smoke, speed, journeys, sweep, accounts]
+    needs: [smoke, nights, speed, journeys, sweep, accounts]
     if: always() && github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 3

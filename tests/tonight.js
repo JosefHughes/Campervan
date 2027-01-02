@@ -153,7 +153,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
       COMM.reports.set(q.k, [{ id: 'x', overnight: 'yes', created_at: new Date().toISOString() }]); const held = closedNow(q); COMM.reports.delete(q.k);
       openPoi(q.k); await new Promise(r => setTimeout(r, 50)); const says = document.querySelector('.stay').textContent, src = !!document.querySelector(`.stay a[href="${q.g._cut[2]}"]`), first = jan.cut.indexOf(true);
       const jul = await look(6); Date.prototype.getMonth = () => 0;
-      return { pick: jan.ps[0].n, bad: jan.cut[0], mixed: first >= 0 && jan.cut.slice(first).some(x => !x), held, says: /Road usually closed for winter, until (March|April|May|June)/.test(says) && src, july: jul.ps.some(p => p.k === q.k) && !jul.cut.some(Boolean), q: q.n };
+      return { pick: jan.ps[0].n, bad: jan.cut[0], mixed: first >= 0 && jan.ps.slice(first).some(p => !closedNow(p)), held, says: /Road usually closed for winter, until (March|April|May|June)/.test(says) && src, july: jul.ps.some(p => p.k === q.k) && !jul.cut.some(Boolean), q: q.n };
     }, { lat, lon });
     check(!r.bad && !r.mixed && r.held && r.says && r.july, `${road}: January sends the van to ${r.pick}, ${r.q} says the road is closed, July offers it: ${JSON.stringify(r)}`);
   }
