@@ -64,7 +64,7 @@ def near(x):
 
 def tents(quote):
     """Do these words speak of nothing but tents?"""
-    kinds = near(quote); return all(map(TENT.match, [w for w in WORD.findall(quote) if own(w)] or ['-'])) and not re.search(r"wohnmobil|reisemobil|husvagn|husbil|ställpl|bobil|campingvogn|autocamper|camper|caravan|vaunu|matkailuauto|autocaravan|camping[- ]?car|motorhome|emplacements? (?:nus?|libres?|camping)|piazzol|parcel|hard ?-?standing|electric|egen vogn", quote, re.I) and bool(kinds or re.search(r"\b(?:zelt|tält|telt|tent pitch)", quote, re.I))
+    kinds = near(quote); return all(map(TENT.match, [w for w in WORD.findall(quote) if own(w)] or ['-'])) and not re.search(r"wohnmobil|reisemobil|husvagn|husbil|ställpl|bobil|bubil|campingbil|karavaan|campingvogn|autocamper|camper|caravan|vaunu|matkailuauto|autocaravan|camping[- ]?car|motorhome|emplacements? (?:nus?|libres?|camping)|piazzol|parcel|hard ?-?standing|electric|egen vogn", quote, re.I) and bool(kinds or re.search(r"\b(?:zelt|tält|telt|tent pitch)", quote, re.I))
 
 
 # A price table's cells and a menu's words stand on lines of their own: "Campingvogn", "250,-". Read as one where every word on the line is a vehicle, a tent or a word between them,
@@ -143,6 +143,7 @@ def selftest():
     for s in yes: assert stays(s), s
     assert over('Le Bois du Barde a été vendu.') and not over('Geschlossen für Touristen bis 21.03.2027') and not over('Tentes et caravanes')
     assert tents(stays('Six pitches for tents only')) and tents('Teltpladser ved stranden') and not tents(stays('Tent £9 per night\nCaravan £15 per night')) and not tents('Piazzole ombreggiate') and not tents('Kampeerplaatsen met stroom')
+    assert not any(map(tents, ('Plass for telt, vogn eller campingbil', 'karavaanipaikat, telttapaikat', 'god plass til telt og bubil')))   # Norwegian and Finnish words for a van
     assert not tents(stays('Teltplads, telt og teltpladser ved søen.\nPlads til bobil')) and not over('Her er det kun faste plasser på avtale') and over('Vi har kun faste plasser') and not over('De andre tre campingplassene har kun faste plasser')
     assert not over('Helaas is ons zwembad voorgoed gesloten') and not over('Er is geen kampeerplaats meer vrij') and over('Wij hebben geen toeristische plaatsen')
     for s in no: assert not stays(s), (s, stays(s))

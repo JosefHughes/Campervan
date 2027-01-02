@@ -97,13 +97,14 @@ if (!(n.nvdb > 850)) fail(`only ${n.nvdb} Norwegian rest areas have the road aut
 if (!(n.trv > 310)) fail(`only ${n.trv} Swedish rest areas are on the road authority's list (316 in December 2026): run python3 tools/trafikverket.py, then python3 tools/clean_places.py`);
 // ---- only verified places are published (Josef, 28 December 2026) ----
 // data/ is what a traveller sees anywhere: each place carries the sources that agree on it, two or a visit, and nothing else is in there.
-const shown = {}, KIND = new Set(['map', 'site', 'town', 'reg', 'road', 'person']);
+const shown = {}, KIND = new Set(['map', 'site', 'town', 'club', 'reg', 'road', 'person']);
 for (const f of fs.readdirSync(path.join(D, 't'))) {
   const rows = JSON.parse(fs.readFileSync(path.join(D, 't', f))); shown.SE = (shown.SE || 0) + rows.filter(r => r[0] === 'rest' && r[4]._pub === 'SE').length; const at = new Set(rows.filter(r => r[4]?._ok).map(r => r[1] + '_' + r[2]));
   for (const [t, lon, lat, name, g = {}] of rows) {
-    shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || []; if (by.includes('town')) shown.vs = (shown.vs || 0) + 1; if (g._list?.also && by.includes('site') && by.includes('town')) shown.also = (shown.also || 0) + 1; if (g._list) shown.listed = (shown.listed || 0) + 1;
+    shown[t] = (shown[t] || 0) + 1; const by = g._ok?.by || []; const town = by.includes('town') || by.includes('club'); if (town) shown.vs = (shown.vs || 0) + 1; if (g._list?.also && by.includes('site') && town) shown.also = (shown.also || 0) + 1; if (g._list) shown.listed = (shown.listed || 0) + 1;
     if ((t === 'camp' || t === 'mh') && /^(yes|hot|warm)/.test(g.shower) && g.toilets == null && g._wc == null) { if (t === 'camp') fail(`data/t/${f}: ${name} at ${lat},${lon} has showers and says nothing of toilets: run python3 tools/publish.py`); shown.noWord = (shown.noWord || 0) + 1; }
     if (t === 'dump' && 'at' in g ? !at.has(lon + '_' + lat) : !(by.every(x => KIND.has(x)) && new Set(by).size === by.length && (by.length > 1 || by[0] === 'person'))) fail(`data/t/${f}: ${name || t} at ${lat},${lon} is published but not verified (${by}): run python3 tools/publish.py`);
+    if (by.includes('town') && !g._list?.own && /\/\/(www\.)?(camping\.fi|karavaanarit\.fi|dk-camp\.dk|nhoreiseliv\.no)\//.test(g._list?.u)) fail(`data/t/${f}: ${name} is listed by a camping association, and the page would thank the town`);
     if (t === 'wc' && by.includes('reg')) shown.nature = (shown.nature || 0) + 1;
     if (g._scenic || g._kid || g._site || g._sq || g._osm || g._vs || g._nv) fail(`data/t/${f}: ${name || t} carries what only one source says`);
   }

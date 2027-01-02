@@ -26,7 +26,7 @@ from toilets import near_toilet
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE, DATA = os.path.join(ROOT, 'base/t'), os.path.join(ROOT, 'data')
 SLEEP, IMPORT, HIDE = ('camp', 'mh', 'rest'), 20, ('_scenic', '_kid', '_osm', '_site', '_sq', '_vs', '_nv', '_wc')
-YEAR, KINDS = 365, ('map', 'site', 'town', 'reg', 'road', 'person')
+YEAR, KINDS = 365, ('map', 'site', 'town', 'club', 'reg', 'road', 'person')
 pack = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 # Named for the huts, yurts or cottages it lets, and nothing on the map says a van or tent may stay: real, but not a night for a traveller. A town's list of places for vans settles it.
 HUTS = re.compile(r"\b(yurts?|lodges?|glamping|pods|tree ?houses?|cabins?|bungalows?|chalets?|holiday homes?|cottages?|huts|shelter(?:s|plads)?|tipis?|gîtes?|cabanes?|hytter|stugby|ferienwohnung(en)?|ferienhaus|ferienhäuser|apartments?)\b", re.I)
@@ -63,6 +63,9 @@ def shut(r): return tags(r).get('access') in ('private', 'no', 'members') or tag
 def huts(r): return bool(HUTS.search(r[3] or '')) and not VANS.search(r[3]) and not any(tags(r).get(k) in ('yes', 'designated') for k in ('caravans', 'motorhome', 'tents'))
 
 
+def named(r, by): return {'club' if k == 'town' and tags(r).get('_list', {}).get('club') and '_vs' not in tags(r) else k for k in by}   # who the page thanks for it: an association's list counts like a town's, and is called what it is
+
+
 def verified(by): return len(by) >= 2 or 'person' in by
 
 
@@ -82,7 +85,7 @@ def publish(tiles, today):
             if r[0] in ('camp', 'mh') and 'town' not in by and (huts(r) or shut(r)): continue
             if r[0] == 'view' and re.search(r'\b20\d\d\b', r[3] or ''): continue   # an event's or award's page, not a viewpoint's
             at.add((r[1], r[2])); g = {k: v for k, v in tags(r).items() if k not in HIDE}
-            g['_ok'] = {'by': [k for k in KINDS if k in by], 't': max(by.values())}
+            g['_ok'] = {'by': [k for k in KINDS if k in named(r, by)], 't': max(by.values())}
             keep.append([*r[:4], g, *(r[5:] or ['osm'])])
         keep += [r for r in rows if r[0] == 'dump' and 'at' in tags(r) and (r[1], r[2]) in at]
         if keep: out[tile] = keep
@@ -129,6 +132,7 @@ def selftest():
     assert not ok({}) and not ok({}, 'ov') and not ok({**SITE}, 'ov') and not ok({'website': 'https://x.se'})
     assert ok({**SITE}) and ok({**SITE, '_osm': '2024-01-01'}, 'ov') and not ok({**SITE, '_site': '2025-11-24'}) and not ok({**SITE, '_gone': '2026-12-25'})
     assert not ok({'_site': '2026-12-24'}) and ok({'_site': '2026-12-24'}, 'osm', 'view') and shut(['camp', 0, 0, 'X', {'access': 'private'}]) and shut(['camp', 0, 0, 'X', {'tents': 'no', 'caravans': 'no'}]) and not shut(['mh', 0, 0, 'X', {'tents': 'no', 'caravans': 'no', 'motorhome': 'yes'}]) and not shut(['camp', 0, 0, 'X', {}])
+    who = lambda **g: named([0, 0, 0, '', g], {'map': 1, 'town': 1}); assert who(_list={'club': 1}) == {'map', 'club'} and who(_list={}) == {'map', 'town'} == who(_list={'club': 1}, _vs='2026-12-28')
     only = {**SITE, '_sq': 'Six tent pitches'}; assert not ok(only) and ok({**only, 'caravans': 'yes'}) and ok({**only, 'caravans': 'no'}) and not ok({'_site': '2026-12-24', '_sq': 'Plads til to telte ved de 2 sheltere', 'caravans': 'no'})
     town = {'_list': {'t': '2026-12-24'}}; assert ok(town) and not ok(town, 'list') and ok({**town, **SITE}, 'list') and not ok({'_list': {'t': '2026-12-24', 'own': 1}, **SITE}, 'ov')
     also = lambda **l: ok({'_list': {'t': '2026-12-24', **l}}, 'list'); assert also(also='2026-12-28') and also(also='2026-12-28', own=1) and not also(also='2025-12-01') and not also(own=1)

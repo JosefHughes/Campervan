@@ -39,11 +39,11 @@ const LFR = {type: {camp: 'Camping', mh: 'Aire de camping-car'}, free: 'Gratuit'
   pitch: "Stillspot indique quand des voyageurs ont confirmé ce lieu pour la dernière fois, ainsi que la météo, l'eau, les aires de vidange et les toilettes à proximité. Gratuit, sans inscription.", notes: 'Notes de voyageurs', rules: c => `Où dormir en camping-car ${inC(c)} ?`, map: 'Ouvrir la carte', freeL: 'gratuit'};
 // Tier words, the same as the app's phrase tables (js/lang). Every list row and spot page carries one.
 // Only verified places are published (tag _ok, tools/publish.py): the page says by whom and when, as the app does (js/spot.js tierLine).
-const OKW = {en: ['Verified', {map: 'OpenStreetMap', site: 'its own website', town: 'the town or tourist board', reg: 'the official register', road: 'the road authority', person: 'someone who was there'}],
-  sv: ['Verifierad', {map: 'OpenStreetMap', site: 'platsens egen webbplats', town: 'kommunen eller turistbyrån', reg: 'det officiella registret', road: 'vägmyndigheten', person: 'någon som varit där'}],
-  de: ['Bestätigt', {map: 'OpenStreetMap', site: 'die eigene Website', town: 'die Gemeinde oder das Tourismusbüro', reg: 'das amtliche Register', road: 'die Straßenbehörde', person: 'jemand, der dort war'}],
-  fr: ['Vérifié', {map: 'OpenStreetMap', site: 'son propre site', town: "la commune ou l'office de tourisme", reg: 'le registre officiel', road: 'le gestionnaire de la route', person: "quelqu'un qui y était"}],
-  nl: ['Geverifieerd', {map: 'OpenStreetMap', site: 'de eigen website', town: 'de gemeente of het toeristenbureau', reg: 'het officiële register', road: 'de wegbeheerder', person: 'iemand die er was'}]};
+const OKW = {en: ['Verified', {map: 'OpenStreetMap', site: 'its own website', town: 'the town or tourist board', club: 'a camping association', reg: 'the official register', road: 'the road authority', person: 'someone who was there'}],
+  sv: ['Verifierad', {map: 'OpenStreetMap', site: 'platsens egen webbplats', town: 'kommunen eller turistbyrån', club: 'en campingorganisation', reg: 'det officiella registret', road: 'vägmyndigheten', person: 'någon som varit där'}],
+  de: ['Bestätigt', {map: 'OpenStreetMap', site: 'die eigene Website', town: 'die Gemeinde oder das Tourismusbüro', club: 'ein Campingverband', reg: 'das amtliche Register', road: 'die Straßenbehörde', person: 'jemand, der dort war'}],
+  fr: ['Vérifié', {map: 'OpenStreetMap', site: 'son propre site', town: "la commune ou l'office de tourisme", club: 'une association de camping', reg: 'le registre officiel', road: 'le gestionnaire de la route', person: "quelqu'un qui y était"}],
+  nl: ['Geverifieerd', {map: 'OpenStreetMap', site: 'de eigen website', town: 'de gemeente of het toeristenbureau', club: 'een campingorganisatie', reg: 'het officiële register', road: 'de wegbeheerder', person: 'iemand die er was'}]};
 const okLine = ({_ok: {by, t}}, lang, when) => `<b class="ok">${OKW[lang][0]}</b>: ${by.map(x => OKW[lang][1][x]).join(', ')}${t ? ` (${when})` : ''}. `;
 const CNAME = {de: {Spain: 'Spanien', Portugal: 'Portugal'}, fr: {Spain: 'Espagne', Portugal: 'Portugal'}, nl: {Spain: 'Spanje', Portugal: 'Portugal'}, sv: {Spain: 'Spanien', Portugal: 'Portugal', Sweden: 'Sverige'}};
 const REGW = {'es-an': 'Junta de Andalucía', 'es-vc': 'Generalitat Valenciana', pt: 'Turismo de Portugal'};

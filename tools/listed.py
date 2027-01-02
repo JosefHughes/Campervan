@@ -5,13 +5,15 @@ sleep within `within` metres (150 unless it says otherwise), which gets the name
 also replaces a name that is not the local one; wrong: tags of the map this source shows to be wrong, dropped first); a place the map does not have is added (source 'list', a motorhome place unless its type is 'camp'). Both carry _list:
 {t date read (an entry's own t, else checked), w who lists it, u its page, has: the tags that came from it, all: 1, open: [first, last month] or shut: the month it reopens,
 own: 1, park: 1 when the page speaks of parking for motorhomes and not of a night, two: 1 when the price is for two adults, wc: [first, last day the toilets are closed for winter] and q: the page's words on it, also: the date a second page
-bore it out (also: [page, date]; the town's or tourist board's where the entry is from the place itself, the place's own where it is from the town)}. Campsites under `silent` ([lat, lon, page or '']) were looked up by hand and nothing says when they are open: tag
+bore it out (also: [page, date]; the town's or tourist board's where the entry is from the place itself, the place's own where it is from the town), club: 1 when the one who lists it is a camping association}. Campsites under `silent` ([lat, lon, page or '']) were looked up by hand and nothing says when they are open: tag
 _ask: {t date, u page}, until a season turns up. Those under `booking` ([lat, lon, page, its own words if it has them]) print no price for a pitch on
 their own pages and show it in their online booking: tag _book {t, u, q}, until a price turns up. Those under `pass` ([lat, lon, a night's price with it]) take
 First Camp's motorhome pass: tag _pass, the price; its terms are in js/spot.js. Safe to run again: it first takes back what it gave.
 Run after merge_osm.py and before near_names.py and clean_places.py."""
-import json, math, os
+import json, math, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# An association's list, not a town's or tourist board's: the page then says "a camping association" (_list.club, tools/publish.py)
+CLUB = re.compile(r'//(www\.)?(camping\.fi|karavaanarit\.fi|caravanclub\.se|camping\.se|dk-camp\.dk|nhoreiseliv\.no)/')
 
 
 def main():
@@ -45,7 +47,7 @@ def main():
         for t in e.get('wrong', ()): g.pop(t, None)
         has = [t for t in e['tags'] if t not in g and not (t == 'charge' and g.get('fee') == 'no')]
         g.update({t: e['tags'][t] for t in has})
-        g['_list'] = {'t': e.get('t', book['checked']), 'w': e['by'], 'u': e['page'], 'has': has, **{t: e[t] for t in ('all', 'open', 'shut', 'own', 'park', 'two', 'wc', 'q') if t in e}, **({'also': e['also'][1]} if 'also' in e else {})}
+        g['_list'] = {'t': e.get('t', book['checked']), 'w': e['by'], 'u': e['page'], 'has': has, **{t: e[t] for t in ('all', 'open', 'shut', 'own', 'park', 'two', 'wc', 'q') if t in e}, **({'also': e['also'][1]} if 'also' in e else {}), **({'club': 1} if CLUB.search((e.get('also') or [''])[0] if e.get('own') else e['page']) else {})}
     for tag, part in (('_ask', 'silent'), ('_book', 'booking')):
         for la, lo, page, *words in book[part]['at']:
             r = next((r for r in tiles[path(la, lo)] if r[0] == 'camp' and abs(r[2] - la) < 1e-3 and abs(r[1] - lo) < 1e-3), None)

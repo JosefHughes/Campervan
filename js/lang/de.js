@@ -5,6 +5,7 @@ StillI18n({
   countries: {"Albania":"Albanien","Austria":"Österreich","Bosnia and Herz.":"Bosnien und Herzegowina","Belgium":"Belgien","Bulgaria":"Bulgarien","Switzerland":"Schweiz","Cyprus":"Zypern","Czechia":"Tschechien","Germany":"Deutschland","Denmark":"Dänemark","Estonia":"Estland","Spain":"Spanien","Finland":"Finnland","France":"Frankreich","United Kingdom":"Vereinigtes Königreich","Greece":"Griechenland","Croatia":"Kroatien","Hungary":"Ungarn","Ireland":"Irland","Iceland":"Island","Italy":"Italien","Lithuania":"Litauen","Luxembourg":"Luxemburg","Latvia":"Lettland","Moldova":"Republik Moldau","Macedonia":"Nordmazedonien","Netherlands":"Niederlande","Norway":"Norwegen","Poland":"Polen","Romania":"Rumänien","Serbia":"Serbien","Russia":"Russland","Sweden":"Schweden","Slovenia":"Slowenien","Slovakia":"Slowakei","Turkey":"Türkei","Morocco":"Marokko", "Ukraine": "Ukraine", "Andorra": "Andorra", "Belarus": "Belarus", "Montenegro": "Montenegro", "Malta": "Malta", "San Marino": "San Marino", "Portugal": "Portugal", "Algeria": "Algerien", "Tunisia": "Tunesien"},
   dict: {
     "the town or tourist board": "die Gemeinde oder das Tourismusbüro",
+    "a camping association": "ein Campingverband",
     "the road authority": "die Straßenbehörde",
     "someone who was there": "jemand, der dort war",
     "Not verified yet: only you see it": "Noch nicht bestätigt: nur du siehst ihn",
