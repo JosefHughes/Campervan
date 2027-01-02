@@ -402,7 +402,7 @@ StillI18n({
     "Official register and its own website agree,": "Officieel register en eigen website komen overeen,",
     "Its website no longer works. Check that the place is still open before you drive there.": "De website werkt niet meer. Controleer of de plek nog bestaat voor je erheen rijdt.",
     "Opening dates: not known yet": "Openingsperiode: nog niet bekend", "We looked and found no opening dates.": "We hebben gezocht, maar geen openingsdata gevonden.",
-    "Winter opening: not known yet": "Winteropening: nog niet bekend", "Many campsites close for winter. Ask before you drive there.": "Veel campings sluiten in de winter. Vraag het na voor je erheen rijdt.", "may be closed in winter": "kan 's winters dicht zijn", "It may be closed for winter. Ask before you drive there.": "Hij kan voor de winter gesloten zijn. Vraag het na voor je erheen rijdt.",
+    "winter opening not known": "winteropening niet bekend", "Winter opening: not known yet": "Winteropening: nog niet bekend", "Many campsites close for winter. Ask before you drive there.": "Veel campings sluiten in de winter. Vraag het na voor je erheen rijdt.", "may be closed in winter": "kan 's winters dicht zijn", "It may be closed for winter. Ask before you drive there.": "Hij kan voor de winter gesloten zijn. Vraag het na voor je erheen rijdt.",
     "Is something wrong? Verify it.": "Klopt er iets niet? Controleer het.",
     "Listed by": "Vermeld door",
     "On the official register": "In het officiële register",
