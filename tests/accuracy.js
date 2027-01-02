@@ -111,6 +111,8 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/publish.py'), '--check']).toString().trim()); } catch (e) { fail((e.stdout || e.message).toString().trim()); }
 // A motorhome place with showers and no word on toilets: each needs its own page read (issue #375), for its showers may be those of a swimming pool.
 if (shown.noWord > 70) fail(`${shown.noWord} motorhome places have showers and leave the toilets open (63 on 28 December 2026): read their own pages and note them in tools/listed.json`);
+// The monthly OpenStreetMap merge must keep what was read about the places it brings back: on 2 January 2027 it dropped 1,600 websites' answers and 19,000 views (carry() in tools/merge_osm.py).
+if (!(n.web >= 10500)) fail(`only ${n.web} places to sleep keep what their own website says (10,947 on 2 January 2027): did a merge drop _web?`);
 if (!(shown.SE >= 290)) fail(`only ${shown.SE} Swedish rest areas are published (294 on 28 December 2026, 0 before Trafikverket's list): is tools/trafikverket.json over a year old? Read the list again, then python3 tools/trafikverket.py --drawn`);
 // A second page read by hand (`also` in tools/listed.json: the town's for a place's own entry, the place's own for a town's) is what gets these places published.
 for (const e of book) if (e.also && !(/^https:/.test(e.also[0]) && DATE.test(e.also[1]) && e.also[1] <= TODAY && e.also[0] !== e.page)) fail(`tools/listed.json: ${e.name} needs [another page, the date it was read] as "also"`);

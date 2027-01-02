@@ -3,7 +3,7 @@ Adds dump stations, motorhome water points, LPG refills, and sleep spots Overtur
 (aires, ställplatser), car parks tagged for motorhomes or overnight stays, and road rest areas (type 'rest', often free
 with toilets) inside the countries tools/reach.py has reached so far. Skips anything within 60 m
 of an existing point of the same type (150 m for sleep spots, against campsites too). Safe to re-run:
-earlier OSM-scan records (src 'osmx') are replaced. Every record keeps _ed (last OSM edit date); a caravan site
+earlier OSM-scan records (src 'osmx') are replaced, and keep what was worked out about them (carry()). Every record keeps _ed (last OSM edit date); a caravan site
 that duplicates a sleep spot with no date (mostly Overture places) lends it its OSM date, since it is the same place."""
 import json, math, os, sys, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clean_places import junk, quality, CLOSED
@@ -40,14 +40,21 @@ def dup(r, pool):
     for o in hits:
         if ed and len(o) > 5 and isinstance(o[4], dict) and (not o[4].get('_ed') or o[5] == 'ov' and o[4]['_ed'] < ed): o[4]['_ed'] = ed; stamped.append(o)
     return bool(hits)
+LAND, SITE = ('_view', '_n'), ('_site', '_sq', '_gone', '_tel', '_web')
+def carry(old, new):
+    """What was worked out about the same point stays: its view and noise, and what its website says while the map gives the same website (issue #383: on 2 January 2027 1,600 places lost it)."""
+    new.update({k: old[k] for k in LAND if k in old})
+    if old.get('website') != new.get('website'): return
+    new.update({k: old[k] for k in SITE if k in old})
+    for k in old.get('_web', {}).get('has', ()): new.setdefault(k, 'yes')
 n, stamped, dated = {}, [], 0
 for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(ROOT, 'base/t/*.json'))}:
     path = os.path.join(ROOT, 'base/t', tid + '.json')
     before = json.load(open(path)) if os.path.exists(path) else []
     recs = [r for r in before if not (len(r) > 5 and r[5] == 'osmx')]
-    read = {(r[0], r[1], r[2]): {k: r[4][k] for k in ('_site', '_sq') if k in r[4]} for r in before if len(r) > 5 and r[5] == 'osmx' and '_site' in r[4]}   # its website still vouches for it
+    read = {(r[0], r[1], r[2]): r[4] for r in before if len(r) > 5 and r[5] == 'osmx'}
     for r in add.get(tid, []):
-        if tuple(r[:3]) in read: r[4].update(read[tuple(r[:3])])
+        carry(read.get(tuple(r[:3]), {}), r[4])
         if not dup(r, recs): recs.append(r); n[r[0]] = n.get(r[0], 0) + 1
     if recs == before and not stamped: continue
     dated += len(stamped); stamped.clear()
