@@ -161,8 +161,8 @@ const VB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function viewLine(g, lang) {
   const v = g._view; if (!v || v.s < 50) return '';
   const bits = [...v.w].reduce((a, c, i) => a + VB.indexOf(c) * 2 ** (6 * i), 0), sea = i => Math.floor(bits / 2 ** i) % 2 === 1, open = (a, b) => { for (let i = a; i <= b; i++) if (sea(i) && VB.indexOf(v.h[i]) < 12) return true; return false; };
-  const hills = [...v.h].filter(c => VB.indexOf(c) >= 14).length, n = [...Array(36).keys()].filter(sea).length, L = VW[lang] || VW.en;
-  const k = open(24, 30) ? 1 : open(6, 12) ? 2 : n >= 4 ? 3 : v.p >= 60 && v.o >= 60 ? 4 : hills >= 8 ? 5 : 6;
+  const n = [...Array(36).keys()].filter(sea).length, L = VW[lang] || VW.en;
+  const k = open(24, 30) ? 1 : open(6, 12) ? 2 : n >= 4 ? 3 : v.p >= 60 && v.o >= 60 ? 4 : v.m >= 40 ? 5 : v.o >= 120 ? 6 : 0; if (!k) return '';
   return `<p class="ok">${L[0]}: ${L[k]} <small>(${L[7]})</small></p>`;
 }
 // Trains and motorways that can spoil a night, or none about (tools/noise.py, tag _n; same limits as NOISE in js/spot.js).

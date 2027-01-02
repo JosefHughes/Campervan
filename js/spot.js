@@ -340,35 +340,35 @@ function viewOf(p) {
   const v = p.g?._view; if (!v?.h) return null;
   const h = [...v.h].map(c => (VB64.indexOf(c) - 8) / 2), bits = [...v.w].reduce((a, c, i) => a + VB64.indexOf(c) * 2 ** (6 * i), 0), sea = h.map((_, i) => Math.floor(bits / 2 ** i) % 2 === 1);
   // today's sunrise and sunset bearings from north (none in midnight sun or polar night)
-  const now = new Date(), doy = (now - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5, c = Math.sin(-23.44 * Math.cos(2 * Math.PI * (doy + 10) / 365) * rad) / Math.cos(p.lat * rad);
+  const now = new Date(), doy = (now - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5, dec = -23.44 * Math.cos(2 * Math.PI * (doy + 10) / 365) * rad, c = Math.sin(dec) / Math.cos(p.lat * rad);
   const rise = Math.abs(c) < 1 ? Math.acos(c) * 180 / Math.PI : null, set = rise == null ? null : 360 - rise;
   const at = a => h[Math.round(a / 10) % 36], seaAt = a => a != null && at(a) < 2 && [-10, 0, 10].some(d => sea[Math.round((a + d + 360) / 10) % 36]);
   // minutes the hills take off the sun there: near the horizon it climbs about 15°/h × cos(latitude) × |sin(bearing)|
   const hide = a => a == null || at(a) < .5 ? 0 : Math.round(at(a) / (15 * Math.cos(p.lat * rad) * Math.abs(Math.sin(a * rad))) * 60);
-  const seaDeg = sea.filter(Boolean).length * 10, hills = h.filter(a => a >= 3).length;
-  const head = seaAt(set) ? 'Sunset over the sea' : seaAt(rise) ? 'Sunrise over the sea' : seaDeg >= 40 ? 'Sea view' : v.p >= 60 && v.o >= 60 ? 'View from up high' : hills >= 8 ? 'Mountain view' : v.o >= 120 ? 'Wide open view' : 'Sheltered spot';
-  return {...v, h, sea, rise, set, head, at, hideRise: hide(rise), hideSet: hide(set)};
+  const seaDeg = sea.filter(Boolean).length * 10; // v.m: degrees where land 300 m or more above you can be seen; a skyline that only stands high may be the bank beside the car park
+  const head = seaAt(set) ? 'Sunset over the sea' : seaAt(rise) ? 'Sunrise over the sea' : seaDeg >= 40 ? 'Sea view' : v.p >= 60 && v.o >= 60 ? 'View from up high' : v.m >= 40 ? 'Mountain view' : v.o >= 120 ? 'Wide open view' : v.s >= GEM ? 'Great view' : '';
+  return {...v, h, sea, rise, set, head, at, hideRise: hide(rise), hideSet: hide(set), dark: rise != null && hide(rise) + hide(set) >= 1440 / Math.PI * Math.acos(-Math.tan(p.lat * rad) * Math.tan(dec))}; // dark: the hills hide the sun for longer than it is up
 }
 // Free spots and small parkings with a great view: the places people keep to themselves.
 const isGem = p => viewS(p) >= GEM && (feeInfo(p)[0] === 'free' || p.t === 'mh' && !p.g?.website || p.mine);
 // Short words for a list row: 'hidden gem' or the kind of view, only for great views.
-const viewTag = p => viewS(p) < GEM ? '' : isGem(p) ? 'hidden gem' : (viewOf(p)?.head || 'Great view').replace('Sheltered spot', 'Great view').toLowerCase();
+const viewTag = p => viewS(p) < GEM ? '' : isGem(p) ? 'hidden gem' : (viewOf(p)?.head || 'Great view').toLowerCase();
 // The skyline, centred on the best way to look: land in green, sea in blue, today's sun where it rises and sets.
 function skyline(v) {
   const w = v.h.map((a, i) => v.sea[i] ? 3 : Math.max(0, 2 - a)), cx = Math.atan2(w.reduce((a, x, i) => a + x * Math.sin(i * 10 * rad), 0), w.reduce((a, x, i) => a + x * Math.cos(i * 10 * rad), 0)) * 180 / Math.PI;
   const X = b => (b - cx + 540) % 360, ang = b => { const f = ((b % 360) + 360) % 360 / 10, i = Math.floor(f) % 36; return v.h[i] + (v.h[(i + 1) % 36] - v.h[i]) * (f - Math.floor(f)); };
-  const Y = a => (44 - Math.max(-4, Math.min(12, a)) * 3.5).toFixed(1), pts = [];
+  const F = 24 / Math.max(7, ...v.h), Y = a => (44 - Math.max(-4, a) * F).toFixed(1), pts = [], near = v.rise != null && Math.abs(X(v.rise) - X(v.set)) < 50; // high mountains fit under the sky; a short day's two names stand apart
   for (let k = 0; k <= 72; k++) { const b = cx - 180 + k * 5; pts.push(`${k * 5},${Y(ang(b))}`); }
   const seas = v.h.map((a, i) => v.sea[i] ? `<rect x="${(X(i * 10) - 5.4).toFixed(1)}" y="${Y(a)}" width="10.8" height="${(64 - Y(a)).toFixed(1)}" fill="url(#vsea)"/>` : '').join('');
-  const sun = (b, col, l) => b == null ? '' : `<circle cx="${X(b).toFixed(1)}" cy="${(Y(Math.max(0, ang(b))) - 5).toFixed(1)}" r="5" fill="${col}"/><text x="${Math.min(330, Math.max(30, X(b))).toFixed(1)}" y="${(Y(Math.max(0, ang(b))) - 14).toFixed(1)}" text-anchor="middle" font-size="10" fill="#fff">${l}</text>`;
+  const sun = (b, col, l) => b == null ? '' : `<circle cx="${X(b).toFixed(1)}" cy="${(Y(Math.max(0, ang(b))) - 5).toFixed(1)}" r="5" fill="${col}"/><text x="${Math.min(330, Math.max(30, X(b))).toFixed(1)}" y="${(Y(Math.max(0, ang(b))) - 14).toFixed(1)}" text-anchor="${near ? (X(b) < X(v.rise) + X(v.set) - X(b) ? 'end' : 'start') : 'middle'}" font-size="10" fill="#fff">${l}</text>`;
   return `<svg viewBox="0 0 360 64" preserveAspectRatio="none" role="img" aria-label="Skyline around this spot" style="display:block;width:100%;height:76px;border-radius:10px;margin-top:8px"><defs><linearGradient id="vsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26466b"/><stop offset=".75" stop-color="#e9a36b"/></linearGradient><linearGradient id="vsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc4e8"/><stop offset=".5" stop-color="#2f6f9f"/></linearGradient></defs><rect width="360" height="64" fill="url(#vsky)"/><polygon points="0,64 ${pts.join(' ')} 360,64" fill="#2e4b37"/>${seas}${sun(v.rise, '#ffe08a', 'Sunrise')}${sun(v.set, '#ff9a5a', 'Sunset')}</svg>`;
 }
 function viewBox(p) {
-  const v = viewOf(p), votes = viewVotes(p); if (!v && !votes.length) return '';
+  const v = viewOf(p), votes = viewVotes(p); if (!v?.head && !votes.length) return ''; // no view to speak of: nothing to read
   const n = k => votes.filter(x => x === k).length, said = ['wow', 'nice', 'none'].sort((a, b) => n(b) - n(a))[0];
-  const lines = [v && v.o ? `<span>Clear view across ${v.o}°</span>` : '', v?.hideSet >= 10 ? `<span>The sun drops behind the hills ${v.hideSet} min before sunset</span>` : '', v?.hideRise >= 10 ? `<span>First sun ${v.hideRise} min after sunrise</span>` : ''].filter(Boolean);
+  const lines = [v && v.o ? `<span>Clear view across ${v.o}°</span>` : '', v?.dark ? '<span>The hills hide the sun all day now</span>' : '', !v?.dark && v?.hideSet >= 10 ? `<span>The sun drops behind the hills ${v.hideSet} min before sunset</span>` : '', !v?.dark && v?.hideRise >= 10 ? `<span>First sun ${v.hideRise} min after sunrise</span>` : ''].filter(Boolean);
   return `<details class="fold" id="viewBox"><summary><span><span>Wake-up view:</span> <span style="color:${viewS(p) >= GEM ? 'var(--gold)' : 'inherit'}">${votes.length ? VIEWTXT[said] : v.head}</span>${isGem(p) ? ' · <span style="color:var(--gold)">Hidden gem</span>' : ''}</span></summary>
-    ${votes.length ? `<p class="small" style="margin:4px 0 0"><span>Rated by ${votes.length} traveller${votes.length > 1 ? 's' : ''}</span>${v ? ` · <span>Terrain:</span> <span>${v.head.toLowerCase()}</span>` : ''}</p>` : ''}
+    ${votes.length ? `<p class="small" style="margin:4px 0 0"><span>Rated by ${votes.length} traveller${votes.length > 1 ? 's' : ''}</span>${v?.head ? ` · <span>Terrain:</span> <span>${v.head.toLowerCase()}</span>` : ''}</p>` : ''}
     ${v ? skyline(v) : ''}${lines.length ? `<p class="small" style="margin:6px 0 0">${lines.join(' · ')}</p>` : ''}
     ${v ? `<p class="small muted" style="margin:4px 0 0">${votes.length ? '' : '<span>Worked out from the terrain: trees and buildings are not in it.</span> '}<button class="link" id="pRate">Rate the view</button></p>` : ''}</details>`;
 }

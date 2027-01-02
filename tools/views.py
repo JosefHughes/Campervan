@@ -3,7 +3,8 @@ For every campsite and motorhome spot in base/t, cast 72 sight lines (every 5 de
 elevation model (Terrarium tiles, zoom 11, ~55 m; public on AWS, free), from eye height in a van (3 m), with the
 earth's curve and normal refraction. Stores tag "_view" = {"s": score 0-100, "h": horizon, "w": sea, "e": metres,
 "d": median km you can see, "o": degrees of clear view (8 km or more, over sea, down or up at hills),
-"p": metres the land in view drops below you} on the spot; the app draws the skyline and puts today's
+"p": metres the land in view drops below you, "m": degrees where a mountain stands in view: land 300 m or more above
+you, 3 degrees up or more; left out when none} on the spot; the app draws the skyline and puts today's
 sunrise and sunset on it ("Sunset over the sea"). Terrain only: trees, buildings and walls are not in it, so the app
 says so and travellers' own "wake-up view" ratings come first.
   h: 36 characters, one per 10 degrees from north, the horizon's angle above level: (char index - 8) / 2 degrees
@@ -64,6 +65,8 @@ class Dem:
     def need(self, tiles):
         """Fetch the tiles that aren't in memory yet, many at once."""
         todo = [t for t in dict.fromkeys(tiles) if t not in self.mem]
+        for t in tiles:
+            if t in self.mem: self.mem.move_to_end(t)  # in use now, so not among the oldest thrown out below
         if not todo: return
         with ThreadPoolExecutor(24) as ex:
             for xy, b in ex.map(self._fetch, todo):
@@ -110,6 +113,11 @@ def look(dem, lon, lat):
     return ground, hor[:, -1], far, sea, np.where(seen & sea_at, D, np.inf).min(axis=1), z, seen
 
 
+def peaks(ground, z, seen):
+    """Degrees of the round where a mountain can be seen. Height counts, not only the angle: a 15 m bank 300 m away stands 3 degrees up too."""
+    return 5 * int((seen & (z - ground >= 300) & (z - DROP - ground - EYE >= D * math.tan(math.radians(3)))).any(axis=1).sum())
+
+
 def view(dem, lon, lat):
     ground, h, far, sea, sea_d, z, seen = look(dem, lon, lat)
     # per direction: how far below you the lowest land or sea you can see lies (a perch over a valley or the sea)
@@ -131,7 +139,8 @@ def view(dem, lon, lat):
     s10 = sea[0::2] | sea[1::2]
     bits = sum(1 << i for i, v in enumerate(s10) if v)
     wc = ''.join(B64[(bits >> (6 * i)) & 63] for i in range(6))
-    return {'s': int(round(s)), 'h': hc, 'w': wc, 'e': int(round(max(ground, 0))), 'd': round(depth, 1), 'o': 5 * int(clear.sum()), 'p': int(round(drop))}
+    return {'s': int(round(s)), 'h': hc, 'w': wc, 'e': int(round(max(ground, 0))), 'd': round(depth, 1), 'o': 5 * int(clear.sum()), 'p': int(round(drop)),
+            **({'m': m} if (m := peaks(ground, z, seen)) else {})}
 
 
 def selftest():
@@ -152,6 +161,14 @@ def selftest():
     west = [(w >> i) & 1 for i in range(36)]
     assert west[27] and not west[9], v   # sea seen to the west (270), not the east (90)
     assert v['s'] >= 55 and v['p'] > 70, v
+    assert 'm' not in v, v
+
+    class Wall(Dem):    # land that rises to the east, to `top` metres above you
+        def need(self, tiles):
+            for x, y in tiles: self.mem[(x, y)] = np.where(x * 256 + np.arange(256)[None, :].repeat(256, 0) < self.edge, 50, 50 + self.top).astype(np.float32)
+    for top, far, m in ((40, 10, 0), (600, 60, 1)):   # a bank close by is no mountain though it stands higher up than 3 degrees, 600 m some 2.6 km away is
+        c = Wall(); c.edge, c.top = int(x) + far, top; v = view(c, -9.0, 37.0)
+        assert ('m' in v) == bool(m) and max(B64.index(ch) for ch in v['h']) >= 14, (top, v)
     print('views selftest ok', v)
 
 
