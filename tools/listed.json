@@ -1,4 +1,5 @@
 {"checked": "2026-12-24", "places": [
+{"name": "Sjæl-Borg", "lat": 55.5454, "lon": 8.3417, "by": "Vadehavskysten", "page": "https://www.vadehavskysten.dk/ribe-esbjerg-fanoe/ribe-esbjerg-fanoe/sjael-borg-et-naturfristed-mellem-skov-soe-og-hav-gdk1159040", "t": "2027-01-02", "tags": {"motorhome": "yes", "caravans": "yes", "tents": "yes"}},
 {"name": "Korsør Lystbådehavn Autocamperplads", "lat": 55.3269, "lon": 11.1322, "t": "2027-01-02", "by": "korsorlystbaadehavn.dk", "page": "https://www.korsorlystbaadehavn.dk/autocampere/", "own": 1, "within": 30, "tags": {"toilets": "yes", "shower": "yes", "power_supply": "yes", "sanitary_dump_station": "yes"}},
 {"name": "Egeskov P-plads", "lat": 55.1718, "lon": 10.4879, "t": "2027-01-02", "by": "egeskov.dk", "page": "https://egeskov.dk/om-egeskov/visit-fyn", "own": 1, "within": 30, "tags": {"fee": "yes", "charge": "80 DKK", "maxstay": "1 day"}},
 {"name": "Hørby Lystbådehavn", "lat": 55.7349, "lon": 11.7059, "t": "2027-01-02", "by": "hoerby-havn.dk", "page": "https://www.hoerby-havn.dk/havnen/membership-join/", "own": 1, "within": 30, "tags": {"fee": "yes", "capacity": "4", "toilets": "yes", "shower": "yes"}},
