@@ -52,9 +52,11 @@ for tid in set(add) | {os.path.basename(f)[:-5] for f in glob.glob(os.path.join(
     path = os.path.join(ROOT, 'base/t', tid + '.json')
     before = json.load(open(path)) if os.path.exists(path) else []
     recs = [r for r in before if not (len(r) > 5 and r[5] == 'osmx')]
-    read = {(r[0], r[1], r[2]): r[4] for r in before if len(r) > 5 and r[5] == 'osmx'}
+    read = {(r[1], r[2]): r for r in before if len(r) > 5 and r[5] == 'osmx' and r[0] in SLEEP}
     for r in add.get(tid, []):
-        carry(read.get(tuple(r[:3]), {}), r[4])
+        if r[0] in SLEEP and (was := read.get((r[1], r[2]))):
+            carry(was[4], r[4])
+            if was[0] == 'camp': r[0] = 'camp'   # merged with the campsite's other listing (tools/clean_places.py)
         if not dup(r, recs): recs.append(r); n[r[0]] = n.get(r[0], 0) + 1
     if recs == before and not stamped: continue
     dated += len(stamped); stamped.clear()
