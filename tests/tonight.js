@@ -107,10 +107,14 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // One page per month, side by side.
   const months = await Promise.all([6, 9, 11].map(async m => { const pg = await ctx.newPage(); await pg.goto(BASE); await pg.waitForSelector('#modal.on'); const r = await pg.evaluate(async m => {
     await need('tonight'); await need('trip'); await countriesReady; Date.prototype.getMonth = () => m;
-    const bad = [], trip = [], twice = [], round = [], passed = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
+    const bad = [], trip = [], twice = [], round = [], passed = [], parts = [], long = [], host = p => (p.g?.website || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0], ls = Object.values(C.LM).map(L => [L, countryAt(L.lat, L.lon)]).filter(x => ['Sweden', 'Norway', 'Denmark', 'Finland'].includes(x[1]));
     for (const [L, land] of ls) {
       await openTonight({ lat: L.lat, lon: L.lon }); const f = [...new Set([...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')].map(b => b.dataset.k))].slice(0, 3).map(getPoi), p = f[0];
       if (!p || closedNow(p) || !mayStay(p) && !document.querySelector('#pkRaw')) bad.push(`${L.name} in month ${m + 1}: ${p?.n || p?.k}`);
+      // Both parts of a rest area are one row, ten places (twelve when there are no more) show before a tap, and only the photos stand between them.
+      const li = [...document.querySelectorAll('#sheet .list>li')], all = li.filter(e => e.querySelector('.night')).map(e => getPoi(e.querySelector('.night').dataset.k)), open = li.filter(e => !e.hidden && e.querySelector('.night')).length + 1;
+      all.forEach((a, i) => all.slice(0, i).forEach(b => { if (isTwin(a, b)) parts.push(`${L.name}: ${a.n}`); }));
+      if (open !== (all.length + 1 > 12 ? 10 : all.length + 1) || !!$('tAll') !== all.length + 1 > 12 || document.querySelector('.list .keep,.list p')) long.push(`${L.name}: ${open} of ${all.length + 1}`);
       // By road: never a long way round to the first place, and a long way round among the next two says so.
       const road = roadsFrom(L), by = q => road(q), says = [...document.querySelectorAll('#pick .pk, #sheet .list [data-k]')];
       if (!road || roundabout(hav(L, p), by(p))) round.push(`${L.name} in month ${m + 1}: ${p.n || p.k}, ${road ? Math.round(by(p)) : '?'} km by road`);
@@ -121,8 +125,8 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
       await nightLoad(L); const t = nightsNear(L, m)[0]; if (!C.SEE[L.id]?.[2].includes('x') && !(C.WINTER[L.id] && closedIn(C.WINTER[L.id], m + 1)) && (!t || !mayStay(t) || roundabout(hav(L, t), by(t)))) trip.push(`${L.name} in month ${m + 1}: ${t ? `${t.n || t.k}, ${Math.round(by(t))} km by road` : 'none'}`);
       if (land === 'Sweden') f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) twice.push(`${L.name}: ${p.n} and ${q.n}`); }));
     }
-    return { n: ls.length, bad, trip, twice, round, passed };
-  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), trip: months.flatMap(r => r.trip), twice: months.flatMap(r => r.twice), round: months.flatMap(r => r.round), passed: months.flatMap(r => r.passed) };
+    return { n: ls.length, bad, trip, twice, round, passed, parts, long };
+  }, m); await pg.close(); return r; })), sights = { n: Math.min(...months.map(r => r.n)), bad: months.flatMap(r => r.bad), trip: months.flatMap(r => r.trip), twice: months.flatMap(r => r.twice), round: months.flatMap(r => r.round), passed: months.flatMap(r => r.passed), parts: months.flatMap(r => r.parts), long: months.flatMap(r => r.long) };
   // Only closed places left: the card says so.
   const shut12 = await page.evaluate(async () => {
     Date.prototype.getMonth = () => 11; await loadAround(58.8737, 11.1355, 1); const shut = [...POI.values()].find(p => p.n === 'Bofors Camping'), says = shut && pickCard(shut, 1);
@@ -140,6 +144,12 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   check(!sights.round.length, 'at every Nordic sight a road leads to the best bet without a long way round, and other places say when it is one: ' + (sights.round.join('; ') || 'yes'));
   check(!sights.trip.length, 'a trip finds a night a van can drive to and stay at, near every Nordic sight: ' + (sights.trip.join('; ') || 'yes'));
   check(!sights.twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (sights.twice.join('; ') || 'yes'));
+  check(!sights.parts.length && !sights.long.length, 'a rest area with two parts is one row, and the ten best show before the rest: ' + ([...sights.parts, ...sights.long].join('; ') || 'yes'));
+  const two = await page.evaluate(async () => {
+    await openTonight({ lat: 59.51, lon: 15.99 }); const ph = document.querySelector('.strip'), cut = ph.scrollHeight > ph.clientHeight, b = [...document.querySelectorAll('.night')].find(e => /Skoftesta/.test(e.textContent)), k = b.dataset.k; b.click(); await new Promise(r => setTimeout(r, 300)); const says = $('pTwin')?.closest('li').textContent; $('pTwin')?.click(); await new Promise(r => setTimeout(r, 300)); const other = getPoi(selKey);
+    return [/two here/.test(b.textContent), /Two rest areas here.*side of the road/.test(says), other.k !== k && other.n === 'Rastplats Skoftesta' && !!$('pTwin'), cut].join();
+  });
+  check(two === 'true,true,true,false', 'a rest area with two parts says so, its page opens the other one, and the photos in the list are not cut off: ' + two);
   check(shut12, 'a closed campsite on the card says when it is open');
   // Mountain roads shut for the winter: at 21 of them in January the best bet lies on none of them, and what lies on them ranks below every open place
   // and says so with its source; in July the same places are offered. A traveller's check from autumn does not open the road.
