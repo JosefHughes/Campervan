@@ -59,6 +59,7 @@ PLAIN = {'stranden', 'havsbadet', 'gasthamnen', 'smabatshamnen', 'fritidsbyn', '
 
 
 def fold(x):
+    x = x.translate({0xf8: 'o', 0xd8: 'O', 0xe6: 'ae', 0xc6: 'Ae'})   # "Rørvik" is Rorvik on the map; without this ø and æ vanish, and "Bø" and "Læsø" with them
     return unicodedata.normalize('NFKD', x).encode('ascii', 'ignore').decode().lower()
 
 
