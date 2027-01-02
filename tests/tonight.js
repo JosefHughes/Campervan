@@ -117,8 +117,8 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
       f.forEach(q => { if (road && roundabout(hav(L, q), by(q)) !== /km by road|only by ferry/.test(says.find(b => b.dataset.k === q.k).textContent)) round.push(`${L.name}: ${q.n || q.k} does not say how far it is by road`); });
       // A nearer place that says it takes vans (and what it costs, if the farther one does), quiet enough and open, is never passed over for one we only think likely (issue #344).
       for (const q of says.slice(0, 20).map(b => getPoi(b.dataset.k))) if (vanSaid(q) > vanSaid(p) && !(waits(q) && !waits(p)) && (priced(q) || !priced(p)) && mayStay(q) && noiseOf(q)?.lvl !== 2 && (openIn(q) === 1 || q.t === 'mh' && openIn(q) === null) && Math.max(hav(L, q), by(q) / 1.4) < Math.max(hav(L, p), by(p) / 1.4) && countryAt(q.lat, q.lon) === land && !roundabout(hav(L, q), by(q))) { passed.push(`${L.name} in month ${m + 1}: ${p.n} before ${q.n}`); break; }
-      // The night a trip takes at the sight: there is one, a van may stay, and the road there is no long way round.
-      await nightLoad(L); const t = nightsNear(L, m)[0]; if (!(C.WINTER[L.id] && closedIn(C.WINTER[L.id], m + 1)) && (!t || !mayStay(t) || roundabout(hav(L, t), by(t)))) trip.push(`${L.name} in month ${m + 1}: ${t ? `${t.n || t.k}, ${Math.round(by(t))} km by road` : 'none'}`);
+      // The night a trip takes at the sight (car-free Sandhamn is never on one): there is one, a van may stay, and the road there is no long way round.
+      await nightLoad(L); const t = nightsNear(L, m)[0]; if (!C.SEE[L.id]?.[2].includes('x') && !(C.WINTER[L.id] && closedIn(C.WINTER[L.id], m + 1)) && (!t || !mayStay(t) || roundabout(hav(L, t), by(t)))) trip.push(`${L.name} in month ${m + 1}: ${t ? `${t.n || t.k}, ${Math.round(by(t))} km by road` : 'none'}`);
       if (land === 'Sweden') f.forEach((p, i) => f.slice(0, i).forEach(q => { if (host(p) && host(p) === host(q) && hav(p, q) < .6) twice.push(`${L.name}: ${p.n} and ${q.n}`); }));
     }
     return { n: ls.length, bad, trip, twice, round, passed };

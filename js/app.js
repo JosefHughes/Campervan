@@ -58,7 +58,7 @@ const fillPhotos = root => root.querySelectorAll('img[data-photo]').forEach(asyn
 // ================= places data =================
 const POI = new Map();            // key -> poi
 const tiles = new Map();          // 'la_lo' -> the load in flight | array of keys
-let tileIndex = {}, countryFeats = [], countriesReady = Promise.resolve(), bundle = null;
+let tileIndex = {}, countriesReady = Promise.resolve(), bundle = null;
 const keyOf = (t, lon, lat) => t + ':' + lon.toFixed(4) + ':' + lat.toFixed(4);
 function addPoi(t, lon, lat, n, g, src, q) { const k = keyOf(t, lon, lat); if (!POI.has(k)) POI.set(k, {k, t, lon, lat, n, g: g || {}, src, q: q || 0}); return k; }
 // A tile asked for while it is still loading waits for that same load, so a list never answers from half the places.
@@ -247,12 +247,28 @@ async function loadCommunity() {
   if (selKey && $('notesBox')) paintSaid(selKey);
 }
 const getPoi = k => POI.get(k) || userPois().find(p => p.k === k);
+// ----- which country (tools/country.js runs these lines as they stand) -----
+let countryFeats = [], countryFix = [];
+// The outlines are up to 2 km off and leave out small islands. So first the places they get wrong, listed by tools/borders.py, for anyone
+// within 500 m of one; then the outline you are in; then the nearest one within 40 km, for capes, islets and harbours.
 function countryAt(lat, lon) {
-  for (const [dy, dx] of [[0,0],[.05,0],[-.05,0],[0,.05],[0,-.05],[.15,.15],[-.15,-.15],[.15,-.15],[-.15,.15],[.3,0],[-.3,0],[0,.3],[0,-.3]]) {
-    const pt = [lon + dx, lat + dy];
-    for (const f of countryFeats) if (inFeature(f, pt)) return f.properties.name;
-  }
-  return '';
+  const k = Math.cos(lat * Math.PI / 180), off = (x, y) => Math.hypot((x - lon) * k, y - lat); let cc = '', d = .0045;
+  const near = (m, name) => { if (m < d) { d = m; cc = name; } };
+  for (const [name, y, x] of countryFix) near(off(x, y), name);
+  if (cc) return cc;
+  for (const f of countryFeats) if (inFeature(f, [lon, lat])) return f.properties.name;
+  d = .36;
+  for (const {bbox: b, geometry: g, properties: {name}} of countryFeats) if (off(Math.max(b[0], Math.min(b[2], lon)), Math.max(b[1], Math.min(b[3], lat))) < d)
+    for (const r of g.type === 'Polygon' ? g.coordinates : g.coordinates.flat()) for (let i = 1; i < r.length; i++) {
+      const [x, y] = r[i - 1], u = (r[i][0] - x) * k, v = r[i][1] - y, t = Math.max(0, Math.min(1, ((lon - x) * k * u + (lat - y) * v) / (u * u + v * v || 1)));
+      near(off(x + t * u / k, y + t * v), name);
+    }
+  return cc;
+}
+function setCountries(topo) {
+  countryFix = topo.fix || []; countryFeats = topoFeats(topo);
+  // Eastern Russia lies past 180 degrees: counted on from there, or its outline would swallow all of northern Finland.
+  countryFeats.forEach(f => { const turn = p => { const xs = p[0].map(q => q[0]); if (Math.max(...xs) - Math.min(...xs) > 180) for (const r of p) for (const q of r) if (q[0] < 0) q[0] += 360; }; f.geometry.type === 'Polygon' ? turn(f.geometry.coordinates) : f.geometry.coordinates.forEach(turn); f.bbox = fbbox(f); });
 }
 function inRing(r, [x, y]) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
 // Country outlines (tools/countries.py) arrive as TopoJSON; this is all of topojson.feature the app needs.
@@ -676,11 +692,7 @@ async function boot(hot) {
   // A new visitor's phrases go before both, so the next screen is in their language (js/i18n.js).
   const words = StillLang.rest?.(), get = async u => { await words; const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); };
   const pIdx = get('data/index.json'), pOv = get('data/ov.json').then(unpackOv);
-  countriesReady = get('data/countries.json').then(topo => {
-    countryFeats = topoFeats(topo).filter(f => f.properties.name !== 'Antarctica');
-    // Drop polygons that wrap the antimeridian (eastern Russia), or they swallow all of northern Finland.
-    countryFeats.forEach(f => { const g = f.geometry; if (g?.type === 'MultiPolygon') g.coordinates = g.coordinates.filter(p => { const b = fbbox({geometry: {coordinates: p}}); return b[2] - b[0] < 180; }); f.bbox = fbbox(f); });
-  });
+  countriesReady = get('data/countries.json').then(setCountries);
   try { tileIndex = (await pIdx).tiles; } catch (e) { console.error(e); toast('Could not load place data'); }
   // The map's 1 MB of code waits until that answer shows (max 0.9 s), so they never fight over a slow phone.
   if (soon) await Promise.race([tonightOnOpen(), new Promise(r => setTimeout(r, 900))]);

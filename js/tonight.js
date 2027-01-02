@@ -198,11 +198,11 @@ const auroraLat = kp => 67 - 2.1 * kp;
 const auroraAt = (lat, kp) => kp == null || lat < auroraLat(kp) - 1 ? 0 : lat < auroraLat(kp) + 2 ? 1 : 2;
 async function sky(lat, lon) {
   const [h, kp] = await Promise.all([StillWx.hourly(lat, lon), kpForecast()]); if (!h || !kp.length) return '';
-  const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i], d: h.is_day[i]})).filter(x => !x.d && x.t > now - 36e5 && x.t < now + 22 * 36e5);
+  const now = Date.now(), night = h.time.map((t, i) => ({t: Date.parse(t + 'Z'), c: h.cloud_cover[i]})).filter(x => x.t > now - 36e5 && StillWx.sunEl(x.t, lat, lon) < -6); // the dusk is over
   const runs = []; night.forEach((x, i) => i && x.t - night[i - 1].t <= 36e5 ? runs.at(-1).push(x) : runs.push([x]));
   // Tonight, not the last hours before this morning's dawn.
   const dark = runs.find(r => r.length >= 2 && r.at(-1).t > now + 4 * 36e5) || []; if (dark.filter(x => x.c < 40).length < dark.length * .6 || !dark.length) return '';
   const aur = ['', 'Aurora possible low on the northern horizon', 'Aurora likely overhead or high in the north'][auroraAt(lat, Math.max(0, ...kp.filter(k => k.t >= dark[0].t - 3 * 36e5 && k.t <= dark.at(-1).t).map(k => k.kp)))];
   const hrs = t => new Date(t).toLocaleTimeString(undefined, {hour: '2-digit', minute: '2-digit'});
-  return aur && `<b style="color:#7cf2a0">${aur}</b> · <span>Dark ${hrs(dark[0].t)}–${hrs(dark.at(-1).t + 36e5)}</span>`;
+  return aur && `<b style="color:#7cf2a0">${aur}</b> · <span>${dark.length > 23 ? 'Dark all day' : `Dark ${hrs(dark[0].t)}–${hrs(dark.at(-1).t)}`}</span>`;
 }

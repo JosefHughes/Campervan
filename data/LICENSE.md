@@ -13,4 +13,5 @@ Turismo de Andalucía (OpenRTA, © Junta de Andalucía, CC BY 4.0), the campings
 The `_list` tag names the municipality or tourist board whose own page lists a motorhome place, with the page and the
 day we read it (`tools/listed.json`): facts only, a name, a position and what is there.
 
-`countries.json` is Natural Earth (public domain) via world-atlas. Traveller checks are in `open/` (ODbL 1.0).
+`countries.json` is Natural Earth (public domain) via world-atlas; its `fix` list (`tools/borders.py`) gives the country of places near a
+border by the exact borders of Overture Maps divisions (© OpenStreetMap contributors, ODbL 1.0). Traveller checks are in `open/` (ODbL 1.0).
