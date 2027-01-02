@@ -609,7 +609,7 @@ StillI18n({
     "step-free": "senza gradini",
     "verified by you": "verificato da te",
     "likely closed now": "probabilmente chiuso ora",
-    "Closed until @": "Chiuso fino a @", "Rest area closed for winter, until @": "Area di sosta chiusa in inverno, fino a @", "Rest area closed for winter": "Area di sosta chiusa in inverno", "The road authority's register, checked": "Registro dell’ente strade, controllato", "Toilets open @ to @": "Bagni aperti da @ a @", "Toilets open all year": "Bagni aperti tutto l’anno", "Toilets closed for winter": "Bagni chiusi in inverno", "Road usually closed for winter, until @": "Strada di solito chiusa in inverno, fino a @", "road usually closed now": "strada di solito chiusa ora", "Usual dates. They move with the snow.": "Date abituali. Cambiano con la neve.",
+    "Closed until @": "Chiuso fino a @", "Rest area closed for winter, until @": "Area di sosta chiusa in inverno, fino a @", "Rest area closed for winter": "Area di sosta chiusa in inverno", "The road authority's register, checked": "Registro dell’ente strade, controllato", "Toilets open @ to @": "Bagni aperti da @ a @", "Toilets open all year": "Bagni aperti tutto l’anno", "No toilets": "Senza bagni", "Toilets closed for winter": "Bagni chiusi in inverno", "Road usually closed for winter, until @": "Strada di solito chiusa in inverno, fino a @", "road usually closed now": "strada di solito chiusa ora", "Usual dates. They move with the snow.": "Date abituali. Cambiano con la neve.",
     "open all year": "aperto tutto l'anno",
     "# recent OK": "# OK recenti",
     "checked today": "verificato oggi",
