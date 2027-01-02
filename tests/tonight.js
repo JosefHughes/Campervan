@@ -130,13 +130,13 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   });
   check(sights.n >= 142 && !sights.bad.length, `the best bet is open and on the same land at ${sights.n} Nordic sights, in July, October and December: ` + (sights.bad.join('; ') || 'yes'));
   check(!sights.passed.length, 'no nearer place that says it takes vans is passed over at a Nordic sight: ' + (sights.passed.join('; ') || 'yes'));
-  // The same in two towns in December: Karlstad's free pitches before a campsite 6 km out. In Sundsvall and Göteborg the towns' own pages speak of parking only, so nobody is told that a van can stay there.
+  // The same in two towns. Karlstad: its free pitches in July; in December the campsite 6 km out, which takes vans too (First Camp's pass page), is open all year and has showers, where nobody knows the winter of the pitches. In Sundsvall and Göteborg the towns' own pages speak of parking only, so nobody is told that a van can stay there.
   const town = await page.evaluate(async () => {
-    Date.prototype.getMonth = () => 11; const first = async at => { await openTonight(at); return getPoi(document.querySelector('#pick .pk').dataset.k).n; };
-    const o = [await first({ lat: 59.38, lon: 13.5 }), await first({ lat: 60.39, lon: 5.32 })]; await loadAround(62.39, 17.31, 1); await loadAround(57.7076, 11.947, 1); const P = [...POI.values()];
+    const first = async at => { await openTonight(at); return getPoi(document.querySelector('#pick .pk').dataset.k).n; }; Date.prototype.getMonth = () => 6;
+    const o = [await first({ lat: 59.38, lon: 13.5 })]; Date.prototype.getMonth = () => 11; o.push(await first({ lat: 59.38, lon: 13.5 }), await first({ lat: 60.39, lon: 5.32 })); await loadAround(62.39, 17.31, 1); await loadAround(57.7076, 11.947, 1); const P = [...POI.values()];
     o.push(P.filter(p => /Alliero|Norra Kajen/.test(p.n)).length, nightSay(P.find(p => p.n === 'Husbilsparkering Lindholmen'))[0]); Date.prototype.getMonth = () => 0; return o;
   });
-  check(town.join() === 'Ställplats Mariebergsskogen,Midttun Motell & Camping,0,Overnight likely', 'Karlstad and Bergen offer the nearer place that takes vans, and parking is not called a night in Sundsvall and Göteborg: ' + town);
+  check(town.join() === 'Ställplats Mariebergsskogen,First Camp Karlstad,Midttun Motell & Camping,0,Overnight likely', 'Karlstad offers its free pitches in July and the open campsite in December, Bergen the nearer place that takes vans, and parking is not called a night in Sundsvall and Göteborg: ' + town);
   check(!sights.round.length, 'at every Nordic sight a road leads to the best bet without a long way round, and other places say when it is one: ' + (sights.round.join('; ') || 'yes'));
   check(!sights.trip.length, 'a trip finds a night a van can drive to and stay at, near every Nordic sight: ' + (sights.trip.join('; ') || 'yes'));
   check(!sights.twice.length, 'one campsite shows once among the first three at every Swedish sight: ' + (sights.twice.join('; ') || 'yes'));
