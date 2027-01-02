@@ -18,13 +18,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
 from phones import phone
-from stays import stays, over, own, near, tents, WORD
+from stays import stays, over, own, tents, WORD
 from clean_places import CAMPW, forget
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = 'StillspotBot/1.0 (+https://stillspot.app/legal.html#bot)'
 CAP, PAUSE, CREWS, WORKERS, TIMEOUT, MAXB = 250, 1.0, 4, 40, 12, 1_500_000
-SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter|husbil|promobil|alpacacamping|hinterland|avtokampi|roadsurfer|goedkamp|campingfrance|farmcamps|camping\.info)\.')
+SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter|husbil|promobil|alpacacamping|hinterland|avtokampi|roadsurfer|goedkamp|campingfrance|farmcamps|camping\.info|bobilplassen|campingferie|le-camping)\.')
 
 # ---------- reading what a page says about dogs ----------
 DOGW = r"(dogs?|pets?|hund(?:ar|e|en|er|ene)?|husdjur|husdyr|haustiere?|chiens?|animaux|hond(?:en)?|huisdier(?:en)?|perros?|mascotas?|cani|cane|animali|koira(?:t)?|lemmik(?:it|ki)|cães|cão|animais)"
@@ -99,7 +99,8 @@ def proves(text, name, kind='camp', menu=()):
     if kind == 'view': return name
     if not CAMPW.search(text): return ''
     q = stays('\n'.join(x for x in text.split('\n') if x.strip() not in menu))
-    return q if sum(bool(r.search(text)) for r in SIGNS) >= (2 if len(near(q)) > 1 and not tents(q) else 3) else ''   # a small campsite's one page: "plass for telt, bobil og campingvogn" and how to call
+    kinds = {w[:5].lower() for w in WORD.findall(q) if own(w)}
+    return q if sum(bool(r.search(text)) for r in SIGNS) >= (2 if len(kinds) > 1 and not tents(q) else 3) else ''   # a small campsite's one page: "plass for telt, bobil og campingvogn" and how to call
 
 
 def unproven(text, name):
