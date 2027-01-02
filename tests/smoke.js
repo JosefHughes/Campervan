@@ -384,9 +384,10 @@ for (const [name, device] of Object.entries(PHONES)) {
   const own = await page.evaluate(() => { const at = (t, lat, lon, amenity) => { const p = {k: 't' + lat, t, lat, lon, g: amenity ? {amenity} : {}}, [ov, by] = overnightInfo(p); return [ov, by.at(-1), ruleFor(p)?.[0] || '-'].join('/'); };
     return [at('mh', 58.7162, 14.5941), at('mh', 56.2, 12.558, 'parking'), at('mh', 62.93, 17.78, 'parking'), at('camp', 62.93, 17.78), at('mh', 57, 13.238, 'parking'), at('mh', 65.848, 24.15, 'parking'), at('mh', 36.8167, -2.1494)].join(' | '); });
   check(own === 'day/Tiveden National Park/Tiveden National Park | day/Höganäs/Höganäs | unknown/Kramfors/Kramfors | likely/Campsite on the map/- | day/Hylte/Hylte | unknown/Not known yet/- | likely/Motorhome area on the map/Cabo de Gata-Níjar Natural Park', 'local rules answer inside their own border only: ' + own);
-  // The road authority's 24 h rule stands against a town's ban on camping, not against one that names rest areas, nor against a park's.
-  const both = await page.evaluate(() => [[56.7215, 12.9049], [55.557, 14.35], [58.7162, 14.5941]].map(([lat, lon]) => { const p = {k: 'b' + lat, t: 'rest', lat, lon, g: {_pub: 'SE'}}; return [overnightOf(p), ruleFor(p)?.[0]].join('/'); }).join(' | '));
-  check(both === 'likely/Halmstad | day/Simrishamn | day/Tiveden National Park', 'a rest area on a state road keeps its own rule in a town that bans camping: ' + both);
+  // The road authority's 24 h rule stands alone until a town bans nights in public places, roads included: then it is unknown and says why, with the town's rule open below (#401).
+  // A town that names rest areas, or a park, closes them.
+  const both = await page.evaluate(() => [[56.7215, 12.9049], [55.557, 14.35], [58.7162, 14.5941]].map(([lat, lon]) => { const p = {k: 'b' + lat, t: 'rest', lat, lon, g: {_pub: 'SE'}}; return [overnightOf(p), ruleFor(p)?.[0], nightSay(p)[0], ruleShut(p, ruleFor(p))].join('/'); }).join(' | '));
+  check(both === 'unknown/Halmstad/The rules disagree on nights/false | day/Simrishamn/Day parking only/false | day/Tiveden National Park/Day parking only/false', 'a rest area on a state road promises no night where the town bans them: ' + both);
   // Denmark: Aarhus and Kalundborg make no exception for rest areas, Bornholm limits camping only, a rule for towns alone (Norddjurs) does not close a rest area
   // in the country, Møns Klint bans nights in its own car park (so the sight says it), and the harbour's motorhome place stays a place for the night.
   const da = await page.evaluate(() => { const at = (t, lat, lon, g) => { const p = {k: 'd' + lat, t, lat, lon, g}; return [overnightOf(p), townAt(p)?.[0]].join('/'); };
