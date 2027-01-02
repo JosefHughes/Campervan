@@ -71,7 +71,6 @@ WRONG = {('Ställplatser Storsjö Strand', 63.2), ('Näsets Camping Idre', 61.2)
     # Closed: "Leirintäpalvelut suljettu toistaiseksi" (saarituvat.fi), no campsite since 2019 (caravan-lehti.fi; espoo.fi calls it the former one in 2026), the buildings out of use
     # since 2021 (itavayla.fi); and one whose shortest stay is a week (tvarminne-caravan.fi).
     ('Napapiirin Saarituvat', 66.5), ('Espoo Camping Oittaa', 60.2), ('Porvoo Camping Kokonniemi', 60.4), ('Tvärminne-Caravan', 59.8),
-    ('BestPark Kontiomäki', 64.3),   # the chain went bankrupt in June 2026 (akaanseutu.fi) and nobody is known to have taken this park over
     ('First Camp Löttorp - Öland', 57.2),   # "driver vi inte längre", says First Camp (December 2026), and nobody else is known to
     # Sweden, read on 28 December 2026 because their own website is dead: pulled down (nt.se, December 2025), emptied by 30 November 2026 for rebuilding, bankrupt in June
     # 2026 and shut to passing guests, in liquidation since August 2026, ended by the municipality ("Campa inte på badplatsen"), cabins on Airbnb now, a lodge with rooms
@@ -102,7 +101,7 @@ def host(web): return (web or '').lower().split('//')[-1].removeprefix('www.')
 def verdict(r):
     """'closed', 'other' (not a place to stay), 'unconfirmed' (directory listing with nothing that says camping) or ''."""
     n, g = r[3] or '', r[4] if len(r) > 4 and isinstance(r[4], dict) else {}
-    if CLOSED.search(n) or (n, round(r[2], 1)) in WRONG: return 'closed'
+    if CLOSED.search(n) or (n, round(r[2], 1)) in WRONG or n.lower().startswith('bestpark'): return 'closed'   # BestPark went bankrupt in June 2026 (akaanseutu.fi); parks with a new keeper have a new name by now (tools/listed.json)
     if grouponly(r, g): return 'other'
     if (r[5] if len(r) > 5 else 'osm') != 'ov' or g.get('_osm') or g.get('_reg') or g.get('_list') or (g.get('_web') or {}).get('pr'): return ''   # mapped by a person, on an official register or a tourist board's list, or its own website has a price for a van
     w = host(g.get('website')); camp = bool(CAMPW.search(n) or CAMPW.search(w.split('/')[0]))

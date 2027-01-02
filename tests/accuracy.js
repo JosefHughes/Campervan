@@ -111,12 +111,16 @@ for (const f of fs.readdirSync(path.join(D, 't'))) {
 try { console.log(execFileSync('python3', [path.join(ROOT, 'tools/publish.py'), '--check']).toString().trim()); } catch (e) { fail((e.stdout || e.message).toString().trim()); }
 // A motorhome place with showers and no word on toilets: each needs its own page read (issue #375), for its showers may be those of a swimming pool.
 if (shown.noWord > 70) fail(`${shown.noWord} motorhome places have showers and leave the toilets open (63 on 28 December 2026): read their own pages and note them in tools/listed.json`);
+// The monthly OpenStreetMap merge must keep what was read about the places it brings back: on 2 January 2027 it dropped 1,600 websites' answers and 19,000 views (carry() in tools/merge_osm.py).
+if (!(n.web >= 10500)) fail(`only ${n.web} places to sleep keep what their own website says (10,947 on 2 January 2027): did a merge drop _web?`);
 if (!(shown.SE >= 290)) fail(`only ${shown.SE} Swedish rest areas are published (294 on 28 December 2026, 0 before Trafikverket's list): is tools/trafikverket.json over a year old? Read the list again, then python3 tools/trafikverket.py --drawn`);
 // A second page read by hand (`also` in tools/listed.json: the town's for a place's own entry, the place's own for a town's) is what gets these places published.
 for (const e of book) if (e.also && !(/^https:/.test(e.also[0]) && DATE.test(e.also[1]) && e.also[1] <= TODAY && e.also[0] !== e.page)) fail(`tools/listed.json: ${e.name} needs [another page, the date it was read] as "also"`);
+// VisitDenmark says "Åbent hele året" of most places. Four of the eleven campsites whose own pages were read on 2 January 2027 shut for the winter (Gl. Ålbo, Hedelandets, Hygge Lake, Sønderballe).
+for (const e of book) if (e.type === 'camp' && e.all && !e.also && e.page.includes('visitdenmark.')) fail(`tools/listed.json: ${e.name} is open all year only in VisitDenmark's word: read its own page for the season`);
 const both = book.filter(e => e.also).length; if (shown.also !== both) fail(`${shown.also} of the ${both} places with a second page in tools/listed.json are published with both: is a page over a year old? Read it again, then python3 tools/listed.py and python3 tools/clean_places.py`);
 // Pages read by hand (tools/listed.json) are the second source of these places, the club, the town or the tourist board: 95 Swedish places to sleep got theirs on 28 December 2026.
-if (!(shown.listed >= 1085)) fail(`only ${shown.listed} published places have a page read by hand (1,103 on 2 January 2027): are the pages in tools/listed.json over a year old? Read them again, then python3 tools/listed.py and python3 tools/clean_places.py`);
+if (!(shown.listed >= 1200)) fail(`only ${shown.listed} published places have a page read by hand (1,222 on 2 January 2027): are the pages in tools/listed.json over a year old? Read them again, then python3 tools/listed.py and python3 tools/clean_places.py`);
 // Sweden's own tourist boards vouch for its campsites and motorhome places (tools/visitsweden.py): without them 110 of these go into hiding.
 if (!(shown.vs >= 700)) fail(`only ${shown.vs} published places have their town's or tourist board's word (730 on 28 December 2026, 371 before the national tourism database): is tools/visitsweden.json over a year old? Read the database again, then python3 tools/visitsweden.py and python3 tools/clean_places.py`);
 // The register of what stands in Sweden's nature reserves (tools/nature.py): without it over 400 toilets and viewpoints go into hiding.
