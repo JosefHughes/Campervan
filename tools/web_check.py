@@ -18,13 +18,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from season import season, names_it, fold, GENERIC
 from onsite import price, facilities
 from phones import phone
-from stays import stays, over, own, WORD
+from stays import stays, over, own, tents, WORD
 from clean_places import CAMPW, forget
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = 'StillspotBot/1.0 (+https://stillspot.app/legal.html#bot)'
 CAP, PAUSE, CREWS, WORKERS, TIMEOUT, MAXB = 250, 1.0, 4, 40, 12, 1_500_000
-SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter|husbil|promobil|alpacacamping|hinterland|avtokampi|roadsurfer|goedkamp|campingfrance|farmcamps|camping\.info)\.')
+SKIP = re.compile(r'(^|\.)(facebook|instagram|booking|airbnb|tripadvisor|park4night|campercontact|pitchup|acsi|eurocampings|hipcamp|1nitetent|campspace|nomady|google|goo\.gl|youtube|wikipedia|wikidata|linktr|tiktok|x|twitter|husbil|promobil|alpacacamping|hinterland|avtokampi|roadsurfer|goedkamp|campingfrance|farmcamps|camping\.info|bobilplassen|campingferie|le-camping)\.')
 
 # ---------- reading what a page says about dogs ----------
 DOGW = r"(dogs?|pets?|hund(?:ar|e|en|er|ene)?|husdjur|husdyr|haustiere?|chiens?|animaux|hond(?:en)?|huisdier(?:en)?|perros?|mascotas?|cani|cane|animali|koira(?:t)?|lemmik(?:it|ki)|cães|cão|animais)"
@@ -94,10 +94,13 @@ CLAIM = re.compile(r"(own|manage|claim) (this|your) (business|listing|place|camp
 
 def proves(text, name, kind='camp', menu=()):
     """The words that show that the place is there and is what we say, or '': the pages name it and, for a place to sleep, speak of camping, of three more things only a campsite's
-    own site does, and say that a traveller's own van, caravan or tent may stay (tools/stays.py). menu: lines of the site's front page, which on a chain's or town's site speak of its other places."""
+    own site does (two when it names several kinds of guests), and say that a traveller's own van, caravan or tent may stay (tools/stays.py). menu: lines of the site's front page, which on a chain's or town's site speak of its other places."""
     if not name or CLAIM.search(text) or not names_it(text, name): return ''
     if kind == 'view': return name
-    return stays('\n'.join(x for x in text.split('\n') if x.strip() not in menu)) if CAMPW.search(text) and sum(bool(r.search(text)) for r in SIGNS) >= 3 else ''
+    if not CAMPW.search(text): return ''
+    q = stays('\n'.join(x for x in text.split('\n') if x.strip() not in menu))
+    kinds = {w[:5].lower() for w in WORD.findall(q) if own(w)}
+    return q if sum(bool(r.search(text)) for r in SIGNS) >= (2 if len(kinds) > 1 and not tents(q) else 3) else ''   # a small campsite's one page: "plass for telt, bobil og campingvogn" and how to call
 
 
 def unproven(text, name):
@@ -119,11 +122,16 @@ def quote(s):
 
 
 # ---------- fetching ----------
+ON = '/camping '   # read first, as a page called Camping is
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True); self.out, self.links, self.hide, self.href, self.atext = [], [], 0, None, []
     def handle_starttag(self, tag, a):
         if tag in ('script', 'style', 'noscript', 'template', 'svg'): self.hide += 1
+        # What a page made by script, in frames or that only sends you on does say: its description, and where it goes.
+        if tag == 'meta' and (dict(a).get('name') or '').lower() == 'description': self.out.append('\n' + (dict(a).get('content') or '') + '\n')
+        if tag == 'meta' and (dict(a).get('http-equiv') or '').lower() == 'refresh' and (m := re.search(r"url\s*=\s*['\"]?([^'\"]+)", dict(a).get('content') or '', re.I)): self.links.append((m[1], ON))
+        if tag == 'frame': self.links.append((dict(a).get('src'), ON))
         if tag == 'a': self.href = dict(a).get('href'); self.atext = []
         if tag in ('p', 'div', 'li', 'br', 'tr', 'h1', 'h2', 'h3', 'h4', 'section'): self.out.append('\n')
         if tag in ('td', 'th'): self.out.append('\t')  # cells of one row stay on one line: tools/stay.py reads price tables
@@ -155,6 +163,7 @@ def get(url, tries=2):
         cs = r.headers.get_content_charset() or (re.search(rb'charset=["\']?([\w-]+)', b[:3000]) or [None, b'utf-8'])[1].decode()
         try: t = b.decode(cs, 'replace')
         except LookupError: t = b.decode('utf-8', 'replace')
+        if '\ufffd' in t and not re.search('[\x80-\ufffc]', t): t = b.decode('cp1252', 'replace')   # an old page that says it is UTF-8
         if WALL.search(t[:3000]): raise OSError('asks for a person')  # not the site's own words: unread, so what we knew stays
         return t, r.geturl()
 
@@ -213,6 +222,15 @@ def pages(links, final, kinds=KINDS):
         k = next((i for i, r in enumerate(kinds) if r.search(urllib.parse.unquote(u.path) + ' ' + txt)), None)
         if k is not None: seen.add(v.rstrip('/')); by[k].append(v)
     return [v for n in range(MOST) for vs in by for v in vs[n:n + 1]]
+
+
+def onward(page, text, final):
+    """Where a front page with hardly a word on it sends its visitors on the same site ("Videresender til norsk versjon..."), or ''."""
+    same = lambda v: urllib.parse.urlsplit(v).netloc.lower().removeprefix('www.') == urllib.parse.urlsplit(final).netloc.lower().removeprefix('www.') and v.split('#')[0].rstrip('/') != final.rstrip('/')
+    if len(text.split()) >= 40: return ''
+    try: ls = [(urllib.parse.urljoin(final, h.strip()), t) for h, t in page.links if h and not re.match(r'\s*(mailto|tel|javascript):', h, re.I)]
+    except ValueError: return ''
+    ls = [(v, t) for v, t in ls if same(v)]; return next((v for v, t in ls if t == ON), ls[0][0] if 0 < len(ls) <= 3 else '').split('#')[0]
 
 
 def below(urls, final):
@@ -278,7 +296,11 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
             time.sleep(PAUSE); down = 0
         except urllib.error.HTTPError as e: out[u] = {'gone': 1} if moved and e.code in (404, 410) else None; down = 0; WHY[e.code] += not out[u]; continue
         except Exception as e: out[u] = None; down += 1; WHY[f'{type(e).__name__} {e}'[:70]] += 1; continue
-        pg = Page(); pg.feed(body); texts = [''.join(pg.out)]; links = [[h for h, _ in pg.links]]
+        pg = Page(); pg.feed(body); texts = [''.join(pg.out)]
+        if (v := onward(pg, texts[0], final)) and rp.can_fetch(UA, v):
+            try: p2 = Page(); b2, v = get(v); p2.feed(b2); time.sleep(PAUSE); pg, final, texts = p2, v, [texts[0] + '\n' + ''.join(p2.out)]
+            except Exception: pass
+        links = [[h for h, _ in pg.links]]
         if PARKED.search(body[:3000]) or PARKED.search(texts[0][:3000]) or moved and not all(its_site(texts[0], n, urllib.parse.urlsplit(final).netloc) for n in names[u]): out[u] = {'gone': 1}; continue
         for v in pages(pg.links, final)[:MOST - 1] + pages(pg.links, final, [CONTACT])[:1] if deep else below(pages(pg.links, final), final)[:3]:
             if not rp.can_fetch(UA, v) or CONTACT.search(v) and phone([*zip(texts, links)], codes.get(u)): continue
@@ -422,7 +444,12 @@ def selftest():
     got = [ask(u) for u in ('https://a.se/', 'https://a.se/old', 'https://b.se/', 'https://c.se/', 'https://d.se/old', 'https://f.se/', 'https://e.se/')]
     web |= {'https://g.se/': '<p>Rörbäcks Camping<a href="/kontakt">Kontakt</a>', 'https://g.se/kontakt': '<p>Växel <a href="tel:0250-62310">Ring</a>'}
     call = check_host('g.se', ['https://g.se/'], {'https://g.se/': {'Rörbäcks Camping'}}, date(2026, 12, 25), {}, {'https://g.se/': 46})['https://g.se/']
+    web |= {'https://h.no/': '<title>Rørvik Camping</title><meta http-equiv="refresh" content="0; url=/no/index.html"><p>Videresender til norsk versjon', 'https://h.no/no/index.html': '<p>Plass for telt, bobil og campingvogn. Ring +47 75 12 34 56',
+            'https://i.no/': '<title>Bø Camping</title><meta name="description" content="Bø Camping: hytter og plass for telt, bobil og campingvogn, post@i.no"><script>x</script>'}
+    sent = check_host('h.no', ['https://h.no/'], {'https://h.no/': {'Rorvik Camping'}}, date(2026, 12, 25))['https://h.no/']
+    told = check_host('i.no', ['https://i.no/'], {'https://i.no/': {'Bø Camping'}}, date(2026, 12, 25))['https://i.no/']
     get, nameless, robots, PAUSE = real
+    assert sent.get('is') and told.get('is'), (sent, told)
     assert call == {'tel': '+46 25062310'}, call
     assert got == [{}, {'site': 'https://a.se/'}, {'gone': 1}, {'gone': 1}, {'gone': 1}, {'gone': 1}, None], got
     print('web_check selftest ok', len(cases))

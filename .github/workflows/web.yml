@@ -16,7 +16,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: osm
+  group: osm${{ github.ref_name != 'main' && format('-{0}', github.ref_name) || '' }}  # a trial on a branch does not wait for the jobs that write main's map
 jobs:
   check:
     runs-on: ubuntu-latest
