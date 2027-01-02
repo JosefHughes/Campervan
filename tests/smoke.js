@@ -636,10 +636,15 @@ console.log('Asked to move at night');
 console.log('The northern lights, one line on a place\'s page');
 {
   const { ctx, page } = await open(browser, PHONES['iPhone SE']);
+  // North of the Arctic Circle the sun does not rise in midwinter and does not set at midsummer; a clear day is then no cloud, and a grey one no sun.
+  const sun = await page.evaluate(async () => { await weather(59, 18); const D = StillWx.daily, one = async (day, lat, lon, cloud) => { const n = x => [x, x, x], [a, b] = StillWx.riseSet(day, lat, lon);
+    StillWx.daily = async () => [{ time: n(day), sunrise: n(a), sunset: n(b), cloud: n(cloud), sunshine_duration: n(0), precipitation_sum: n(0), temperature_2m_min: n(1), temperature_2m_max: n(2), wind_speed_10m_max: n(1) }]; const w = await weather(lat, lon); return [/No sunrise[^<]*|Dark all day|The sun is up all night|Sun [^<]*/.exec(w)?.[0].replace(/\d\d:\d\d/g, '#'), /#a6bcbb/.test(w)].join(); };
+    const out = [await one('2027-01-02', 68.4, 18.7, 5), await one('2027-01-02', 78.2, 15.6, 95), await one('2027-06-21', 68.41, 18.7, 95), await one('2027-01-02', 59.3, 18.1, 50)]; StillWx.daily = D; return out.join(' | '); });
+  check(sun === 'No sunrise, light #–#,false | Dark all day,true | The sun is up all night,true | Sun #–#,true', 'the weather says it when the sun does not rise or set: ' + sun);
   // At dawn it speaks of the night to come, not of the hour of dark left before sunrise; clouds, a weak forecast or the south say nothing.
-  const said = await page.evaluate(async () => { await need('tonight'); const h0 = Math.floor(Date.now() / 36e5) * 36e5, all = f => Array.from({ length: 30 }, (_, i) => f(i)), H = StillWx.hourly, out = [];
-    for (const [lat, kp, c] of [[68, 3, 10], [59.3, 5, 10], [59.3, 3, 10], [68, 3, 95], [37, 9, 10]]) { kpP = Promise.resolve(all(i => ({ t: h0 + (i - 2) * 108e5, kp }))); StillWx.hourly = async () => ({ time: all(i => new Date(h0 + i * 36e5).toISOString().slice(0, 13) + ':00'), cloud_cover: all(() => c), is_day: all(i => +(i >= 1 && i < 10)) }); out.push((await sky(lat, 18)).replace(/<[^>]+>/g, '')); }
-    StillWx.hourly = H; return out; });
+  const said = await page.evaluate(async () => { await need('tonight'); const h0 = Math.floor(Date.now() / 36e5) * 36e5, all = f => Array.from({ length: 30 }, (_, i) => f(i)), H = StillWx.hourly, E = StillWx.sunEl, out = []; StillWx.sunEl = t => t >= h0 + 36e5 && t < h0 + 36e6 ? 5 : -20;
+    for (const [lat, kp, c] of [[68, 3, 10], [59.3, 5, 10], [59.3, 3, 10], [68, 3, 95], [37, 9, 10]]) { kpP = Promise.resolve(all(i => ({ t: h0 + (i - 2) * 108e5, kp }))); StillWx.hourly = async () => ({ time: all(i => new Date(h0 + i * 36e5).toISOString().slice(0, 13) + ':00'), cloud_cover: all(() => c)}); out.push((await sky(lat, 18)).replace(/<[^>]+>/g, '')); }
+    StillWx.hourly = H; StillWx.sunEl = E; return out; });
   check(/^Aurora likely overhead/.test(said[0]) && /likely|possible/.test(said[1]) && said.slice(2).every(x => !x) && !page.errors.length, 'shown only when they may show under a clear sky ' + JSON.stringify(said) + page.errors.join(' '));
   await ctx.close();
 }

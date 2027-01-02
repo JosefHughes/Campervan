@@ -3,9 +3,7 @@ const ONLINE_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 async function pickStyle() {
   try { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000); const r = await fetch(ONLINE_STYLE, {signal: ac.signal}); clearTimeout(tm); if (r.ok) { const s = await r.json(); if (s && s.layers) return calm(s); } } catch (e) {}
   await countriesReady.catch(() => {}); // the offline map is drawn from the country outlines
-  const span = r => { let a = 999, b = -999; for (const [x] of r) { a = Math.min(a, x); b = Math.max(b, x); } return b - a; };
-  const clean = countryFeats.map(f => { const g = f.geometry; if (g.type !== 'MultiPolygon') return f; return {...f, geometry: {type: 'MultiPolygon', coordinates: g.coordinates.filter(p => span(p[0]) < 180 && !p[0].some(([x]) => x < -168 && f.properties.name === 'Russia'))}}; });
-  return {version: 8, sources: {land: {type: 'geojson', data: {type: 'FeatureCollection', features: clean}}},
+  return {version: 8, sources: {land: {type: 'geojson', data: {type: 'FeatureCollection', features: countryFeats}}},
     layers: [{id: 'bg', type: 'background', paint: {'background-color': '#a9cfdc'}}, {id: 'land', type: 'fill', source: 'land', paint: {'fill-color': '#efe9dc'}}, {id: 'borders', type: 'line', source: 'land', paint: {'line-color': '#b9ab8f', 'line-width': .8}}]};
 }
 // The base map is the stage, our places are the show: shops and cafés go, colours turn soft and warm so every pin reads at a glance.

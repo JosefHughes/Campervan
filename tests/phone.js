@@ -4,7 +4,7 @@ const days = n => Array.from({ length: n }, (_, i) => new Date(Date.now() + i * 
 function meteo(u) {
   const q = new URL(u).searchParams, lats = (q.get('latitude') || '0').split(','), n = +(q.get('forecast_days') || 3);
   const one = (lat, i) => q.get('hourly')
-    ? { hourly: { time: Array.from({ length: 48 }, (_, h) => new Date(Date.now() + h * 36e5).toISOString().slice(0, 13) + ':00'), cloud_cover: Array(48).fill(20), is_day: Array.from({ length: 48 }, (_, h) => +(h % 24 > 7 && h % 24 < 16)) } }
+    ? { hourly: { time: Array.from({ length: 48 }, (_, h) => new Date(Date.now() + h * 36e5).toISOString().slice(0, 13) + ':00'), cloud_cover: Array(48).fill(20) } }
     : { daily: { time: days(n), temperature_2m_min: Array(n).fill(-2), temperature_2m_max: Array(n).fill(6), precipitation_sum: Array(n).fill(0.4), wind_speed_10m_max: Array(n).fill(6), wind_gusts_10m_max: Array(n).fill(11), sunrise: days(n).map(d => d + 'T08:30'), sunset: days(n).map(d => d + 'T15:10'), sunshine_duration: Array.from({ length: n }, (_, d) => 3600 * ((i * 7 + d * 3) % 9)) } };
   return lats.length > 1 ? lats.map(one) : one(lats[0], 0);
 }

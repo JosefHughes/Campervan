@@ -198,5 +198,10 @@ const card = [`Published, verified: ${Object.entries(shown).sort((a, b) => b[1] 
 card.push(`Places to sleep with a photo of the place itself, looked at by hand: ${Object.keys(JSON.parse(fs.readFileSync(path.join(D, 'photos.json')))).filter(id => keys.has(id)).length}`);
 console.log(card.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Accuracy\n' + card.map(l => '- ' + l).join('\n') + '\n');
+// The country decides which overnight rules a place shows: every sight and every shown sleep place has one, and those the simple outlines get wrong (tools/borders.py) are right.
+const {countryAt} = require('../tools/country.js');
+for (const L of LMS) if (!countryAt(L.lat, L.lon)) fail(`sight ${L.id} has no country`);
+for (const f of fs.readdirSync(path.join(D, 't'))) for (const [t, lon, lat, name] of JSON.parse(fs.readFileSync(path.join(D, 't', f)))) if (C.TYPES[t].group === 'sleep' && !countryAt(lat, lon)) fail(`${name || t} at ${lat},${lon} has no country: python3 tools/borders.py`);
+for (const [id, cc] of Object.entries({sandhamn: 'Sweden', henningsvaer: 'Norway', nagu: 'Finland', grenen: 'Denmark', landsend: 'United Kingdom', slea: 'Ireland', hrensko: 'Czechia', vianden: 'Luxembourg', morskieoko: 'Poland', kastelholm: 'Åland'})) if (countryAt(C.LM[id].lat, C.LM[id].lon) !== cc) fail(`${id} is in ${cc}, not ${countryAt(C.LM[id].lat, C.LM[id].lon) || 'nowhere'}`);
 if (errs.length) { console.error(`\n${errs.length} accuracy problems:\n` + errs.slice(0, 40).join('\n')); process.exit(1); }
 console.log('accuracy: all checks pass');

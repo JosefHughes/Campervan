@@ -2,7 +2,6 @@
 // so travellers searching "overnight parking <place>" land on Stillspot.
 // Runs in the Pages deploy (node tools/spot_pages.js _site https://host/path/). Output is never committed.
 const fs = require('fs'), path = require('path');
-const topojson = require('../vendor/topojson-client.min.js');
 const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(ROOT, '_site'), BASE = (process.argv[3] || 'https://stillspot.app/').replace(/\/?$/, '/');
 const LABEL = {camp: 'Campsite', mh: 'Motorhome parking'};
 const YES = new Set(['yes', 'designated', 'customers', 'public']);
@@ -53,21 +52,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const slug = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'spot';
 const hav = (a, b) => { const R = 6371, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dn = (b.lon - a.lon) * r; const x = Math.sin(dl / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 
-// Countries, with polygons that wrap the antimeridian removed.
-const topo = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/countries.json')));
-const bboxOf = c => { let a = 180, b = 90, x = -180, d = -90; const w = v => { if (typeof v[0] === 'number') { a = Math.min(a, v[0]); x = Math.max(x, v[0]); b = Math.min(b, v[1]); d = Math.max(d, v[1]); } else v.forEach(w); }; w(c); return [a, b, x, d]; };
-const feats = topojson.feature(topo, topo.objects.countries).features.filter(f => f.geometry).map(f => {
-  const polys = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).filter(p => { const b = bboxOf(p); return b[2] - b[0] < 180; });
-  return {name: f.properties.name, polys: polys.map(p => ({p, b: bboxOf(p)}))};
-});
+const {countryAt} = require('./country.js');
 const inRing = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-const countryAt = (lat, lon) => {
-  for (const [dy, dx] of [[0, 0], [.05, 0], [-.05, 0], [0, .05], [0, -.05], [.15, .15], [-.15, -.15], [.15, -.15], [-.15, .15], [.3, 0], [-.3, 0], [0, .3], [0, -.3]]) {
-    const x = lon + dx, y = lat + dy;
-    for (const f of feats) for (const {p, b} of f.polys) if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && inRing(p[0], x, y) && !p.slice(1).some(h => inRing(h, x, y))) return f.name;
-  }
-  return '';
-};
 
 // Traveller reports (merged by the community workflow) and the overnight rules from the app.
 const comm = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data/community.json'))); } catch (e) { return {}; } })();
