@@ -225,7 +225,7 @@ function stayMore(p, tw) {
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.
 let TWTR = {}; if (window.StillLang?.lang !== 'en') fetch(`data/towns.${StillLang.lang}.json`).then(r => r.json()).then(o => { TWTR = o; for (const e of document.querySelectorAll('[data-tw]')) if (o[e.textContent]) { e.textContent = o[e.textContent]; e.removeAttribute('lang'); } }).catch(() => {});
 // Which independent sources agree a van can sleep here; three, one of them a traveller who stayed, make a top spot.
-const XSRC = {map: 'OpenStreetMap', site: 'its own website', town: 'the town or tourist board', reg: 'the official register', road: 'the road authority', person: 'someone who was there', traveller: 'a traveller who stayed', you: 'you', register: 'the official register', website: 'its own website', osm: 'an OpenStreetMap survey'};
+const XSRC = {map: 'OpenStreetMap', site: 'its own website', town: 'the town or tourist board', club: 'a camping association', reg: 'the official register', road: 'the road authority', person: 'someone who was there', traveller: 'a traveller who stayed', you: 'you', register: 'the official register', website: 'its own website', osm: 'an OpenStreetMap survey'};
 function crossLine(p) {
   const s = crossOf(p); if (s.length < 2 || !s.some(x => x === 'traveller' || x === 'you')) return ''; // without a traveller the first line already names them
   const n = s.filter(x => x === 'traveller').length, list = [...new Set(s)].map(x => x === 'traveller' && n > 1 ? n + ' travellers who stayed' : XSRC[x]);
