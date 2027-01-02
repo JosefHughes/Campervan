@@ -567,7 +567,7 @@ function onboarding(edit) {
     : `<button class="btn wide" id="oTrip">Plan a trip from here</button>
     <button class="btn alt wide" id="oNear">${ICON.pin}Find sleep spots near me</button>
     <button class="btn ghost wide" id="oGo">Just browse the map</button>
-    <p class="small muted">Free, no sign-up. Your name, van and trips stay on this phone until you share a check. <a href="legal.html" target="_blank">Privacy and terms</a></p><p class="small muted" translate="no" style="margin:6px 0 0">Reine, Lofoten © <a class="tap" href="https://commons.wikimedia.org/wiki/File:Moskenes_Reinebringen_lub_2025-07-21_img09_Aussicht.jpg" target="_blank" rel="noopener">Lukas Beck, CC BY 4.0</a></p>`}`);
+    <p class="small muted">Free, no sign-up. Your name, van and trips stay on this phone until you share a check. <a href="legal.html" target="_blank">Privacy, terms and credits</a></p>`}`);
   const take = () => { S.profile = {name: $('oName')?.value.trim() || p.name || 'Traveller', van: $('oVan')?.value.trim() || p.van || 'The Van', created: S.profile?.created || today()}; };
   $('oGo').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); };
   if ($('oNear')) $('oNear').onclick = () => { take(); save(); closeModal(); refresh(); renderAll(); locate(m => { flyTo(m.lon, m.lat, 11); openTonight(); }, () => openTonight()); };

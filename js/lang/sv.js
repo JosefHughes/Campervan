@@ -51,8 +51,6 @@ StillI18n({
     'Signal: good': "Täckning: bra",
     
     'Photo of this place': "Foto av platsen",
-    'Photo near this spot': "Foto nära platsen",
-    'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Foton tagna i närheten, från Wikimedia Commons. De visar kanske inte själva platsen.",
     'Map info updated today': 'Kartinfo uppdaterad i dag',
     'Map info updated yesterday': 'Kartinfo uppdaterad i går',
     'Map info updated # days ago': 'Kartinfo uppdaterad för # dagar sedan',
@@ -520,7 +518,6 @@ StillI18n({
     "Beautiful places near here": "Vackra platser i närheten",
     "Worth a longer drive": "Värt en längre körning",
     "No night confirmed here lately. Read the signs.": "Ingen natt bekräftad här på sistone. Läs skyltarna.",
-    "Photos from Wikimedia Commons": "Foton från Wikimedia Commons",
     "More on the map": "Mer på kartan",
     "More: sun, help, add a spot": "Mer: sol, hjälp, lägg till plats",
     "Top spot": "Toppplats",

@@ -77,15 +77,11 @@ for (const [name, device] of Object.entries(PHONES)) {
   await page.locator('#tfil [data-f=view]').click(); await page.waitForTimeout(300);
   // MET Norway forecasts arrive trimmed from our Worker (/api/wx); fake one so weather and sky render offline.
   await ctx.route(/\/api\/wx\?/, r => { const t0 = Math.floor(Date.now() / 36e5) * 36e5, o = { t0, t: [], T: [], c: [], w: [], g: [], p: [] }; for (let h = 0; h < 72; h++) { o.t.push(h); o.T.push(-2); o.c.push(30); o.w.push(5); o.g.push(9); o.p.push(0.2); } r.fulfill({ contentType: 'application/json', body: JSON.stringify(o) }); });
-  await ctx.route(/thumb\.wikimedia\.org/, r => r.fulfill({ path: 'icons/og.jpg', contentType: 'image/jpeg' })); // Commons now serves thumbnails from this host: CSP must allow it
-  await ctx.route(/commons\.wikimedia\.org/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ query: { pages: { 1: { imageinfo: [{ mime: 'image/jpeg', thumburl: 'https://thumb.wikimedia.org/t/og.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:X.jpg', extmetadata: { Artist: { value: '<a href="#">Jane Doe</a>' }, LicenseShortName: { value: 'CC BY-SA 4.0' } } }] } } } }) }));
   await page.locator('#sheet .list [data-k]:not(:has(img))').first().click(); // one without its own photo
   await page.waitForTimeout(800);
   await settled(page);
   check(await page.locator('#sheet a', { hasText: 'Navigate' }).evaluate(a => a.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'spot page shows Navigate without scrolling');
   check(await page.locator('#wx').isVisible() && /Tonight/.test(await page.locator('#wx').innerText()), 'MET Norway forecast shows on the spot page');
-  await page.locator('#wph').scrollIntoViewIfNeeded(); // the photo loads when it comes into view
-  check(await page.locator('#wph img').count() === 1 && await page.locator('#wph img').evaluate(i => i.decode().then(() => i.naturalWidth > 0, () => false)) && /Jane Doe · CC BY-SA 4\.0/.test(await page.locator('#wph').innerText()), 'nearby Wikimedia photo shows with author and licence');
   check(await page.locator('#viewBox svg polygon').count() === 1 && /Wake-up view/.test(await page.locator('#viewBox').innerText()), 'spot page draws the skyline of the wake-up view');
   // Sunset over the sea only where the water is open: with hills of 5° all round it is a sea view (a fjord such as Geiranger).
   const vw = await page.evaluate(() => ['I', 'S'].map(c => viewOf({lat: 59, lon: 11, g: {_view: {s: 60, h: c.repeat(36), w: '______', o: 360, p: 10}}}).head).join('|'));

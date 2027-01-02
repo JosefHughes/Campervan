@@ -51,8 +51,6 @@ StillI18n({
     'Signal: good': "Bereik: goed",
     
     'Photo of this place': "Foto van deze plek",
-    'Photo near this spot': "Foto in de buurt van deze plek",
-    'Photos taken near here, from Wikimedia Commons. They may not show the spot itself.': "Foto’s uit de buurt, van Wikimedia Commons. Ze tonen misschien niet de plek zelf.",
     'Map info updated today': 'Kaartinfo bijgewerkt vandaag',
     'Map info updated yesterday': 'Kaartinfo bijgewerkt gisteren',
     'Map info updated # days ago': 'Kaartinfo bijgewerkt # dagen geleden',
@@ -482,7 +480,6 @@ StillI18n({
     "Beautiful places near here": "Mooie plekken in de buurt",
     "Worth a longer drive": "Een langere rit waard",
     "No night confirmed here lately. Read the signs.": "Hier is onlangs geen nacht bevestigd. Lees de borden.",
-    "Photos from Wikimedia Commons": "Foto's van Wikimedia Commons",
     "More on the map": "Meer op de kaart",
     "More: sun, help, add a spot": "Meer: zon, hulp, plek toevoegen",
     "Top spot": "Topplek",
