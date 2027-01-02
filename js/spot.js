@@ -211,11 +211,16 @@ const ruleFor = p => { const tw = townAt(p); return p.t === 'camp' && tw?.[4] !=
 const ruleShut = (p, tw) => { if (!tw?.[8]) return false; const a = nightSay(p)[0]; return a === OVN.van[0] || tw[4] === 'cap' && (a === OVN.yes[0] || a === OVN.rule[0]) && !/rest areas/i.test(tw[5]); };
 // The rule in words with its source, here and on a sight's page (js/play.js).
 const ruleLine = tw => tw ? `<p class="small" style="margin:10px 0 0"><b>Local rule, <span translate="no">${esc(tw[0])}</span>:</b> <span data-tw${TWTR[tw[5]] ? '' : ' lang="en"'}>${esc(TWTR[tw[5]] || tw[5])}</span> <a class="tap" href="${esc(tw[6])}" target="_blank" rel="noopener">Source</a> <span class="muted">· ${monTxt(tw[7])}</span></p>` : '';
+// A rest area in two parts, most often one on each side of the road: the same name but for its side or number, at most 1.2 km apart.
+const SIDES = /^(rastplats|rasteplass|norra|södra|östra|västra|norr|söder|öst|väst|nord|syd|sør|øst|vest|[nsöv]|[12]|ii?)$/, bare = p => (p.n || '').toLowerCase().split(/[\s,]+/).filter(w => !SIDES.test(w)).join(' ');
+const isTwin = (p, q) => p !== q && p.t === 'rest' && q.t === 'rest' && hav(p, q) < 1.2 && !!bare(p) && bare(p) === bare(q);
+const twinOf = p => p.t === 'rest' ? [...POI.values()].find(q => isTwin(p, q)) : undefined;
 // Below Navigate: who agrees, the local rule (tw), dogs and noise.
 function stayMore(p, tw) {
   const [dg, ds, dq] = dogInfo(p), nz = noiseRow(p), wc = wcRow(p), lv = p.g?._live;
+  const tn = twinOf(p);
   return `${lv?.q && !lv.gone && !openRow(p) ? `<p class="small" style="margin:10px 0 0" translate="no">"${esc(lv.q)}"</p>` : ''}${crossLine(p)}${ruleLine(tw)}
-    <ul class="stay">${wc ? answer(...wc) : ''}${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>`;
+    <ul class="stay">${tn ? answer('Two rest areas here', 'var(--ink)', ['Beside a motorway you usually reach only the one on your side of the road.'], '', `<span>${kmTxt(hav(p, tn))} away</span> · <button class="link" id="pTwin">Open the other one</button>`) : ''}${wc ? answer(...wc) : ''}${nz ? answer(...nz) : ''}${answer(dg ? DOG[dg][0] : 'Dogs: not known yet', dg ? DOG[dg][1] : 'var(--mute)', ds, dq)}</ul>`;
 }
 // Town rules in the traveller's language come with this screen (data/towns.<lang>.json), not with the first one.
 let TWTR = {}; if (window.StillLang?.lang !== 'en') fetch(`data/towns.${StillLang.lang}.json`).then(r => r.json()).then(o => { TWTR = o; for (const e of document.querySelectorAll('[data-tw]')) if (o[e.textContent]) { e.textContent = o[e.textContent]; e.removeAttribute('lang'); } }).catch(() => {});
@@ -323,6 +328,7 @@ function openPoi(k) {
   if ($('pSight')) $('pSight').onclick = () => { flyTo(sn.lon, sn.lat, 9); drill(k); openLandmark(sn.id); };
   $('pTrip').onclick = () => tripTo(sheet.querySelector('h2').textContent, p, k);
   $('pShare').onclick = async () => { const ov = overnightOf(p), txt = `${p.n || T.label}${ov === 'yes' ? ': overnight OK' : ov === 'day' ? ': day parking only' : ''} (${tierOf(p)[0] === 'verified' ? 'verified ' : ''}on Stillspot)\n${spotLink(p)}\nGoogle Maps: https://www.google.com/maps?q=${p.lat},${p.lon}`; try { if (navigator.share) await navigator.share({text: txt}); else { await navigator.clipboard.writeText(txt); toast('Location copied'); } } catch (e) { toast(esc(txt)); } };
+  if ($('pTwin')) $('pTwin').onclick = () => { const q = twinOf(p); drill(k); flyTo(q.lon, q.lat, 13); openPoi(q.k); };
   if ($('pCop')) $('pCop').onclick = () => { drill(k); officerSheet(cc, p); };
   if ($('pMove')) $('pMove').onclick = () => { drill(k); openMove(k); };
   if ($('pOwn')) $('pOwn').onclick = () => { drill(k); ownerForm(p); };

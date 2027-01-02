@@ -405,6 +405,7 @@ StillI18n({
     "Official register and its own website agree,": "Amtliches Register und eigene Website stimmen überein,",
     "Its website no longer works. Check that the place is still open before you drive there.": "Die Website funktioniert nicht mehr. Prüf, ob es den Platz noch gibt, bevor du hinfährst.",
     "Opening dates: not known yet": "Saison: noch nicht bekannt", "We looked and found no opening dates.": "Wir haben gesucht, aber keine Saisondaten gefunden.",
+    "Show # more": "# weitere anzeigen", "two here": "zwei hier", "Two rest areas here": "Zwei Rastplätze hier", "Beside a motorway you usually reach only the one on your side of the road.": "An einer Autobahn erreichst du meist nur den auf deiner Straßenseite.", "Open the other one": "Den anderen öffnen",
     "winter opening not known": "Winteröffnung nicht bekannt", "Winter opening: not known yet": "Im Winter geöffnet: noch nicht bekannt", "Many campsites close for winter. Ask before you drive there.": "Viele Campingplätze schließen im Winter. Frag nach, bevor du hinfährst.", "may be closed in winter": "im Winter evtl. geschlossen", "It may be closed for winter. Ask before you drive there.": "Der Platz ist im Winter vielleicht geschlossen. Frag nach, bevor du hinfährst.",
     "Is something wrong? Verify it.": "Stimmt etwas nicht? Prüfe es.",
     "Listed by": "Gelistet von",
