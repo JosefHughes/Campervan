@@ -269,7 +269,7 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 .way span{flex:1}.way small{display:block;font-size:13px;color:var(--mute)}.way b{font-weight:600;overflow-wrap:anywhere}
 .way>button>svg{width:18px;height:18px;transform:rotate(180deg);color:var(--mute)}.way div button{width:44px;height:44px;display:grid;place-items:center;color:var(--mute);margin-right:-8px}.way div svg{width:18px;height:18px}
 .step{display:flex;align-items:center;gap:8px;margin-top:12px;padding-left:2px}.step span{flex:1;font-weight:600}.step input{width:72px;padding:8px 4px;text-align:center;font:600 18px var(--fh);appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{display:none}
-.step input[type=date]{width:160px}.step+#rmore{margin-top:4px}label.step{font-size:16px;color:var(--ink)}#rprep{margin-top:14px}#rprep~.row{margin-top:18px}.chap small+h3+small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.step input[type=date]{width:160px}.step+#rmore{margin-top:4px}label.step{font-size:16px;color:var(--ink)}#rprep{margin-top:14px}#rprep~.row{margin-top:18px}
 .step button{width:46px;height:46px;border-radius:50%;background:var(--panel2);font-size:22px;line-height:1}.step button:disabled{opacity:.4}
 #rmore+.btn{margin-top:16px}#rvan{margin-top:18px}.keep .edit{position:static;flex:none;background:var(--panel2)}
 .way .more span{color:var(--gold);font-weight:600}.way .more i{border:0;background:linear-gradient(var(--gold),var(--gold)) center/12px 2px no-repeat,linear-gradient(var(--gold),var(--gold)) center/2px 12px no-repeat}
