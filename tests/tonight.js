@@ -62,12 +62,13 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // Places can be compared (issue #314): every row says whether a van may stay in the words of the place's own page, or that it is shut (issue #321), and shows, in one order, all that the place's own page says is there, its price where the page has one,
   // no name is cut, and what could spoil the night is never left out for lack of room. The best bet says the signs in words.
   const rows = await page.evaluate(async () => {
-    const o = { rows: 0, signs: 0, miss: [], may: [], cut: [], order: [], fee: [], quiet: [], road: [] }, ORDER = ['Toilets', 'Power', 'Water', 'Showers', 'Dump'], box = document.createElement('div');
+    const o = { rows: 0, signs: 0, miss: [], none: [], may: [], cut: [], order: [], fee: [], quiet: [], road: [] }, ORDER = ['No toilets', 'Toilets closed for winter', 'Toilets', 'Power', 'Water', 'Showers', 'Dump'], box = document.createElement('div');
     for (const m of [0, 6]) for (const [lat, lon] of [[63.1482, 12.9643], [58.39, 13.85], [55.1454, 8.4936], [62.1, 7.2]]) {
       Date.prototype.getMonth = () => m; await openTonight({ lat, lon });
       for (const b of document.querySelectorAll('#pick .pk, #sheet .list .night')) {
         const p = getPoi(b.dataset.k), says = [...b.querySelectorAll('.kit > span')].map(x => x.textContent), name = b.querySelector('b'), who = p.n || p.k, [f, , a] = feeInfo(p); o.rows++; o.signs += says.length;
         box.innerHTML = basics(p); for (const x of box.querySelectorAll('.yes')) if (!says.includes(x.textContent.trim())) o.miss.push(who + ' ' + x.textContent);
+        if (/^Toilets/.test(box.querySelector('.no')?.textContent.trim()) !== says.some(x => /^No toilets$|closed/.test(x))) o.none.push(who); // issue #420: no toilets is said, not left out
         const may = [...b.querySelectorAll('.may')].at(-1)?.textContent; if (closedNow(p) ? !/closed now/.test(may) : may !== nightSay(p)[0]) o.may.push(who);
         if (name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 3) o.cut.push(who);
         if (says.join() !== ORDER.filter(x => says.includes(x)).join()) o.order.push(who);
@@ -78,9 +79,11 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     }
     // Trips and "Asked to move?" use the same row: a campsite nobody says is open in winter warns in the month you sleep there.
     o.winter = [0, 6].map(mon => /may be closed in winter/.test(nightItem({ k: 'x', t: 'camp', n: 'X', lat: 62, lon: 15, g: {} }, '', { mon }))).join();
-    Date.prototype.getMonth = () => 0; const w = document.querySelector('#pick .kit span span'); o.words = !w || w.getBoundingClientRect().width > 10; return o;
+    // A trip planned in January says what the toilets are in the month of the night.
+    o.wc = [0, 6].map(mon => /closed for winter/.test(nightItem({ k: 'x', t: 'rest', n: 'X', lat: 62, lon: 15, g: { toilets: 'yes', _trv: { wc: [1001, 430] } } }, '', { mon }))).join();
+    Date.prototype.getMonth = () => 0; await openTonight({ lat: 62.72, lon: 8.77 }); o.inner = hasWc(getPoi(document.querySelector('#pick .pk').dataset.k).g); const w = document.querySelector('#pick .kit span span'); o.words = !w || w.getBoundingClientRect().width > 10; return o;
   });
-  check(rows.rows > 300 && rows.signs > 300 && rows.words && rows.winter === 'true,false' && ['miss', 'may', 'cut', 'order', 'fee', 'quiet', 'road'].every(k => !rows[k].length), `${rows.rows} rows at four places, winter and summer, can be compared: ` + JSON.stringify(rows).slice(0, 400));
+  check(rows.rows > 300 && rows.signs > 300 && rows.words && rows.winter === 'true,false' && rows.wc === 'true,false' && rows.inner && ['miss', 'none', 'may', 'cut', 'order', 'fee', 'quiet', 'road'].every(k => !rows[k].length), `${rows.rows} rows at four places, winter and summer, can be compared: ` + JSON.stringify(rows).slice(0, 400));
   // A photo of the place itself (tools/photos_pick.json) stands on the best bet instead of the sight's, and on its page; a place without one shows none.
   const pics = await page.evaluate(async () => {
     const shown = async sel => { const i = document.querySelector(sel); return i && await i.decode().then(() => i.naturalWidth > 0, () => false); };

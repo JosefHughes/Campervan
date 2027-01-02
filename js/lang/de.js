@@ -335,7 +335,7 @@ StillI18n({
     "step-free": "stufenlos",
     "verified by you": "von dir geprüft",
     "likely closed now": "jetzt wohl geschlossen",
-    "Closed until @": "Geschlossen bis @", "Rest area closed for winter, until @": "Rastplatz im Winter geschlossen, bis @", "Rest area closed for winter": "Rastplatz im Winter geschlossen", "The road authority's register, checked": "Register der Straßenbehörde, geprüft", "Toilets open @ to @": "Toiletten offen von @ bis @", "Toilets open all year": "Toiletten ganzjährig offen", "Toilets closed for winter": "WC im Winter zu", "Road usually closed for winter, until @": "Straße im Winter meist gesperrt, bis @", "road usually closed now": "Straße jetzt meist gesperrt", "Usual dates. They move with the snow.": "Übliche Daten. Sie ändern sich mit dem Schnee.",
+    "Closed until @": "Geschlossen bis @", "Rest area closed for winter, until @": "Rastplatz im Winter geschlossen, bis @", "Rest area closed for winter": "Rastplatz im Winter geschlossen", "The road authority's register, checked": "Register der Straßenbehörde, geprüft", "Toilets open @ to @": "Toiletten offen von @ bis @", "Toilets open all year": "Toiletten ganzjährig offen", "No toilets": "Kein WC", "Toilets closed for winter": "WC im Winter zu", "Road usually closed for winter, until @": "Straße im Winter meist gesperrt, bis @", "road usually closed now": "Straße jetzt meist gesperrt", "Usual dates. They move with the snow.": "Übliche Daten. Sie ändern sich mit dem Schnee.",
     "open all year": "ganzjährig geöffnet",
     "# recent OK": "# aktuelle OK",
     "checked today": "heute geprüft",

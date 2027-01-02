@@ -233,6 +233,7 @@ Stillspot is built in small, shippable steps. Each step should make the app more
 - [x] A planned trip sees its outdoor places by daylight: in winter a stay ends at dusk, and a place reached too late waits for the morning with the night beside it (25 visits in the dark on ten January trips, now none), and a trip has one length, the same on its card and its map
 - [x] A Swedish rest area says so when the road authority and the municipality disagree about nights, instead of "a night is fine" above "camping is banned" (17 places, now none)
 - [x] Every place shows the overnight rules of the country it is in, by the exact borders (97 shown sleep places and 9 sights near a border or on the coast had the wrong country or none, now 0), and in the far north the weather says when the sun does not rise, when it is light and when it is dark enough for northern lights
+- [x] Tonight's list says "No toilets" or "Toilets closed for winter" where we know it (181 of 1,271 rows and 15 first places at 146 Nordic sights said nothing), in the month of the night on a planned trip
 - [ ] Expand to the rest of Europe, country by country (Swedish-level depth: translations, quests)
 - [ ] Stillspot+ subscription: offline country packs, advanced filters, trip planner, exclusive van cosmetics
 - [ ] Partner listings for campsites and farm stays, sponsored quests with tourist boards

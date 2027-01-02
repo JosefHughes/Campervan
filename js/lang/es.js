@@ -607,7 +607,7 @@ StillI18n({
     "step-free": "sin escalones",
     "verified by you": "comprobado por ti",
     "likely closed now": "probablemente cerrado ahora",
-    "Closed until @": "Cerrado hasta @", "Rest area closed for winter, until @": "Área de descanso cerrada en invierno, hasta @", "Rest area closed for winter": "Área de descanso cerrada en invierno", "The road authority's register, checked": "Registro de la autoridad de carreteras, comprobado", "Toilets open @ to @": "Baños abiertos de @ a @", "Toilets open all year": "Baños abiertos todo el año", "Toilets closed for winter": "Baños cerrados en invierno", "Road usually closed for winter, until @": "Carretera normalmente cerrada en invierno, hasta @", "road usually closed now": "carretera normalmente cerrada ahora", "Usual dates. They move with the snow.": "Fechas habituales. Cambian con la nieve.",
+    "Closed until @": "Cerrado hasta @", "Rest area closed for winter, until @": "Área de descanso cerrada en invierno, hasta @", "Rest area closed for winter": "Área de descanso cerrada en invierno", "The road authority's register, checked": "Registro de la autoridad de carreteras, comprobado", "Toilets open @ to @": "Baños abiertos de @ a @", "Toilets open all year": "Baños abiertos todo el año", "No toilets": "Sin baños", "Toilets closed for winter": "Baños cerrados en invierno", "Road usually closed for winter, until @": "Carretera normalmente cerrada en invierno, hasta @", "road usually closed now": "carretera normalmente cerrada ahora", "Usual dates. They move with the snow.": "Fechas habituales. Cambian con la nieve.",
     "open all year": "abierto todo el año",
     "# recent OK": "# OK reciente",
     "checked today": "comprobado hoy",

@@ -96,14 +96,15 @@ function sightNear(p) {
 // Toilets, water, power and emptying: what is there first, then what is not, then what nobody has said yet.
 const BASICS = [['Toilets', 'toilets'], ['Water', 'drinking_water'], ['Power', 'power_supply'], ['Dump', 'sanitary_dump_station']];
 const SHOWER = ['Showers', 'shower'], KITI = {toilets: 'wc', power_supply: 'ev', drinking_water: 'water', sanitary_dump_station: 'dump'}; // the map pins' own glyphs
-// What is known of each at a place: [label, 0 there is / 1 there is none / 2 nobody has said, true while its toilets are shut for winter].
-function kitOf(p, kit = BASICS) {
+// What is known of each at a place (in month m, 0-11, today's without one): [label, 0 there is / 1 there is none / 2 nobody has said, true while its toilets are shut for winter].
+function kitOf(p, kit = BASICS, m) {
   const g = p.g || {}, seen = new Set([...S.reports[p.k] || [], ...recentRs(p).filter(r => !flagged(r.id))].flatMap(r => r.has || []));
-  return kit.map(([l, k]) => { const off = k === 'toilets' && inCut(wcCut(g)), v = off || g[k]; return [l, seen.has(l) || tagSays(v) || k === 'toilets' && hasWc(g) ? 0 : tagSays(v) === 0 || off ? 1 : 2, off, k]; });
+  return kit.map(([l, k]) => { const off = k === 'toilets' && inCut(wcCut(g), m), v = off || g[k]; return [l, seen.has(l) || tagSays(v) || k === 'toilets' && hasWc(g, m) ? 0 : tagSays(v) === 0 || off ? 1 : 2, off, k]; });
 }
 const basics = p => `<ul class="basics">${kitOf(p).sort((a, b) => a[1] - b[1]).map(([l, s, off]) => `<li class="${['yes', 'no', ''][s]}">${mark(['var(--good)', 'var(--bad)', ''][s], ['Yes', 'No', 'Not known yet'][s])}<span>${off && s ? 'Toilets closed for winter' : l}</span></li>`).join('')}</ul>`;
 // The same as signs, always in this order, for comparing places: with words on the best bet, which so explains the signs in the rows below it.
-const kitSigns = p => { const on = kitOf(p, [BASICS[0], BASICS[2], BASICS[1], SHOWER, BASICS[3]]).filter(x => !x[1]); return !on.length ? '' : `<span class="kit">${on.map(([l, , , k]) => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${C.TYPES[KITI[k]]?.icon || 'M4 21V7.5a4 4 0 0 1 8 0V9M7 13a5 4 0 0 1 10 0zM8 17l-.7 3M12 17v3M16 17l.7 3'}"/></svg><span>${l}</span></span>`).join('')}</span>`; };
+// Toilets known to be missing or shut are said in words every time, so a row without the sign means nobody has told us.
+const kitSigns = (p, m) => { const kit = kitOf(p, [BASICS[0], BASICS[2], BASICS[1], SHOWER, BASICS[3]], m), [, wc, off] = kit[0], on = kit.filter(x => !x[1]); return !on.length && wc !== 1 ? '' : `<span class="kit">${wc === 1 ? `<span>${off ? 'Toilets closed for winter' : 'No toilets'}</span>` : ''}${on.map(([l, , , k]) => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${C.TYPES[KITI[k]]?.icon || 'M4 21V7.5a4 4 0 0 1 8 0V9M7 13a5 4 0 0 1 10 0zM8 17l-.7 3M12 17v3M16 17l.7 3'}"/></svg><span>${l}</span></span>`).join('')}</span>`; };
 // What a night costs, in one or two words, or '' where nobody has said.
 const feeTag = p => { const [f, s, a, q, vol] = feeInfo(p); return vol ? '<span>Voluntary fee</span>' : q ? webFee(p.g._web).map(x => `<span>${x}</span>`).join(' ') : f === 'paid' && SITE.has(s[0]) && askFee(p.g) ? `<span>${esc(a[0])}</span>` : f && `<span${f === 'free' ? ' class="free"' : ''}>${f === 'free' ? 'Free' : 'Paid'}</span>`; };
 const SITE = new Set(['Its own website, checked', 'Listed by', 'OpenStreetMap, edited']); // sources whose price is an amount we can compare; a traveller's own answer goes before them
@@ -116,7 +117,7 @@ const noteLine = (p, notes, m, bare) => { const all = [p.n && !bare && `<span>${
 // All of it on a card, below its name. On a small phone the type gives way to the notes, so that Navigate stays on the first screen.
 const ansLine = (p, notes) => { const fee = feeTag(p); return `<span class="ans">${fee && `<span class="fee">${fee}</span>`}${kitSigns(p)}${noteLine(p, notes, undefined, notes && innerHeight < 700)}</span>`; };
 // A place in any list of nights, each answer always at the same spot: its name and how far, may I stay and what it costs, what is there, then notes.
-const nightItem = (p, far, {attr = 'data-k', lead = '', notes = '', shut = '', mon} = {}) => `<li><button class="night" ${attr}="${esc(p.k)}">${picId(p) ? `<i class="ti"><img src="data/photos/${picId(p)}.webp" alt="" loading="lazy" decoding="async"></i>` : typeIcon(p.t)}<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><span class="km">${far}</span><small>${lead && `<span>${lead}</span> · `}${stayLine(p, shut)}</small><span class="fee">${feeTag(p)}</span><span class="has">${kitSigns(p)}${noteLine(p, notes, mon)}</span></button></li>`;
+const nightItem = (p, far, {attr = 'data-k', lead = '', notes = '', shut = '', mon} = {}) => `<li><button class="night" ${attr}="${esc(p.k)}">${picId(p) ? `<i class="ti"><img src="data/photos/${picId(p)}.webp" alt="" loading="lazy" decoding="async"></i>` : typeIcon(p.t)}<b>${isTop(p) ? '<span style="color:var(--gold)">★</span> ' : ''}${nameHtml(p)}</b><span class="km">${far}</span><small>${lead && `<span>${lead}</span> · `}${stayLine(p, shut)}</small><span class="fee">${feeTag(p)}</span><span class="has">${kitSigns(p, mon)}${noteLine(p, notes, mon)}</span></button></li>`;
 // May I stay the night, in the words and colour of the place's own page (nightSay), or shut: what closes it now. Never only how sure we are: "Unchecked" was
 // said both of rest areas where a night is fine and of car parks nobody knows.
 const stayLine = (p, shut) => { const [a, col] = nightSay(p); return shut ? `<span class="may heed">${shut}</span>` : `<span class="may" style="color:${col}">${a}</span>`; };
