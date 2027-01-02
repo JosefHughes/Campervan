@@ -48,7 +48,7 @@ async function advise(w) {
   return onLegs(table, () => {
     if (!area) { let t = []; for (const L of own) t = insertBest(from, t, asStop(L, st), dh, end, w.start) || t; const ds = tripDays(from, t, dh, end, w.start); if (!ds) return null; const more = Math.round(ds.reduce((a, d) => a + d.dh, 0) / dh / 2); return {n: Math.min(MOSTN, Math.max(2, ds.length + more)), road: ds.length, more}; }
     const least = f => Math.min(...sights.map(f).filter(Boolean).map(g => g.h)), way = (least(L => leg(from, L)) + least(L => leg(L, end))) / dh; if (!isFinite(way)) return null;
-    const ds = tripDays(from, buildTour(from, Math.ceil(way) + LONGEST, dh, S.settings.likes || [], mon, null, end, w.lf, {st, keep: own, tiers: sights.some(L => sightTier(L) === 1) ? 1 : 2}), dh, end, w.start), at = ds?.map(d => d.see.some(L => C.LM[L.id] && inArea(area, L))), there = at?.indexOf(true); if (!(there >= 0)) return null;
+    const ds = tripDays(from, buildTour(from, Math.ceil(way) + LONGEST, dh, S.settings.likes || [], mon, null, end, w.lf, {st, keep: own, tiers: sights.some(L => sightTier(L) === 1) ? 1 : 2, rest: false}), dh, end, w.start), at = ds?.map(d => d.see.some(L => C.LM[L.id] && inArea(area, L))), there = at?.indexOf(true); if (!(there >= 0)) return null;
     const back = ds.length - 1 - at.lastIndexOf(true), more = Math.round((there + back) / 4); return {n: Math.min(MOSTN, Math.max(2, ds.length + more)), there, round: ds.length - there - back, back, more};
   });
 }

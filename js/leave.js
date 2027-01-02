@@ -90,7 +90,7 @@ async function paintLeave(st) {
   // Too much wind is said on the day's own line too, folded or not.
   for (const x of all) if (x.gale) of(x.i)?.closest('.day').querySelector('.dt').insertAdjacentHTML('beforeend', `<small class="warn"><span>${MET.gale[0]}</span></small>`);
   // The day's own line of light and hours follows the weather too.
-  for (const x of all) of(x.i)?.closest('.day').querySelector('.light')?.replaceWith(document.createRange().createContextualFragment(lightRow(x.best.day, 'sky' + x.i, L => (st.pick || []).indexOf(L.id) + 1)));
+  for (const x of all) of(x.i)?.parentElement.querySelector('.light')?.replaceWith(document.createRange().createContextualFragment(lightRow(x.best.day)));
 }
 
 // ----- its own screen: the best hour, a slider over all the others, and what each one meets -----

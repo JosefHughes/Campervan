@@ -507,5 +507,7 @@
 "Too few days to get there": "Dias a menos para chegar lá",
 "These days do not reach the area. Give the trip more days.": "Estes dias não chegam até à zona. Dá mais dias à viagem.",
 "Country, region, town or sight": "País, região, cidade ou local",
-"within # km": "a menos de # km"
+"within # km": "a menos de # km",
+"Water, map without signal, road guide": "Água, mapa sem rede, guia da estrada",
+"up to # h driving a day": "até # h de condução por dia"
 }

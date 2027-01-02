@@ -225,7 +225,8 @@ button:active,.btn:active{transform:scale(.97)}
 .cap small.why{font-size:16px;margin:3px 0 2px}p.why{margin:0 0 8px}
 .rmap{display:block;width:100%;height:auto}
 .cover{display:grid;width:100%;margin-top:14px;padding:0;border-radius:22px;overflow:hidden;background:var(--deep);text-align:left;font-weight:400}
-.mapsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:60px;padding:8px 8px 8px 16px;font-size:14px;color:var(--mute)}.mapsum b{font:600 20px var(--fh);color:var(--ink)}.mapsum .btn svg{fill:currentColor}
+.mapsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:60px;padding:8px 8px 8px 16px;font-size:14px;color:var(--mute)}.mapsum b{font:600 20px var(--fh);color:var(--ink)}
+.cover{position:relative}.play{position:absolute;right:14px;bottom:10px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--gold);color:#1a1a1a}.play svg{width:24px;height:24px;fill:currentColor}
 /* A trip's days, one line each; a tap unfolds the day */
 .days{margin-top:10px}.day.fold{margin:0}.day.fold>summary{gap:12px;min-height:84px;padding:12px 0}.day.fold>summary::after{margin:0 4px 0 2px}
 .dp{position:relative;flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:var(--deep);color:var(--mute)}.dp img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.dp svg{width:26px;height:26px}
@@ -236,7 +237,7 @@ button:active,.btn:active{transform:scale(.97)}
 .sheet:has(.plans)>:not(.top,h2,#rout),.sheet:has(#redit[open])>:not(.top,h2,.row){display:none}
 .plans .shot{min-height:260px;background:var(--deep)}.plans p{position:relative;z-index:1;place-self:center;margin:0;padding:0 24px;text-align:center;font:600 20px/1.3 var(--fh)}.plans i{display:block;height:60px;margin-top:18px;border-radius:18px;background:var(--deep);opacity:.7}.plans i+i{opacity:.5}.plans i+i+i{opacity:.3}
 .day{margin-top:26px}.day h3{font-size:22px;margin:0 0 4px}
-.light{margin:10px 0 2px}.light svg{display:block;width:100%;max-width:520px}.light p{margin:4px 0 0}.bit{display:inline-block;margin-right:10px}
+.light p{margin:4px 0 0}.bit{display:inline-block;margin-right:10px}
 /* a screen's answer in one line */
 .pkway{margin:6px 0 0;font:600 26px/1.15 var(--fh);color:var(--gold)}
 .pkl{display:flex;gap:10px;margin:12px 0 0}.pkl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}
@@ -247,7 +248,7 @@ button:active,.btn:active{transform:scale(.97)}
 #redit>summary{list-style:none}#redit[open]{flex-basis:100%;order:1}
 /* Folds: a quiet row that opens where it stands. Used for everything that is not the main answer of a screen. */
 .folds{margin-top:20px}
-.prep{margin:30px 0 10px}.prep~.row{margin-top:14px}#sky:empty{display:none}
+#sky:empty{display:none}
 .fold{border-bottom:1px solid var(--hair)}.fold[open]{padding-bottom:18px}
 .fold>summary,button.fold{display:flex;width:100%;align-items:center;gap:10px;min-height:56px;padding:8px 2px;font-weight:600;text-align:left;list-style:none;cursor:pointer}
 .fold>summary::-webkit-details-marker{display:none}
@@ -268,12 +269,13 @@ button.fold::after{transform:rotate(-45deg)}.fold[open]>summary::after{transform
 .way span{flex:1}.way small{display:block;font-size:13px;color:var(--mute)}.way b{font-weight:600;overflow-wrap:anywhere}
 .way>button>svg{width:18px;height:18px;transform:rotate(180deg);color:var(--mute)}.way div button{width:44px;height:44px;display:grid;place-items:center;color:var(--mute);margin-right:-8px}.way div svg{width:18px;height:18px}
 .step{display:flex;align-items:center;gap:8px;margin-top:12px;padding-left:2px}.step span{flex:1;font-weight:600}.step input{width:72px;padding:8px 4px;text-align:center;font:600 18px var(--fh);appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{display:none}
+.step input[type=date]{width:160px}.step+#rmore{margin-top:4px}label.step{font-size:16px;color:var(--ink)}#rprep{margin-top:14px}#rprep~.row{margin-top:18px}.chap small+h3+small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .step button{width:46px;height:46px;border-radius:50%;background:var(--panel2);font-size:22px;line-height:1}.step button:disabled{opacity:.4}
 #rmore+.btn{margin-top:16px}#rvan{margin-top:18px}.keep .edit{position:static;flex:none;background:var(--panel2)}
 .way .more span{color:var(--gold);font-weight:600}.way .more i{border:0;background:linear-gradient(var(--gold),var(--gold)) center/12px 2px no-repeat,linear-gradient(var(--gold),var(--gold)) center/2px 12px no-repeat}
 .way select{display:block;width:auto;max-width:100%;margin:-4px 0 -6px -10px;padding:0 6px;border:0;background:none;font-size:14px;color:var(--mute)}
-.alts{display:flex;gap:8px;margin:14px -18px 0;padding:2px 18px;overflow-x:auto;scrollbar-width:none}.alts button{flex:1 0 auto;min-width:108px;padding:10px 12px;border-radius:18px;background:var(--deep);box-shadow:0 0 0 1px var(--hair) inset;text-align:left}.alts b{display:block;white-space:nowrap;font-weight:600;font-size:15px;line-height:1.25}.alts small span{display:block}.alts small{display:block;margin-top:2px;font-size:13px;color:var(--mute)}.alts .on{box-shadow:0 0 0 2px var(--gold) inset}
-.land{display:flex;align-items:baseline;gap:10px;margin:22px 0 0;padding-bottom:4px;font:600 17px var(--fh);color:var(--gold)}.land small{font:400 14px Inter,system-ui,sans-serif;color:var(--mute)}
+.seg.alts{flex-wrap:nowrap;margin:14px -18px 0;padding:2px 18px;overflow-x:auto;scrollbar-width:none}.alts button{flex:1 0 auto;white-space:nowrap}
+.in h4{margin:0 0 4px;font:600 16px var(--fh)}.in+.in{margin-top:22px;padding-top:18px;border-top:1px solid var(--hair)}.day .day{margin-left:10px}
 .places button{display:flex;width:100%;align-items:center;gap:14px;min-height:56px;padding:8px 2px;border-bottom:1px solid var(--hair);text-align:left;font-weight:500}.places svg{width:20px;height:20px;color:var(--gold)}.places h3{margin:22px 0 4px}.places span>small{display:block;font-size:14px}.places .muted{margin-left:auto;font-weight:400}
 .app:has(#v-map.on .trip.on) nav [data-v=map]{color:var(--mute);font-weight:500}.app:has(#v-map.on .trip.on) nav [data-v=map] svg{background:none}
 .app:has(#v-map.on .trip.on) nav [data-go]{color:var(--gold);font-weight:600}.app:has(#v-map.on .trip.on) nav [data-go] svg{background:#ffd16624}

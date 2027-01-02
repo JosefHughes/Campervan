@@ -1,6 +1,6 @@
 // Make a planned trip your own (js/trip.js builds and draws it): swap, add or remove a place, stay longer, skip where you have
 // been, change the order, undo. Each change keeps the rest of the trip as it is and works without signal where it can.
-const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past', 'round', 'sun', 'cast', 'at', 'via', 'slow', 'alt', 'alts', 'okay', 'area', 'auto'];
+const TRIP = ['pick', 'must', 'no', 'own', 'hrs', 'n', 'from', 'to', 'dh', 'start', 'oneway', 'lf', 'liked', 'road', 'nights', 'past', 'round', 'sun', 'cast', 'at', 'via', 'slow', 'alt', 'alts', 'okay', 'area', 'auto', 'rest'];
 const tripSnap = st => JSON.stringify([TRIP.map(k => st[k] ?? null), S.been || {}]);
 function tripBack(st, snap) { const [v, been] = JSON.parse(snap); TRIP.forEach((k, i) => { if (v[i] === null) delete st[k]; else st[k] = v[i]; }); S.been = been; refresh(); refreshRoute(); }
 // Runs one change: the old plan stays on screen until the new one is ready, at the same scroll position, and comes back if it fails.
@@ -94,24 +94,23 @@ function openAdd(st) {
 // ----- other trips: the same start, days and own places, travelled another way -----
 const ALTS = {top: 'The highlights', slow: 'Take it slow', other: 'Other places'};
 // Works out the two the traveller is not looking at. Each is left out when it would be the same trip again, or next to nothing.
-async function otherTrips(st, tour, pickAs, roads, [from, end]) {
-  const was = legs, ids = t => t.map(x => x.L.id), km = t => [from, ...t.map(x => x.L), end].reduce((a, p, i, ps) => i ? a + (leg(ps[i - 1], p)?.km || 0) : 0, 0), out = [], add = (k, t) => out.push({k, pick: ids(t), km: Math.round(km(t))});
+async function otherTrips(st, tour, pickAs, roads) {
+  const was = legs, ids = t => t.map(x => x.L.id), out = [], add = (k, t) => out.push({k, pick: ids(t), rest: restOf(t)});
   add(st.alt ||= 'top', tour);
   for (const k of Object.keys(ALTS)) {
-    if (k === st.alt) continue; const top = out.find(x => x.k === 'top') || out[0], s = {...st, slow: k === 'slow'}; legs = was;
+    if (k === st.alt) continue; const top = out.find(x => x.k === 'top') || out[0], s = {...st, slow: k === 'slow', roam: k === 'other', rest: null}; legs = was;
     if (k === 'other') { s.no = [...st.no || [], ...top.pick.filter(id => !st.must?.includes(id))]; await roads(s.no); if (!legs) continue; }
-    const {tour: t} = await pickAs(s, false); if (!t?.length || k === 'other' && t.length < top.pick.length / 2 || out.some(x => x.pick.length === t.length && ids(t).every(id => x.pick.includes(id)) && k === 'other')) continue;
+    const {tour: t} = await pickAs(s, false); if (!t?.length || k === 'other' && st.n > 9 && t.length * 3 < top.pick.length) continue; // roam: what is left lies further off the way
     add(k, t);
   }
   legs = was; if (out.length > 1) st.alts = JSON.stringify(Object.keys(ALTS).map(k => out.find(x => x.k === k)).filter(Boolean));
 }
-// The trip chosen is as long as its real road, ways around included, like on the map: never two lengths for one trip.
-function roadKm(st, km) { const all = JSON.parse(st.alts); all.find(x => x.k === st.alt).km = Math.round(km); st.alts = JSON.stringify(all); }
-const altBar = st => !st.alts ? '' : `<div class="alts" id="ralts" role="group" aria-label="Choose your trip">${JSON.parse(st.alts).map(x => { const on = x.k === st.alt, n = (on ? st.pick : x.pick).length; return `<button data-alt="${x.k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><b>${ALTS[x.k]}</b><small><span>${n} ${n === 1 ? 'place' : 'places'}</span><span>${fmt(x.km)} km</span></small></button>`; }).join('')}</div>`;
+// Three names and no numbers: the map under them says how long the chosen one is.
+const altBar = st => !st.alts ? '' : `<div class="seg alts" id="ralts" role="group" aria-label="Choose your trip">${JSON.parse(st.alts).map(({k}) => `<button data-alt="${k}" class="${k === st.alt ? 'on' : ''}" aria-pressed="${k === st.alt}">${ALTS[k]}</button>`).join('')}</div>`;
 // The trip left behind keeps the changes made to it, so going back finds it as it was.
 async function takeAlt(st, k) {
   if (k === st.alt) return; const top = sheet.scrollTop;
-  await tweak(st, () => { const all = JSON.parse(st.alts), x = all.find(x => x.k === k); Object.assign(all.find(x => x.k === st.alt) || {}, {pick: st.pick}); Object.assign(st, {alts: JSON.stringify(all), alt: k, slow: k === 'slow', pick: x.pick}); }, '', top);
+  await tweak(st, () => { const all = JSON.parse(st.alts), x = all.find(x => x.k === k); Object.assign(all.find(x => x.k === st.alt) || {}, {pick: st.pick, rest: st.rest}); Object.assign(st, {alts: JSON.stringify(all), alt: k, slow: k === 'slow', pick: x.pick, rest: x.rest}); }, '', top);
   if (st.note && st.len <= st.n) { delete st.note; sheet.querySelector('.tnote')?.remove(); }
 }
 // Another night for the same stretch: the next best ones, one tap to take it.

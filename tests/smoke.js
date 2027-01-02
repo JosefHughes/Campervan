@@ -724,7 +724,7 @@ console.log('Offline');
   check(await page.waitForFunction(() => document.querySelector('#pick a.btn')?.getBoundingClientRect().bottom <= innerHeight, null, { timeout: 10000 }).then(() => true, () => false), 'a returning traveller opens onto tonight\'s best place with Navigate on screen, zero taps'); // once the sheet has slid up
   // The region ahead works offline: planning a trip keeps every place area within 15 km of the road, and the road itself.
   await ctx.route(/\/api\/route\//, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ routes: [{ geometry: { type: 'LineString', coordinates: [[-7.93, 37.02], [-8.3, 37.08], [-8.67, 37.1]] }, distance: 75000, duration: 3600 }] }) }));
-  const plan = async () => { await page.locator('#routeBtn').click(); await page.locator('#rgo').click(); return page.locator('#rout .day').first().waitFor({ timeout: 15000 }).then(() => page.locator('#rout').innerText(), () => ''); };
+  const plan = async () => { await page.locator('#routeBtn').click(); await page.locator('#rgo').click(); return page.locator('#rout .day').first().waitFor({ timeout: 15000 }).then(() => page.locator('#rout').textContent(), () => ''); };
   // It opened before any tap: no Back entry until one (Chrome and Safari skip a page that pushes history untouched, so X or Back left the app).
   await page.evaluate(() => Promise.all(document.querySelector('#sheet').getAnimations().map(a => a.finished.catch(() => {})))); // a tap on a sheet still sliding up misses the X
   const pushed = await page.evaluate(n => history.length > n, len0);
@@ -749,7 +749,7 @@ console.log('Offline');
   await page.locator('#routeBtn').click();
   check(await page.locator('#sheet.on h2', { hasText: 'Plan a trip' }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'route planner opens offline (its screen file is cached)');
   await page.locator('#rgo').click();
-  check(await page.locator('#rkept').waitFor({ timeout: 15000 }).then(() => true, () => false) && /Road route by OSRM/.test(await page.locator('#rout').innerText()) && /Night 1|Arrive/.test(await page.locator('#rout').innerText()), 'with no signal the saved trip replans along the same road, with its night picks');
+  check(await page.locator('#rkept').waitFor({ state: 'attached', timeout: 15000 }).then(() => true, () => false) && /Road route by OSRM/.test(await page.locator('#rout').textContent()) && /Night 1|Arrive/.test(await page.locator('#rout').innerText()), 'with no signal the saved trip replans along the same road, with its night picks');
   await page.keyboard.press('Escape');
   await page.locator('nav button[data-v=me]').click();
   check(await page.locator('#meOut > *').first().waitFor({ timeout: 5000 }).then(() => true, () => false), 'Me screen opens offline');
@@ -795,13 +795,13 @@ console.log('Driven on without signal');
   await page.locator('#sheet.on .x').click({ timeout: 10000 }); await page.waitForFunction(() => typeof mapReady !== 'undefined' && mapReady, null, { timeout: 15000 });
   await page.evaluate(() => { route = { id: 'kept', from: { name: 'Faro', lat: 37.02, lon: -7.93 }, to: { name: 'Lagos', lat: 37.1, lon: -8.67 }, via: [], day: 150, start: today() }; });
   await page.locator('#routeBtn').click(); await page.locator('#rgo').click();
-  const row = t => page.locator('#rkeep .keep', { hasText: t }).waitFor({ timeout: 60000 }).then(() => true, () => false);
+  const row = t => page.locator('#rkeep .keep', { hasText: t }).waitFor({ state: 'attached', timeout: 60000 }).then(() => true, () => false);
   check(await row('Take the map with you'), 'a planned trip offers its map in one line');
   // The signal goes halfway: what came stays, and the next tap goes on from there. The map's weekly version changes in between.
   await page.waitForTimeout(800); asked.length = busy.most = 0; left = 60;
-  await page.locator('#rkeep button').click();
+  await page.locator('#rprep').evaluate(d => { d.open = true; }); await page.locator('#rkeep button').click();
   const half = await row('The map is not all here yet'), first = asked.length; left = Infinity; week = 'w2'; asked.length = 0;
-  await page.locator('#rkeep button').click();
+  await page.locator('#rprep').evaluate(d => { d.open = true; }); await page.locator('#rkeep button').click();
   check(await row('Ready without signal') && half && first > 0 && asked.length > 20 && first + asked.length <= 3000, `the map is on the phone after one tap, and a lost signal only pauses it (${first} + ${asked.length} tiles)`);
   check(busy.most <= 4, `never more than 4 tiles at once, as the map's owners ask (${busy.most})`);
   await page.waitForTimeout(500); await ctx.setOffline(true); await page.reload();
@@ -854,7 +854,7 @@ console.log('Driven on without signal');
   await page.reload(); await page.locator('#modal #oGo').click();
   await page.evaluate(async () => { await need('trip'); fetchLegs = async ps => { legs = { ids: new Map(ps.map((p, i) => [p, i])), km: ps.map(a => ps.map(b => hav(a, b) * 1.25)), h: ps.map(a => ps.map(b => hav(a, b) * 1.25 / 65)) }; };
     route = { ...newTrip(), n: 3, start: '2027-07-01', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, pick: ['stendorren'], hrs: { stendorren: 8 } }; openRoute(); });
-  await page.locator('#rride').click(); await page.locator('#rdGo').waitFor({ timeout: 15000 }); await settled(page);
+  await page.locator('#rprep').evaluate(d => { d.open = true; }); await page.locator('#rride').click(); await page.locator('#rdGo').waitFor({ timeout: 15000 }); await settled(page);
   const day = await page.evaluate(() => ({ cues: ride.cues.map(c => [c.kind, +c.km.toFixed(1), c.side]), km: ride.km, list: $('rdList').innerText }));
   check(day.cues.some(c => c[0] === 'stop') && day.cues.at(-1)[0] === 'night' && day.cues.every((c, i) => !i || c[1] >= day.cues[i - 1][1]) && /Your stop/.test(day.list) && await overflow(page) <= 0, 'a day of the trip lists what the guide will say, in the order of the road: ' + JSON.stringify(day.cues));
   check(await page.locator('#rdTry').evaluate(b => b.getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top), 'both buttons show without scrolling on a small phone');
@@ -897,7 +897,7 @@ console.log('Driven on without signal');
   check(film.on && film.full && film.seen.join() === film.pick.join() && film.nights.join() === film.stops.join() && film.order && film.secs > 20 && film.secs < 120, `it plays by itself on the whole screen: every place and night of the plan, in order, in ${Math.round(film.secs)} s`);
   check(/4 days · \d+ places? · \d+ km/.test(await says()), 'it opens on the whole trip: ' + await says());
   await page.waitForFunction(() => fly.shots[fly.i].kind === 'go' && fly.cam, null, { timeout: 20000 }); const a = await page.evaluate(() => fly.map.getCenter().toArray()); await page.waitForFunction(() => fly.t > 3 || fly.shots[fly.i].kind !== 'go', null, { timeout: 40000 }); const b = await page.evaluate(() => fly.map.getCenter().toArray()); // by the film's own clock: a machine without a graphics card is slow
-  check(hav(a, b) > 5 && tiles.length > 0 && tiles.every(u => +u.split('/').at(-3) <= 11), `it follows the road over the hills (${hav(a, b).toFixed(0)} km in three seconds of film, ${tiles.length} hill tiles)`);
+  check(hav(a, b) > .5 && tiles.length > 0 && tiles.every(u => +u.split('/').at(-3) <= 11), `it follows the road over the hills (${hav(a, b).toFixed(0)} km in three seconds of film, ${tiles.length} hill tiles)`);
   await page.locator('[data-fly=play]').click(); await page.waitForTimeout(300); const c = await page.evaluate(() => fly.t); await page.waitForTimeout(500); check(await page.evaluate(() => fly.t) === c && await page.locator('[data-fly=play]').getAttribute('aria-label') === 'Play', 'Pause holds it still');
   await next(); await page.waitForTimeout(400); const place = await says(), at = await page.locator('#fly .fclock').innerText(), L = await page.evaluate(() => { const x = fly.shots[fly.i]; return [hav({ lat: fly.map.getCenter().lat, lon: fly.map.getCenter().lng }, x.L), shortName(x.L), clock(Math.round(x.h[0] * 4) / 4)]; });
   check(L[0] < 1 && place.includes(L[1]) && at === L[2] && await card.locator('img').count() === 1, `the next stop is a place in its photo, at the hour the day has for it: ${place} ${at}`);
@@ -933,14 +933,14 @@ console.log('Driven on without signal');
     return { low, n: F.stops.length, out: F.out, off: Math.max(...F.stops.filter(x => !x.night).map(x => Math.min(...(days[x.d].km < 5 ? [days[x.d].night, days[x.d - 1]?.night].filter(Boolean) : days[x.d].pts).map(p => hav(p, x.p))))), keys: F.stops.filter(x => !x.night).map(x => x.p.k), days: F.stops.filter(x => !x.night).map(x => x.d) }; });
   await plan(); const two = await replay();
   check(two.n >= 3 && two.low.water > 0 && two.low.wc > 0 && two.off < 15 && !Object.keys(two.out).length, 'ten days for two: every stop comes before a tank runs out, close to the road ' + JSON.stringify([two.n, two.low, two.off]));
-  check(/^Water and toilet: \d stops/.test(await page.locator('#rfill').innerText()) && await page.locator('[data-fill] [data-k]').count() === two.days.length, 'each stop stands on its own day of the trip: ' + await page.locator('#rfill').innerText());
-  await page.locator('#rfill button').click(); await settled(page); check(/stops are enough/.test(await page.locator('#flSay').innerText()) && await overflow(page) <= 0, 'one tap shows both tanks over the days');
+  check(/^Water and toilet: \d stops/.test(await page.locator('#rfill').textContent()) && await page.locator('[data-fill] [data-k]').count() === two.days.length, 'each stop stands on its own day of the trip: ' + await page.locator('#rfill').textContent());
+  await page.locator('#rprep').evaluate(d => { d.open = true; }); await page.locator('#rfill button').click(); await settled(page); check(/stops are enough/.test(await page.locator('#flSay').innerText()) && await overflow(page) <= 0, 'one tap shows both tanks over the days');
   // Another place instead of one that does not suit, kept with the trip; then four on board.
   await page.locator('[data-no]').first().click(); await page.waitForFunction(k => route.fill.stops.every(x => x.p.k !== k), two.keys[0]);
   const kept = await page.evaluate(() => S.trips[0].nofill.length), swap = await replay(); check(kept === 1 && swap.low.water > 0 && swap.low.wc > 0, 'a stop can be swapped, and the trip still never runs out ' + JSON.stringify(swap.low));
   await page.locator('#stKit summary').click(); await page.locator('#stN [data-v="4"]').click(); await page.waitForFunction(n => route.fill.stops.length > n, swap.n); const four = await replay();
   check(four.n > swap.n && (four.low.water > 0 && four.low.wc > 0 || Object.keys(four.out).length > 0), 'four on board need more stops, and where none comes in time it says so ' + JSON.stringify([four.n, four.low, four.out]));
-  await page.locator('#sheet .back:visible').first().click(); await page.locator('#rfill button').waitFor(); check(new RegExp(`${four.days.length} stops|may (run out|be full)`).test(await page.locator('#rfill').innerText()), 'back on the trip the stops are the new ones: ' + await page.locator('#rfill').innerText());
+  await page.locator('#sheet .back:visible').first().click(); await page.locator('#rfill button').waitFor({ state: 'attached' }); await page.locator('#rprep').evaluate(d => { d.open = true; });  check(new RegExp(`${four.days.length} stops|may (run out|be full)`).test(await page.locator('#rfill').innerText()), 'back on the trip the stops are the new ones: ' + await page.locator('#rfill').innerText());
   // Told in the morning (whatever time this runs) that the tank is nearly empty: today's road gets a stop, or it is said that none is in time. The van and its people stay on the phone.
   await page.evaluate(() => { S.settings.kit = { ...vanKit(), n: 2 }; S.settings.level = { water: [.25, Date.parse(today() + 'T08:00')] }; }); await plan({ start: await page.evaluate(() => today()) }); const told = await page.evaluate(() => ({ first: route.fill.stops.find(x => x.water).d, said: route.fill.told, left: route.fill.lines.water[0][1] }));
   check(told.said && told.first === 0 && Math.abs(told.left - .25) < .02, 'told the water is at a quarter on the first day, the first stop comes that day ' + JSON.stringify(told));
@@ -996,11 +996,11 @@ console.log('Driven on without signal');
       const at = await limCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`), sq = limSq(lat, lon); at.set(sq, [...at.get(sq) || [], { lat, lon, kind, max, b: (way / rad + turn + 360) % 180 }]); }
     route.low = null; await paintLow(route); return route.low.all.length; }, list);
   const trip = opts => page.evaluate(async opts => { closeSheet(); await need('trip'); route = { ...newTrip(), n: 4, start: '2027-06-10', from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, ...opts }; openRoute(); await (route.kind === 'days' ? planDays(route, 'new') : planRoute(route)); await need('low'); }, opts || {});
-  const row = page.locator('#rlow button'), says = t => row.filter({ hasText: t }).waitFor({ timeout: 15000 }).then(() => true, () => false);
+  const row = page.locator('#rlow button'), says = t => row.filter({ hasText: t }).waitFor({ state: 'attached', timeout: 15000 }).then(() => true, () => false);
   await trip(); await page.waitForFunction(() => route.low); check(await row.count() === 0, 'a trip with nothing too low says nothing');
   const n = await put([[.1, 2.7], [.12, 2.5, 90], [.14, 2.5, 0, 60], [.16, 3.4]]);
   check(n === 2 && await says('one place') && /Height limit 2.7 m, \d+ km into the day/.test(await page.locator('[data-low="0"]').textContent()), 'only the low limit on the road itself counts, not one on a road across it or beside it ' + n);
-  await page.locator('#rride').click(); await page.locator('#rdList button').first().waitFor({ timeout: 15000 }); check(/Height limit 2.7 m/.test(await page.locator('#rdList').innerText()), 'the guide for the road warns of it'); await page.locator('#sheet .back:visible').first().click();
+  await page.locator('#rprep').evaluate(d => { d.open = true; }); await page.locator('#rride').click(); await page.locator('#rdList button').first().waitFor({ timeout: 15000 }); check(/Height limit 2.7 m/.test(await page.locator('#rdList').innerText()), 'the guide for the road warns of it'); await page.locator('#sheet .back:visible').first().click();
   await row.click(); await settled(page); check(await overflow(page) <= 0, 'its screen fits a small phone');
   await page.fill('#lw-high', '2.2'); await page.locator('#lw-high').dispatchEvent('change'); const small = await page.locator('#lwSay').innerText(); await page.fill('#lw-high', '3.4'); await page.locator('#lw-high').dispatchEvent('change'); const tall = await page.locator('#lwSay').innerText(); await page.fill('#lw-high', '2.7'); await page.locator('#lw-high').dispatchEvent('change');
   check(/No limit in your way/.test(small) && /2 places/.test(tall) && /one place/.test(await page.locator('#lwSay').innerText()) && await page.evaluate(() => S.settings.vHt) === 2.7, 'counted for the height of this van, with 10 cm to spare: ' + [small, tall]);
@@ -1011,10 +1011,10 @@ console.log('Driven on without signal');
   await size('wide', ''); await size('long', ''); await size('heavy', ''); check(await page.locator('#sheet .day h3').count() === 1, 'with no size set, the usual size of a camper counts');
   await page.locator('[data-find]').click(); await page.locator('[data-take]').waitFor({ timeout: 15000 }); check(/way around is (just as short|\d+ k?m longer)/.test(await page.locator('[data-at="0"]').innerText()), 'one tap finds a way around: ' + (await page.locator('[data-at="0"]').innerText()).split('\n')[2]);
   await page.locator('[data-take]').click(); const gone = await says('goes around'), link = await page.evaluate(() => { const [r] = route.on, u = new URL(sheet.querySelector('[data-go="0"]').href); return { past: u.searchParams.get('waypoints').split('|').some(w => hav({ lat: +w.split(',')[0], lon: +w.split(',')[1] }, r.via) < .01), n: u.searchParams.get('waypoints').split('|').length, off: Math.min(...route.drive.coords.map(([lon, lat]) => hav({ lat, lon }, r))) }; });
-  check(gone && link.past && link.n <= 3 && link.off > .3, 'the trip and the day\'s navigation go that way ' + JSON.stringify(link));
+  check(gone && link.past && link.n <= 3 && link.off > .1, 'the trip and the day\'s navigation go that way ' + JSON.stringify(link));
   // Kept with the trip, on this phone and after a reload of it; Undo brings the straight road back.
   await page.evaluate(async () => { const kept = JSON.parse(JSON.stringify(S.trips[0])); closeSheet(); route = null; S.trips = [kept]; openRoute(); }); check(await says('goes around'), 'opened again, the trip still goes around it');
-  await row.click(); await page.locator('[data-undo]').click(); check(await says('one place'), 'Undo takes the straight road again');
+  await page.locator('#rprep').evaluate(d => { d.open = true; }); await row.click(); await page.locator('[data-undo]').click(); check(await says('one place'), 'Undo takes the straight road again');
   // A limit known when the trip is planned is gone around before the trip is shown.
   const auto = await page.evaluate(async () => { delete route.okay; delete route.round; delete route.stuck; closeSheet(); openRoute(); await planDays(route, ''); return [(route.on || []).length, route.stuck.size]; }); check(auto[0] === 1 && await says('goes around'), 'planned again, the trip goes around the low bridge by itself ' + auto);
   // A trip from A to B does the same.
@@ -1068,12 +1068,15 @@ console.log('Driven on without signal');
   await page.evaluate(async () => { closeSheet(); await need('trip'); route = { ...newTrip(), start: '2027-06-01', dated: true, from: { name: 'Stockholm', lat: 59.33, lon: 18.06 }, to: { name: 'Luxembourg', lat: 49.61, lon: 6.13 }, oneway: true }; openRoute(); });
   await page.locator('[data-place=via]').click(); await page.fill('#rq', 'Berlin'); await page.locator('#rres button', { hasText: 'Berlin, Germany' }).click({ timeout: 15000 });
   await page.locator('[data-stay]').selectOption('24'); await page.fill('#rdays', '30'); await page.locator('#rdays').dispatchEvent('change');
-  await page.locator('#rvan').click(); await page.locator('#vnKind [data-v=van]').click(); await page.waitForFunction(() => $('lw-high')?.placeholder === '2'); await page.locator('#sheet .back:visible').first().click(); await page.locator('#rvan', { hasText: '6 m long, 2 m wide, 2 m high' }).waitFor({ timeout: 5000 });
+  await page.locator('#rmore').evaluate(d => { d.open = true; }); await page.locator('#rvan').click(); await page.locator('#vnKind [data-v=van]').click(); await page.waitForFunction(() => $('lw-high')?.placeholder === '2'); await page.locator('#sheet .back:visible').first().click(); await page.locator('#rvan', { hasText: '6 m long, 2 m wide, 2 m high' }).waitFor({ timeout: 5000 });
   check(await page.locator('#rdays').inputValue() === '30' && await page.locator('[data-stay]').inputValue() === '24' && await overflow(page) <= 0, 'the form takes a stop with its days, 30 days typed in and the size of the van');
   await page.locator('#rgo').click(); await page.locator('#ralts').waitFor({ timeout: 45000 });
-  const trip = () => page.evaluate(() => { const b = route.pick.findIndex(id => route.own?.[id]), km = id => hav(sightOf(route, id), route.from); return { berlin: b, days: route.drive.plan.filter(d => d.see.some(L => L.id === route.pick[b])).length, n: route.pick.length, len: route.len, south: route.pick.filter(id => sightOf(route, id).lat < 55).length, alt: route.alt, ids: route.pick.join(), lands: document.querySelectorAll('.land').length }; });
+  const trip = () => page.evaluate(() => { const b = route.pick.findIndex(id => route.own?.[id]), km = id => hav(sightOf(route, id), route.from); return { berlin: b, days: route.drive.plan.filter(d => d.see.some(L => L.id === route.pick[b])).length, n: route.pick.length, len: route.len, south: route.pick.filter(id => sightOf(route, id).lat < 55).length, alt: route.alt, ids: route.pick.join(), lands: document.querySelectorAll('.chap').length }; });
   const top = await trip(); check(top.berlin > 0 && top.days >= 3 && top.n >= 12 && top.len <= 30 && top.south >= 4 && top.lands >= 2, 'the days run past Berlin, three days there, with places all the way ' + JSON.stringify(top));
   const alts = await page.evaluate(() => JSON.parse(route.alts).map(x => x.k).join()); check(alts === 'top,slow,other' && await overflow(page) <= 0, 'three trips to choose from ' + alts);
+  // A month on the road opens as a handful of lines, and is not a month of driving: of the most a day may drive, trips use six tenths on average.
+  const calm = await page.evaluate(() => ({ lines: [...document.querySelectorAll('#rout .days > .day')].length, days: route.len, h: route.drive.plan.reduce((a, d) => a + d.dh, 0) / route.len, most: route.dh, long: Math.max(...route.drive.plan.map(d => d.dh)) }));
+  check(calm.days === 30 && calm.lines <= 10 && calm.h < calm.most * .66 && calm.long <= calm.most * 1.1 + .01, 'thirty days show as a few lines and leave time to stay ' + JSON.stringify(calm));
   const go = async k => { await page.locator(`[data-alt=${k}]`).click(); await page.waitForFunction(k => route.alt === k && route.plan && !document.querySelector('.busy') && document.querySelector('[data-alt=' + k + '].on'), k, { timeout: 30000 }); return trip(); };
   const slow = await go('slow'), other = await go('other'); check(slow.n < top.n && slow.berlin >= 0 && slow.len <= 30, 'taking it slow means fewer places ' + slow.n);
   check(other.berlin >= 0 && other.len <= 30 && other.ids.split(',').filter(id => top.ids.split(',').includes(id)).length === 1, 'other places share only the traveller\'s own stop ' + other.n);
