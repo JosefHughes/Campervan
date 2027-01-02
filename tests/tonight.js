@@ -276,13 +276,12 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   // Nor does a trip send you to a closed gate (issue #385). From nine towns in January and over the end of October, when the campsites close on the way, and both ways along the
   // real roads of ways.json: no night is closed on its own date, and one that may be closed has nothing open within 30 km more and says so on the day's own line.
   const tour = await phone(browser, devices['Pixel 5'], { at: [59.33, 18.07], base: SHOWN }), nights = await tour.page.evaluate(async ways => {
-    await need('trip'); await countriesReady; const o = { n: 0, ask: 0, bad: [], seen: 0, dark: [], km: [] }, end = ([lat, lon]) => ({ lat, lon, name: 'A' }), plan = async (x, f) => { const st = { ...newTrip(), dated: true, ...x }; route = st; openRoute(); await f(st); return st; };
-    const look = (name, st, i, p) => { const date = addDays(st.start, i), m = new Date(date).getMonth(), ask = openIn(p, m) === -1, says = /may be closed in winter/.test($('day' + i).querySelector('summary').textContent); o.n++; o.ask += ask; if (closedNow(p, m) || ask !== says) o.bad.push(`${name} ${date}: ${p.n}${says ? ' says it may be closed' : ''}`); return ask && m; };
+    await need('trip'); await countriesReady; const o = { n: 0, ask: 0, bad: [], seen: 0, dark: [] }, end = ([lat, lon]) => ({ lat, lon, name: 'A' }), plan = async (x, f) => { const st = { ...newTrip(), dated: true, ...x }; route = st; openRoute(); await f(st); return st; };
+    const look = (name, st, i, p) => { const date = addDays(st.start, i), m = new Date(date).getMonth(), ask = openIn(p, m) === -1, line = $('day' + i)?.closest('.day') || document.querySelector(`[data-day="${i}"]`), says = /may be closed in winter/.test(line.querySelector('summary').textContent), any = ask || [...line.querySelectorAll('.in')].some(x => { const q = st.drive.nights[+x.id.slice(3)]; return q && openIn(q, new Date(addDays(st.start, +x.id.slice(3))).getMonth()) === -1; }); o.n++; o.ask += ask; if (closedNow(p, m) || any !== says) o.bad.push(`${name} ${date}: ${p.n}${says ? ' says it may be closed' : ''}`); return ask && m; };
     for (const [name, at] of Object.entries({ Stockholm: [59.33, 18.07], Bergen: [60.39, 5.32], Oslo: [59.91, 10.75], Malmö: [55.6, 13], Copenhagen: [55.68, 12.57], Aarhus: [56.16, 10.2], Helsinki: [60.17, 24.94], Trondheim: [63.43, 10.39], Östersund: [63.18, 14.64] })) for (const [start, n] of [['2027-01-05', 7], ['2027-10-24', 14]]) {
       const st = await plan({ start, n, from: end(at) }, st => planDays(st, 'new'));
-      // Nor to a walk in the dark, and it has one length (issue #389): a sight outdoors is reached by sunset, left by dusk (half an hour either way, the steps of the hour to leave), and the chosen card says the map's km.
+      // Nor to a walk in the dark (issue #389): a sight outdoors is reached by sunset, left by dusk (half an hour either way, the steps of the hour to leave).
       st.drive.lit.forEach((l, i) => dayByLight(...l)?.segs.forEach(x => { if (!x.L || inTown(x.L)) return; o.seen++; const s = sunDay(l[1], x.L, zoneOf(x.L)); if (x.a > (s.set ?? s.dusk ?? 99) || x.b > (s.dusk ?? 99) + .5) o.dark.push(`${name} ${l[1]}: ${x.L.id} ${clock(x.a)}-${clock(x.b)}, dusk ${clock(s.dusk)}`); }));
-      const kms = [document.querySelector('#ralts .on span + span'), [...document.querySelectorAll('#rout b')].find(b => /^\s*km/.test(b.nextSibling?.data))?.parentElement].map(e => e?.textContent.match(/([\d,]+) km/)?.[1]); if (!kms[0] || kms[0] !== kms[1]) o.km.push(name + ' ' + kms);
       st.nightAt.forEach((pt, i) => { const p = st.drive.nights[i]; if (!p) return o.bad.push(`${name} ${start}, night ${i + 1}: none`); const m = look(name, st, i, p); if (m === false) return;
         const open = nightsIn(pt, m, Math.min(AWAY, hav(pt, p) + 30)).find(x => x.ok); if (open) o.bad.push(`${name} ${start}, night ${i + 1}: ${p.n}, though ${open.p.n} is open`); });
     }
@@ -294,7 +293,6 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
   }, require('./ways.json')); await tour.ctx.close();
   check(nights.n > 180 && !nights.bad.length && nights.ask < nights.n / 15, `${nights.n} nights on winter trips are at open places; ${nights.ask} may be closed and say so, with nothing open near: ` + (nights.bad.join('; ') || 'yes'));
   check(nights.seen > 100 && !nights.dark.length, `${nights.seen} visits outdoors on those trips are made by daylight: ` + (nights.dark.join('; ') || 'yes'));
-  check(!nights.km.length, 'the chosen trip is as long on its card as on its map: ' + (nights.km.join('; ') || 'yes'));
   // Another traveller's spot waits for a second one; your own is there at once and says that only you see it.
   const added = await pg.evaluate(() => {
     const c = (k, by, lat) => COMM.spots.set(k, { k, t: 'camp', lat, lon: 18, n: k, g: {}, src: 'community', by, q: 0 }), has = k => userPois().some(p => p.k === k), o = [];

@@ -78,8 +78,8 @@ const browser = await chromium.launch();
   const plan = await page.locator('#rout').textContent();
   check(await page.locator('#rout [data-k]').count() >= 5, 'trip to Montpellier has a sleep spot for each night');
   check(/vignette|toll|Crit|LEZ|sticker/i.test(plan), 'trip lists road charges and low-emission zones on the way');
-  if (await page.locator('#rahead').count()) { await tap(page, '#rahead'); check(/water|dump|LPG|Fuel/i.test(await sheetText(page)), 'along-route finder lists water, dump and fuel ahead'); await tap(page, '#aBack'); }
-  await tap(page, '.day summary'); await page.locator('#rout [data-k]').first().click(); page.taps++; await page.waitForTimeout(500);
+  if (await page.locator('#rahead').count()) { await tap(page, '#rprep summary'); await tap(page, '#rahead'); check(/water|dump|LPG|Fuel/i.test(await sheetText(page)), 'along-route finder lists water, dump and fuel ahead'); await tap(page, '#aBack'); }
+  await tap(page, '.day summary'); if (await page.locator('.chap').count()) await tap(page, '.chap .day summary'); await page.locator('#rout [data-k]:visible').first().click(); page.taps++; await page.waitForTimeout(500);
   await tap(page, '#pVerify');
   for (const s of ['[data-q="overnight"] [data-v="yes"]', '[data-q="price"] [data-v="free"]', '#vMore summary', '[data-q="quiet"] [data-v="4"]', '[data-q="view"] [data-v="wow"]', '[data-q="sig"] [data-v="2"]']) await tap(page, s);
   page.taps++; await page.fill('#vOp', 'Telenor'); await tap(page, '#vSave');

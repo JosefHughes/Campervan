@@ -507,5 +507,7 @@
 "Too few days to get there": "För få dagar för att komma dit",
 "These days do not reach the area. Give the trip more days.": "De här dagarna räcker inte till området. Ge resan fler dagar.",
 "Country, region, town or sight": "Land, region, ort eller sevärdhet",
-"within # km": "inom # km"
+"within # km": "inom # km",
+"Water, map without signal, road guide": "Vatten, karta utan täckning, vägguide",
+"up to # h driving a day": "upp till # h körning per dag"
 }

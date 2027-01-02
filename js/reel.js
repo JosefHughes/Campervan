@@ -13,7 +13,7 @@ const word = s => window.StillTr ? StillTr(s) : s, out4 = u => 1 - (1 - u) ** 4;
 // ----- the cut -----
 // At most six places, the ones worth most time, in the order of the trip.
 function reelShots(st) {
-  const see = flyShots(st).filter(x => x.kind === 'see'), worth = x => (C.PH[x.L.id] ? 100 : 0) + (C.SEE[x.L.id] || [1, 8])[1];
+  const see = flyShots(st).filter(x => x.kind === 'see'), worth = x => (C.PH[x.L.id] ? 100 : 0) + (C.SEE[x.L.id] || [2, 8])[1];
   const best = [...see].sort((a, b) => worth(b) - worth(a)).slice(0, 6), places = see.filter(x => best.includes(x));
   return [{kind: 'open', s: 2.4, p: (best.find(x => x !== places[0]) || best[0]).L, h: null}, {kind: 'road', s: 4}, ...places.map(x => ({...x, s: 3})), {kind: 'sum', s: 3}, {kind: 'mark', s: 2}];
 }

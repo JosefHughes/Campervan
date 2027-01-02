@@ -507,5 +507,7 @@
 "Too few days to get there": "Troppo pochi giorni per arrivare",
 "These days do not reach the area. Give the trip more days.": "Questi giorni non bastano per raggiungere la zona. Dai più giorni al viaggio.",
 "Country, region, town or sight": "Paese, regione, città o attrazione",
-"within # km": "entro # km"
+"within # km": "entro # km",
+"Water, map without signal, road guide": "Acqua, mappa senza rete, guida di viaggio",
+"up to # h driving a day": "fino a # h di guida al giorno"
 }

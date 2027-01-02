@@ -41,7 +41,7 @@ async function paintLow(st) {
   const past = st.past || 0, bad = L.all.filter(x => x.d >= (st.gone || 0) && overVan(x)), on = (st.round && st.on || []).length;
   // Nothing in the way needs no words: the van's size is in Settings.
   box.innerHTML = bad.length || on ? `<button class="keep${bad.length ? ' low' : ''}">${LOWI}<span><b>${bad.length ? lowSay(bad.length) : 'The trip goes around the limits'}</b><small>${bad.length ? 'Tap to see where' : lowSay(0)}</small></span></button>` : '';
-  if (box.firstChild) box.firstChild.onclick = () => openLow(st);
+  if (box.firstChild) box.firstChild.onclick = () => openLow(st); if (bad.length) sheet.querySelector('.cover')?.after(box); else $('rfill')?.before(box); // good news waits with what you want before you set off
   days.forEach(b => { const xs = L.all.filter(x => x.d === +b.dataset.low && overVan(x)); b.innerHTML = xs.map(x => `<p class="small warn"><span>${limName(x)}</span>, <span>${kmFar(x.into)} into the day</span></p>`).join(''); });
   // Navigation knows nothing of limits: the day's link goes past the way around, before the places it has room for (three on a phone).
   const road = rideDays(st), ways = (st.round && st.on || []).map(r => { let b = null; road.forEach((d, i) => { const p = d.pts.length > 1 && onRoad(d.pts, r.via, .5); if (p && (!b || p.off < b.off)) b = {...p, i}; }); return b && {i: b.i, km: b.km, p: r.via}; }).filter(Boolean);
