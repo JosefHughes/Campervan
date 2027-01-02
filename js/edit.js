@@ -115,11 +115,11 @@ async function takeAlt(st, k) {
 }
 // Another night for the same stretch: the next best ones, one tap to take it.
 function openNights(st, i) {
-  const pt = st.nightAt[i], mon = monthOn(st, i), now = nightFor(st, pt, mon), list = nightsNear(pt, mon).filter(p => p.k !== now?.k).slice(0, 8);
+  const pt = st.nightAt[i], mon = monthOn(st, i), {p: now, no, key} = st.nightOf[i], list = nightsNear(pt, mon, no).filter(p => p.k !== now?.k).slice(0, 8);
   drill();
   openSheet(`<h2>Other nights here</h2><p class="small muted" style="margin:4px 0 8px">${list.length ? 'Tap one to sleep there instead.' : `No other night within ${AWAY} km on our map yet.`}</p><ul class="list">${list.map(p => nightRow(pt, p, {attr: 'data-take', mon})).join('')}</ul>${now ? `<h3 style="margin:18px 0 4px">Now in your trip</h3><ul class="list">${nightRow(pt, now, {mon})}</ul>` : ''}`);
   bindPlanList();
-  sheet.querySelectorAll('[data-take]').forEach(b => b.onclick = () => tweak(st, () => { st.nights = {...st.nights, [nightKey(pt)]: b.dataset.take}; }));
+  sheet.querySelectorAll('[data-take]').forEach(b => b.onclick = () => tweak(st, () => { st.nights = {...st.nights, [key]: b.dataset.take}; }));
 }
 // On the road plans slip: what is seen is ticked off, the rest is planned again from where the van is, in the days that are left.
 function openRest(st) {

@@ -283,7 +283,7 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
       // Nor to a walk in the dark (issue #389): a sight outdoors is reached by sunset, left by dusk (half an hour either way, the steps of the hour to leave).
       st.drive.lit.forEach((l, i) => dayByLight(...l)?.segs.forEach(x => { if (!x.L || inTown(x.L)) return; o.seen++; const s = sunDay(l[1], x.L, zoneOf(x.L)); if (x.a > (s.set ?? s.dusk ?? 99) || x.b > (s.dusk ?? 99) + .5) o.dark.push(`${name} ${l[1]}: ${x.L.id} ${clock(x.a)}-${clock(x.b)}, dusk ${clock(s.dusk)}`); }));
       st.nightAt.forEach((pt, i) => { const p = st.drive.nights[i]; if (!p) return o.bad.push(`${name} ${start}, night ${i + 1}: none`); const m = look(name, st, i, p); if (m === false) return;
-        const open = nightsIn(pt, m, Math.min(AWAY, hav(pt, p) + 30)).find(x => x.ok); if (open) o.bad.push(`${name} ${start}, night ${i + 1}: ${p.n}, though ${open.p.n} is open`); });
+        const open = nightsIn(pt, m, Math.min(AWAY, hav(pt, p) + 30)).find(x => x.ok && x.p.k !== st.nightOf[i].no); if (open) o.bad.push(`${name} ${start}, night ${i + 1}: ${p.n}, though ${open.p.n} is open`); });
     }
     const real = fetchRoute; for (const [name, w] of Object.entries(ways)) for (const line of [w.line, [...w.line].reverse()]) {
       fetchRoute = async () => ({ coords: line.map(([a, b]) => [b, a]), km: w.km, hours: w.km / 65, exact: true });
@@ -292,6 +292,22 @@ const check = (ok, what) => { console.log((ok ? '  ok   ' : '  FAIL ') + what); 
     fetchRoute = real; return o;
   }, require('./ways.json')); await tour.ctx.close();
   check(nights.n > 180 && !nights.bad.length && nights.ask < nights.n / 15, `${nights.n} nights on winter trips are at open places; ${nights.ask} may be closed and say so, with nothing open near: ` + (nights.bad.join('; ') || 'yes'));
+  // Nor longer at one place than it allows (issue #405): a rest area takes a van for one night, so the next one is somewhere else and the day says why, also for a night the traveller picked.
+  const camper = await phone(browser, devices['Pixel 5'], { at: [63.18, 14.64], base: SHOWN }), stay = await camper.page.evaluate(async () => {
+    await need('trip'); await need('edit'); await countriesReady; const o = { moved: 0, bad: [], limits: ['24 hours', '23 hours', '48 hours', '3 nights', '1 week', '', 'unlimited'].map((maxstay, i) => maxNights({ t: i === 5 ? 'rest' : 'mh', g: { maxstay } })).join() };
+    const look = (name, st) => { let n = 0; st.nightOf.forEach(({ p, left }, i) => { const day = $('day' + i), say = /New place tonight: at most one night in a row at/.test(day?.textContent); if (!p) o.bad.push(`${name}, night ${i + 1}: none`);
+      n = p && p.k === st.nightOf[i - 1]?.p?.k ? n + 1 : 1; if (p && n > maxNights(p)) o.bad.push(`${name}, night ${i + 1}: night ${n} at ${p.n}`); o.moved += !!left; if (!!left !== say || left && !day.querySelector('[data-go]')) o.bad.push(`${name}, night ${i + 1}: ${left ? 'moves without a word or a way there' : 'says it moves'}`); }); };
+    for (const start of ['2027-01-03', '2027-07-03']) for (const [town, n, lat, lon] of [['Östersund', 12, 63.18, 14.64], ['Umeå', 7, 63.83, 20.26], ['Stockholm', 12, 59.33, 18.07]]) {
+      const st = { ...newTrip(), dated: true, n, start, from: { name: town, lat, lon } }; route = st; openRoute(); await planDays(st, 'new'); look(`${town} ${start}`, st);
+      const i = st.nightOf.findIndex(x => x.left); if (i < 0 || o.took) continue;
+      // The traveller's own choice: another place for the second night holds and leaves the first alone; the full place is not offered, and asking for it anyway never gives it a second night.
+      const { key, left } = st.nightOf[i], other = nightsNear(st.nightAt[i], monthOn(st, i), left.k)[1]; openNights(st, i); if (sheet.querySelector(`[data-take="${left.k}"]`)) o.bad.push(`${left.n} is offered again`);
+      st.nights = { [key]: other.k }; openRoute(); await planDays(st, ''); o.took = st.nightOf[i].p.k === other.k && st.nightOf[i - 1].p.k === left.k; if (!o.took) o.bad.push('the picked night is not kept'); look('a picked night', st);
+      st.nights = { [key]: left.k }; openRoute(); await planDays(st, ''); look('a full place picked', st);
+    }
+    return o;
+  }); await camper.ctx.close();
+  check(stay.limits === '1,1,2,3,7,1,Infinity' && stay.took && stay.moved >= 2 && !stay.bad.length, `no trip stays longer than a place allows; ${stay.moved} nights move on for it and say so: ` + (stay.bad.join('; ') || stay.limits));
   check(nights.seen > 100 && !nights.dark.length, `${nights.seen} visits outdoors on those trips are made by daylight: ` + (nights.dark.join('; ') || 'yes'));
   // Another traveller's spot waits for a second one; your own is there at once and says that only you see it.
   const added = await pg.evaluate(() => {
