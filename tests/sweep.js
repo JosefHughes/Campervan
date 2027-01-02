@@ -31,7 +31,9 @@ async function screens(page) {
     await page.locator('#rgo').click(); await page.locator('#rout .day').first().waitFor({ timeout: 15000 });
   };
   const dayOne = async () => { await tripDays(); await page.locator('.day summary').first().click(); };
-  const setOff = async () => { await dayOne(); await page.locator('[data-when] button').click({ timeout: 15000 }); await page.locator('#gwAt').waitFor({ timeout: 15000 }); };
+  // The first day whose drive can still be made: just before 15:00 a trip starts today, yet today's drive may no longer fit, and the advice is on tomorrow.
+  const leaveDay = async () => { await tripDays(); await page.locator('.day:has([data-when] button) summary').first().click({ timeout: 15000 }); };
+  const setOff = async () => { await leaveDay(); await page.locator('[data-when] button').click({ timeout: 15000 }); await page.locator('#gwAt').waitFor({ timeout: 15000 }); };
   const tooLowTrip = async () => {
     await tripDays(); await page.waitForFunction(() => route.low, null, { timeout: 15000 });
     await page.evaluate(async () => { const c = route.drive.coords, i = Math.floor(c.length * .1), [a, o] = c[i], [a2, o2] = c[i + 1], lat = (o + o2) / 2, lon = (a + a2) / 2, cell = await limCell(`${Math.floor(lat / 10) * 10}_${Math.floor(lon / 10) * 10}`), at = { lat, lon, b: (Math.atan2((a2 - a) * Math.cos(o * rad), o2 - o) / rad + 360) % 180 }; cell.set(limSq(lat, lon), [{ ...at, kind: 'high', max: 2.6 }, { ...at, kind: 'wide', max: 2 }]); route.low = null; await paintLow(route); });
@@ -80,7 +82,7 @@ async function screens(page) {
     ['water and toilet, lower part', async () => { await tripDays(); await page.locator('#rprep').evaluate(d => { d.open = true; }); await page.locator('#rfill button').click({ timeout: 15000 }); await page.locator('#stKit summary').click(); await page.locator('#flList').evaluate(e => e.scrollIntoView()); await page.waitForTimeout(500); }],
     ['water runs out on the trip', async () => { await tripDays(); await page.locator('#rfill button').waitFor({ state: 'attached', timeout: 15000 }); await page.evaluate(() => { route.fill.out = { water: 2, wc: 3 }; openFill(route); }); await page.waitForTimeout(500); }],
     // When to set off: on the trip, its own screen, and an hour with trouble on the road.
-    ['when to set off, on the trip', async () => { await dayOne(); await page.locator('[data-when] button').waitFor({ timeout: 15000 }); await page.locator('[data-when] button').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
+    ['when to set off, on the trip', async () => { await leaveDay(); await page.locator('[data-when] button').waitFor({ timeout: 15000 }); await page.locator('[data-when] button').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); }],
     ['when to set off', async () => { await setOff(); await page.waitForTimeout(500); }],
     ['when to set off, windy', async () => { await setOff(); await page.evaluate(() => { const P = { i: 0, date: today(), known: true, miss: ['ice'], meet: ['gale'], gale: true }, p = { lat: 59, lon: 17, km: 40 }, day = { segs: [{ a: 8, b: 12 }] }; P.opts = [{ t: 8, c: 12, day, met: [{ kind: 'gale', a: 8, b: 9, x: 27, from: 1, p }, { kind: 'snow', a: 9, b: 10, x: .6, p }, { kind: 'ice', a: 10, b: 11, x: -2, p }] }, { t: 8.5, c: 14, day, met: [] }]; P.best = P.opts[0]; const d = leaveDays(route)[0]; P.i = d.i; for (const k in d.leave) d.leave[k] = P; closeSheet(); return openLeave(route, d.i); }); await page.locator('#gwOut').evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500); }],
     // A road too low for the van: on the trip, its own screen before and after a way around was looked for.
