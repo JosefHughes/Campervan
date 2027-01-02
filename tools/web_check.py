@@ -300,7 +300,7 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
                 for n in names[u]: print('unproven', n, u, len(texts), *unproven(txt, n) if ours(n) else ('leads to ' + final,), sep='\t')
         # A season only from a page about this one place that names it.
         if (deep or not moved) and len(names[u]) == 1 and names_it(txt, *names[u]):
-            out[u].update(season(txt, today) or {})
+            out[u].update(season(txt if deep else texts[0], today) or {})  # a chain's pages below are about seasonal pitches, service houses and cabins too
             # A town's or a chain's site has pages about much else: there only those that name the place count.
             own = texts if urllib.parse.urlsplit(u).path.strip('/') == '' else [x for x in texts if names_it(x, *names[u])]
             if n := phone([(x, l) for x, l in zip(texts, links) if x in own], codes.get(u)): out[u]['tel'] = n
