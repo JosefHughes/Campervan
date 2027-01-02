@@ -3,6 +3,7 @@
 Stillspot is built in small, shippable steps. Each step should make the app more useful to a real traveller first, and more fun second.
 
 ## Now: early access (Nordics)
+- [x] 18 more Swedish nights, from Härnösand's harbour to Lysekil, Filipstad and Öland: places only a tourist board or a town named are now read on the page of whoever runs them too, several with the price; prices at Ängelholm's two motorhome places put right (tools/listed.json, issue #360)
 - [x] Only verified places are shown, on the map, in lists, search, trips and public pages: two independent sources agree, or somebody was there. Every known place stays in `base/t` and appears the day it is verified; all 279 sights have a second source for their position
 - [x] 294 rest areas on Sweden's main roads are on the map, checked against Trafikverket's own list (none before): free, with toilets, 194 where a toilet cassette can be emptied, 167 the map did not have as rest areas; 241 toilets and 56 emptying points there came with them; two that are closed stay out (tools/trafikverket.py)
 - [ ] Verify the hidden ones, Sweden first: motorhome places, toilets and water, then saunas, laundries and fuel
