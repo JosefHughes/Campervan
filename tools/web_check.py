@@ -215,6 +215,12 @@ def pages(links, final, kinds=KINDS):
     return [v for n in range(MOST) for vs in by for v in vs[n:n + 1]]
 
 
+def below(urls, final):
+    """Of a chain's or a town's site only the pages under the place's own: firstcamp.se/destinationer/orsa-dalarna/camping tells what is there, its front page does not."""
+    own = urllib.parse.urlsplit(final).path.strip('/') and final.split('?')[0].rstrip('/') + '/'
+    return [v for v in urls if own and v.startswith(own)]
+
+
 def outline(country):
     """Is a point in this country? From the app's own map outlines (data/countries.json)."""
     t = json.load(open(os.path.join(ROOT, 'data', 'countries.json'))); (kx, ky), (tx, ty) = t['transform']['scale'], t['transform']['translate']; rings = []
@@ -274,7 +280,7 @@ def check_host(host, urls, names, today, onsite={}, codes={}, kinds={}):
         except Exception as e: out[u] = None; down += 1; WHY[f'{type(e).__name__} {e}'[:70]] += 1; continue
         pg = Page(); pg.feed(body); texts = [''.join(pg.out)]; links = [[h for h, _ in pg.links]]
         if PARKED.search(body[:3000]) or PARKED.search(texts[0][:3000]) or moved and not all(its_site(texts[0], n, urllib.parse.urlsplit(final).netloc) for n in names[u]): out[u] = {'gone': 1}; continue
-        for v in pages(pg.links, final)[:MOST - 1] + pages(pg.links, final, [CONTACT])[:1] if deep else ():
+        for v in pages(pg.links, final)[:MOST - 1] + pages(pg.links, final, [CONTACT])[:1] if deep else below(pages(pg.links, final), final)[:3]:
             if not rp.can_fetch(UA, v) or CONTACT.search(v) and phone([*zip(texts, links)], codes.get(u)): continue
             try:
                 b2, _ = get(v); p2 = Page(); p2.feed(b2); texts.append(''.join(p2.out)); links.append([h for h, _ in p2.links]); time.sleep(PAUSE)
@@ -411,6 +417,7 @@ def selftest():
     ask = lambda u: check_host(u.split('/')[2], [u], {u: {'Rörbäcks Camping'}}, date(2026, 12, 25))[u]
     assert its_site('Meny Håveruds Camping', 'Håverud Camping', 'hif.se') and its_site('Hem', 'E4ans Camping', 'e4anscamping.com') and not its_site('Kommunens camping', 'Boda Camping', 'emmaboda.se')
     hear = lambda t, about: own_words(t, about).strip()
+    assert below(['https://a.se/d/orsa/camping', 'https://a.se/d/mora/camping', 'https://a.se/camping'], 'https://a.se/d/orsa/') == ['https://a.se/d/orsa/camping'] and not below(['https://a.se/camping'], 'https://a.se/')
     assert hear('First Camp Glyttinge – Linköping är öppen året om.', 'Vätterviksbadet firstcamp.se/vadstena-vattern') == '' and hear('First Camp Åhus – Kristianstad har öppet året om.', 'First Camp Ahus') and hear('Hos First Camp är hundar välkomna.', 'Sunne')
     got = [ask(u) for u in ('https://a.se/', 'https://a.se/old', 'https://b.se/', 'https://c.se/', 'https://d.se/old', 'https://f.se/', 'https://e.se/')]
     web |= {'https://g.se/': '<p>Rörbäcks Camping<a href="/kontakt">Kontakt</a>', 'https://g.se/kontakt': '<p>Växel <a href="tel:0250-62310">Ring</a>'}
