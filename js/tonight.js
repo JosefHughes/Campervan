@@ -17,7 +17,7 @@ const shutTxt = p => cutNow(p) ? 'road usually closed now' : closedNow(p) ? 'lik
 // What to know before going there: first what could spoil the night, each time (noteLine says itself that a place may be closed in winter), then what speaks for it, one to three things as the screen has room (the rest is on the place's page).
 // best: 'card' on the best bet (whose photo already names a sight, and whose title says it is like your nights), true for the first rows.
 function rowNotes(p, d, by, best) {
-  const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p), card = best === 'card', lvl = noiseOf(p)?.lvl, maybe = !closedNow(p) && openIn(p) === -1, noise = noiseTag(p, best);
+  const winter = [10, 11, 0, 1, 2].includes(new Date().getMonth()), sn = sightNear(p), card = best === 'card', lvl = noiseOf(p)?.lvl, maybe = !closedNow(p) && openIn(p) === -1 || unsaid(p), noise = noiseTag(p, best);
   const bad = [knocks(p).length ? 'a van was moved on lately' : '', byRoad(d, by), lvl === 2 && noise].filter(Boolean), beside = lvl === 1 && noise; // a road whose traffic nobody knows: said each time, but no warning
   const good = [rateTag(p), winter && allYear(p) && !closedNow(p) && !maybe ? 'open all year' : '', sleptAt(p.k).length ? 'you slept here' : S.reports[p.k] ? 'verified by you' : '', communityOk(p.k) ? communityOk(p.k) + ' recent OK' : '', best === true && fits(p) ? 'like your nights' : '', viewTag(p), !lvl && noise,
     sn && !(card && C.PH[sn[0].id] && !picId(p)) ? `near <span translate="no">${esc(shortName(sn[0]))}</span>` : '', lastCheck(p) && freshOf(p)[2] ? freshOf(p)[0].toLowerCase() : '', stepFree(p.g || {}, p) ? 'step-free' : ''].filter(Boolean);
@@ -55,15 +55,18 @@ function overWater(c, r, road) {
 const priced = p => { const [f, , a] = feeInfo(p); return f === 'free' || !!a?.[0]; };
 // The place put first is a campsite or motorhome place not known to close for winter, before a rest area, whenever one is at most 15 km further than the best-ranked one, else
 // one meant for a night. Never across water or a border, and never a kind of night other than the one learned from you. With none that near, the first one not known to close that a road
-// leads to, over a border too: up to 50 km further than a campsite that may be closed for winter (beyond that, asking it beats the drive), at any distance when all are closed. rows: ranked [place, km, km by road, km it counts as].
+// leads to, over a border too: up to 50 km further than a campsite that may be closed for winter (beyond that, asking it beats the drive), at any distance when all are closed.
+// In the cold months a paid place nobody has told us the winter of gives way to one known to be open at most 15 km further. rows: ranked [place, km, km by road, km it counts as].
 const openNight = p => mayStay(p) && openIn(p) !== -1;
 function bestBet(rows, home, wet) {
   const here = x => home(x[0]) && !wet(x), top = rows.find(here); if (!top) return rows.find(x => openNight(x[0]) && !wet(x)) || rows[0];
   const near = x => x[3] <= top[3] + 15 && (!fits(top[0]) || fits(x[0])) && here(x);
   const told = x => x[0].t !== 'rest' && openNight(x[0]) && near(x); let bet = rows.find(told), b; const maybe = rows.find(x => mayStay(x[0]) && near(x));
-  if (!bet) return rows.find(x => openNight(x[0]) && near(x)) || rows.find(x => openNight(x[0]) && !wet(x) && (!maybe || x[3] <= maybe[3] + ASK_KM)) || maybe || top;
+  const sure = bet => bet && waits(bet[0]) && rows.find(x => x[3] <= bet[3] + 15 && openIn(x[0]) === 1 && mayStay(x[0]) && here(x) && (!fits(bet[0]) || fits(x[0]))) || bet;
+  if (!bet) return rows.find(x => openNight(x[0]) && near(x)) || sure(rows.find(x => openNight(x[0]) && !wet(x) && (!maybe || x[3] <= maybe[3] + ASK_KM)) || maybe || top);
+  bet = sure(bet);
   // A night gives way to a nearer one that is surer to take vans (its own word before the map's, the map's before none), unless only the farther one says what it costs, or the nearer one is loud or a campsite nobody says is open.
-  while (b = rows.find(x => x[3] < bet[3] && told(x) && vanSaid(x[0]) > vanSaid(bet[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1))) bet = b;
+  while (b = rows.find(x => x[3] < bet[3] && told(x) && !(waits(x[0]) && !waits(bet[0])) && vanSaid(x[0]) > vanSaid(bet[0]) && (priced(x[0]) || !priced(bet[0])) && noiseOf(x[0])?.lvl !== 2 && (x[0].t === 'mh' || openIn(x[0]) === 1))) bet = b;
   return bet;
 }
 // The photographed sights within 100 km that you have not seen, nearest first, none out of season or by boat only. With none that near,
@@ -118,7 +121,7 @@ async function openTonight(at, stay) {
   // Whoever is ready to go further than 80 km cares less about each km: a night by a must-see far away then beats a plain one near by. The roads are known up to road.reach.
   const ease = Math.min(1, 80 / (tkm || 80)) ** 2, road = roadsTo(c, R), all = near.filter(p => !noFit(p)).map(p => { const d = hav(c, p), by = d <= road?.reach ? road(p) : undefined; return [p, d, by, ease * (by === undefined ? d : Math.max(d, Math.min(by, Math.max(300, d * 2.5)) / 1.4))]; }), tooBig = near.length - all.length;
   const fl = TFILTERS.filter(f => tf.has(f[0])), mon = new Date().getMonth();
-  const winter = mon >= 10 || mon <= 2, sea = p => (closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && allYear(p) ? -8 : 0) + (p.g?._dir ? 12 : 0); // unconfirmed listings after confirmed ones
+  const winter = mon >= 10 || mon <= 2, sea = p => (closedNow(p) ? 500 : openIn(p) === -1 ? 15 : winter && openIn(p) === 1 ? -8 : 0) + (p.g?._dir ? 12 : 0); // unconfirmed listings after confirmed ones
   // Places that more sources agree on come first: each agreeing source is worth 4 km, a top spot 15 km more.
   // A great view is worth 6 km; with the view filter on, the view itself leads (best view = 25 km closer).
   tst = taste();

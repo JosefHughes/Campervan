@@ -555,14 +555,14 @@ const offRoad = (pt, p) => (pt.line ? onRoad(pt.line, p)?.off : null) ?? hav(pt,
 const monthOn = (st, i) => new Date(addDays(st.start || today(), i)).getMonth();
 const canSleep = (p, mon) => !NOGO.has(overnightOf(p)) && !closedNow(p, mon) && !noFit(p), sureNight = p => overnightOf(p) !== 'unknown' && !p.g?._dir && !knocks(p).length;
 // What speaks against a night, in km of driving. Every trip weighs its nights with this.
-const nightCost = (p, mon) => nightK(p) + (sureNight(p) ? 0 : 15) + (openIn(p, mon) === -1 ? ASK_KM : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}, mon) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6 - (S.favs.includes(p.k) || p.mine ? 10 : 0);
+const nightCost = (p, mon) => nightK(p) + (sureNight(p) ? 0 : cold(mon) ? 30 : 15) + (openIn(p, mon) === -1 ? ASK_KM : waits(p, mon) ? 15 : 0) - (feeInfo(p)[0] === 'free' ? (hasWc(p.g || {}, mon) ? 8 : 5) : 0) - crossOf(p).length * 4 - (viewS(p) >= GEM ? 6 : 0) - freshOf(p)[2] / 6 - (S.favs.includes(p.k) || p.mine ? 10 : 0);
 // The places within km of pt that take a van. ok: we know so, it is not one that may be closed for winter, and no long way round leads there.
 function nightsIn(pt, mon, km) {
   const road = roadFrom(pt);
   return [...POI.values(), ...userPois()].filter(p => C.TYPES[p.t]?.group === 'sleep' && Math.abs(p.lat - pt.lat) * 111 < km && hav(pt, p) <= km && canSleep(p, mon)).map(p => { const d = hav(pt, p), by = road?.(p) ?? d, far = roundabout(d, by); return {p, d, by, far, ok: !far && sureNight(p) && openIn(p, mon) !== -1}; });
 }
 function nightsNear(pt, mon, no) { // no: a place that has had all its nights
-  let all; for (const km of [15, 40, AWAY]) if ((all = nightsIn(pt, mon, km).filter(x => x.p.k !== no)).some(x => x.ok)) break;
+  let all; for (const km of [15, 40, AWAY]) if ((all = nightsIn(pt, mon, km).filter(x => x.p.k !== no)).some(x => x.ok && !(km === 15 && waits(x.p, mon)))) break;
   const way = x => { const w = Math.max(x.d, Math.min(x.by, 300) / 1.4); return pt.line ? Math.max(offRoad(pt, x.p), w * .4) : w; };
   return all.map(x => [x.p, way(x) + (x.far ? 10 : 0) + nightCost(x.p, mon)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
 }

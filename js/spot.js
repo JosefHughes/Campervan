@@ -107,8 +107,12 @@ const kitSigns = p => { const on = kitOf(p, [BASICS[0], BASICS[2], BASICS[1], SH
 // What a night costs, in one or two words, or '' where nobody has said.
 const feeTag = p => { const [f, s, a, q, vol] = feeInfo(p); return vol ? '<span>Voluntary fee</span>' : q ? webFee(p.g._web).map(x => `<span>${x}</span>`).join(' ') : f === 'paid' && SITE.has(s[0]) && askFee(p.g) ? `<span>${esc(a[0])}</span>` : f && `<span${f === 'free' ? ' class="free"' : ''}>${f === 'free' ? 'Free' : 'Paid'}</span>`; };
 const SITE = new Set(['Its own website, checked', 'Listed by', 'OpenStreetMap, edited']); // sources whose price is an amount we can compare; a traveller's own answer goes before them
+// A motorhome place, or a free campsite, whose winter nobody has told us (November to March, north of the Alps). Most are open then, so unlike openIn -1 it is no warning, but it is said. waits(): a place known to be open goes before
+// it, unless it is free: of the free ones we know the winter of, 87% stay open, of the paid ones in the Nordics 63% (January 2027).
+const cold = (m = new Date().getMonth()) => m >= 10 || m <= 2, waits = (p, m) => unsaid(p, m) && feeInfo(p)[0] !== 'free';
+const unsaid = (p, m) => cold(m) && (p.t === 'mh' || p.t === 'camp') && p.lat > 45 && !p.mine && openIn(p, m) === null && !communityOk(p.k) && !cutNow(p, m);
 // Its type first, whether it may be shut (in month m, 0-11, today's without one), then what else there is to say. A place with no name of its own is titled by its type, so that is not said again.
-const noteLine = (p, notes, m, bare) => { const all = [p.n && !bare && `<span>${esc(C.TYPES[p.t].label)}</span>`, !closedNow(p, m) && openIn(p, m) === -1 && '<span class="heed">may be closed in winter</span>', notes].filter(Boolean).join(' · '); return all && `<small class="notes">${all}</small>`; };
+const noteLine = (p, notes, m, bare) => { const all = [p.n && !bare && `<span>${esc(C.TYPES[p.t].label)}</span>`, !closedNow(p, m) && openIn(p, m) === -1 && '<span class="heed">may be closed in winter</span>', unsaid(p, m) && '<span>winter opening not known</span>', notes].filter(Boolean).join(' · '); return all && `<small class="notes">${all}</small>`; };
 // All of it on a card, below its name. On a small phone the type gives way to the notes, so that Navigate stays on the first screen.
 const ansLine = (p, notes) => { const fee = feeTag(p); return `<span class="ans">${fee && `<span class="fee">${fee}</span>`}${kitSigns(p)}${noteLine(p, notes, undefined, notes && innerHeight < 700)}</span>`; };
 // A place in any list of nights, each answer always at the same spot: its name and how far, may I stay and what it costs, what is there, then notes.
@@ -160,10 +164,10 @@ const roadReg = v => [["The road authority's register, checked", monTxt(v.t)], '
 function openRow(p) {
   if (cutNow(p)) return [cutTxt(p), 'var(--bad)', ...inCut(p.g._cut) ? [['Usual dates. They move with the snow.'], '', srcLink(p.g._cut[2])] : roadReg(p.g._nvdb)];
   const g = p.g || {}, m = new Date().getMonth(), o = openMonths(p), s = openIn(p, m), w = saysOpen(g), src = w === g._list ? listTxt(w) : w.t ? webTxt(w) : edTxt(g);
-  const saw = !o && p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !communityOk(p.k) && (g._ask || g._web); // looked for the dates and found none
-  if (s === null && !saw || o && !o.some(Boolean)) return null;
+  const quiet = unsaid(p, m), saw = !o && (quiet || p.t === 'camp' && p.lat > 45 && g.fee !== 'no' && !communityOk(p.k)) && (g._ask || g._web); // looked for the dates and found none
+  if (s === null && !saw && !quiet || o && !o.some(Boolean)) return null;
   const ask = s === 1 ? '' : askLinks(g);
-  if (!o) return [s ? 'Winter opening: not known yet' : 'Opening dates: not known yet', s ? 'var(--gold)' : 'var(--mute)', [...s ? ['Many campsites close for winter. Ask before you drive there.'] : [], ...saw ? ['We looked and found no opening dates.', monTxt(saw.t)] : []], '', ask];
+  if (!o) return [s || quiet ? 'Winter opening: not known yet' : 'Opening dates: not known yet', s ? 'var(--gold)' : 'var(--mute)', [...s ? ['Many campsites close for winter. Ask before you drive there.'] : [], ...saw ? ['We looked and found no opening dates.', monTxt(saw.t)] : []], '', ask];
   if (o.every(Boolean)) return ['Open all year', 'var(--good)', ...w === g._nvdb ? roadReg(w) : [src, w.oq || w.q]];
   if (!s && w.shut > new Date().toISOString().slice(0, 7)) return [`Closed until ${MON[w.shut.slice(5) - 1]}`, 'var(--bad)', src, w.oq || w.q, ask]; // when it closes again, nobody says
   let a = m; while (!o[a]) a = (a + 1) % 12; let b = a; while (o[(a + 11) % 12]) a = (a + 11) % 12; while (o[(b + 1) % 12]) b = (b + 1) % 12; // the season it is in, else the next one
